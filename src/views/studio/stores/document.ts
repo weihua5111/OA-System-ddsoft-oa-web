@@ -3808,6 +3808,13 @@ export const useDocumentStore = defineStore('studio-document', () => {
       if (!touched) return false;
       clearExpandCache();
       markStruct();
+      // 20261227-chenweihua：协作态整页由房间压实落库，版本恢复是整页替换而非节点级 op ——
+      // 不把恢复后的整页补进房间，保存/flush 压实的仍是恢复前内容（重载/预览读到旧节点数）。
+      // 整页 page.patch 是协作态唯一合法的整页上行通道（见 replayCollabPage）。
+      for (const page of value.pages) {
+        if (!byId.has(page.id)) continue;
+        replayCollabPage(page.id);
+      }
       return true;
     });
     return touched;

@@ -126,9 +126,9 @@ const finishApplyForm = reactive({
 });
 
 // 计算属性
-const handleUserList = computed(() => taskDetail.value?.oaTaskTeamWorkerList?.filter(w => w.type === 1) || []);
+const handleUserList = computed<DetailTaskWorker[]>(() => taskDetail.value?.oaTaskTeamWorkerList?.filter(w => w.type === 1) || []);
 
-const copyUserList = computed(() => taskDetail.value?.oaTaskTeamWorkerList?.filter(w => w.type === 2) || []);
+const copyUserList = computed<DetailTaskWorker[]>(() => taskDetail.value?.oaTaskTeamWorkerList?.filter(w => w.type === 2) || []);
 
 const statusInfo = computed(() => {
   if (!taskDetail.value) return null;
@@ -699,8 +699,8 @@ watch(
         </NFormItem>
         <NFormItem :label="$t('oa.task.finishApply.isFinished')">
           <NSpace>
-            <NRadio v-model:checked="finishApplyForm.isFinish" value="1">{{ $t('oa.task.status.completed') }}</NRadio>
-            <NRadio v-model:checked="finishApplyForm.isFinish" value="0">
+            <NRadio :checked="finishApplyForm.isFinish === '1'" value="1" @update:checked="v => (finishApplyForm.isFinish = v ? '1' : '0')">{{ $t('oa.task.status.completed') }}</NRadio>
+            <NRadio :checked="finishApplyForm.isFinish === '0'" value="0" @update:checked="v => (finishApplyForm.isFinish = v ? '1' : '0')">
               {{ $t('oa.task.completion.notCompleted') }}
             </NRadio>
           </NSpace>

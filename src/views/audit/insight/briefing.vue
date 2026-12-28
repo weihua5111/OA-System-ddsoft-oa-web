@@ -10,12 +10,14 @@ import {
   NDrawerContent,
   NEmpty,
   NInput,
+  NInputNumber,
   NPopconfirm,
   NSelect,
   NSpin,
   NTag
 } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import { insightCoreApi } from '../api/insight-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import {
@@ -27,6 +29,15 @@ import {
   briefingSign as demoBriefingSign
 } from '../demo/ext/insight-core';
 import type { Briefing, BriefingLog, BriefingStatus } from '../demo/ext/insight-core';
+import {
+  downloadCsv,
+  downloadMarkdown,
+  downloadWordDoc,
+  escapeHtml,
+  fileStamp,
+  htmlTable
+} from '../demo/ext/depth-C07';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import { getOperator } from './insight-common';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
@@ -41,13 +52,26 @@ const query = reactive({ status: null as BriefingStatus | null, keyword: '', pag
 
 const detail = ref<Briefing | null>(null);
 const detailDrawer = ref(false);
-const draftModal = reactive({ show: false, saving: false, form: { title: '', dept: '', author: '', body: '' } });
+const draftModal = reactive({
+  show: false,
+  saving: false,
+  editingId: '',
+  form: { title: '', dept: '', author: '', body: '' }
+});
 const remarkModal = reactive({ show: false, leader: '', content: '' });
+const progressModal = reactive({ show: false, saving: false, id: '', progress: 0, note: '' });
 
 const STATUS_OPTIONS = (Object.keys(BRIEFING_STATUS_MAP) as BriefingStatus[]).map(k => ({
   label: BRIEFING_STATUS_MAP[k],
   value: k
 }));
+
+const LOG_ACTION_TEXT: Record<BriefingLog['action'], string> = {
+  CREATE: '起草',
+  SIGN: '签发',
+  REMARK: '登记批示',
+  CLOSE: '办结'
+};
 
 const pageCount = computed(() => Math.max(1, Math.ceil(total.value / query.pageSize)));
 
@@ -82,9 +106,10 @@ function reset(): void {
   load();
 }
 
-async function openDetail(b: Briefing): Promise<void> {
+async function openDetail(target: Briefing | string): Promise<void> {
+  const id = typeof target === 'string' ? target : target.id;
   try {
-    detail.value = await insightCoreApi.briefing.detail(b.id);
+    detail.value = await insightCoreApi.briefing.detail(id);
     detailDrawer.value = true;
   } catch (e) {
     toastError(e);
@@ -92,7 +117,18 @@ async function openDetail(b: Briefing): Promise<void> {
 }
 
 function openDraft(): void {
+  draftModal.editingId = '';
   draftModal.form = { title: '', dept: '', author: '', body: '' };
+  draftModal.show = true;
+}
+
+function openEdit(b: Briefing): void {
+  if (b.status !== 'DRAFT') {
+    toastError('仅草稿状态专报可编辑，已流转内容请通过批示与进度跟踪维护');
+    return;
+  }
+  draftModal.editingId = b.id;
+  draftModal.form = { title: b.title, dept: b.dept, author: b.author, body: b.body };
   draftModal.show = true;
 }
 
@@ -116,15 +152,166 @@ async function submitDraft(): Promise<void> {
   }
   draftModal.saving = true;
   try {
-    demoBriefingCreate({ ...f, operator: operator.value });
-    toastOk('专报已起草，待签发');
+    if (draftModal.editingId) {
+      await insightCoreApi.briefing.update(draftModal.editingId, { ...f });
+      toastOk('草稿修改已保存');
+    } else {
+      demoBriefingCreate({ ...f, operator: operator.value });
+      toastOk('专报已起草，待签发');
+    }
     draftModal.show = false;
     await load();
+    if (detail.value?.id === draftModal.editingId) await openDetail(draftModal.editingId);
   } catch (e) {
     toastError(e);
   } finally {
     draftModal.saving = false;
   }
+}
+
+async function removeBriefing(b: Briefing): Promise<void> {
+  try {
+    await insightCoreApi.briefing.remove(b.id);
+    toastOk('草稿专报已删除');
+    if (detail.value?.id === b.id) detailDrawer.value = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+function openProgress(b: Briefing): void {
+  progressModal.id = b.id;
+  progressModal.progress = b.progress;
+  progressModal.note = '';
+  progressModal.show = true;
+}
+
+async function submitProgress(): Promise<void> {
+  if (!Number.isFinite(progressModal.progress) || progressModal.progress < 0 || progressModal.progress > 100) {
+    toastError('落实进度需为 0-100 的整数');
+    return;
+  }
+  progressModal.saving = true;
+  try {
+    await insightCoreApi.briefing.updateProgress(progressModal.id, {
+      progress: Math.round(progressModal.progress),
+      note: progressModal.note.trim() || undefined,
+      operator: operator.value
+    });
+    toastOk('落实进度已更新并留痕');
+    progressModal.show = false;
+    await load();
+    if (detail.value?.id === progressModal.id) await openDetail(progressModal.id);
+  } catch (e) {
+    toastError(e);
+  } finally {
+    progressModal.saving = false;
+  }
+}
+
+async function removeRemark(rId: string): Promise<void> {
+  if (!detail.value) return;
+  try {
+    await insightCoreApi.briefing.remarkRemove(detail.value.id, rId);
+    toastOk('批示登记已删除');
+    await openDetail(detail.value);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function exportListCsv(): Promise<void> {
+  try {
+    const page = await insightCoreApi.briefing.page({
+      status: query.status,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
+    });
+    if (!page.rows.length) {
+      toastError('当前筛选条件下没有可导出的专报');
+      return;
+    }
+    downloadCsv(
+      `要情专报台账_${fileStamp()}.csv`,
+      ['期号', '标题', '部门', '起草人', '状态', '进度(%)', '起草时间', '签发时间', '批示数'],
+      page.rows.map(b => [
+        b.serial,
+        b.title,
+        b.dept,
+        b.author,
+        STATUS_MAP[b.status],
+        b.progress,
+        b.createdAt,
+        b.signedAt || '',
+        b.remarks.length
+      ])
+    );
+    toastOk(`已导出 ${page.rows.length} 条专报（CSV）`);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+function exportDetailWord(): void {
+  const b = detail.value;
+  if (!b) return;
+  const body = [
+    `<h2>一、基本信息</h2>`,
+    htmlTable(
+      ['期号', '状态', '部门', '起草人', '起草时间', '签发时间', '落实进度'],
+      [[b.serial, STATUS_MAP[b.status], b.dept, b.author, b.createdAt, b.signedAt || '—', `${b.progress}%`]]
+    ),
+    `<h2>二、专报正文</h2><p>${escapeHtml(b.body).replace(/\n/g, '<br/>')}</p>`,
+    `<h2>三、领导批示（${b.remarks.length}）</h2>`,
+    b.remarks.length
+      ? htmlTable(
+          ['领导', '时间', '状态', '内容'],
+          b.remarks.map(r => [r.leader, r.date, r.status === 'CLOSED' ? '已办结' : '落实中', r.content])
+        )
+      : '<p>暂无领导批示。</p>',
+    `<h2>四、办理留痕（${b.logs.length}）</h2>`,
+    htmlTable(
+      ['时间', '动作', '操作人', '说明'],
+      b.logs.map(l => [l.time, LOG_ACTION_TEXT[l.action], l.operator, l.detail])
+    )
+  ].join('');
+  downloadWordDoc(`要情专报_${b.serial}_${fileStamp()}`, b.title, body);
+  toastOk('Word 文档已开始下载');
+}
+
+function exportDetailMarkdown(): void {
+  const b = detail.value;
+  if (!b) return;
+  const md = [
+    `# ${b.title}`,
+    '',
+    `- 期号：${b.serial}`,
+    `- 状态：${STATUS_MAP[b.status]}`,
+    `- 部门 / 起草人：${b.dept} / ${b.author}`,
+    `- 起草时间：${b.createdAt}`,
+    `- 签发时间：${b.signedAt || '—'}`,
+    `- 落实进度：${b.progress}%`,
+    '',
+    '## 专报正文',
+    '',
+    b.body,
+    '',
+    `## 领导批示（${b.remarks.length}）`,
+    '',
+    ...(b.remarks.length
+      ? b.remarks.map(
+          r => `- **${r.leader}**（${r.date}，${r.status === 'CLOSED' ? '已办结' : '落实中'}）：${r.content}`
+        )
+      : ['暂无领导批示。']),
+    '',
+    `## 办理留痕（${b.logs.length}）`,
+    '',
+    ...b.logs.map(l => `- ${l.time} [${LOG_ACTION_TEXT[l.action]}] ${l.operator}：${l.detail}`)
+  ].join('\n');
+  downloadMarkdown(`要情专报_${b.serial}_${fileStamp()}`, md);
+  toastOk('Markdown 文件已开始下载');
 }
 
 async function sign(b: Briefing): Promise<void> {
@@ -181,13 +368,6 @@ async function closeBriefing(b: Briefing): Promise<void> {
   }
 }
 
-const LOG_ACTION_TEXT: Record<BriefingLog['action'], string> = {
-  CREATE: '起草',
-  SIGN: '签发',
-  REMARK: '登记批示',
-  CLOSE: '办结'
-};
-
 function statusType(s: BriefingStatus): 'success' | 'warning' | 'error' | 'info' | 'default' {
   if (s === 'CLOSED') return 'success';
   if (s === 'IMPLEMENTING') return 'warning';
@@ -226,11 +406,24 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 180,
+    width: 250,
     render: (b: Briefing) => {
       const btns = [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(b) }, () => '详情')
       ];
+      if (b.status === 'DRAFT') {
+        btns.push(h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(b) }, () => '编辑'));
+        btns.push(
+          h(
+            NPopconfirm,
+            { onPositiveClick: () => removeBriefing(b) },
+            {
+              trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+              default: () => `确认删除草稿专报「${b.title}」？删除后不可恢复。`
+            }
+          )
+        );
+      }
       if (b.status === 'DRAFT' || b.status === 'PENDING_SIGN') {
         btns.push(h(NButton, { text: true, type: 'success', size: 'tiny', onClick: () => sign(b) }, () => '签发'));
       }
@@ -259,6 +452,7 @@ onMounted(load);
 
 <template>
   <AuditPage title="要情专报" desc="审计要情专报起草、签发、领导批示登记与落实进度跟踪">
+    <PageAiAdvice page-key="insight/briefing" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -284,6 +478,7 @@ onMounted(load);
       </AuditFilterBar>
       <NInput v-model:value="operator" size="small" class="operator-input" placeholder="操作人" />
       <NButton size="small" @click="openDraft">起草专报</NButton>
+      <NButton size="small" @click="exportListCsv">导出台账</NButton>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
@@ -304,7 +499,11 @@ onMounted(load);
           :row-key="(b: Briefing) => b.id"
         >
           <template #empty>
-            <NEmpty description="暂无匹配的专报" size="small" />
+            <NEmpty description="暂无匹配的专报，可调整筛选或起草新专报" size="small">
+              <template #extra>
+                <NButton size="small" type="primary" @click="openDraft">起草专报</NButton>
+              </template>
+            </NEmpty>
           </template>
         </NDataTable>
         <div class="pager">
@@ -318,9 +517,9 @@ onMounted(load);
       </section>
     </NSpin>
 
-    <!-- 起草专报 -->
+    <!-- 起草 / 编辑专报 -->
     <NDrawer v-model:show="draftModal.show" :width="620" placement="right">
-      <NDrawerContent title="起草专报" closable>
+      <NDrawerContent :title="draftModal.editingId ? '编辑草稿专报' : '起草专报'" closable>
         <div class="form-grid">
           <div class="f-row span2">
             <label>
@@ -354,7 +553,9 @@ onMounted(load);
         <template #footer>
           <div class="m-foot">
             <NButton size="small" @click="draftModal.show = false">取消</NButton>
-            <NButton size="small" type="primary" :loading="draftModal.saving" @click="submitDraft">保存草稿</NButton>
+            <NButton size="small" type="primary" :loading="draftModal.saving" @click="submitDraft">
+              {{ draftModal.editingId ? '保存修改' : '保存草稿' }}
+            </NButton>
           </div>
         </template>
       </NDrawerContent>
@@ -380,11 +581,23 @@ onMounted(load);
         </div>
 
         <div class="d-block">
-          <label>落实进度</label>
+          <div class="block-head">
+            <label>落实进度</label>
+            <NButton
+              v-if="detail.status !== 'DRAFT' && detail.status !== 'CLOSED'"
+              size="tiny"
+              type="primary"
+              ghost
+              @click="openProgress(detail)"
+            >
+              更新进度
+            </NButton>
+          </div>
           <div class="prog-row big">
             <div class="hbar-track"><div class="hbar-fill" :style="{ width: detail.progress + '%' }" /></div>
             <span class="prog-val">{{ detail.progress }}%</span>
           </div>
+          <div v-if="detail.status === 'CLOSED'" class="muted">专报已办结，进度锁定为 {{ detail.progress }}%。</div>
         </div>
 
         <div class="d-block">
@@ -397,11 +610,17 @@ onMounted(load);
                 <NTag size="tiny" :bordered="false" :type="r.status === 'CLOSED' ? 'success' : 'warning'">
                   {{ r.status === 'CLOSED' ? '已办结' : '落实中' }}
                 </NTag>
+                <NPopconfirm @positive-click="removeRemark(r.id)">
+                  <template #trigger>
+                    <NButton size="tiny" text type="error" class="remark-del">删除</NButton>
+                  </template>
+                  确认删除该条批示登记？删除操作将写入办理留痕。
+                </NPopconfirm>
               </div>
               <p>{{ r.content }}</p>
             </div>
           </div>
-          <div v-else><NEmpty description="暂无领导批示" size="small" /></div>
+          <div v-else><NEmpty description="暂无领导批示，可在下方操作区登记" size="small" /></div>
         </div>
 
         <div class="d-block">
@@ -418,6 +637,13 @@ onMounted(load);
         </div>
 
         <div class="d-ops">
+          <NButton v-if="detail.status === 'DRAFT'" size="small" @click="openEdit(detail)">编辑草稿</NButton>
+          <NPopconfirm v-if="detail.status === 'DRAFT'" @positive-click="removeBriefing(detail)">
+            <template #trigger>
+              <NButton size="small" type="error" ghost>删除草稿</NButton>
+            </template>
+            确认删除该草稿专报？删除后不可恢复。
+          </NPopconfirm>
           <NButton
             v-if="detail.status === 'DRAFT' || detail.status === 'PENDING_SIGN'"
             type="success"
@@ -434,6 +660,13 @@ onMounted(load);
           >
             登记批示
           </NButton>
+          <NButton
+            v-if="detail.status === 'SIGNED' || detail.status === 'IMPLEMENTING'"
+            size="small"
+            @click="openProgress(detail)"
+          >
+            更新进度
+          </NButton>
           <NPopconfirm
             v-if="detail.status === 'SIGNED' || detail.status === 'IMPLEMENTING'"
             @positive-click="closeBriefing(detail)"
@@ -441,9 +674,50 @@ onMounted(load);
             <template #trigger>
               <NButton type="warning" size="small">办结专报</NButton>
             </template>
-            确认该专报已办结？
+            确认该专报已办结？办结后进度与内容锁定。
           </NPopconfirm>
+          <NButton size="small" @click="exportDetailWord">导出 Word</NButton>
+          <NButton size="small" @click="exportDetailMarkdown">导出 Markdown</NButton>
+          <NButton size="small" @click="detailDrawer = false">关闭</NButton>
         </div>
+      </NDrawerContent>
+    </NDrawer>
+
+    <!-- 更新落实进度 -->
+    <NDrawer v-model:show="progressModal.show" :width="440" placement="right">
+      <NDrawerContent title="更新落实进度" closable>
+        <div class="form-grid single">
+          <div class="f-row span2">
+            <label>进度（%）</label>
+            <NInputNumber
+              v-model:value="progressModal.progress"
+              size="small"
+              :min="0"
+              :max="100"
+              :step="5"
+              style="width: 100%"
+            />
+          </div>
+          <div class="f-row span2">
+            <label>进展说明</label>
+            <NInput
+              v-model:value="progressModal.note"
+              type="textarea"
+              size="small"
+              :rows="4"
+              maxlength="200"
+              placeholder="如：已完成现场核查，正在汇总整改台账"
+            />
+          </div>
+        </div>
+        <template #footer>
+          <div class="m-foot">
+            <NButton size="small" @click="progressModal.show = false">取消</NButton>
+            <NButton size="small" type="primary" :loading="progressModal.saving" @click="submitProgress">
+              保存并留痕
+            </NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
 
@@ -490,14 +764,6 @@ onMounted(load);
   background: var(--pv-surface);
   border: 1px solid var(--pv-border-soft);
   border-radius: var(--pv-radius);
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -656,6 +922,24 @@ onMounted(load);
   flex-wrap: wrap;
   gap: 12px;
   margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--pv-border-soft);
+}
+.block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.block-head label {
+  margin-bottom: 0;
+}
+.remark-del {
+  margin-left: auto;
+}
+.form-grid.single {
+  grid-template-columns: minmax(0, 1fr);
 }
 .form-grid {
   display: grid;

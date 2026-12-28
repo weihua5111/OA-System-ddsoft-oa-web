@@ -43,6 +43,31 @@ export const resKnowledgeApi = {
       () => demo.docCreate(cmd),
       () => http<string>({ url: `${BASE}/knowledge/doc/create`, method: 'post', data: cmd })
     ),
+  docUpdate: (id: string, cmd: Parameters<typeof demo.docUpdate>[1]) =>
+    via(
+      () => demo.docUpdate(id, cmd),
+      () => http({ url: `${BASE}/knowledge/doc/${id}/update`, method: 'post', data: cmd })
+    ),
+  docRemove: (id: string) =>
+    via(
+      () => demo.docRemove(id),
+      () => http({ url: `${BASE}/knowledge/doc/${id}`, method: 'delete' })
+    ),
+  docVersionAdd: (id: string, note: string) =>
+    via(
+      () => demo.docVersionAdd(id, note),
+      () => http<string>({ url: `${BASE}/knowledge/doc/${id}/version`, method: 'post', data: { note } })
+    ),
+  categorySave: (cmd: { id?: string; parentId?: string; name: string }) =>
+    via(
+      () => demo.categorySave(cmd),
+      () => http<string>({ url: `${BASE}/knowledge/category/save`, method: 'post', data: cmd })
+    ),
+  categoryRemove: (id: string) =>
+    via(
+      () => demo.categoryRemove(id),
+      () => http({ url: `${BASE}/knowledge/category/${id}`, method: 'delete' })
+    ),
 
   ragSessions: () =>
     via(
@@ -73,6 +98,11 @@ export const resKnowledgeApi = {
     via(
       () => demo.ragRemoveSession(id),
       () => http({ url: `${BASE}/knowledge/rag/session/${id}`, method: 'delete' })
+    ),
+  ragRenameSession: (id: string, title: string) =>
+    via(
+      () => demo.ragRenameSession(id, title),
+      () => http({ url: `${BASE}/knowledge/rag/session/${id}/rename`, method: 'post', data: { title } })
     ),
 
   achStats: () =>
@@ -128,6 +158,16 @@ export const resKnowledgeApi = {
     via(
       () => demo.achievementReject(id),
       () => http({ url: `${BASE}/knowledge/achievement/${id}/reject`, method: 'post' })
+    ),
+  achUpdate: (id: string, cmd: Parameters<typeof demo.achievementUpdate>[1]) =>
+    via(
+      () => demo.achievementUpdate(id, cmd),
+      () => http({ url: `${BASE}/knowledge/achievement/${id}/update`, method: 'post', data: cmd })
+    ),
+  achRemove: (id: string) =>
+    via(
+      () => demo.achievementRemove(id),
+      () => http({ url: `${BASE}/knowledge/achievement/${id}`, method: 'delete' })
     )
 };
 

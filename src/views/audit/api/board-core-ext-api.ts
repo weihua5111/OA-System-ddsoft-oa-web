@@ -62,6 +62,16 @@ export const boardCoreApi = {
       via(
         () => demo.packSubmit(id),
         () => http({ url: `${BASE}/board/pack/${id}/submit`, method: 'post' })
+      ),
+    saveMaterial: (packId: string, index: number | null, cmd: { kind: string; title: string; ready: boolean }) =>
+      via(
+        () => demo.packMaterialSave(packId, index, cmd),
+        () => http({ url: `${BASE}/board/pack/${packId}/material`, method: 'post', data: { index, ...cmd } })
+      ),
+    removeMaterial: (packId: string, index: number) =>
+      via(
+        () => demo.packMaterialRemove(packId, index),
+        () => http({ url: `${BASE}/board/pack/${packId}/material/${index}`, method: 'delete' })
       )
   },
 
@@ -86,6 +96,20 @@ export const boardCoreApi = {
       via(
         () => demo.meetingCreate(cmd),
         () => http<string>({ url: `${BASE}/board/meeting/create`, method: 'post', data: cmd })
+      ),
+    saveTopic: (
+      meetingId: string,
+      index: number | null,
+      cmd: { title: string; proposer: string; dept: string; result: string }
+    ) =>
+      via(
+        () => demo.meetingTopicSave(meetingId, index, cmd),
+        () => http({ url: `${BASE}/board/meeting/${meetingId}/topic`, method: 'post', data: { index, ...cmd } })
+      ),
+    removeTopic: (meetingId: string, index: number) =>
+      via(
+        () => demo.meetingTopicRemove(meetingId, index),
+        () => http({ url: `${BASE}/board/meeting/${meetingId}/topic/${index}`, method: 'delete' })
       )
   },
 
@@ -169,6 +193,16 @@ export const boardCoreApi = {
       via(
         () => demo.opinionConfirmImplement(id),
         () => http({ url: `${BASE}/board/opinion/${id}/confirm`, method: 'post' })
+      ),
+    saveAttachment: (opinionId: string, index: number | null, value: string) =>
+      via(
+        () => demo.opinionAttachmentSave(opinionId, index, value),
+        () => http({ url: `${BASE}/board/opinion/${opinionId}/attachment`, method: 'post', data: { index, value } })
+      ),
+    removeAttachment: (opinionId: string, index: number) =>
+      via(
+        () => demo.opinionAttachmentRemove(opinionId, index),
+        () => http({ url: `${BASE}/board/opinion/${opinionId}/attachment/${index}`, method: 'delete' })
       )
   },
 
@@ -182,7 +216,7 @@ export const boardCoreApi = {
       via(
         () => demo.dutyRecordPage(params),
         () =>
-          http<PageData<DutyRecord & { directorName: string; role: string }>>({
+          http<PageData<DutyRecord & { directorId: string; directorName: string; role: string }>>({
             url: `${BASE}/board/duty/records`,
             method: 'get',
             params
@@ -192,6 +226,34 @@ export const boardCoreApi = {
       via(
         () => demo.directorDetail(id),
         () => http<DirectorDuty>({ url: `${BASE}/board/duty/${id}`, method: 'get' })
+      ),
+    saveDirector: (cmd: {
+      id?: string;
+      name: string;
+      role: string;
+      term: string;
+      evalScore: number;
+      evalLevel: string;
+      summary: string;
+    }) =>
+      via(
+        () => demo.directorSave(cmd),
+        () => http<string>({ url: `${BASE}/board/duty/save`, method: 'post', data: cmd })
+      ),
+    removeDirector: (id: string) =>
+      via(
+        () => demo.directorRemove(id),
+        () => http({ url: `${BASE}/board/duty/${id}`, method: 'delete' })
+      ),
+    saveRecord: (directorId: string, index: number | null, cmd: DutyRecord) =>
+      via(
+        () => demo.dutyRecordSave(directorId, index, cmd),
+        () => http({ url: `${BASE}/board/duty/${directorId}/record`, method: 'post', data: { index, ...cmd } })
+      ),
+    removeRecord: (directorId: string, index: number) =>
+      via(
+        () => demo.dutyRecordRemove(directorId, index),
+        () => http({ url: `${BASE}/board/duty/${directorId}/record/${index}`, method: 'delete' })
       )
   },
 
@@ -250,6 +312,16 @@ export const boardCoreApi = {
       via(
         () => demo.evaluationCreate(cmd),
         () => http<string>({ url: `${BASE}/board/evaluation/create`, method: 'post', data: cmd })
+      ),
+    update: (id: string, cmd: { year: number; evaluator: string; conclusions: string; dimensions: EvalDimension[] }) =>
+      via(
+        () => demo.evaluationUpdate(id, cmd),
+        () => http({ url: `${BASE}/board/evaluation/${id}`, method: 'put', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.evaluationRemove(id),
+        () => http({ url: `${BASE}/board/evaluation/${id}`, method: 'delete' })
       )
   }
 };

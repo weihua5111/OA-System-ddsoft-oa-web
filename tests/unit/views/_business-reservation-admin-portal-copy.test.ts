@@ -1,17 +1,22 @@
 /**
  * admin/portal-copy/index.vue —— 门户文案维护页（nav / action / status 三组表格）。
  *
+ * 20261228-chenweihua：按键集改由 KEY_LABELS 推导（键名冻结契约不变）；主视图展示中文说明
+ * （原始键放 title 属性），支持未保存标记、单行保存/还原、批量保存/还原与加载错误提示。
+ *
  * 覆盖点：
- *   - 键名契约：三组表格渲染的键必须与冻结列表逐字一致，运营改不到「永远不会命中」的臆造键
+ *   - 键名契约：三组表格的原始键（title 属性）与冻结列表逐字一致
  *   - nav/status 两组的每个键都能在 portal-copy 兜底表里取到真实文案（不把裸键当文案渲染）
  *   - loadPage 两条出口：作用域门户与所选不一致才重载、一致则只重拷贝草稿
  *   - loadDraft 的深拷贝：配置缺失走 {} 与默认档，编辑不穿透 store
  *   - 分组切换：status 走「键 + 显示名 + 颜色」表，nav/action 走「键 + 文案」表
- *   - save 四条出口：saving 重入守卫、成功清脏、业务错误保脏、reject 留日志并复位
+ *   - 未保存标记与计数：编辑置脏、行内还原、批量还原、保存成功清脏
+ *   - 保存出口：saving 重入守卫、成功清脏、业务错误保脏、reject 留日志并复位
+ *   - 分组值落在契约之外时回落到 status
  */
 import { flushPromises } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { COMMON_COPY, PORTAL_DEFAULT_COPY } from '@/store/modules/reservation/portal-copy';
 import { PORTAL_KEYS, setActivePortalKey } from '@/hooks/reservation';
 import { fail, mountRsv, ok, portalConfig, resetRouter } from './reservation-harness';
@@ -22,9 +27,19 @@ vi.mock('vue-router', async () => (await import('./reservation-harness')).router
 
 const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
+// 本页监听了模块级门户 key，切选中门户后会重新拉配置。
+// 用例之间若不复原挂载，上一用例遗留实例会在后续 beforeEach 改 key 时继续发请求，
+// 污染「不重复请求」类断言；这里统一在 afterEach 卸载。
+const mounted: Array<{ unmount: () => void }> = [];
+afterEach(() => {
+  while (mounted.length) mounted.pop()?.unmount();
+});
+
 async function mountPage(options: Record<string, any> = {}) {
   const mod = await import('@/views/_business/reservation/admin/portal-copy/index.vue');
-  return mountRsv(mod.default, options);
+  const wrapper = mountRsv(mod.default, options);
+  mounted.push(wrapper);
+  return wrapper;
 }
 
 async function api() {
@@ -92,18 +107,28 @@ const STATUS_KEYS = [
   'passed'
 ];
 
-/** 页面上渲染出来的键列 */
+/** 页面上渲染出来的原始键（展示的是中文说明，原始键放在 title 属性） */
 function renderedKeys(wrapper: Wrapper) {
-  return wrapper.findAll('.pc__key').map(e => e.text());
+  return wrapper.findAll('.pc__key').map(e => (e.attributes('title') ?? '').replace('文案键：', ''));
 }
 
-/** 按文案找 NButton（save 按钮唯一） */
-function saveBtn(wrapper: Wrapper) {
-  return wrapper.findAllComponents({ name: 'NButton' }).filter(b => b.text() === 'save')[0];
+function saveAllBtn(wrapper: Wrapper) {
+  return wrapper.findAllComponents({ name: 'NButton' }).filter(b => b.text() === '保存全部')[0];
+}
+
+function restoreAllBtn(wrapper: Wrapper) {
+  return wrapper.findAllComponents({ name: 'NButton' }).filter(b => b.text() === '还原全部')[0];
+}
+
+function rowBtn(wrapper: Wrapper, rowIndex: number, text: string) {
+  return wrapper
+    .findAll('.pc__row')
+    [rowIndex].findAllComponents({ name: 'NButton' })
+    .filter(b => b.text() === text)[0];
 }
 
 /** 切分组：直接派发 NTabs 的 update:value，避开 stub 的 __next__ 假值 */
-async function switchGroup(wrapper: Wrapper, g: 'nav' | 'action' | 'status') {
+async function switchGroup(wrapper: Wrapper, g: string) {
   wrapper.findComponent({ name: 'NTabs' }).vm.$emit('update:value', g);
   await flushPromises();
 }
@@ -118,7 +143,7 @@ beforeEach(() => {
 });
 
 describe('admin/portal-copy 门户文案页', () => {
-  it('挂载即按作用域 key 拉配置，status 组渲染 18 条契约键', async () => {
+  it('挂载即按作用域 key 拉配置，status 组渲染 18 条契约键且展示中文说明', async () => {
     const a = await api();
     a.fetchPortalConfig.mockResolvedValue(ok(portalConfig({ portalKey: 'booking' })) as never);
 
@@ -129,9 +154,19 @@ describe('admin/portal-copy 门户文案页', () => {
     expect(a.fetchPortalConfig).toHaveBeenCalledWith('booking');
     // 默认落在 status 组
     expect(renderedKeys(wrapper)).toEqual(STATUS_KEYS);
-    // 门户下拉项来自 PORTAL_KEYS 契约
+    expect(wrapper.findAll('.pc__row')).toHaveLength(18);
+    expect(wrapper.findAll('.pc__key')[0].text()).toBe('草稿');
+    expect(wrapper.findAll('.pc__key')[0].attributes('title')).toBe('文案键：draft');
+    // 门户下拉项来自 PORTAL_KEYS 契约（label 已中文化，value 仍是门户 key）
+    const PORTAL_LABELS: Record<string, string> = {
+      booking: '会议空间预约',
+      signup: '活动报名',
+      workorder: '工单处理',
+      repair: '设施报修',
+      onsite: '上门服务'
+    };
     expect(wrapper.findComponent({ name: 'NSelect' }).props('options')).toEqual(
-      PORTAL_KEYS.map(k => ({ label: k, value: k }))
+      PORTAL_KEYS.map(k => ({ label: PORTAL_LABELS[k] ?? k, value: k }))
     );
   });
 
@@ -144,9 +179,12 @@ describe('admin/portal-copy 门户文案页', () => {
 
     await switchGroup(wrapper, 'nav');
     expect(renderedKeys(wrapper)).toEqual(NAV_KEYS);
+    expect(wrapper.findAll('.pc__text-input')).toHaveLength(11);
+    expect(wrapper.findAll('.pc__key')[0].text()).toBe('首页');
 
     await switchGroup(wrapper, 'action');
     expect(renderedKeys(wrapper)).toEqual(ACTION_KEYS);
+    expect(wrapper.findAll('.pc__text-input')).toHaveLength(18);
   });
 
   it('nav / status 的每个键都能在兜底表取到真实文案，绝不把内部键当文案渲染', async () => {
@@ -161,6 +199,7 @@ describe('admin/portal-copy 门户文案页', () => {
       const copy = PORTAL_DEFAULT_COPY.booking.status[k] ?? COMMON_COPY.status[k];
       expect(copy, `status 键 ${k} 缺少兜底文案`).toBeTruthy();
     }
+    expect(wrapper.find('.pc__key').text()).not.toBe('draft');
 
     await switchGroup(wrapper, 'nav');
     for (const k of NAV_KEYS) {
@@ -168,8 +207,8 @@ describe('admin/portal-copy 门户文案页', () => {
       expect(copy, `nav 键 ${k} 缺少兜底文案`).toBeTruthy();
     }
 
-    // 表格的 label 输入框是待编辑草稿，初值不能是键名本身
-    const inputs = wrapper.findAll('.n-input');
+    // 表格的文案输入框是待编辑草稿，初值不能是键名本身
+    const inputs = wrapper.findAll('.pc__text-input');
     expect(inputs.map(i => (i.element as HTMLTextAreaElement).value)).not.toContain('provider_serving');
     expect(inputs.map(i => (i.element as HTMLTextAreaElement).value)).not.toContain('wb_sla_warn');
   });
@@ -181,10 +220,8 @@ describe('admin/portal-copy 门户文案页', () => {
     const wrapper = await mountPage();
     await flushPromises();
 
-    // 第 1 行是 draft：配置里没有 statusLabels.draft → label 空、color 落 #64748b
-    const inputs = wrapper.findAll('.n-input');
-    expect((inputs[0].element as HTMLTextAreaElement).value).toBe('');
-    expect((inputs[1].element as HTMLTextAreaElement).value).toBe('#64748b');
+    expect((wrapper.findAll('.pc__status-label')[0].element as HTMLTextAreaElement).value).toBe('');
+    expect((wrapper.findAll('.pc__status-color')[0].element as HTMLTextAreaElement).value).toBe('#64748b');
   });
 
   it('配置已存在且与所选门户一致时不重复请求，直接读配置里的文案', async () => {
@@ -200,12 +237,11 @@ describe('admin/portal-copy 门户文案页', () => {
     await flushPromises();
 
     expect(a.fetchPortalConfig).not.toHaveBeenCalled();
-    const inputs = wrapper.findAll('.n-input');
-    expect((inputs[0].element as HTMLTextAreaElement).value).toBe('草稿X');
-    expect((inputs[1].element as HTMLTextAreaElement).value).toBe('#111111');
+    expect((wrapper.findAll('.pc__status-label')[0].element as HTMLTextAreaElement).value).toBe('草稿X');
+    expect((wrapper.findAll('.pc__status-color')[0].element as HTMLTextAreaElement).value).toBe('#111111');
   });
 
-  it('首次拉配置 reject 时留日志，页面仍按默认档渲染', async () => {
+  it('首次拉配置 reject 时留日志并显示错误提示，页面仍按默认档渲染', async () => {
     const a = await api();
     a.fetchPortalConfig.mockRejectedValue(new Error('offline'));
 
@@ -213,8 +249,9 @@ describe('admin/portal-copy 门户文案页', () => {
     await flushPromises();
 
     expect(errSpy).toHaveBeenCalledWith('[portal-copy] loadPortalConfig failed:', expect.any(Error));
+    expect(wrapper.find('.pc__alert').text()).toContain('加载门户文案失败');
     expect(renderedKeys(wrapper)).toEqual(STATUS_KEYS);
-    expect((wrapper.findAll('.n-input')[0].element as HTMLTextAreaElement).value).toBe('');
+    expect((wrapper.findAll('.pc__status-label')[0].element as HTMLTextAreaElement).value).toBe('');
   });
 
   it('接口成功但 data 为空时 config 保持 null，草稿仍走默认档', async () => {
@@ -227,9 +264,9 @@ describe('admin/portal-copy 门户文案页', () => {
 
     expect(a.fetchPortalConfig).toHaveBeenCalledWith('booking');
     expect(renderedKeys(wrapper)).toEqual(STATUS_KEYS);
-    const inputs = wrapper.findAll('.n-input');
-    expect((inputs[0].element as HTMLTextAreaElement).value).toBe('');
-    expect((inputs[1].element as HTMLTextAreaElement).value).toBe('#64748b');
+    expect((wrapper.findAll('.pc__status-label')[0].element as HTMLTextAreaElement).value).toBe('');
+    expect((wrapper.findAll('.pc__status-color')[0].element as HTMLTextAreaElement).value).toBe('#64748b');
+    expect(wrapper.find('.pc__alert').exists()).toBe(false);
   });
 
   it('切换门户下拉触发重新加载，并把作用域 key 同步到所选门户', async () => {
@@ -245,14 +282,40 @@ describe('admin/portal-copy 门户文案页', () => {
     a.fetchPortalConfig.mockResolvedValue(
       ok(portalConfig({ portalKey: 'repair', navLabels: { home: '报修首页' } })) as never
     );
-    await wrapper.findComponent({ name: 'NSelect' }).find('select').setValue('repair');
+    await wrapper.find('.pc__portal-select').setValue('repair');
     await flushPromises();
 
     expect(a.fetchPortalConfig).toHaveBeenLastCalledWith('repair');
-    // 下拉值已被同步（changePortal → setActivePortalKey → watch 回写 selectedPortal）
     expect(wrapper.findComponent({ name: 'NSelect' }).props('value')).toBe('repair');
-    // 重载后 loadDraft 用 nav 键集，home 命中配置值
-    expect((wrapper.findAll('.n-input')[0].element as HTMLTextAreaElement).value).toBe('报修首页');
+    expect((wrapper.findAll('.pc__text-input')[0].element as HTMLTextAreaElement).value).toBe('报修首页');
+  });
+
+  it('顶栏切换门户（作用域 key 变更）时重新加载草稿并清脏，避免旧门户文案覆盖新门户', async () => {
+    const a = await api();
+    a.fetchPortalConfig.mockResolvedValue(ok(portalConfig({ portalKey: 'booking' })) as never);
+
+    const wrapper = await mountPage();
+    await flushPromises();
+    // 先制造未保存编辑（dirty）
+    await wrapper.findAll('.pc__status-label')[0].setValue('改了一半');
+    await flushPromises();
+    expect(saveAllBtn(wrapper).props('disabled')).toBe(false);
+    expect(wrapper.find('.pc__dirty').text()).toContain('已修改 1 项未保存');
+
+    a.fetchPortalConfig.mockResolvedValue(
+      ok(
+        portalConfig({ portalKey: 'repair', statusLabels: { draft: { label: '维修草稿', color: '#222222' } } })
+      ) as never
+    );
+    // 模拟顶栏门户切换：改写模块级作用域 key
+    setActivePortalKey('repair');
+    await flushPromises();
+
+    expect(a.fetchPortalConfig).toHaveBeenLastCalledWith('repair');
+    // 切门户后放弃未保存编辑：脏标记清掉、草稿换成新门户的文案
+    expect(saveAllBtn(wrapper).props('disabled')).toBe(true);
+    expect((wrapper.findAll('.pc__status-label')[0].element as HTMLTextAreaElement).value).toBe('维修草稿');
+    expect(wrapper.findComponent({ name: 'NSelect' }).props('value')).toBe('repair');
   });
 
   it('切到与当前配置一致的门户时不重复请求', async () => {
@@ -268,7 +331,7 @@ describe('admin/portal-copy 门户文案页', () => {
     expect(a.fetchPortalConfig).not.toHaveBeenCalled();
 
     // 再次选 repair：config.portalKey === selectedPortal → 只重拷贝，不发请求
-    await wrapper.findComponent({ name: 'NSelect' }).find('select').setValue('repair');
+    await wrapper.find('.pc__portal-select').setValue('repair');
     await flushPromises();
     expect(a.fetchPortalConfig).not.toHaveBeenCalled();
   });
@@ -281,35 +344,42 @@ describe('admin/portal-copy 门户文案页', () => {
     const wrapper = await mountPage();
     await flushPromises();
 
-    // 未编辑时 save 按钮禁用
-    expect(saveBtn(wrapper).props('disabled')).toBe(true);
+    // 未编辑时保存全部按钮禁用、无未保存标记
+    expect(saveAllBtn(wrapper).props('disabled')).toBe(true);
+    expect(wrapper.find('.pc__dirty').text()).toBe('暂无未保存修改');
+    expect(wrapper.findAll('.pc__row.is-dirty')).toHaveLength(0);
 
     // 改第 1 行（draft）的显示名
-    await wrapper.findAll('.n-input')[0].setValue('草稿中');
+    await wrapper.findAll('.pc__status-label')[0].setValue('草稿中');
     await flushPromises();
-    expect(saveBtn(wrapper).props('disabled')).toBe(false);
+    expect(saveAllBtn(wrapper).props('disabled')).toBe(false);
+    expect(wrapper.findAll('.pc__row.is-dirty')).toHaveLength(1);
+    expect(wrapper.find('.pc__dirty-chip').text()).toBe('未保存');
+    expect(wrapper.find('.pc__dirty').text()).toContain('已修改 1 项未保存');
 
-    // 改颜色文本输入
-    await wrapper.findAll('.n-input')[1].setValue('#ABCDEF');
+    // 改颜色文本输入与颜色选择器
+    await wrapper.findAll('.pc__status-color')[0].setValue('#ABCDEF');
     await flushPromises();
-    // 改颜色选择器
-    await wrapper.find('.n-color-picker').setValue('#123456');
+    await wrapper.find('.pc__status-picker').setValue('#123456');
     await flushPromises();
 
-    await saveBtn(wrapper).trigger('click');
+    await saveAllBtn(wrapper).trigger('click');
     await flushPromises();
 
     expect(a.saveCopy).toHaveBeenCalledTimes(1);
     const payload = a.saveCopy.mock.calls[0][0] as Record<string, Record<string, { label: string; color: string }>>;
+    expect(payload.portalKey).toBe('booking');
     expect(payload.statusLabels.draft).toEqual({ label: '草稿中', color: '#123456' });
     // 三组文案都要一起提交，缺一组会把另一组清空
     expect(payload).toHaveProperty('navLabels');
     expect(payload).toHaveProperty('actionLabels');
     // 成功后清脏
-    expect(saveBtn(wrapper).props('disabled')).toBe(true);
+    expect(saveAllBtn(wrapper).props('disabled')).toBe(true);
+    expect(wrapper.findAll('.pc__row.is-dirty')).toHaveLength(0);
+    expect(wrapper.find('.pc__dirty').text()).toBe('暂无未保存修改');
   });
 
-  it('nav 组编辑文案写入 draft[group][k] 并置脏', async () => {
+  it('nav 组编辑文案写入 draft[group][k] 并置脏，保存提交 navLabels', async () => {
     const a = await api();
     a.fetchPortalConfig.mockResolvedValue(ok(portalConfig({ portalKey: 'booking' })) as never);
     a.saveCopy.mockResolvedValue(ok(null) as never);
@@ -318,15 +388,66 @@ describe('admin/portal-copy 门户文案页', () => {
     await flushPromises();
     await switchGroup(wrapper, 'nav');
 
-    await wrapper.findAll('.n-input')[0].setValue('首页');
+    await wrapper.findAll('.pc__text-input')[0].setValue('首页');
     await flushPromises();
-    expect(saveBtn(wrapper).props('disabled')).toBe(false);
+    expect(saveAllBtn(wrapper).props('disabled')).toBe(false);
 
-    await saveBtn(wrapper).trigger('click');
+    await saveAllBtn(wrapper).trigger('click');
     await flushPromises();
 
     const payload = a.saveCopy.mock.calls[0][0] as Record<string, Record<string, string>>;
     expect(payload.navLabels.home).toBe('首页');
+  });
+
+  it('行内「保存」只提交一次完整三组文案；行内「还原」恢复为基线且清脏', async () => {
+    const a = await api();
+    a.fetchPortalConfig.mockResolvedValue(ok(portalConfig({ portalKey: 'booking' })) as never);
+    a.saveCopy.mockResolvedValue(ok(null) as never);
+
+    const wrapper = await mountPage();
+    await flushPromises();
+
+    await wrapper.findAll('.pc__status-label')[0].setValue('临时值');
+    await flushPromises();
+    expect(wrapper.findAll('.pc__row.is-dirty')).toHaveLength(1);
+
+    // 行内还原：恢复基线值
+    await rowBtn(wrapper, 0, '还原').trigger('click');
+    await flushPromises();
+    expect((wrapper.findAll('.pc__status-label')[0].element as HTMLTextAreaElement).value).toBe('');
+    expect(wrapper.findAll('.pc__row.is-dirty')).toHaveLength(0);
+    expect(a.saveCopy).not.toHaveBeenCalled();
+
+    // 再次编辑后行内保存
+    await wrapper.findAll('.pc__status-label')[0].setValue('单行保存');
+    await flushPromises();
+    await rowBtn(wrapper, 0, '保存').trigger('click');
+    await flushPromises();
+
+    expect(a.saveCopy).toHaveBeenCalledTimes(1);
+    const payload = a.saveCopy.mock.calls[0][0] as Record<string, Record<string, { label: string }>>;
+    expect(payload.statusLabels.draft.label).toBe('单行保存');
+    expect(wrapper.findAll('.pc__row.is-dirty')).toHaveLength(0);
+  });
+
+  it('「还原全部」把所有未保存修改恢复为基线', async () => {
+    const a = await api();
+    a.fetchPortalConfig.mockResolvedValue(ok(portalConfig({ portalKey: 'booking' })) as never);
+
+    const wrapper = await mountPage();
+    await flushPromises();
+    await wrapper.findAll('.pc__status-label')[0].setValue('临时一');
+    await wrapper.findAll('.pc__status-label')[1].setValue('临时二');
+    await flushPromises();
+    expect(wrapper.find('.pc__dirty').text()).toContain('已修改 2 项未保存');
+
+    await restoreAllBtn(wrapper).trigger('click');
+    await flushPromises();
+    expect(wrapper.find('.pc__dirty').text()).toBe('暂无未保存修改');
+    expect((wrapper.findAll('.pc__status-label')[0].element as HTMLTextAreaElement).value).toBe('');
+    expect((wrapper.findAll('.pc__status-label')[1].element as HTMLTextAreaElement).value).toBe('');
+    expect(wrapper.findAll('.pc__row.is-dirty')).toHaveLength(0);
+    expect(saveAllBtn(wrapper).props('disabled')).toBe(true);
   });
 
   it('保存返回业务错误时保持脏，便于用户重试', async () => {
@@ -336,14 +457,15 @@ describe('admin/portal-copy 门户文案页', () => {
 
     const wrapper = await mountPage();
     await flushPromises();
-    await wrapper.findAll('.n-input')[0].setValue('x');
+    await wrapper.findAll('.pc__status-label')[0].setValue('x');
     await flushPromises();
 
-    await saveBtn(wrapper).trigger('click');
+    await saveAllBtn(wrapper).trigger('click');
     await flushPromises();
 
     // 业务错误不算保存成功，dirty 必须保留，按钮仍可点
-    expect(saveBtn(wrapper).props('disabled')).toBe(false);
+    expect(saveAllBtn(wrapper).props('disabled')).toBe(false);
+    expect(wrapper.findAll('.pc__row.is-dirty')).toHaveLength(1);
   });
 
   it('保存 reject 时留日志，finally 复位 saving', async () => {
@@ -353,15 +475,15 @@ describe('admin/portal-copy 门户文案页', () => {
 
     const wrapper = await mountPage();
     await flushPromises();
-    await wrapper.findAll('.n-input')[0].setValue('x');
+    await wrapper.findAll('.pc__status-label')[0].setValue('x');
     await flushPromises();
 
-    await saveBtn(wrapper).trigger('click');
+    await saveAllBtn(wrapper).trigger('click');
     await flushPromises();
 
     expect(errSpy).toHaveBeenCalledWith('[portal-copy] save failed:', expect.any(Error));
     // saving 已复位，dirty 仍在 → 按钮恢复可点
-    expect(saveBtn(wrapper).props('disabled')).toBe(false);
+    expect(saveAllBtn(wrapper).props('disabled')).toBe(false);
   });
 
   it('保存进行中重入被 saving 守卫拦住', async () => {
@@ -377,37 +499,35 @@ describe('admin/portal-copy 门户文案页', () => {
 
     const wrapper = await mountPage();
     await flushPromises();
-    await wrapper.findAll('.n-input')[0].setValue('并发');
+    await wrapper.findAll('.pc__status-label')[0].setValue('并发');
     await flushPromises();
 
     // saving 期间按钮被渲染成 disabled，DOM 点击不会触发，从实例派发
-    saveBtn(wrapper).vm.$emit('click');
+    saveAllBtn(wrapper).vm.$emit('click');
     await flushPromises();
-    expect(saveBtn(wrapper).props('disabled')).toBe(true);
+    expect(saveAllBtn(wrapper).props('disabled')).toBe(true);
 
-    saveBtn(wrapper).vm.$emit('click');
+    saveAllBtn(wrapper).vm.$emit('click');
     await flushPromises();
     expect(a.saveCopy).toHaveBeenCalledTimes(1);
 
     release(ok(null));
     await flushPromises();
-    expect(saveBtn(wrapper).props('disabled')).toBe(true);
+    expect(saveAllBtn(wrapper).props('disabled')).toBe(true);
   });
 
-  it('分组值落在契约之外时键集回落到 status，不渲染空表', async () => {
+  it('分组值落在契约之外时回落到 status，不渲染空表也不抛错', async () => {
     const a = await api();
     a.fetchPortalConfig.mockResolvedValue(ok(portalConfig({ portalKey: 'booking' })) as never);
 
-    // 该分组没有对应的表体（draft 里只有 nav/action/status），渲染会抛错；
-    // 这里只关心 keys 计算属性的 `?? STATUS_KEYS` 兜底被执行到，故用 errorHandler 吞掉渲染错误。
     const onError = vi.fn();
     const wrapper = await mountPage({ global: { config: { errorHandler: onError } } });
     await flushPromises();
 
-    wrapper.findComponent({ name: 'NTabs' }).vm.$emit('update:value', '__unknown__');
-    await flushPromises();
+    await switchGroup(wrapper, '__unknown__');
 
-    // 兜底键集算出来了（渲染表体才炸），错误被 errorHandler 接住而非冒泡
-    expect(onError).toHaveBeenCalled();
+    expect(onError).not.toHaveBeenCalled();
+    expect(renderedKeys(wrapper)).toEqual(STATUS_KEYS);
+    expect(wrapper.findAll('.pc__row')).toHaveLength(18);
   });
 });

@@ -17,6 +17,7 @@ import { setSessionToken } from '@/utils/auth/tokenStore';
 import type { ComponentSchema, StudioDocument, StudioPage } from '../types';
 import { defaultAutoLayout } from '../types/layout';
 import { studioPreferenceHttp } from '../repository/remote/studioPreferenceHttp';
+import { bindCollabSink } from '../core/collab/bus';
 import { createPage, resetTokenModeForTest, useDocumentStore } from './document';
 import { useHistoryStore } from './history';
 
@@ -1012,6 +1013,36 @@ describe('stores/document', () => {
       expect(last?.label).toBe('恢复版本');
       if (last) store.applyPageEdit(last.pageId, last.before);
       expect(store.currentPage?.components).toHaveLength(1);
+    });
+
+    it('协作态恢复后把整页 page.patch 补进房间（20261227-chenweihua）', () => {
+      const store = useDocumentStore();
+      const page = createPage('页面 1');
+      store.load({ document: makeDocument([page], page.id) });
+      store.addComponent(makeNode('a', 0));
+      store.addComponent(makeNode('b', 1));
+
+      const ops: Array<{ kind: string; pageId: string; payload: Record<string, unknown> }> = [];
+      bindCollabSink(op => ops.push(op));
+      try {
+        const ok = store.restorePageSlices([
+          {
+            id: page.id,
+            components: [makeNode('a', 0)],
+            comments: [],
+            guides: [],
+            background: null,
+            view: { x: 0, y: 0, zoom: 1 }
+          }
+        ]);
+        expect(ok).toBe(true);
+        const patch = ops.find(op => op.kind === 'page.patch' && op.pageId === page.id);
+        expect(patch).toBeTruthy();
+        const fields = patch?.payload.fields as { components?: ComponentSchema[] } | undefined;
+        expect(fields?.components?.map(item => item.id)).toEqual(['a']);
+      } finally {
+        bindCollabSink(null);
+      }
     });
   });
 

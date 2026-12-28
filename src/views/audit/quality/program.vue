@@ -21,6 +21,7 @@ import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import { qaCoreApi } from '../api/qa-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { exportRowsAuto } from '../demo/ext/depth-C11';
 import {
   DOC_STATUS_MAP,
   FINDING_LEVEL_MAP,
@@ -40,6 +41,9 @@ import type {
   Workpaper
 } from '../demo/ext/qa-core';
 import PageAiAdvice from '../components/PageAiAdvice.vue';
+import GapAToolbar from '../components/gap/GapAToolbar.vue';
+import GapAFormModal from '../components/gap/GapAFormModal.vue';
+import { type GapAField, useGapACrud } from '../components/gap/gapA-kit';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditQualityProgram' });
@@ -136,6 +140,86 @@ async function load(): Promise<void> {
     err.value = errText(e);
   } finally {
     loading.value = false;
+  }
+}
+
+const C11_TITLE_MAP = {
+  id: '编号',
+  code: '编号',
+  name: '名称',
+  title: '标题',
+  status: '状态',
+  keyword: '关键词',
+  createdAt: '创建时间',
+  updatedAt: '更新时间',
+  createTime: '创建时间',
+  ownerName: '负责人',
+  owner: '责任部门',
+  ownerDept: '归口部门',
+  desc: '说明',
+  description: '描述',
+  level: '等级',
+  type: '类型',
+  result: '结果',
+  action: '动作',
+  remark: '备注',
+  opinion: '意见',
+  conclusion: '结论',
+  score: '得分',
+  total: '综合得分',
+  year: '年度',
+  category: '分类',
+  dimension: '维度',
+  domainName: '所属领域',
+  method: '方法',
+  frequency: '频率',
+  dueDate: '截止日期',
+  finishedAt: '完成时间',
+  operator: '操作人',
+  reason: '原因',
+  measure: '整改措施',
+  deadline: '整改期限',
+  progress: '进度',
+  grade: '评级',
+  version: '版本',
+  publisher: '发布人',
+  publishedAt: '发布时间',
+  deptName: '部门',
+  projectName: '项目名称',
+  auditPeriod: '审计期间',
+  scope: '范围',
+  objective: '目标',
+  content: '内容',
+  detail: '详情',
+  sampleSize: '样本量',
+  findingCount: '发现数',
+  riskLevel: '风险等级',
+  closeOpinion: '闭环意见',
+  summary: '总结',
+  note: '备注说明',
+  value: '数值',
+  unit: '单位',
+  target: '目标值',
+  actual: '实际值',
+  trend: '趋势',
+  classify: '密级',
+  contacts: '联系方式',
+  amount: '金额'
+};
+
+async function c11ExportCsv(): Promise<void> {
+  try {
+    const data = await qaCoreApi.program.findings({ keyword: keyword.value, pageNum: 1, pageSize: 5000 });
+    const list = Array.isArray(data) ? data : data.rows || [];
+    exportRowsAuto({
+      fileBase: '质量体系-审计发现',
+      title: '审计发现清单',
+      rows: list as Record<string, unknown>[],
+      titleMap: C11_TITLE_MAP
+    });
+    toastOk(`已导出 ${list.length} 条记录（CSV）`);
+  } catch (e) {
+    toastError(e, '导出失败');
   }
 }
 
@@ -400,12 +484,58 @@ const findingColumns = [
   },
   { title: '日期', key: 'date', width: 110, render: (f: QualityFinding) => h('span', { class: 'num' }, f.date) }
 ];
+
+// 20261227 L2-A：检查计划编辑/删除演示内存态收口（新增沿用既有「发起检查」抽屉，不改既有 API 与种子）
+const planCrud = useGapACrud<InspectionPlan>(plans, { label: '检查计划', idPrefix: 'QP-PLAN' });
+const gapAPlanSelectedId = ref<string | number | null>(null);
+const gapAPlanEditShow = ref(false);
+const gapAPlanEditingId = ref<string | number | null>(null);
+const gapAPlanForm = reactive<Record<string, any>>({ title: '', scope: '', owner: '', plannedAt: '' });
+const gapAPlanFields: GapAField[] = [
+  { key: 'title', label: '计划标题', required: true, span: true, placeholder: '请输入检查计划标题' },
+  { key: 'scope', label: '检查范围', type: 'textarea', span: true },
+  { key: 'owner', label: '责任人' },
+  { key: 'plannedAt', label: '计划日期', type: 'date', required: true }
+];
+const gapAPlanOptions = computed(() => plans.value.map(p => ({ label: `${p.code} ${p.title}`, value: p.id })));
+
+function openGapAPlanEdit(): void {
+  const target = plans.value.find(p => String(p.id) === String(gapAPlanSelectedId.value));
+  if (!target) {
+    toastError('请先在下拉框选择要编辑的检查计划');
+    return;
+  }
+  gapAPlanEditingId.value = target.id;
+  gapAPlanForm.title = target.title;
+  gapAPlanForm.scope = target.scope;
+  gapAPlanForm.owner = target.owner;
+  gapAPlanForm.plannedAt = target.plannedAt;
+  gapAPlanEditShow.value = true;
+}
+
+function submitGapAPlanEdit(values: Record<string, any>): void {
+  if (gapAPlanEditingId.value === null) return;
+  planCrud.update(gapAPlanEditingId.value, {
+    title: String(values.title ?? ''),
+    scope: String(values.scope ?? ''),
+    owner: String(values.owner ?? ''),
+    plannedAt: String(values.plannedAt ?? '')
+  });
+  gapAPlanEditShow.value = false;
+}
+
+function removeGapAPlan(): void {
+  if (gapAPlanSelectedId.value === null) return;
+  planCrud.remove(gapAPlanSelectedId.value);
+  gapAPlanSelectedId.value = null;
+}
 </script>
 
 <template>
   <AuditPage title="质量体系与检查计划" desc="审计质量目标、程序文件、检查计划、检查底稿与质量发现的全过程管理">
     <PageAiAdvice page-key="quality/program" />
     <template #actions>
+      <NButton size="small" @click="c11ExportCsv">导出 CSV</NButton>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
         <NInput
@@ -632,6 +762,27 @@ const findingColumns = [
         </div>
       </NDrawerContent>
     </NDrawer>
+
+    <!-- 20261227 L2-A：检查计划编辑/删除（演示内存态，刷新复位） -->
+    <GapAToolbar
+      v-model:selected-id="gapAPlanSelectedId"
+      label="检查计划"
+      :options="gapAPlanOptions"
+      :show-create="false"
+      edit-text="编辑计划"
+      delete-text="删除计划"
+      confirm-text="确认删除选中的检查计划？删除后仅在当前页面内存移除，刷新页面后复位，不影响既有演示数据。"
+      @edit="openGapAPlanEdit"
+      @delete="removeGapAPlan"
+    />
+    <GapAFormModal
+      v-model:show="gapAPlanEditShow"
+      title="编辑检查计划"
+      :fields="gapAPlanFields"
+      :model="gapAPlanForm"
+      submit-text="保存修改"
+      @submit="submitGapAPlanEdit"
+    />
   </AuditPage>
 </template>
 
@@ -651,14 +802,6 @@ const findingColumns = [
   background: var(--pv-surface);
   border: 1px solid var(--pv-border-soft);
   border-radius: var(--pv-radius);
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

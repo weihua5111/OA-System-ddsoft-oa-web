@@ -14,7 +14,7 @@
 import { flushPromises } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fail, mountRsv, ok, pageOk, resetRouter } from './reservation-harness';
+import { fail, mountRsv, ok, pageOk, resetRouter, routerPush } from './reservation-harness';
 
 vi.mock('naive-ui', async () => (await import('./reservation-harness')).naiveStubs);
 vi.mock('@/service/api/reservation', async () => (await import('./reservation-harness')).autoSpyReservationApi());
@@ -34,7 +34,9 @@ async function api() {
     fetchDispatchCandidates: vi.mocked(rsv.fetchDispatchCandidates),
     manualDispatch: vi.mocked(rsv.manualDispatch),
     transferOrder: vi.mocked(rsv.transferOrder),
-    urgeWorkbenchTask: vi.mocked(rsv.urgeWorkbenchTask)
+    urgeWorkbenchTask: vi.mocked(rsv.urgeWorkbenchTask),
+    acceptOrder: vi.mocked(rsv.acceptOrder),
+    autoDispatch: vi.mocked(rsv.autoDispatch)
   };
 }
 
@@ -90,11 +92,12 @@ describe('workbench 派单工作台', () => {
     expect(rows).toHaveLength(2);
     expect(rows[0].text()).toContain('上门维修');
     expect(rows[0].text()).toContain('R1');
-    // 有 slaResolveAt → 预警标签；有 taskId → 催办按钮
+    // 每行都有状态标签；仅第一行带 slaResolveAt → 额外预警标签；只有带 taskId 才有催办
     expect(rows[0].findComponent({ name: 'NTag' }).exists()).toBe(true);
+    expect(rows[1].findComponent({ name: 'NTag' }).exists()).toBe(true);
+    expect(rows[0].find('.rsv-wb__row-acts').findComponent({ name: 'NTag' }).exists()).toBe(true);
+    expect(rows[1].find('.rsv-wb__row-acts').findComponent({ name: 'NTag' }).exists()).toBe(false);
     expect(buttonByText(rows[0], '催办')).toBeTruthy();
-    // 第二行两者皆无
-    expect(rows[1].findComponent({ name: 'NTag' }).exists()).toBe(false);
     expect(buttonByText(rows[1], '催办')).toBeUndefined();
     expect(wrapper.findComponent({ name: 'NEmpty' }).exists()).toBe(false);
 
@@ -501,6 +504,130 @@ describe('workbench 派单工作台', () => {
     expect(vm.tabName('pending_accept')).toBe('待受理');
     // 未配置 → t('nav', tab) 原样返回，不能把 wb_ 前缀键泄漏到界面
     expect(vm.tabName('unknown_tab')).toBe('unknown_tab');
+    wrapper.unmount();
+  });
+
+  it('受理成功刷新；驳回需填原因并按 accepted:false + comment 提交', async () => {
+    const a = await api();
+    a.fetchWorkbenchPending.mockResolvedValue(
+      pageOk([{ id: 'o1', orderNo: 'R1', serviceName: 's', status: 'submitted' }], 1) as never
+    );
+    a.acceptOrder.mockResolvedValue(ok(null) as never);
+
+    const wrapper = await mountPage();
+    await flushPromises();
+    a.fetchWorkbenchPending.mockClear();
+
+    await buttonByText(wrapper, '受理')!.trigger('click');
+    await flushPromises();
+    expect(a.acceptOrder).toHaveBeenCalledWith({ id: 'o1', accepted: true });
+    expect(a.fetchWorkbenchPending).toHaveBeenCalledTimes(1);
+
+    await buttonByText(wrapper, '驳回')!.trigger('click');
+    expect(wrapper.find('.rsv-wb__reject-input').exists()).toBe(true);
+    // 未填原因不发请求
+    await buttonByText(wrapper, '确认驳回')!.trigger('click');
+    await flushPromises();
+    expect(a.acceptOrder).toHaveBeenCalledTimes(1);
+
+    await wrapper.find('.rsv-wb__reject-input').setValue('信息不全');
+    await buttonByText(wrapper, '确认驳回')!.trigger('click');
+    await flushPromises();
+    expect(a.acceptOrder).toHaveBeenLastCalledWith({ id: 'o1', accepted: false, comment: '信息不全' });
+    expect(a.fetchWorkbenchPending).toHaveBeenCalledTimes(2);
+    wrapper.unmount();
+  });
+
+  it('受理与驳回接口 reject 时进 catch 留日志且不卡加载态', async () => {
+    const a = await api();
+    a.fetchWorkbenchPending.mockResolvedValue(
+      pageOk([{ id: 'o1', orderNo: 'R1', serviceName: 's', status: 'submitted' }], 1) as never
+    );
+    a.acceptOrder.mockReset().mockRejectedValueOnce(new Error('net'));
+
+    const wrapper = await mountPage();
+    await flushPromises();
+
+    await buttonByText(wrapper, '受理')!.trigger('click');
+    await flushPromises();
+    expect(errSpy).toHaveBeenCalledWith('[workbench] accept failed:', expect.any(Error));
+
+    a.acceptOrder.mockReset().mockRejectedValueOnce(new Error('net2'));
+    await buttonByText(wrapper, '驳回')!.trigger('click');
+    await wrapper.find('.rsv-wb__reject-input').setValue('信息不全');
+    await buttonByText(wrapper, '确认驳回')!.trigger('click');
+    await flushPromises();
+    expect(errSpy).toHaveBeenCalledWith('[workbench] reject failed:', expect.any(Error));
+    expect(wrapper.find('.rsv-wb__reject-input').exists()).toBe(true);
+    wrapper.unmount();
+  });
+
+  it('自动派单按 outcome 提示并刷新；业务错误时保留面板', async () => {
+    const a = await api();
+    a.fetchWorkbenchPending.mockResolvedValue(pageOk([{ id: 'o1', orderNo: 'R1', serviceName: 's' }], 1) as never);
+    a.fetchDispatchCandidates.mockResolvedValue(ok([]) as never);
+    a.autoDispatch.mockResolvedValueOnce(fail('rule down') as never);
+
+    const wrapper = await mountPage();
+    await flushPromises();
+    await openPanel(wrapper);
+    await wrapper.find('.rsv-wb__auto').trigger('click');
+    await flushPromises();
+    expect(a.autoDispatch).toHaveBeenCalledWith('o1');
+    expect(wrapper.find('.rsv-wb__panel').exists()).toBe(true);
+
+    a.fetchWorkbenchPending.mockClear();
+    a.autoDispatch.mockResolvedValueOnce(ok({ outcome: 'assigned', providerName: '李四' }) as never);
+    await wrapper.find('.rsv-wb__auto').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('.rsv-wb__panel').exists()).toBe(false);
+    expect(a.fetchWorkbenchPending).toHaveBeenCalledTimes(1);
+    wrapper.unmount();
+  });
+
+  it('行内「查看详情」跳详情；搜索带 keyword，清空后去掉 keyword', async () => {
+    const a = await api();
+    a.fetchWorkbenchPending.mockResolvedValue(pageOk([{ id: 'o1', orderNo: 'R1', serviceName: 's' }], 1) as never);
+    const wrapper = await mountPage();
+    await flushPromises();
+
+    await wrapper.find('.rsv-wb__detail').trigger('click');
+    expect(routerPush).toHaveBeenCalledWith('/reservation/order-detail?id=o1');
+
+    a.fetchWorkbenchPending.mockClear();
+    await wrapper.find('.rsv-wb__search').setValue('维修');
+    await buttonByText(wrapper, '查询')!.trigger('click');
+    await flushPromises();
+    expect(a.fetchWorkbenchPending).toHaveBeenCalledWith({
+      pageNum: 1,
+      pageSize: 10,
+      tab: 'pending_dispatch',
+      keyword: '维修'
+    });
+
+    await buttonByText(wrapper, '清空')!.trigger('click');
+    await flushPromises();
+    expect(a.fetchWorkbenchPending).toHaveBeenLastCalledWith({ pageNum: 1, pageSize: 10, tab: 'pending_dispatch' });
+    wrapper.unmount();
+  });
+
+  it('KPI 并发统计三个页签数量，并展示在统计卡', async () => {
+    const a = await api();
+    a.fetchWorkbenchPending.mockImplementation(((params: { tab: string }) => {
+      const totals: Record<string, number> = { pending_accept: 4, pending_dispatch: 7, sla_warn: 2 };
+      return Promise.resolve(pageOk([], totals[params.tab] ?? 0));
+    }) as never);
+
+    const wrapper = await mountPage();
+    await flushPromises();
+
+    expect(a.fetchWorkbenchPending).toHaveBeenCalledWith({ pageNum: 1, pageSize: 1, tab: 'pending_accept' });
+    expect(a.fetchWorkbenchPending).toHaveBeenCalledWith({ pageNum: 1, pageSize: 1, tab: 'sla_warn' });
+    const stats = wrapper.findAll('.rsv-wb__kpi');
+    expect(stats).toHaveLength(3);
+    expect(stats[0].find('.rsv-stat__value').text()).toBe('4');
+    expect(stats[1].find('.rsv-stat__value').text()).toBe('7');
+    expect(stats[2].find('.rsv-stat__value').text()).toBe('2');
     wrapper.unmount();
   });
 });

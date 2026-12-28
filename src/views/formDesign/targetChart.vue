@@ -31,7 +31,7 @@ const processAnalysisData = ref<any[]>([]);
 async function loadChartData() {
   try {
     const res = await formDesignApi.getFormDataReport({ formId: formId.value });
-    if (res.code === 200) {
+    if (!res.error && res.data) {
       const data = res.data;
       chartObj.value = data;
       warningFieldValue.value = Number(data.warningFieldValue) || 0;
@@ -47,7 +47,7 @@ async function loadChartData() {
   // 加载趋势数据
   try {
     const res1 = await formDesignApi.getFormDataTrendAnalysis({ formId: formId.value });
-    if (res1.code === 200 && res1.data?.dataList) {
+    if (!res1.error && res1.data?.dataList) {
       mapAccumulate.value = res1.data.dataList;
     }
   } catch (error) {
@@ -57,7 +57,7 @@ async function loadChartData() {
   // 加载效率分析数据
   try {
     const res3 = await formDesignApi.getFormFormdesignChart({ formId: formId.value });
-    if (res3.code === 200 && res3.data) {
+    if (!res3.error && res3.data) {
       if (res3.data.processAnalysisData) {
         processAnalysisData.value = res3.data.processAnalysisData;
       }

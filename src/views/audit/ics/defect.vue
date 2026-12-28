@@ -19,12 +19,19 @@ import {
   NTag
 } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import AuditGlyph from '../components/AuditGlyph.vue';
+import DefenseLineTag from '../components/DefenseLineTag.vue';
 import PanelCard from '../components/PanelCard.vue';
 import LightTag from '../components/LightTag.vue';
 import AiAdvice from '../components/AiAdvice.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import GapBCrudHost from '../components/gap/gapB-CrudHost.vue';
+import GapBConfirmButton from '../components/gap/gapB-ConfirmButton.vue';
+import { type GapBField } from '../components/gap/gapB-kit';
 import RiskBar from '../components/RiskBar.vue';
 import { icsCoreApi } from '../api/ics-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { exportRowsAuto } from '../demo/ext/depth-C11';
 import type { ControlMatrixRow, DefectLevel, EmbedRule, IcsDefect, IsScan, Walkthrough } from '../demo/ext/ics-core';
 import { DEFECT_LEVEL_MAP } from '../demo/ext/ics-core';
 import type { AiAdviceData } from '../types-grc';
@@ -39,6 +46,9 @@ const setInputValue = (target: object, key: string, value: string): void => {
 };
 
 defineOptions({ name: 'IcsDefect' });
+
+// B 批：缺陷台账内存态编辑/删除宿主（列 render 先于下方定义，ref 提前声明）
+const gapBHost = ref<InstanceType<typeof GapBCrudHost> | null>(null);
 
 const loading = ref(false);
 const err = ref('');
@@ -66,12 +76,6 @@ const filteredDefects = computed(() =>
   })
 );
 
-function levelTone(level: DefectLevel): 'red' | 'yellow' | 'neutral' {
-  if (level === 'MAJOR') return 'red';
-  if (level === 'IMPORTANT') return 'yellow';
-  return 'neutral';
-}
-
 async function load(): Promise<void> {
   loading.value = true;
   err.value = '';
@@ -92,6 +96,64 @@ async function load(): Promise<void> {
     err.value = errText(e);
   } finally {
     loading.value = false;
+  }
+}
+
+const C11_TITLE_MAP = {
+  id: '编号',
+  code: '缺陷编号',
+  title: '缺陷标题',
+  org: '责任单位',
+  level: '认定等级',
+  suggestLevel: 'AI建议等级',
+  confirmLevel: '确认等级',
+  source: '来源',
+  status: '状态',
+  description: '缺陷描述',
+  basis: '认定依据',
+  deviationReason: '改级理由',
+  decisionMeetingNo: '重大缺陷决策会议',
+  decisionAt: '决策时间',
+  decisionBy: '决策人',
+  confidence: '置信度',
+  createdAt: '登记时间',
+  ownerName: '责任人',
+  anchors: '锚点',
+  walkthroughNo: '穿行编号',
+  controlName: '控制名称',
+  conclusion: '测试结论',
+  sampleSize: '样本量',
+  scanNo: '排查编号',
+  systemName: '系统名称',
+  result: '排查结果',
+  ruleCode: '规则编码',
+  ruleName: '规则名称',
+  enabled: '是否启用',
+  hitCount: '命中次数',
+  createdAtText: '时间'
+};
+
+function matchDefectFilter(d: IcsDefect): boolean {
+  if (query.level && d.level !== query.level) return false;
+  if (query.source && d.source !== query.source) return false;
+  const text = query.keyword.trim().toLowerCase();
+  if (text && !`${d.title} ${d.org} ${d.code}`.toLowerCase().includes(text)) return false;
+  return true;
+}
+
+async function exportDefects(): Promise<void> {
+  try {
+    const page = await icsCoreApi.defect.page({ pageNum: 1, pageSize: 5000 });
+    const list = page.rows.filter(matchDefectFilter);
+    exportRowsAuto({
+      fileBase: 'ICS缺陷认定台账',
+      title: '内部控制缺陷认定台账（当前筛选全量）',
+      rows: list as unknown as Record<string, unknown>[],
+      titleMap: C11_TITLE_MAP
+    });
+    toastOk(`已导出 ${list.length} 条缺陷记录（CSV）`);
+  } catch (e) {
+    toastError(e, '导出失败');
   }
 }
 
@@ -130,6 +192,17 @@ function openDetail(d: IcsDefect): void {
   detail.meetingAt = d.decisionAt;
   detail.meetingBy = d.decisionBy;
   detail.show = true;
+}
+
+function exportDetail(): void {
+  if (!detail.item) return;
+  exportRowsAuto({
+    fileBase: `ICS缺陷-${detail.item.code}`,
+    title: '内部控制缺陷认定记录',
+    rows: [detail.item] as unknown as Record<string, unknown>[],
+    titleMap: C11_TITLE_MAP
+  });
+  toastOk('已导出当前缺陷记录（CSV）');
 }
 
 async function submitConfirm(): Promise<void> {
@@ -297,7 +370,9 @@ function runTrial(): void {
     return;
   }
   const stopWords = new Set(['规则', '条件', '必须', '应当', '以及', '或者', '的', '与', '和', '且', '或', '时']);
-  const tokens = Array.from(new Set(rule.condition.match(/[一-龥A-Za-z0-9]{2,}/g) || [])).filter(t => !stopWords.has(t));
+  const tokens = Array.from(new Set(rule.condition.match(/[一-龥A-Za-z0-9]{2,}/g) || [])).filter(
+    t => !stopWords.has(t)
+  );
   const matched = tokens.filter(t => desc.includes(t));
   const hit = matched.length > 0;
   trialRecords.value.unshift({
@@ -369,7 +444,8 @@ const defectColumns = [
     title: '等级',
     key: 'level',
     width: 100,
-    render: (r: IcsDefect) => h(LightTag, { tone: levelTone(r.level), text: DEFECT_LEVEL_MAP[r.level] })
+    render: (r: IcsDefect) =>
+      h(DefenseLineTag, { kind: 'IC_DEFECT', code: r.level, text: DEFECT_LEVEL_MAP[r.level] })
   },
   { title: '来源', key: 'source', width: 100 },
   { title: '单位', key: 'org', width: 140 },
@@ -402,11 +478,52 @@ const defectColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 90,
+    width: 188,
     render: (r: IcsDefect) =>
-      h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '认定')
+      h('div', { class: 'ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '认定'),
+        h(
+          NButton,
+          { text: true, type: 'primary', size: 'tiny', onClick: () => gapBHost.value?.openEdit(r) },
+          () => '编辑'
+        ),
+        h(GapBConfirmButton, {
+          text: '删除',
+          type: 'error',
+          size: 'tiny',
+          title: `确认删除缺陷「${r.code}」？仅删除当前页面内存态记录，刷新后复位。`,
+          onConfirm: () => gapBHost.value?.remove(r)
+        })
+      ])
   }
 ];
+
+// B 批：缺陷内存态编辑字段（新增仍走既有扫描生成/认定流程，删除走二次确认）
+const gapBLevelOptions = Object.entries(DEFECT_LEVEL_MAP).map(([value, label]) => ({
+  label: String(label),
+  value
+}));
+const gapBDefectFields: GapBField[] = [
+  { key: 'code', label: '缺陷编号', required: true },
+  { key: 'title', label: '缺陷标题', required: true, span: 2 },
+  { key: 'org', label: '责任单位' },
+  { key: 'source', label: '来源' },
+  { key: 'level', label: '缺陷等级', type: 'select', options: gapBLevelOptions },
+  {
+    key: 'status',
+    label: '状态',
+    type: 'select',
+    options: [
+      { label: '待认定', value: 'PENDING' },
+      { label: '已确认', value: 'CONFIRMED' }
+    ]
+  },
+  { key: 'desc', label: '缺陷描述', type: 'textarea', span: 2 }
+];
+function gapBOnDefectCreated(row: Record<string, unknown>): void {
+  // 缺陷表渲染依赖 anchors 数组，内存态新建行补空锚点
+  row.anchors = [];
+}
 
 const scanColumns = [
   { title: '单位', key: 'org', width: 130 },
@@ -465,7 +582,7 @@ const matrixColumns = [
     width: 76,
     align: 'center' as const,
     render: (r: ControlMatrixRow) =>
-      h('span', { class: ['check', r.measures[i] ? 'on' : ''] }, r.measures[i] ? '✓' : '—')
+      h('span', { class: ['check', r.measures[i] ? 'on' : ''] }, r.measures[i] ? h(AuditGlyph, { name: 'check', size: 14 }) : '—')
   })),
   {
     title: '自动化',
@@ -515,6 +632,8 @@ const ruleColumns = [
     title="缺陷认定与穿行测试"
     desc="缺陷分级引擎、AI 定级建议、穿行测试样本量与轨迹、系统排查、措施嵌入矩阵与拦截规则"
   >
+    <!-- 20261227-chenweihua：AI 解读统一放在页面内容最上方，与其它审计页位置一致 -->
+    <PageAiAdvice page-key="ics/defect" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar v-if="activeTab === 'defect'">
@@ -534,6 +653,7 @@ const ruleColumns = [
           style="width: 140px"
         />
       </AuditFilterBar>
+      <NButton v-if="activeTab === 'defect'" size="small" @click="exportDefects">导出 CSV</NButton>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
@@ -626,16 +746,9 @@ const ruleColumns = [
               <div class="walk-foot">
                 <span>设计结论：{{ w.designResult }}</span>
                 <span>执行结论：{{ w.execResult }}</span>
-                <NPopconfirm
-                  v-if="!submittedWalkIds.includes(w.id)"
-                  @positive-click="submitWalkthrough(w)"
-                >
+                <NPopconfirm v-if="!submittedWalkIds.includes(w.id)" @positive-click="submitWalkthrough(w)">
                   <template #trigger>
-                    <NButton
-                      size="tiny"
-                      :disabled="!missingAttachments(w)"
-                      title="底稿不齐时提交置灰"
-                    >
+                    <NButton size="tiny" :disabled="!missingAttachments(w)" title="底稿不齐时提交置灰">
                       提交底稿
                     </NButton>
                   </template>
@@ -729,7 +842,11 @@ const ruleColumns = [
         <div class="d-head">
           <div class="d-name">{{ detail.item.title }}</div>
           <div class="d-meta">
-            <LightTag :tone="levelTone(detail.item.level)" :text="DEFECT_LEVEL_MAP[detail.item.level]" />
+            <DefenseLineTag
+              kind="IC_DEFECT"
+              :code="detail.item.level"
+              :text="DEFECT_LEVEL_MAP[detail.item.level]"
+            />
             <span>{{ detail.item.source }}</span>
             <span>{{ detail.item.org }}</span>
           </div>
@@ -772,7 +889,8 @@ const ruleColumns = [
 
         <template #footer>
           <div class="m-foot">
-            <NButton size="small" @click="detail.show = false">取消</NButton>
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton size="small" @click="exportDetail">导出本条</NButton>
             <NButton size="small" type="primary" @click="submitConfirm">确认等级</NButton>
           </div>
         </template>
@@ -819,6 +937,17 @@ const ruleColumns = [
         </template>
       </NDrawerContent>
     </NDrawer>
+
+    <!-- B 批：编辑 / 删除缺陷（内存态，刷新复位） -->
+    <GapBCrudHost
+      ref="gapBHost"
+      v-model:rows="defects"
+      :fields="gapBDefectFields"
+      id-prefix="ICD"
+      title="内控缺陷"
+      edit-title="编辑缺陷（演示）"
+      @created="gapBOnDefectCreated"
+    />
   </AuditPage>
 </template>
 
@@ -828,14 +957,6 @@ const ruleColumns = [
   flex-wrap: wrap;
   gap: 12px;
   margin-bottom: 12px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

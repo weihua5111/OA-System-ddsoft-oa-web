@@ -6,13 +6,21 @@ import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
 import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import GapBCrudHost from '../components/gap/gapB-CrudHost.vue';
+import GapBConfirmButton from '../components/gap/gapB-ConfirmButton.vue';
+import { type GapBField } from '../components/gap/gapB-kit';
 import { boardCoreApi } from '../api/board-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { INQUIRY_STATUS_MAP } from '../demo/ext/board-core';
 import type { BoardInquiry, InquiryStatus } from '../demo/ext/board-core';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditBoardInquiry' });
+
+// B 批：问询台账内存态编辑/删除宿主（列 render 先于下方逻辑定义，ref 提前声明）
+const gapBHost = ref<InstanceType<typeof GapBCrudHost> | null>(null);
 
 const query = reactive({
   status: null as InquiryStatus | null,
@@ -53,7 +61,7 @@ async function exportCsv(): Promise<void> {
       targetDept: query.targetDept,
       keyword: query.keyword.trim() || undefined,
       pageNum: 1,
-      pageSize: 9999
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
     });
     if (!p.rows.length) {
       toastError('当前筛选无问询记录可导出');
@@ -174,10 +182,22 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 180,
+    width: 252,
     render: (r: BoardInquiry) => {
       const btns = [
-        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情')
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
+        h(
+          NButton,
+          { text: true, type: 'primary', size: 'tiny', onClick: () => gapBHost.value?.openEdit(r) },
+          () => '编辑'
+        ),
+        h(GapBConfirmButton, {
+          text: '删除',
+          type: 'error',
+          size: 'tiny',
+          title: `确认删除问询单「${r.no}」？仅删除当前页面内存态记录，刷新后复位。`,
+          onConfirm: () => gapBHost.value?.remove(r)
+        })
       ];
       if (r.status !== 'REPLIED') {
         btns.push(h(NButton, { text: true, type: 'success', size: 'tiny', onClick: () => openReply(r) }, () => '答复'));
@@ -186,6 +206,16 @@ const columns = [
       return h('div', { class: 'ops' }, btns);
     }
   }
+];
+
+// B 批：内存态编辑字段（新增仍走既有「发起问询」接口弹窗，删除走二次确认）
+const gapBFields: GapBField[] = [
+  { key: 'no', label: '问询编号', required: true },
+  { key: 'asker', label: '提问董事', required: true },
+  { key: 'targetDept', label: '对象部门', type: 'select', required: true, options: DEPT_OPTIONS },
+  { key: 'replyDeadline', label: '答复期限', required: true, placeholder: 'YYYY-MM-DD' },
+  { key: 'status', label: '状态', type: 'select', options: STATUS_OPTIONS },
+  { key: 'question', label: '问题摘要', type: 'textarea', span: 2, required: true }
 ];
 
 async function load(): Promise<void> {
@@ -366,6 +396,7 @@ async function confirmUrge(): Promise<void> {
 
 <template>
   <AuditPage title="质询与问询" desc="董事在董事会会议前后对管理层及相关部门提出问询，跟踪答复与闭环情况">
+    <PageAiAdvice page-key="board/inquiry" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -476,6 +507,32 @@ async function confirmUrge(): Promise<void> {
           <p v-else class="muted">尚未答复</p>
           <div v-if="detail.item.repliedAt" class="reply-time">答复时间：{{ detail.item.repliedAt }}</div>
         </div>
+        <template #footer>
+          <div class="drawer-foot">
+            <template v-if="detail.item">
+              <NButton size="small" secondary @click="exportInquiryWord(detail.item)">导出问询单（Word）</NButton>
+              <NButton
+                v-if="detail.item.status !== 'REPLIED'"
+                size="small"
+                type="primary"
+                @click="openReply(detail.item)"
+              >
+                部门答复
+              </NButton>
+              <NButton
+                v-if="detail.item.status === 'PENDING'"
+                size="small"
+                type="warning"
+                ghost
+                @click="askUrge(detail.item)"
+              >
+                催办
+              </NButton>
+              <NButton v-else-if="detail.item.status === 'REPLIED'" size="small" disabled>已答复闭环</NButton>
+            </template>
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
 
@@ -549,6 +606,17 @@ async function confirmUrge(): Promise<void> {
         </div>
       </template>
     </NModal>
+
+    <!-- B 批：编辑 / 删除问询（内存态，刷新复位） -->
+    <GapBCrudHost
+      ref="gapBHost"
+      v-model:rows="rows"
+      v-model:total="total"
+      :fields="gapBFields"
+      id-prefix="INQ"
+      title="问询单"
+      edit-title="编辑问询单（演示）"
+    />
   </AuditPage>
 </template>
 
@@ -565,14 +633,6 @@ async function confirmUrge(): Promise<void> {
   border-radius: var(--pv-radius);
   padding: 12px 16px 16px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -729,5 +789,11 @@ async function confirmUrge(): Promise<void> {
 .muted {
   color: var(--pv-muted);
   font-size: 12px;
+}
+.drawer-foot {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 </style>

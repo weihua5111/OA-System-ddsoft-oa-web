@@ -2,14 +2,18 @@
 // 20261225-chenweihua：FE-W28-09 预警对标管理。
 // 内部 / 外部对标方案筛选；差距表（本组织值 / 标杆值 / 差距 / 排名）；红榜 TOP3 与黑榜后 3。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import { NButton, NDataTable, NEmpty, NInput, NInputNumber, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import AuditPage from '../components/AuditPage.vue';
 import { warnOpsApi } from '../api/warn-ops-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { type C08Trace, c08Now, useC08Selection } from '../demo/ext/depth-C08';
 import type { WarnBenchmarkRow } from '../demo/ext/warn-ops';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditWarnBenchmark' });
+
+type LogRow = C08Trace & { target: string };
 
 const MODE_MAP: Record<string, string> = { INTERNAL: '内部对标', EXTERNAL: '外部对标' };
 const MODE_OPTIONS = Object.entries(MODE_MAP).map(([value, label]) => ({ label, value }));
@@ -25,6 +29,132 @@ const query = reactive({
   keyword: '',
   mode: null as string | null
 });
+
+const logs = ref<LogRow[]>([]);
+const removingId = ref('');
+const batchRemoving = ref(false);
+const { checkedKeys, onChecked, clear: clearChecked } = useC08Selection<WarnBenchmarkRow>();
+const editModal = reactive({
+  show: false,
+  saving: false,
+  mode: 'create' as 'create' | 'edit',
+  id: '',
+  form: {
+    code: '',
+    name: '',
+    mode: 'INTERNAL' as WarnBenchmarkRow['mode'],
+    orgName: '',
+    metricName: '',
+    selfValue: 0,
+    benchmarkValue: 0,
+    unit: '%',
+    rank: 0,
+    total: 0,
+    note: ''
+  }
+});
+
+function pushLog(target: string, action: string, note?: string): void {
+  logs.value.unshift({ at: c08Now(), operator: '审计管理员（演示）', action, note, target });
+}
+
+function openCreate(): void {
+  editModal.mode = 'create';
+  editModal.id = '';
+  editModal.form = {
+    code: '',
+    name: '',
+    mode: 'INTERNAL',
+    orgName: '',
+    metricName: '',
+    selfValue: 0,
+    benchmarkValue: 0,
+    unit: '%',
+    rank: 0,
+    total: 0,
+    note: ''
+  };
+  editModal.show = true;
+}
+
+function openEdit(r: WarnBenchmarkRow): void {
+  editModal.mode = 'edit';
+  editModal.id = r.id;
+  editModal.form = {
+    code: r.code,
+    name: r.name,
+    mode: r.mode,
+    orgName: r.orgName,
+    metricName: r.metricName,
+    selfValue: r.selfValue,
+    benchmarkValue: r.benchmarkValue,
+    unit: r.unit,
+    rank: r.rank,
+    total: r.total,
+    note: r.note
+  };
+  editModal.show = true;
+}
+
+async function submitEdit(): Promise<void> {
+  const f = editModal.form;
+  if (!f.code.trim() || !f.name.trim() || !f.metricName.trim()) {
+    toastError('编号、对标名称、指标名称为必填项');
+    return;
+  }
+  editModal.saving = true;
+  try {
+    if (editModal.mode === 'create') {
+      await warnOpsApi.benchmark.create({ ...f });
+      pushLog(f.name, '新增对标记录', `${f.metricName}：${f.selfValue}/${f.benchmarkValue}`);
+      toastOk('对标记录已新增（演示内存态，刷新复位）');
+    } else {
+      await warnOpsApi.benchmark.update(editModal.id, { ...f });
+      pushLog(f.name, '编辑对标记录', `${f.metricName}（${editModal.id}）`);
+      toastOk('对标记录已保存');
+    }
+    editModal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    editModal.saving = false;
+  }
+}
+
+async function removeRow(r: WarnBenchmarkRow): Promise<void> {
+  removingId.value = r.id;
+  try {
+    await warnOpsApi.benchmark.remove(r.id);
+    pushLog(r.name, '删除对标记录', r.metricName);
+    toastOk('对标记录已删除（演示内存态）');
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    removingId.value = '';
+  }
+}
+
+async function batchRemove(): Promise<void> {
+  const ids = [...checkedKeys.value];
+  if (!ids.length) {
+    toastError('请先勾选要删除的对标记录');
+    return;
+  }
+  batchRemoving.value = true;
+  try {
+    const results = await Promise.allSettled(ids.map(id => warnOpsApi.benchmark.remove(id)));
+    const ok = results.filter(r => r.status === 'fulfilled').length;
+    const failed = results.length - ok;
+    pushLog('批量删除对标记录', '批量删除', `${ok} 条成功${failed ? `，${failed} 条失败` : ''}`);
+    toastOk(failed ? `已删除 ${ok} 条，${failed} 条失败（演示内存态）` : `已批量删除 ${ok} 条对标记录（演示内存态）`);
+    clearChecked();
+    await load();
+  } finally {
+    batchRemoving.value = false;
+  }
+}
 
 async function load(): Promise<void> {
   loading.value = true;
@@ -135,6 +265,7 @@ function badgeTagType(badge: string): 'success' | 'error' | 'default' {
 }
 
 const columns = [
+  { type: 'selection' as const, width: 44 },
   { title: '编号', key: 'code', width: 128, render: (r: WarnBenchmarkRow) => h('span', { class: 'mono' }, r.code) },
   {
     title: '对标方案 / 对象',
@@ -177,12 +308,32 @@ const columns = [
     width: 80,
     render: (r: WarnBenchmarkRow) =>
       h(NTag, { size: 'tiny', bordered: false, type: badgeTagType(r.badge) }, () => BADGE_MAP[r.badge])
+  },
+  {
+    title: '操作',
+    key: 'ops',
+    width: 130,
+    fixed: 'right' as const,
+    render: (r: WarnBenchmarkRow) =>
+      h('div', { class: 'ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeRow(r) },
+          {
+            trigger: () =>
+              h(NButton, { text: true, type: 'error', size: 'tiny', loading: removingId.value === r.id }, () => '删除'),
+            default: () => `确认删除对标记录「${r.name} · ${r.metricName}」？`
+          }
+        )
+      ])
   }
 ];
 </script>
 
 <template>
   <AuditPage title="预警对标管理" desc="内部 / 外部预警指标对标：本组织值与标杆值差距、排名及红黑榜">
+    <PageAiAdvice page-key="warn/benchmark" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -208,12 +359,22 @@ const columns = [
         <NButton size="small" ghost type="primary" @click="exportRows">导出 CSV</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" type="primary" @click="openCreate">新增对标</NButton>
     </template>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
 
     <div class="layout">
       <div class="card">
+        <div v-if="checkedKeys.length" class="batch-bar">
+          <span>已勾选 {{ checkedKeys.length }} 条对标记录</span>
+          <NPopconfirm @positive-click="batchRemove">
+            <template #trigger>
+              <NButton size="tiny" type="error" ghost :loading="batchRemoving">批量删除</NButton>
+            </template>
+            确认删除勾选的对标记录？删除后当前会话不可恢复（刷新复位）。
+          </NPopconfirm>
+        </div>
         <NSpin :show="loading">
           <NDataTable
             class="dt"
@@ -223,9 +384,13 @@ const columns = [
             size="small"
             :pagination="false"
             :row-key="(r: WarnBenchmarkRow) => r.id"
+            :checked-row-keys="checkedKeys"
+            @update:checked-row-keys="onChecked"
           >
             <template #empty>
-              <NEmpty description="暂无对标方案" size="small" />
+              <NEmpty description="暂无对标方案，可新增内部/外部对标记录" size="small">
+                <NButton size="small" type="primary" @click="openCreate">新增对标</NButton>
+              </NEmpty>
             </template>
           </NDataTable>
         </NSpin>
@@ -267,8 +432,95 @@ const columns = [
             <div v-if="!black.length"><NEmpty description="暂无黑榜记录" size="small" /></div>
           </div>
         </div>
+
+        <div class="card">
+          <div class="panel-head">
+            <span class="panel-title">本次操作留痕</span>
+            <span class="panel-hint">演示内存态 · 刷新复位</span>
+          </div>
+          <div v-for="(l, i) in logs" :key="i" class="log-row">
+            <span class="log-time">{{ l.at }}</span>
+            <NTag size="tiny" :bordered="false" type="success">{{ l.action }}</NTag>
+            <span class="log-target">{{ l.target }}</span>
+            <span v-if="l.note" class="log-note">{{ l.note }}</span>
+          </div>
+          <NEmpty v-if="!logs.length" description="暂无新增 / 编辑 / 删除操作" size="small" />
+        </div>
       </div>
     </div>
+
+    <NModal
+      v-model:show="editModal.show"
+      preset="card"
+      class="edit-modal"
+      :title="editModal.mode === 'create' ? '新增对标记录' : '编辑对标记录'"
+    >
+      <div class="form-grid">
+        <div class="f-row">
+          <label>
+            编号
+            <i>*</i>
+          </label>
+          <NInput v-model:value="editModal.form.code" size="small" maxlength="40" placeholder="如 BM-2026-01" />
+        </div>
+        <div class="f-row">
+          <label>类型</label>
+          <NSelect v-model:value="editModal.form.mode" size="small" :options="MODE_OPTIONS" />
+        </div>
+        <div class="f-row span2">
+          <label>
+            对标名称
+            <i>*</i>
+          </label>
+          <NInput
+            v-model:value="editModal.form.name"
+            size="small"
+            maxlength="60"
+            placeholder="如：应收账款周转效率对标"
+          />
+        </div>
+        <div class="f-row">
+          <label>对象单位</label>
+          <NInput v-model:value="editModal.form.orgName" size="small" maxlength="40" />
+        </div>
+        <div class="f-row">
+          <label>
+            指标名称
+            <i>*</i>
+          </label>
+          <NInput v-model:value="editModal.form.metricName" size="small" maxlength="40" />
+        </div>
+        <div class="f-row">
+          <label>本组织值</label>
+          <NInputNumber v-model:value="editModal.form.selfValue" size="small" :show-button="false" class="full" />
+        </div>
+        <div class="f-row">
+          <label>标杆值</label>
+          <NInputNumber v-model:value="editModal.form.benchmarkValue" size="small" :show-button="false" class="full" />
+        </div>
+        <div class="f-row">
+          <label>单位</label>
+          <NInput v-model:value="editModal.form.unit" size="small" maxlength="10" />
+        </div>
+        <div class="f-row">
+          <label>排名 / 样本</label>
+          <div class="rank-inputs">
+            <NInputNumber v-model:value="editModal.form.rank" size="small" :show-button="false" class="full" />
+            <NInputNumber v-model:value="editModal.form.total" size="small" :show-button="false" class="full" />
+          </div>
+        </div>
+        <div class="f-row span2">
+          <label>备注</label>
+          <NInput v-model:value="editModal.form.note" type="textarea" size="small" :rows="2" maxlength="200" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="editModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="editModal.saving" @click="submitEdit">保存</NButton>
+        </div>
+      </template>
+    </NModal>
   </AuditPage>
 </template>
 
@@ -326,14 +578,6 @@ const columns = [
 .panel-hint {
   font-size: 12px;
   color: var(--pv-muted);
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -428,5 +672,69 @@ const columns = [
   .layout {
     grid-template-columns: 1fr;
   }
+}
+.ops {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.log-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px dashed var(--pv-border-soft);
+  font-size: 12px;
+}
+.log-time {
+  color: var(--pv-muted);
+  font-variant-numeric: tabular-nums;
+}
+.log-target {
+  color: var(--pv-text);
+}
+.log-note {
+  flex-basis: 100%;
+  color: var(--pv-text-2);
+}
+.edit-modal {
+  width: 680px;
+  max-width: calc(100vw - 32px);
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 16px;
+}
+.f-row {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+}
+.f-row.span2 {
+  grid-column: 1 / -1;
+}
+.f-row label {
+  color: var(--pv-text-2);
+}
+.f-row label i {
+  color: var(--pv-error);
+  font-style: normal;
+}
+.full {
+  width: 100%;
+}
+.rank-inputs {
+  display: flex;
+  gap: 8px;
+}
+.m-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
 }
 </style>

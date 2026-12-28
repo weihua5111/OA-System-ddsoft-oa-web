@@ -2,12 +2,16 @@
 // 20261225-chenweihua：W11 文书模板。模板列表（编号/名称/类型/版本/状态，筛选+关键词+分页），
 // 变量面板点击插入正文，正文编辑区，实时预览（替换示例值），新增模板与发布新版本。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import { NButton, NDataTable, NEmpty, NInput, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
+import AiAdvice from '../components/AiAdvice.vue';
 import { cfgDesignApi } from '../api/cfg-design-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { c12Advice, downloadCsv, downloadWord, escapeHtml, fileStamp, pushTrace } from '../demo/ext/depth-C12';
+import type { DepthTrace } from '../demo/ext/depth-C12';
 import type { DocTemplate, TemplateType } from '../demo/ext/cfg-design';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditConfigTemplate' });
@@ -18,6 +22,10 @@ const rows = ref<DocTemplate[]>([]);
 const total = ref(0);
 const current = ref<DocTemplate | null>(null);
 const draftBody = ref('');
+const traces = ref<DepthTrace[]>([]);
+function addTrace(action: string, note?: string): void {
+  pushTrace(traces.value, action, { note });
+}
 
 const query = reactive({ type: null as string | null, keyword: '', pageNum: 1, pageSize: 6 });
 
@@ -151,6 +159,7 @@ async function saveTemplate(): Promise<void> {
       body: draftBody.value,
       variables: extractVars(draftBody.value)
     });
+    addTrace('保存模板正文', `${current.value.name} ${current.value.version}`);
     toastOk('模板已保存');
     await Promise.all([load(), openTemplate(current.value)]);
   } catch (e) {
@@ -162,11 +171,70 @@ async function publish(): Promise<void> {
   if (!current.value) return;
   try {
     await cfgDesignApi.template.publish(current.value.id);
+    addTrace('发布模板新版本', current.value.name);
     toastOk('已发布新版本');
     await Promise.all([load(), openTemplate(current.value)]);
   } catch (e) {
     toastError(e);
   }
+}
+
+async function removeTemplate(t: DocTemplate): Promise<void> {
+  try {
+    await cfgDesignApi.template.remove(t.id);
+    addTrace('删除模板', `${t.name} ${t.version}`);
+    toastOk('模板已删除');
+    if (current.value?.id === t.id) current.value = null;
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function exportList(): Promise<void> {
+  try {
+    const p = await cfgDesignApi.template.page({
+      type: query.type || undefined,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
+    });
+    if (!p.rows.length) {
+      toastError('当前筛选结果为空，无可导出数据');
+      return;
+    }
+    downloadCsv(
+      `文书模板清单-${fileStamp()}.csv`,
+      ['编号', '模板名称', '类型', '版本', '状态', '更新时间', '责任人'],
+      p.rows.map(t => [
+        t.code,
+        t.name,
+        TYPE_MAP[t.type]?.label || t.type,
+        t.version,
+        STATUS_MAP[t.status]?.label || t.status,
+        t.updatedAt,
+        t.ownerName
+      ])
+    );
+    toastOk(`已导出 ${p.rows.length} 条模板（CSV，当前筛选全量）`);
+  } catch (e) {
+    toastError(e, '导出失败');
+  }
+}
+
+function renderPreview(body: string): string {
+  return body.replace(/\{\{([^}]+)\}\}/g, (_m, v: string) => SAMPLE_VALUES[v.trim()] || '〔示例值〕');
+}
+
+function exportCurrentWord(t: DocTemplate | null = current.value, body: string = draftBody.value): void {
+  if (!t) return;
+  const rendered = renderPreview(body);
+  const html = `<h2>${escapeHtml(t.name)}（${escapeHtml(t.version)}）</h2>
+  <p>编号：${escapeHtml(t.code)}&nbsp;&nbsp;类型：${escapeHtml(TYPE_MAP[t.type]?.label || '')}&nbsp;&nbsp;状态：${escapeHtml(STATUS_MAP[t.status]?.label || '')}</p>
+  <pre style="white-space:pre-wrap;font-family:SimSun,serif;font-size:12pt;line-height:1.8;">${escapeHtml(rendered)}</pre>`;
+  downloadWord(`文书模板-${t.name}-${t.version}-${fileStamp()}.doc`, t.name, html);
+  addTrace('导出模板 Word', t.name);
+  toastOk('模板已导出为 Word 兼容文档（.doc）');
 }
 
 function openCreate(): void {
@@ -187,7 +255,8 @@ async function submitCreate(): Promise<void> {
       body: createModal.form.body || '正文待编辑：{{项目名称}}',
       variables: extractVars(createModal.form.body)
     });
-    toastOk('模板已创建');
+    addTrace('新增模板', createModal.form.name.trim());
+    toastOk('模板已创建（前端演示内存态，刷新复位）');
     createModal.show = false;
     await load();
     const detail = await cfgDesignApi.template.detail(id);
@@ -217,7 +286,29 @@ const columns = [
     render: (t: DocTemplate) =>
       h(NTag, { size: 'tiny', bordered: false, type: STATUS_MAP[t.status].type }, () => STATUS_MAP[t.status].label)
   },
-  { title: '更新时间', key: 'updatedAt', width: 150 }
+  { title: '更新时间', key: 'updatedAt', width: 150 },
+  {
+    title: '操作',
+    key: 'ops',
+    width: 150,
+    render: (t: DocTemplate) =>
+      h('div', { class: 'ops', onClick: (e: Event) => e.stopPropagation() }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openTemplate(t) }, () => '编辑'),
+        h(
+          NButton,
+          { text: true, type: 'primary', size: 'tiny', onClick: () => exportCurrentWord(t, t.body) },
+          () => '导出'
+        ),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeTemplate(t) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除模板「${t.name} ${t.version}」？删除后不可恢复。`
+          }
+        )
+      ])
+  }
 ];
 
 function rowProps(t: DocTemplate): Record<string, unknown> {
@@ -230,7 +321,11 @@ function rowProps(t: DocTemplate): Record<string, unknown> {
 </script>
 
 <template>
-  <AuditPage title="文书模板" desc="报告、意见书、通知、函件与检查表模板；变量占位，预览按示例值替换，发布形成新版本">
+  <AuditPage
+    title="文书模板"
+    desc="报告、意见书、通知、函件与检查表模板；变量占位，预览按示例值替换，发布形成新版本（演示写操作仅保存在当前页面内存，刷新复位）"
+  >
+    <AiAdvice :advice="c12Advice('config/template')" page-key="config/template" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -260,10 +355,14 @@ function rowProps(t: DocTemplate): Record<string, unknown> {
         <NButton size="small" type="primary" @click="search">查询</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportList">导出 CSV</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增模板</NButton>
     </template>
 
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
+    <div v-if="err" class="err">
+      加载失败：{{ err }}
+      <NButton size="tiny" type="primary" @click="load">重试</NButton>
+    </div>
 
     <NSpin :show="loading">
       <PanelCard title="模板列表">
@@ -278,7 +377,11 @@ function rowProps(t: DocTemplate): Record<string, unknown> {
           :row-props="rowProps"
         >
           <template #empty>
-            <NEmpty description="暂无模板" size="small" />
+            <NEmpty description="暂无符合条件的文书模板" size="small">
+              <template #extra>
+                <NButton size="small" type="primary" @click="openCreate">新增模板</NButton>
+              </template>
+            </NEmpty>
           </template>
         </NDataTable>
 
@@ -314,7 +417,13 @@ function rowProps(t: DocTemplate): Record<string, unknown> {
             <NButton size="small" type="primary" :disabled="current.status === 'ARCHIVED'" @click="saveTemplate">
               保存模板
             </NButton>
-            <NButton size="small" :disabled="current.status === 'ARCHIVED'" @click="publish">发布新版本</NButton>
+            <NPopconfirm @positive-click="publish">
+              <template #trigger>
+                <NButton size="small" :disabled="current.status === 'ARCHIVED'">发布新版本</NButton>
+              </template>
+              确认发布「{{ current.name }}」新版本？发布后版本号递增并对新单据生效，历史版本保留。
+            </NPopconfirm>
+            <NButton size="small" @click="exportCurrentWord()">导出 Word</NButton>
           </div>
         </PanelCard>
 
@@ -322,6 +431,20 @@ function rowProps(t: DocTemplate): Record<string, unknown> {
           <div class="preview">{{ previewText }}</div>
         </PanelCard>
       </div>
+
+      <PanelCard title="本次会话操作轨迹" class="trace-card">
+        <div v-if="!traces.length" class="trace-empty">
+          暂无写操作记录；新增、保存、发布、删除、导出模板后在此留痕（仅本次会话）。
+        </div>
+        <ul v-else class="trace-list">
+          <li v-for="(t, i) in traces" :key="i">
+            <span class="trace-at">{{ t.at }}</span>
+            <span class="trace-action">{{ t.action }}</span>
+            <span v-if="t.note" class="trace-note">{{ t.note }}</span>
+            <span class="trace-op">{{ t.operator }}</span>
+          </li>
+        </ul>
+      </PanelCard>
     </NSpin>
 
     <NModal v-model:show="createModal.show" preset="card" title="新增模板" style="width: 560px">
@@ -376,14 +499,6 @@ function rowProps(t: DocTemplate): Record<string, unknown> {
   gap: 16px;
   /* 20261227-chenweihua：卡片同高，stretch 撑满行高 */
   align-items: stretch;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -483,5 +598,51 @@ function rowProps(t: DocTemplate): Record<string, unknown> {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+}
+.dt :deep(.ops) {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.trace-card {
+  margin-top: 16px;
+}
+.trace-empty {
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.trace-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.trace-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+  padding: 6px 8px;
+  border-radius: var(--pv-radius-sm);
+  background: var(--pv-fill);
+}
+.trace-at {
+  color: var(--pv-muted);
+  font-variant-numeric: tabular-nums;
+}
+.trace-action {
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.trace-note {
+  color: var(--pv-text-2);
+}
+.trace-op {
+  margin-left: auto;
+  color: var(--pv-muted);
 }
 </style>

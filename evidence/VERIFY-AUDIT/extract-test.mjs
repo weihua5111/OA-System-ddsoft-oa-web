@@ -1,0 +1,11 @@
+import { extractRows, resolveModuleIntent } from './moduleEntry.bundle.mjs';
+import { MODULE_AI_NATIVE_CONFIGS } from './registry.bundle.mjs';
+const menu = MODULE_AI_NATIVE_CONFIGS.find(c=>c.moduleId==='menu-admin');
+const typeIntent = menu.intents.find(i=>i.action==='menu.type.list');
+const nodeIntent = menu.intents.find(i=>i.action==='menu.node.list');
+console.log('menu.type.list with {types,count}:', JSON.stringify(extractRows({types:[{typeId:1,name:'默认',status:'0',isDefault:'1',orderNum:1,displayType:'1'}],count:1}, typeIntent.resultHint, typeIntent.resultColumns)));
+console.log('menu.node.list with {menuType,menuList}:', JSON.stringify(extractRows({menuType:1,menuList:[{menuId:10,menuName:'系统管理',parentId:0,type:1,sort:1,path:'/system',component:'x',perms:'',isShow:1}],bizContainerMenus:[]}, nodeIntent.resultHint, nodeIntent.resultColumns)));
+const app = MODULE_AI_NATIVE_CONFIGS.find(c=>c.moduleId==='app-admin');
+const appList = app.intents.find(i=>i.action==='app.list');
+console.log('app.list sample entity keys:', JSON.stringify(extractRows({items:[{modelId:'m1',trialVesion:'v1',popUpWidth:800,uuid:'u-1',appName:'审批',appGroup:'1',linkType:'1',appShowStatus:1,sortNo:1,updateTime:'2026-12-01'}],count:1}, appList.resultHint, appList.resultColumns).columns));
+console.log('resolve "菜单类型" ->', resolveModuleIntent('菜单类型', menu.intents)?.action);

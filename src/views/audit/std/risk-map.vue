@@ -19,6 +19,8 @@ import {
   NTag
 } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import '../demo/ext/depth-advice-C03';
 import { stdApi } from '../api/std-api';
 import { errText, toastError, toastOk } from '../feedback';
 import {
@@ -29,6 +31,7 @@ import {
   riskMapStatusTagType
 } from '../constants/std';
 import type { BizDomainNode, RiskMapCmd, RiskMapNode, RiskMapStatus, RiskMapTreeQuery } from '../types/std';
+import { c03Csv } from '../demo/ext/depth-C03';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 const loading = ref(true);
@@ -255,6 +258,39 @@ function openCreateChild(): void {
     sort: (p?.children.length || 0) + 1
   };
   modal.show = true;
+}
+
+/** 导出风险地图完整树（扁平，不受折叠影响） */
+function exportMap(): void {
+  const out: RiskMapNode[] = [];
+  const walk = (nodes: RiskMapNode[]): void => {
+    nodes.forEach(n => {
+      out.push(n);
+      walk(n.children || []);
+    });
+  };
+  walk(tree.value);
+  if (!out.length) {
+    toastError('当前没有可导出的风险地图节点');
+    return;
+  }
+  c03Csv(
+    '风险地图',
+    ['节点编码', '节点名称', '层级', '排序', '来源类型', '来源原文', '状态', '已纳入风险ID', '描述', '备注'],
+    out.map(n => [
+      n.code,
+      n.name,
+      n.level,
+      n.sort,
+      RISK_SOURCE_MAP[n.sourceType] || n.sourceType,
+      n.sourceRaw || '',
+      RISK_MAP_STATUS_MAP[n.status] || n.status,
+      n.riskId || '',
+      n.description || '',
+      n.remark || ''
+    ])
+  );
+  toastOk(`已导出 ${out.length} 个风险地图节点`);
 }
 
 function openEdit(): void {
@@ -550,6 +586,7 @@ function treeRowProps(row: TreeRow): Record<string, unknown> {
     title="四级风险地图"
     desc="风险事项按来源 / 业务落点归集为最多 4 级地图；纳入风险库后回填风险编号，已纳入节点不可删除"
   >
+    <PageAiAdvice page-key="std/risk-map" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -600,8 +637,10 @@ function treeRowProps(row: TreeRow): Record<string, unknown> {
         ]"
         style="width: 110px"
       />
-      <NButton size="small" type="primary" @click="batchSync">批量纳入风险库</NButton>
+      <NButton size="small" @click="batchSync">批量纳入风险库</NButton>
+      <NButton size="small" @click="exportMap">导出</NButton>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" type="primary" @click="openCreateChild">新增根节点</NButton>
     </template>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
@@ -610,7 +649,13 @@ function treeRowProps(row: TreeRow): Record<string, unknown> {
       <aside class="tree-panel">
         <div class="panel-title">层级树（{{ visible.length }}）</div>
         <div class="tree-list">
-          <div v-if="!visible.length && !loading"><NEmpty description="暂无风险节点" size="small" /></div>
+          <div v-if="!visible.length && !loading">
+            <NEmpty description="暂无风险节点" size="small">
+              <template #extra>
+                <NButton size="tiny" type="primary" @click="openCreateChild">新增根节点</NButton>
+              </template>
+            </NEmpty>
+          </div>
           <button
             v-for="row in visible"
             :key="row.node.id"
@@ -919,14 +964,6 @@ function treeRowProps(row: TreeRow): Record<string, unknown> {
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

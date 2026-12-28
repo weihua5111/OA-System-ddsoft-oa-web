@@ -29,7 +29,10 @@ export function resolveSourcePayload(
   if (source.type === 'static') {
     return source.staticData !== undefined ? source.staticData : source.mock;
   }
-  // http：编辑态强制 mock；预览无缓存时也回落 mock
+  if (source.type === 'mock') {
+    return source.mock !== undefined ? source.mock : source.staticData;
+  }
+  // http / action：编辑态强制 mock；预览无缓存时也回落 mock
   if (source.mock !== undefined) return source.mock;
   if (!editor && source.staticData !== undefined) return source.staticData;
   return undefined;

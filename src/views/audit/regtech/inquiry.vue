@@ -3,13 +3,37 @@
 // 问询件列表（编号/问询机构/事项/收到日期/答复期限倒计时/状态，机构与状态筛选 + 分页）；详情抽屉含问题清单与答复草稿；
 // 提交答复操作。数据出口：regCoreApi.inquiry。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import '../demo/ext/depth-advice-C02';
 import { regCoreApi } from '../api/reg-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import { REG_INQUIRY_STATUS_MAP } from '../demo/ext/reg-core';
+import { REG_INQUIRY_STATUS_MAP, state as regState } from '../demo/ext/reg-core';
 import type { InquiryRegStatus, RegInquiry } from '../demo/ext/reg-core';
+import {
+  DepthEditModal,
+  type DepthField,
+  TraceDrawer,
+  addTrace,
+  genId,
+  traceKey,
+  useC02Depth
+} from '../demo/ext/depth-C02';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditRegInquiry' });
@@ -96,6 +120,105 @@ function deadlineType(item: RegInquiry): 'default' | 'error' | 'warning' {
   return 'default';
 }
 
+// ---------------- C02 深度：新增/编辑/删除/Word/轨迹/问题清单维护 ----------------
+
+const EXPORT_COLUMNS = [
+  { title: '问询编号', key: 'no' },
+  { title: '问询机构', key: 'agency' },
+  { title: '问询事项', key: 'matter' },
+  { title: '收到日期', key: 'receivedAt' },
+  { title: '答复期限', key: 'replyDeadline' },
+  { title: '状态', format: (r: RegInquiry) => REG_INQUIRY_STATUS_MAP[r.status] },
+  { title: '问题清单', format: (r: RegInquiry) => r.questions.join('；') },
+  { title: '答复内容', key: 'draftReply' },
+  { title: '答复时间', key: 'repliedAt' }
+];
+
+const {
+  traceShow,
+  traceRows,
+  openTraces,
+  remove: removeInquiry,
+  exportWordAll,
+  modalShow,
+  editing,
+  openCreate,
+  openEdit
+} = useC02Depth<RegInquiry>({
+  entity: 'reg-inquiry',
+  label: '监管问询件',
+  stateList: regState.inquiries,
+  baseName: '监管问询台账',
+  wordTitle: '监管问询台账（当前筛选全量）',
+  columns: EXPORT_COLUMNS,
+  fetchAll: () =>
+    regCoreApi.inquiry.page({
+      agency: query.agency,
+      status: query.status,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
+    }),
+  reload: load
+});
+
+const editFields: DepthField[] = [
+  { key: 'matter', label: '问询事项', required: true, full: true },
+  { key: 'no', label: '问询编号', placeholder: '留空自动生成' },
+  { key: 'agency', label: '问询机构', type: 'select', options: AGENCY_OPTIONS },
+  { key: 'receivedAt', label: '收到日期', type: 'date', required: true },
+  { key: 'replyDeadline', label: '答复期限', type: 'date', required: true },
+  { key: 'status', label: '状态', type: 'select', options: STATUS_OPTIONS },
+  { key: 'relatedReport', label: '关联报送编号' },
+  { key: 'questionsText', label: '问题清单（每行一条）', type: 'textarea', full: true },
+  { key: 'draftReply', label: '答复草稿', type: 'textarea', full: true }
+];
+
+function questionsToText(row: RegInquiry | null): string {
+  return row ? row.questions.join('\n') : '';
+}
+
+const editRow = computed<Record<string, unknown> | null>(() =>
+  editing.value ? { ...editing.value, questionsText: questionsToText(editing.value) } : null
+);
+
+function buildInquiryRow(form: Record<string, unknown>): RegInquiry {
+  const id = editing.value?.id || genId('REG-INQ');
+  const questions = String(form.questionsText || '')
+    .split('\n')
+    .map(s => s.trim())
+    .filter(Boolean);
+  return {
+    id,
+    no: String(form.no || editing.value?.no || id),
+    agency: String(form.agency || '国务院国资委'),
+    matter: String(form.matter || ''),
+    receivedAt: String(form.receivedAt || dayjs().format('YYYY-MM-DD')),
+    replyDeadline: String(form.replyDeadline || dayjs().add(10, 'day').format('YYYY-MM-DD')),
+    status: (form.status as InquiryRegStatus) || 'PENDING',
+    questions,
+    draftReply: String(form.draftReply || ''),
+    repliedAt: editing.value?.repliedAt || null,
+    relatedReport: String(form.relatedReport || editing.value?.relatedReport || '')
+  };
+}
+
+function saveInquiry(form: Record<string, unknown>): void {
+  const isEdit = Boolean(editing.value);
+  const row = buildInquiryRow(form);
+  const idx = regState.inquiries.findIndex(x => x.id === row.id);
+  if (idx >= 0) regState.inquiries[idx] = row;
+  else regState.inquiries.unshift(row);
+  addTrace(
+    traceKey('reg-inquiry', row.id),
+    isEdit ? '编辑问询件' : '新增问询件',
+    `${row.no}「${row.matter}」已${isEdit ? '更新' : '登记'}（演示内存态）`
+  );
+  toastOk(isEdit ? '问询件已更新（演示内存态）' : '问询件已登记（演示内存态）');
+  modalShow.value = false;
+  load();
+}
+
 const columns = [
   { title: '编号', key: 'no', width: 110, render: (r: RegInquiry) => h('span', { class: 'mono' }, r.no) },
   { title: '问询机构', key: 'agency', width: 150 },
@@ -128,16 +251,27 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 140,
+    width: 280,
+    fixed: 'right' as const,
     render: (r: RegInquiry) => {
       const btns = [
-        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情')
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openTraces(r.id) }, () => '轨迹')
       ];
       if (r.status !== 'SUBMITTED') {
-        btns.push(
-          h(NButton, { text: true, type: 'success', size: 'tiny', onClick: () => openReply(r) }, () => '提交答复')
-        );
+        btns.push(h(NButton, { text: true, type: 'success', size: 'tiny', onClick: () => openReply(r) }, () => '答复'));
       }
+      btns.push(
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeInquiry(r.id, r.no) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除问询件「${r.no}」？仅影响演示内存数据。`
+          }
+        )
+      );
       return h('div', { class: 'ops' }, btns);
     }
   }
@@ -192,7 +326,7 @@ async function exportCsv(): Promise<void> {
       status: query.status,
       keyword: query.keyword.trim() || undefined,
       pageNum: 1,
-      pageSize: 9999
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
     });
     if (!p.rows.length) {
       toastError('当前筛选无问询记录可导出');
@@ -237,6 +371,36 @@ async function openDetail(item: RegInquiry): Promise<void> {
   }
 }
 
+// 问题清单子表维护（直接改内存对象，抽屉实时刷新）
+const newQuestion = ref('');
+
+function syncQuestions(item: RegInquiry): void {
+  const stored = regState.inquiries.find(x => x.id === item.id);
+  if (stored) stored.questions = [...item.questions];
+}
+
+function addQuestion(): void {
+  const item = detail.item;
+  if (!item) return;
+  const text = newQuestion.value.trim();
+  if (!text) {
+    toastError('请输入问题内容');
+    return;
+  }
+  item.questions.push(text);
+  syncQuestions(item);
+  addTrace(traceKey('reg-inquiry', item.id), '新增问询问题', text);
+  newQuestion.value = '';
+}
+
+function removeQuestion(index: number): void {
+  const item = detail.item;
+  if (!item) return;
+  const [removed] = item.questions.splice(index, 1);
+  syncQuestions(item);
+  addTrace(traceKey('reg-inquiry', item.id), '删除问询问题', removed);
+}
+
 // ---------------- 提交答复 ----------------
 
 const replyModal = reactive({
@@ -267,6 +431,7 @@ async function confirmSubmitReply(): Promise<void> {
   replyConfirm.saving = true;
   try {
     await regCoreApi.inquiry.submitReply(replyModal.id, { draftReply: replyModal.form.draftReply.trim() });
+    addTrace(traceKey('reg-inquiry', replyModal.id), '提交监管答复', replyModal.form.draftReply.trim().slice(0, 80));
     toastOk('答复已提交并记录答复时间');
     replyConfirm.show = false;
     replyModal.show = false;
@@ -283,6 +448,7 @@ async function confirmSubmitReply(): Promise<void> {
 
 <template>
   <AuditPage title="监管问询" desc="监管机构问询、关注函与问题清单的答复跟踪，按期反馈并留存答复底稿">
+    <PageAiAdvice page-key="regtech/inquiry" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -316,7 +482,9 @@ async function confirmSubmitReply(): Promise<void> {
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-      <NButton size="small" @click="exportCsv">导出问询台账（CSV）</NButton>
+      <NButton size="small" @click="exportCsv">导出 CSV</NButton>
+      <NButton size="small" @click="exportWordAll">导出 Word</NButton>
+      <NButton size="small" type="primary" @click="openCreate">登记问询件</NButton>
     </template>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
@@ -333,7 +501,11 @@ async function confirmSubmitReply(): Promise<void> {
           :row-key="(r: RegInquiry) => r.id"
         >
           <template #empty>
-            <NEmpty description="暂无监管问询" size="small" />
+            <NEmpty description="暂无监管问询，可登记问询函并维护问题清单与答复" size="small">
+              <template #extra>
+                <NButton size="small" type="primary" @click="openCreate">登记问询件</NButton>
+              </template>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -379,9 +551,22 @@ async function confirmSubmitReply(): Promise<void> {
 
         <div class="d-block">
           <label>问题清单（{{ detail.item.questions.length }}）</label>
-          <ol class="bullet">
-            <li v-for="q in detail.item.questions" :key="q">{{ q }}</li>
+          <ol v-if="detail.item.questions.length" class="bullet">
+            <li v-for="(q, idx) in detail.item.questions" :key="`${idx}-${q}`" class="q-row">
+              <span class="q-text">{{ q }}</span>
+              <NButton size="tiny" text type="error" @click="removeQuestion(idx)">移除</NButton>
+            </li>
           </ol>
+          <NEmpty v-else description="暂无问题，可在下方补充" size="small" />
+          <div class="sub-add">
+            <NInput
+              v-model:value="newQuestion"
+              size="small"
+              placeholder="新增问询问题，回车快速添加"
+              @keyup.enter="addQuestion"
+            />
+            <NButton size="small" type="primary" @click="addQuestion">添加问题</NButton>
+          </div>
         </div>
 
         <div class="d-block">
@@ -389,8 +574,41 @@ async function confirmSubmitReply(): Promise<void> {
           <p>{{ detail.item.draftReply || '尚未形成答复草稿' }}</p>
           <div v-if="detail.item.repliedAt" class="reply-time">答复时间：{{ detail.item.repliedAt }}</div>
         </div>
+
+        <div class="d-actions">
+          <NButton
+            v-if="detail.item.status !== 'SUBMITTED'"
+            size="small"
+            type="success"
+            @click="openReply(detail.item)"
+          >
+            提交答复
+          </NButton>
+          <NButton size="small" @click="openEdit(detail.item)">编辑</NButton>
+          <NButton size="small" @click="openTraces(detail.item.id)">操作轨迹</NButton>
+          <NPopconfirm
+            @positive-click="
+              removeInquiry(detail.item.id, detail.item.no);
+              detail.show = false;
+            "
+          >
+            <template #trigger>
+              <NButton size="small" type="error">删除问询件</NButton>
+            </template>
+            确认删除该问询件？仅影响演示内存数据。
+          </NPopconfirm>
+        </div>
       </NDrawerContent>
     </NDrawer>
+
+    <DepthEditModal
+      v-model:show="modalShow"
+      :title="editing ? '编辑监管问询件' : '登记监管问询件'"
+      :fields="editFields"
+      :row="editRow"
+      @save="saveInquiry"
+    />
+    <TraceDrawer v-model:show="traceShow" :traces="traceRows" title="监管问询操作轨迹" />
 
     <!-- 提交答复 -->
     <NModal v-model:show="replyModal.show" preset="card" title="提交监管答复" :style="{ width: '560px' }">
@@ -433,6 +651,28 @@ async function confirmSubmitReply(): Promise<void> {
 </template>
 
 <style scoped>
+.d-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--pv-border-soft);
+}
+.sub-add {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.q-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.q-text {
+  flex: 1;
+}
 .filters {
   display: flex;
   flex-wrap: wrap;
@@ -445,14 +685,6 @@ async function confirmSubmitReply(): Promise<void> {
   border-radius: var(--pv-radius);
   padding: 12px 16px 16px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

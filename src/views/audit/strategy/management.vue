@@ -17,9 +17,11 @@ import {
   NTag
 } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
-import { stratCoreApi } from '../api/strat-core-ext-api';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import SpecialMethodPanel from '../special/parts/SpecialMethodPanel.vue';
+import { c10StratCoreApi, stratCoreApi } from '../api/strat-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import AuditFilterBar from '../components/AuditFilterBar.vue';
+import { exportTableCsv, fileStamp } from '../demo/ext/depth-C10';
 import {
   DEFECT_PRIORITY_MAP,
   DEFECT_PRIORITY_OPTIONS,
@@ -35,6 +37,8 @@ import {
   type MgmtProject,
   type MgmtStatus
 } from '../demo/ext/strat-core';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditStrategyManagement' });
 
@@ -255,24 +259,52 @@ async function advanceDefect(d: MgmtDefect): Promise<void> {
 const projectModal = reactive({
   show: false,
   saving: false,
+  editingId: '',
   form: {
     name: '',
     targetUnit: '',
     scope: '',
     ownerName: '',
     startAt: todayStr(),
-    endAt: yearLaterStr()
+    endAt: yearLaterStr(),
+    phase: 'PLAN' as MgmtPhase,
+    status: 'OPEN' as MgmtStatus,
+    conclusion: ''
   }
 });
 
-function openProjectCreate(): void {
-  projectModal.form = {
+function emptyProjectForm() {
+  return {
     name: '',
     targetUnit: '',
     scope: '',
     ownerName: '',
     startAt: todayStr(),
-    endAt: yearLaterStr()
+    endAt: yearLaterStr(),
+    phase: 'PLAN' as MgmtPhase,
+    status: 'OPEN' as MgmtStatus,
+    conclusion: ''
+  };
+}
+
+function openProjectCreate(): void {
+  projectModal.editingId = '';
+  projectModal.form = emptyProjectForm();
+  projectModal.show = true;
+}
+
+function openProjectEdit(p: MgmtProject): void {
+  projectModal.editingId = p.id;
+  projectModal.form = {
+    name: p.name,
+    targetUnit: p.targetUnit,
+    scope: p.scope,
+    ownerName: p.ownerName,
+    startAt: p.startAt,
+    endAt: p.endAt,
+    phase: p.phase,
+    status: p.status,
+    conclusion: p.conclusion
   };
   projectModal.show = true;
 }
@@ -301,14 +333,66 @@ async function submitProject(): Promise<void> {
   }
   projectModal.saving = true;
   try {
-    await stratCoreApi.mgmt.projectCreate(f);
-    toastOk('管理审计项目已创建');
+    if (projectModal.editingId) {
+      await c10StratCoreApi.mgmt.projectUpdate(projectModal.editingId, f);
+      toastOk('审计项目已更新');
+    } else {
+      await stratCoreApi.mgmt.projectCreate(f);
+      toastOk('管理审计项目已创建');
+    }
     projectModal.show = false;
     await loadProjects();
+    if (detail.project && detail.project.id === projectModal.editingId) await openDetail(detail.project);
   } catch (e) {
     toastError(e);
   } finally {
     projectModal.saving = false;
+  }
+}
+
+async function removeProject(p: MgmtProject): Promise<void> {
+  try {
+    await c10StratCoreApi.mgmt.projectRemove(p.id);
+    toastOk(`项目 ${p.code} 及其关联缺陷已删除`);
+    if (detail.project?.id === p.id) detail.show = false;
+    await Promise.all([loadProjects(), loadDefects()]);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function exportProjects(): Promise<void> {
+  try {
+    const page = await stratCoreApi.mgmt.projectPage({
+      status: query.status || undefined,
+      phase: query.phase || undefined,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
+    });
+    if (!page.rows.length) {
+      toastError('当前筛选结果为空，无可导出数据');
+      return;
+    }
+    exportTableCsv(
+      `管理审计项目-${fileStamp()}.csv`,
+      [
+        { title: '编号', key: 'code' },
+        { title: '项目名称', key: 'name' },
+        { title: '对象单位', key: 'targetUnit' },
+        { title: '审计范围', key: 'scope' },
+        { title: '阶段', render: (r: MgmtProject) => MGMT_PHASE_MAP[r.phase] },
+        { title: '状态', render: (r: MgmtProject) => MGMT_STATUS_MAP[r.status] },
+        { title: '负责人', key: 'ownerName' },
+        { title: '开始', key: 'startAt' },
+        { title: '结束', key: 'endAt' },
+        { title: '审计结论', key: 'conclusion' }
+      ],
+      page.rows
+    );
+    toastOk(`已导出 ${page.rows.length} 个审计项目（CSV）`);
+  } catch (e) {
+    toastError(e, '导出失败');
   }
 }
 
@@ -317,16 +401,46 @@ async function submitProject(): Promise<void> {
 const defectModal = reactive({
   show: false,
   saving: false,
-  form: { projectId: '', title: '', rootCause: '', suggestion: '', priority: 'MEDIUM' as DefectPriority }
-});
-
-function openDefectCreate(): void {
-  defectModal.form = {
-    projectId: projects.value[0]?.id || '',
+  editingId: '',
+  form: {
+    projectId: '',
     title: '',
+    unit: '',
     rootCause: '',
     suggestion: '',
-    priority: 'MEDIUM'
+    priority: 'MEDIUM' as DefectPriority,
+    status: 'OPEN' as DefectStatus
+  }
+});
+
+function emptyDefectForm() {
+  return {
+    projectId: projects.value[0]?.id || '',
+    title: '',
+    unit: '',
+    rootCause: '',
+    suggestion: '',
+    priority: 'MEDIUM' as DefectPriority,
+    status: 'OPEN' as DefectStatus
+  };
+}
+
+function openDefectCreate(): void {
+  defectModal.editingId = '';
+  defectModal.form = emptyDefectForm();
+  defectModal.show = true;
+}
+
+function openDefectEdit(d: MgmtDefect): void {
+  defectModal.editingId = d.id;
+  defectModal.form = {
+    projectId: d.projectId,
+    title: d.title,
+    unit: d.unit,
+    rootCause: d.rootCause,
+    suggestion: d.suggestion,
+    priority: d.priority,
+    status: d.status
   };
   defectModal.show = true;
 }
@@ -343,14 +457,77 @@ async function submitDefect(): Promise<void> {
   }
   defectModal.saving = true;
   try {
-    await stratCoreApi.mgmt.defectCreate(f);
-    toastOk('管理缺陷已登记');
+    if (defectModal.editingId) {
+      await c10StratCoreApi.mgmt.defectUpdate(defectModal.editingId, f);
+      toastOk('缺陷已更新');
+    } else {
+      await stratCoreApi.mgmt.defectCreate({
+        projectId: f.projectId,
+        title: f.title,
+        rootCause: f.rootCause,
+        suggestion: f.suggestion,
+        priority: f.priority
+      });
+      toastOk('管理缺陷已登记');
+    }
     defectModal.show = false;
     await loadDefects();
+    if (defectDetail.item && defectDetail.item.id === defectModal.editingId) {
+      const fresh = defects.value.find(x => x.id === defectModal.editingId);
+      if (fresh) defectDetail.item = fresh;
+    }
+    if (detail.project) await openDetail(detail.project);
   } catch (e) {
     toastError(e);
   } finally {
     defectModal.saving = false;
+  }
+}
+
+async function removeDefect(d: MgmtDefect): Promise<void> {
+  try {
+    await c10StratCoreApi.mgmt.defectRemove(d.id);
+    toastOk(`缺陷 ${d.code} 已删除`);
+    if (defectDetail.item?.id === d.id) defectDetail.show = false;
+    await Promise.all([loadDefects(), loadProjects()]);
+    if (detail.project) await openDetail(detail.project);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function exportDefects(): Promise<void> {
+  try {
+    const page = await stratCoreApi.mgmt.defectPage({
+      projectId: defectQuery.projectId || undefined,
+      priority: defectQuery.priority || undefined,
+      status: defectQuery.status || undefined,
+      keyword: defectQuery.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
+    });
+    if (!page.rows.length) {
+      toastError('当前筛选结果为空，无可导出数据');
+      return;
+    }
+    exportTableCsv(
+      `管理缺陷清单-${fileStamp()}.csv`,
+      [
+        { title: '编号', key: 'code' },
+        { title: '缺陷事项', key: 'title' },
+        { title: '关联项目', key: 'projectName' },
+        { title: '单位', key: 'unit' },
+        { title: '根因', key: 'rootCause' },
+        { title: '建议', key: 'suggestion' },
+        { title: '优先级', render: (r: MgmtDefect) => DEFECT_PRIORITY_MAP[r.priority] },
+        { title: '状态', render: (r: MgmtDefect) => DEFECT_STATUS_MAP[r.status] },
+        { title: '发现日期', key: 'foundAt' }
+      ],
+      page.rows
+    );
+    toastOk(`已导出 ${page.rows.length} 条缺陷（CSV）`);
+  } catch (e) {
+    toastError(e, '导出失败');
   }
 }
 
@@ -409,10 +586,19 @@ const projectColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 96,
+    width: 180,
     render: (p: MgmtProject) =>
       h('div', { class: 'ops' }, [
-        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(p) }, () => '详情')
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(p) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openProjectEdit(p) }, () => '编辑'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeProject(p) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除项目 ${p.code} 及其关联缺陷？仅作用于演示内存态。`
+          }
+        )
       ])
   }
 ];
@@ -459,10 +645,11 @@ const defectColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 150,
+    width: 230,
     render: (d: MgmtDefect) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDefectDetail(d) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDefectEdit(d) }, () => '编辑'),
         d.status === 'CLOSED'
           ? null
           : h(
@@ -476,7 +663,15 @@ const defectColumns = [
                 default: () =>
                   `确认将缺陷「${d.code}」${d.status === 'OPEN' ? '推进至整改中' : '闭环'}？操作将记录处理轨迹。`
               }
-            )
+            ),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeDefect(d) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除缺陷 ${d.code}？仅作用于演示内存态。`
+          }
+        )
       ])
   }
 ];
@@ -484,78 +679,12 @@ const defectColumns = [
 
 <template>
   <AuditPage title="管理审计" desc="管理审计项目履职、内控与流程缺陷跟踪；缺陷建议按项目闭环管理">
+    <PageAiAdvice page-key="strategy/management" />
     <template #actions>
-      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <AuditFilterBar>
-        <NSelect
-          v-model:value="query.status"
-          size="small"
-          placeholder="项目状态"
-          clearable
-          :options="MGMT_STATUS_OPTIONS"
-          class="w-110"
-          @update:value="searchProjects"
-        />
-        <NSelect
-          v-model:value="query.phase"
-          size="small"
-          placeholder="阶段"
-          clearable
-          :options="MGMT_PHASE_OPTIONS"
-          class="w-110"
-          @update:value="searchProjects"
-        />
-        <NInput
-          v-model:value="query.keyword"
-          size="small"
-          placeholder="项目 / 单位 / 范围 / 责任人"
-          clearable
-          class="w-220"
-          @keyup.enter="searchProjects"
-        />
-        <NButton size="small" type="primary" @click="searchProjects">查询</NButton>
-        <NButton size="small" @click="resetProjects">重置</NButton>
-      </AuditFilterBar>
-      <AuditFilterBar>
-        <NSelect
-          v-model:value="defectQuery.projectId"
-          size="small"
-          placeholder="审计项目"
-          clearable
-          :options="projectOptions"
-          class="w-220"
-          @update:value="searchDefects"
-        />
-        <NSelect
-          v-model:value="defectQuery.priority"
-          size="small"
-          placeholder="优先级"
-          clearable
-          :options="DEFECT_PRIORITY_OPTIONS"
-          class="w-100"
-          @update:value="searchDefects"
-        />
-        <NSelect
-          v-model:value="defectQuery.status"
-          size="small"
-          placeholder="整改状态"
-          clearable
-          :options="Object.entries(DEFECT_STATUS_MAP).map(([value, label]) => ({ label, value }))"
-          class="w-110"
-          @update:value="searchDefects"
-        />
-        <NInput
-          v-model:value="defectQuery.keyword"
-          size="small"
-          placeholder="缺陷 / 根因 / 建议"
-          clearable
-          class="w-200"
-          @keyup.enter="searchDefects"
-        />
-        <NButton size="small" type="primary" @click="searchDefects">查询</NButton>
-        <NButton size="small" @click="resetDefects">重置</NButton>
-      </AuditFilterBar>
+      <!-- 20261227-chenweihua：两张表各自的筛选条件移回各自卡片头部，避免页头出现两组相似的搜索区造成“重复搜索”误解 -->
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportProjects">导出项目 CSV</NButton>
+      <NButton size="small" @click="exportDefects">导出缺陷 CSV</NButton>
       <NButton size="small" type="primary" @click="openProjectCreate">新建项目</NButton>
       <NButton size="small" @click="openDefectCreate">登记缺陷</NButton>
     </template>
@@ -565,6 +694,37 @@ const defectColumns = [
     <div class="card">
       <div class="card-head">
         <div class="card-title">管理审计项目</div>
+        <!-- 20261227-chenweihua：项目台账筛选区 -->
+        <AuditFilterBar>
+          <NSelect
+            v-model:value="query.status"
+            size="small"
+            placeholder="项目状态"
+            clearable
+            :options="MGMT_STATUS_OPTIONS"
+            class="w-110"
+            @update:value="searchProjects"
+          />
+          <NSelect
+            v-model:value="query.phase"
+            size="small"
+            placeholder="阶段"
+            clearable
+            :options="MGMT_PHASE_OPTIONS"
+            class="w-110"
+            @update:value="searchProjects"
+          />
+          <NInput
+            v-model:value="query.keyword"
+            size="small"
+            placeholder="项目 / 单位 / 范围 / 责任人"
+            clearable
+            class="w-220"
+            @keyup.enter="searchProjects"
+          />
+          <NButton size="small" type="primary" @click="searchProjects">查询</NButton>
+          <NButton size="small" @click="resetProjects">重置</NButton>
+        </AuditFilterBar>
       </div>
       <NSpin :show="loading">
         <NDataTable
@@ -577,7 +737,9 @@ const defectColumns = [
           :row-key="(r: MgmtProject) => r.id"
         >
           <template #empty>
-            <NEmpty description="暂无管理审计项目" size="small" />
+            <NEmpty description="暂无管理审计项目，可新建审计项目" size="small">
+              <NButton size="small" type="primary" @click="openProjectCreate">新建项目</NButton>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -600,6 +762,46 @@ const defectColumns = [
     <div class="card">
       <div class="card-head">
         <div class="card-title">管理缺陷与建议清单</div>
+        <!-- 20261227-chenweihua：缺陷台账筛选区 -->
+        <AuditFilterBar>
+          <NSelect
+            v-model:value="defectQuery.projectId"
+            size="small"
+            placeholder="审计项目"
+            clearable
+            :options="projectOptions"
+            class="w-220"
+            @update:value="searchDefects"
+          />
+          <NSelect
+            v-model:value="defectQuery.priority"
+            size="small"
+            placeholder="优先级"
+            clearable
+            :options="DEFECT_PRIORITY_OPTIONS"
+            class="w-100"
+            @update:value="searchDefects"
+          />
+          <NSelect
+            v-model:value="defectQuery.status"
+            size="small"
+            placeholder="整改状态"
+            clearable
+            :options="Object.entries(DEFECT_STATUS_MAP).map(([value, label]) => ({ label, value }))"
+            class="w-110"
+            @update:value="searchDefects"
+          />
+          <NInput
+            v-model:value="defectQuery.keyword"
+            size="small"
+            placeholder="缺陷 / 根因 / 建议"
+            clearable
+            class="w-200"
+            @keyup.enter="searchDefects"
+          />
+          <NButton size="small" type="primary" @click="searchDefects">查询</NButton>
+          <NButton size="small" @click="resetDefects">重置</NButton>
+        </AuditFilterBar>
       </div>
       <NSpin :show="loading">
         <NDataTable
@@ -612,7 +814,9 @@ const defectColumns = [
           :row-key="(r: MgmtDefect) => r.id"
         >
           <template #empty>
-            <NEmpty description="暂无管理缺陷记录" size="small" />
+            <NEmpty description="暂无管理缺陷记录，可登记缺陷与整改建议" size="small">
+              <NButton size="small" type="primary" @click="openDefectCreate">登记缺陷</NButton>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -682,8 +886,25 @@ const defectColumns = [
               </NTag>
             </div>
           </div>
-          <p v-else><NEmpty description="暂无关联缺陷" size="small" /></p>
+          <div v-else>
+            <NEmpty description="暂无关联缺陷，可登记" size="small">
+              <NButton size="small" type="primary" @click="openDefectCreate">登记缺陷</NButton>
+            </NEmpty>
+          </div>
         </div>
+        <template #footer>
+          <div class="drawer-foot">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton size="small" type="primary" @click="openProjectEdit(detail.project!)">编辑项目</NButton>
+            <NButton size="small" type="warning" @click="openDefectCreate">登记缺陷</NButton>
+            <NPopconfirm :positive-button-props="{ type: 'error' }" @positive-click="removeProject(detail.project!)">
+              <template #trigger>
+                <NButton size="small" type="error" ghost>删除项目</NButton>
+              </template>
+              确认删除该项目及其关联缺陷？仅作用于演示内存态。
+            </NPopconfirm>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
 
@@ -744,6 +965,13 @@ const defectColumns = [
           <NEmpty v-else description="暂无处理轨迹" size="small" />
         </div>
         <div class="m-foot">
+          <NButton size="small" type="primary" @click="openDefectEdit(defectDetail.item!)">编辑</NButton>
+          <NPopconfirm :positive-button-props="{ type: 'error' }" @positive-click="removeDefect(defectDetail.item!)">
+            <template #trigger>
+              <NButton size="small" type="error" ghost>删除</NButton>
+            </template>
+            确认删除该缺陷？仅作用于演示内存态。
+          </NPopconfirm>
           <NPopconfirm v-if="defectDetail.item.status !== 'CLOSED'" @positive-click="advanceDefect(defectDetail.item)">
             <template #trigger>
               <NButton size="small" type="warning">
@@ -756,9 +984,9 @@ const defectColumns = [
       </NDrawerContent>
     </NDrawer>
 
-    <!-- 新建项目 -->
+    <!-- 新建 / 编辑项目 -->
     <NDrawer v-model:show="projectModal.show" :width="600" placement="right">
-      <NDrawerContent title="新建管理审计项目" closable>
+      <NDrawerContent :title="projectModal.editingId ? '编辑管理审计项目' : '新建管理审计项目'" closable>
         <div class="form-grid">
           <div class="f-row span2">
             <label>
@@ -806,6 +1034,20 @@ const defectColumns = [
             <label>审计范围</label>
             <NInput v-model:value="projectModal.form.scope" type="textarea" size="small" :rows="3" />
           </div>
+          <template v-if="projectModal.editingId">
+            <div class="f-row">
+              <label>审计阶段</label>
+              <NSelect v-model:value="projectModal.form.phase" size="small" :options="MGMT_PHASE_OPTIONS" />
+            </div>
+            <div class="f-row">
+              <label>项目状态</label>
+              <NSelect v-model:value="projectModal.form.status" size="small" :options="MGMT_STATUS_OPTIONS" />
+            </div>
+            <div class="f-row span2">
+              <label>审计结论</label>
+              <NInput v-model:value="projectModal.form.conclusion" type="textarea" size="small" :rows="3" />
+            </div>
+          </template>
         </div>
         <template #footer>
           <div class="m-foot">
@@ -816,9 +1058,9 @@ const defectColumns = [
       </NDrawerContent>
     </NDrawer>
 
-    <!-- 登记缺陷 -->
+    <!-- 登记 / 编辑缺陷 -->
     <NDrawer v-model:show="defectModal.show" :width="600" placement="right">
-      <NDrawerContent title="登记管理缺陷" closable>
+      <NDrawerContent :title="defectModal.editingId ? '编辑管理缺陷' : '登记管理缺陷'" closable>
         <div class="form-grid">
           <div class="f-row span2">
             <label>
@@ -838,6 +1080,18 @@ const defectColumns = [
             <label>优先级</label>
             <NSelect v-model:value="defectModal.form.priority" size="small" :options="DEFECT_PRIORITY_OPTIONS" />
           </div>
+          <div v-if="defectModal.editingId" class="f-row">
+            <label>整改状态</label>
+            <NSelect
+              v-model:value="defectModal.form.status"
+              size="small"
+              :options="Object.entries(DEFECT_STATUS_MAP).map(([value, label]) => ({ label, value }))"
+            />
+          </div>
+          <div v-if="defectModal.editingId" class="f-row span2">
+            <label>对象单位</label>
+            <NInput v-model:value="defectModal.form.unit" size="small" />
+          </div>
           <div class="f-row span2">
             <label>根因分析</label>
             <NInput v-model:value="defectModal.form.rootCause" type="textarea" size="small" :rows="2" />
@@ -855,12 +1109,19 @@ const defectColumns = [
         </template>
       </NDrawerContent>
     </NDrawer>
+    <SpecialMethodPanel type-key="strategy/management" />
   </AuditPage>
 </template>
 
 <style scoped>
 .w-full {
   width: 100%;
+}
+.drawer-foot {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 .card {
   background: var(--pv-surface);
@@ -882,11 +1143,16 @@ const defectColumns = [
   font-weight: 600;
   color: var(--pv-text);
 }
+/* 20261227-chenweihua：筛选区放入卡片头部后右侧对齐、间距收紧，窄屏自动折行 */
+.card-head .filters {
+  flex: 1 1 auto;
+  justify-content: flex-end;
+}
 .filters {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
 }
 .w-100 {
   width: 100px;
@@ -899,14 +1165,6 @@ const defectColumns = [
 }
 .w-220 {
   width: 220px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

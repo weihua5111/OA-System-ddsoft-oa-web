@@ -1,24 +1,49 @@
 <script setup lang="ts">
 /**
  * 20261007-chenweihua
- * 预约向导 /reservation/book?serviceId=：选资源 → 选时段 → 填表单 → 确认。
+ * 预约向导 /reservation/book?serviceId=：选资源 → 选时段 → 填表单 → 确认（needPay 追加支付步）。
  * 步骤按 ServiceRuntimeConfig 裁剪：quota 模式跳过时段步，needPay=1 时追加支付步。
  *
- * 依赖：SlotCalendar / DynamicForm 组件、订单接口
- * 约束：表单用 form-create 渲染 applyForm；页面零业务文案。
- * UI：NaiveUI（NSteps/NButton/NCard/NDescriptions/NEmpty）
+ * 20261228-chenweihua 重做界面：拆分步骤条/资源/时段/确认/结果子组件控制单文件行数，
+ * 补充日期切换取时段、提交成功结果态、错误明确提示与无 serviceId 服务选择。
  */
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { fetchResources, fetchSlots, joinWaiting, submitOrder } from '@/service/api/reservation';
-import { localDateStr, usePortalText, useServiceRuntime } from '@/hooks/reservation';
-import SlotCalendar from '../components/SlotCalendar.vue';
+import { NButton, NEmpty, NSelect } from 'naive-ui';
+import { fetchResources, fetchServiceCatalog, fetchSlots, joinWaiting, submitOrder } from '@/service/api/reservation';
+import { addDays, localDateStr, usePortalText, useServiceRuntime } from '@/hooks/reservation';
+import RsvPageHead from '../components/RsvPageHead.vue';
+import RsvEmpty from '../components/RsvEmpty.vue';
+import RsvIcon from '../components/RsvIcon.vue';
 import DynamicForm from '../components/DynamicForm.vue';
+import BookSteps from './BookSteps.vue';
+import BookResourceStep from './BookResourceStep.vue';
+import BookSlotStep from './BookSlotStep.vue';
+import BookSummaryStep from './BookSummaryStep.vue';
+import BookResult from './BookResult.vue';
 
 const route = useRoute();
 const router = useRouter();
 const { t } = usePortalText();
 
+const DAY_SPAN = 7;
+
+/** 日期切换文案：今天/明天特殊标注，其余显示 MM-DD */
+function dateChipLabel(value: string, index: number) {
+  if (index === 0) return '今天';
+  if (index === 1) return '明天';
+  return value.slice(5);
+}
+
+/** 日期切换 chips：一律本地时区（避免 UTC 口径在早上 8 点前错一天） */
+function buildDates() {
+  return Array.from({ length: DAY_SPAN }, (_, i) => {
+    const value = localDateStr(addDays(new Date(), i));
+    return { value, label: dateChipLabel(value, i) };
+  });
+}
+
+const dateOptions = buildDates();
 const serviceId = (route.query.serviceId as string) ?? '';
 const runtime = useServiceRuntime(serviceId);
 
@@ -26,44 +51,59 @@ const resources = ref<Api.Reservation.Resource[]>([]);
 const slots = ref<Api.Reservation.Slot[]>([]);
 const resourceId = ref('');
 const slotId = ref<string | null>(null);
+const activeDate = ref(localDateStr());
+const slotsLoading = ref(false);
 const formRef = ref<InstanceType<typeof DynamicForm> | null>(null);
-/**
- * 20261009-audit 修复：离开「填表单」步时对表单值做快照。
- * 步骤卡片是 v-if/v-else-if 互斥渲染，进入 confirm/pay 步时 DynamicForm 已被卸载、
- * formRef 变回 null，若仍等到点击提交时才取值，formData 恒为 {}（用户填的表单全部丢失）。
- */
+/** 离开「填表单」步时快照：confirm/pay 步会卸载 DynamicForm，提交时再从表单取值恒为 {} */
 const formSnapshot = ref<Record<string, unknown>>({});
 const submitting = ref(false);
+const submitError = ref('');
+/** 提交成功后的订单 id：非 null 即进入结果态 */
+const submittedId = ref<string | null>(null);
 const waiting = ref<Api.Reservation.Waiting | null>(null);
 const waitingLoading = ref(false);
 
-/**
- * 时段选择器的渲染模式：config 未加载时按 interval 兜底。
- * 收敛为独立 computed，让「config 为空」这一兜底路径在挂载首帧（config 尚未回包）就被求值，
- * 而不是散落在「只有 config 非空才会渲染」的时段卡片里成为永不执行的死分支。
- */
+/** 时段选择器的渲染模式：config 未加载时按 interval 兜底 */
 const slotMode = computed<Api.Reservation.SlotMode>(() => runtime.config.value?.slotMode ?? 'interval');
 
 /** 步骤键序列：quota 模式无时段步，needPay 追加支付步 */
 const visibleSteps = computed(() => {
-  const mode = slotMode.value;
   const keys = ['resource'];
-  if (runtime.config.value && mode !== 'quota') keys.push('slot');
+  if (runtime.config.value && slotMode.value !== 'quota') keys.push('slot');
   keys.push('form', 'confirm');
   if (runtime.config.value?.needPay) keys.push('pay');
   return keys;
 });
 const current = ref(0);
 
-onMounted(async () => {
+/** 侧栏直达未带 serviceId 时，页头提供服务选择器（选定后带 query 重进本页） */
+const serviceOptions = ref<Array<{ label: string; value: string }>>([]);
+const loadingServices = ref(false);
+
+async function loadServiceOptions() {
+  loadingServices.value = true;
+  try {
+    const res = await fetchServiceCatalog({ pageNum: 1, pageSize: 100 });
+    serviceOptions.value = (res?.data?.rows ?? []).map(s => ({ label: s.name, value: String(s.id) }));
+  } catch (e) {
+    // eslint-disable-next-line no-console
+    console.error('[book] load service options failed:', e);
+    serviceOptions.value = [];
+  } finally {
+    loadingServices.value = false;
+  }
+}
+
+function pickService(id: string | null | undefined) {
+  if (!id) return;
+  router.push({ path: '/reservation/book', query: { serviceId: id } });
+}
+
+async function loadBase() {
   try {
     const [r, s] = await Promise.all([
       fetchResources({ pageNum: 1, pageSize: 50, serviceId }),
-      fetchSlots({
-        serviceId,
-        dateFrom: localDateStr(),
-        dateTo: localDateStr()
-      })
+      fetchSlots({ serviceId, dateFrom: localDateStr(), dateTo: localDateStr() })
     ]);
     resources.value = r.data?.rows ?? [];
     slots.value = s.data ?? [];
@@ -72,10 +112,34 @@ onMounted(async () => {
     // eslint-disable-next-line no-console
     console.error('[book] load failed:', e);
   }
+}
+
+onMounted(async () => {
+  if (!serviceId) loadServiceOptions();
+  await loadBase();
   // 支持从详情页带入选中的资源/时段
   if (route.query.resourceId) resourceId.value = route.query.resourceId as string;
   if (route.query.slotId) slotId.value = route.query.slotId as string;
 });
+
+/** 切换日期后按 dateFrom/dateTo 重新拉当日时段，并清掉旧日期的选中项 */
+async function selectDate(day: string) {
+  if (day === activeDate.value || slotsLoading.value) return;
+  activeDate.value = day;
+  slotId.value = null;
+  waiting.value = null;
+  slotsLoading.value = true;
+  try {
+    const res = await fetchSlots({ serviceId, dateFrom: day, dateTo: day });
+    slots.value = res.data ?? [];
+  } catch (e) {
+    // eslint-disable-next-line no-console
+    console.error('[book] load slots failed:', e);
+    slots.value = [];
+  } finally {
+    slotsLoading.value = false;
+  }
+}
 
 function next() {
   // 离开表单步前先把表单值快照下来（confirm/pay 步会卸载 DynamicForm）
@@ -89,21 +153,38 @@ function prev() {
   if (current.value > 0) current.value -= 1;
 }
 
+/** 提交结果归一：接口可能回订单 id 字符串或含 id 的对象 */
+function toOrderId(data: unknown) {
+  if (typeof data === 'string') return data;
+  return data ? String(data) : '';
+}
+
 async function submit() {
   if (submitting.value) return;
   submitting.value = true;
+  submitError.value = '';
   try {
-    await submitOrder({
+    const res = await submitOrder({
       serviceId,
       resourceId: resourceId.value || undefined,
       slotId: slotId.value ?? undefined,
       formData: formSnapshot.value
     });
-    router.push('/reservation/my');
+    // 20261228-chenweihua：业务失败（时段约满/服务不存在）返回 { error } 而非抛异常
+    if (res?.error) {
+      const msg = (res.error as Error).message || '提交预约失败';
+      submitError.value = msg;
+      window.$message?.error(msg);
+      return;
+    }
+    submittedId.value = toOrderId(res?.data);
   } catch (e) {
     // 20261008-审计修复：补 catch 防 Uncaught (in promise)
     // eslint-disable-next-line no-console
     console.error('[book] submit failed:', e);
+    const msg = String((e as { message?: string } | undefined)?.message ?? '') || '提交预约失败';
+    submitError.value = msg;
+    window.$message?.error(msg);
   } finally {
     submitting.value = false;
   }
@@ -112,14 +193,15 @@ async function submit() {
 const selectedResource = computed(() => resources.value.find(r => r.id === resourceId.value));
 const selectedSlot = computed(() => slots.value.find(s => s.id === slotId.value));
 
-function fmtSlot(s: Api.Reservation.Slot) {
-  return `${s.slotTime.slice(11, 16)}-${s.endTime.slice(11, 16)}`;
-}
+/** 确认页展示表单快照：对象类值序列化，空值回落空串 */
+const formEntries = computed(() =>
+  Object.entries(formSnapshot.value).map(([key, value]) => ({
+    key,
+    value: value !== null && typeof value === 'object' ? JSON.stringify(value) : String(value ?? '')
+  }))
+);
 
-/** 已满时段（remain<=0），可加入候补 */
-const fullSlots = computed(() => slots.value.filter(s => s.remain <= 0));
-
-/** 加入候补：F12 时段满时申请候补，返回位次 */
+/** 加入候补：时段满时申请候补，返回位次 */
 async function applyWaiting(slot: Api.Reservation.Slot) {
   if (waitingLoading.value) return;
   waitingLoading.value = true;
@@ -128,7 +210,12 @@ async function applyWaiting(slot: Api.Reservation.Slot) {
       slotId: slot.id,
       resourceId: resourceId.value || undefined
     });
-    if (!res.error) waiting.value = res.data ?? null;
+    if (res.error) {
+      waiting.value = null;
+      window.$message?.warning((res.error as Error).message || '加入候补失败');
+      return;
+    }
+    waiting.value = res.data ?? null;
   } catch (e) {
     // eslint-disable-next-line no-console
     console.error('[book] join waiting failed:', e);
@@ -136,153 +223,170 @@ async function applyWaiting(slot: Api.Reservation.Slot) {
     waitingLoading.value = false;
   }
 }
+
+function goOrder() {
+  if (!submittedId.value) return;
+  router.push({ path: '/reservation/order-detail', query: { id: submittedId.value } });
+}
+
+function goPlaza() {
+  router.push('/reservation');
+}
+
+/** 继续预约：保留服务与已选资源，重置时段/表单/结果态回到首步 */
+function goAgain() {
+  submittedId.value = null;
+  submitError.value = '';
+  current.value = 0;
+  slotId.value = null;
+  formSnapshot.value = {};
+}
 </script>
 
 <template>
-  <div class="rsv-book">
-    <NSteps :current="current + 1" size="small" class="rsv-book__steps">
-      <!--
- 20261007-chenweihua（P4 审计修复）：原 `:title="k"` 直接把内部步骤键
-           （resource/slot/form/confirm/pay）当步骤名渲染，改为经文案表取。
--->
-      <NStep v-for="k in visibleSteps" :key="k" :title="t('nav', `step_${k}`)" status="process" />
-    </NSteps>
-
-    <!-- 选资源 -->
-    <NCard v-if="visibleSteps[current] === 'resource'" size="small" class="rsv-book__body">
-      <div class="rsv-book__grid">
-        <NButton
-          v-for="r in resources"
-          :key="r.id"
-          block
-          size="large"
-          :type="resourceId === r.id ? 'primary' : 'default'"
-          :secondary="resourceId !== r.id"
-          class="rsv-book__pick"
-          @click="resourceId = r.id"
-        >
-          <span class="rsv-book__pick-inner">
-            <strong>{{ r.name }}</strong>
-            <NText depth="3" class="rsv-book__pick-summary">{{ r.summary }}</NText>
-          </span>
+  <div class="rsv-page book">
+    <RsvPageHead
+      title="预约下单"
+      :subtitle="serviceId ? `服务编号 ${serviceId}` : '请选择要预约的服务后开始下单'"
+      eyebrow="预约向导"
+      icon="calplus"
+    >
+      <template #actions>
+        <NButton secondary @click="goPlaza">
+          <template #icon>
+            <RsvIcon name="grid" :size="15" />
+          </template>
+          返回广场
         </NButton>
-      </div>
-    </NCard>
-
-    <!-- 选时段 -->
-    <NCard v-else-if="visibleSteps[current] === 'slot'" size="small" class="rsv-book__body">
-      <SlotCalendar v-model="slotId" :slots="slots" :slot-mode="slotMode" />
-
-      <!-- 候补：已满时段加入候补队列（F12），成功后展示排队位次 -->
-      <template v-if="fullSlots.length">
-        <NAlert type="warning" :bordered="false" class="rsv-book__waiting-alert">
-          {{ t('nav', 'waiting_full_tip') }}
-        </NAlert>
-        <div class="rsv-book__waiting-grid">
-          <div v-for="s in fullSlots" :key="s.id" class="rsv-book__waiting-cell">
-            <NText depth="2" class="rsv-book__waiting-time">{{ fmtSlot(s) }}</NText>
-            <NButton size="small" secondary :loading="waitingLoading" @click="applyWaiting(s)">
-              {{ t('action', 'waiting_join') }}
-            </NButton>
-          </div>
-        </div>
-        <NAlert v-if="waiting" type="success" :bordered="false" class="rsv-book__waiting-result">
-          {{ t('nav', 'waiting_seq_prefix') }}{{ waiting.aheadCount ?? 0 }}{{ t('nav', 'waiting_seq_suffix') }}
-        </NAlert>
       </template>
-    </NCard>
+    </RsvPageHead>
 
-    <!-- 填表单 -->
-    <NCard v-else-if="visibleSteps[current] === 'form'" size="small" class="rsv-book__body">
-      <DynamicForm
-        v-if="runtime.config.value?.applyForm?.length"
-        ref="formRef"
-        :rules="runtime.config.value.applyForm"
-        :form-id="`rsv-apply-${serviceId}`"
+    <!-- 无 serviceId：服务选择器 -->
+    <section v-if="!serviceId" class="rsv-panel svc-pick">
+      <div class="rsv-panel__head">
+        <span class="rsv-panel__title">
+          <RsvIcon name="search" :size="16" />
+          选择预约服务
+        </span>
+      </div>
+      <div class="rsv-panel__body">
+        <NSelect
+          :options="serviceOptions"
+          :loading="loadingServices"
+          filterable
+          placeholder="请选择要预约的服务"
+          @update:value="pickService"
+        />
+        <p class="svc-pick__hint">选择服务后将自动带入预约向导；也可以返回服务广场按场景浏览全部服务。</p>
+      </div>
+    </section>
+
+    <!-- 提交成功结果态 -->
+    <BookResult
+      v-if="submittedId !== null"
+      :order-id="submittedId"
+      @order="goOrder"
+      @plaza="goPlaza"
+      @again="goAgain"
+    />
+
+    <template v-else>
+      <BookSteps :steps="visibleSteps" :current="current" />
+
+      <!-- 选资源 -->
+      <BookResourceStep
+        v-if="visibleSteps[current] === 'resource'"
+        :resources="resources"
+        :selected-id="resourceId"
+        @update:selected-id="resourceId = $event"
       />
-    </NCard>
 
-    <!-- 确认 -->
-    <NCard v-else-if="visibleSteps[current] === 'confirm'" size="small" class="rsv-book__body">
-      <NDescriptions bordered :column="1" size="small">
-        <NDescriptionsItem :label="t('nav', 'f_service_id')">{{ serviceId }}</NDescriptionsItem>
-        <NDescriptionsItem :label="t('nav', 'f_resource')">{{ selectedResource?.name ?? '--' }}</NDescriptionsItem>
-        <NDescriptionsItem v-if="selectedSlot" :label="t('nav', 'f_slot')">
-          {{ selectedSlot.slotTime }} ~ {{ selectedSlot.endTime }}
-        </NDescriptionsItem>
-      </NDescriptions>
-    </NCard>
+      <!-- 选时段 -->
+      <BookSlotStep
+        v-else-if="visibleSteps[current] === 'slot'"
+        :slots="slots"
+        :slot-mode="slotMode"
+        :model-value="slotId"
+        :date-options="dateOptions"
+        :active-date="activeDate"
+        :loading="slotsLoading"
+        :waiting="waiting"
+        :waiting-loading="waitingLoading"
+        @update:model-value="slotId = $event"
+        @select-date="selectDate"
+        @join-waiting="applyWaiting"
+      />
 
-    <!-- 支付步（needPay=1）：本期为线下收款确认，收款动作在订单详情页（P3-8 支付闭环） -->
-    <NCard v-else-if="visibleSteps[current] === 'pay'" size="small" class="rsv-book__body">
-      <NEmpty :description="t('action', 'pay_step_tip')" class="rsv-book__pay" />
-    </NCard>
+      <!-- 填表单 -->
+      <section v-else-if="visibleSteps[current] === 'form'" class="rsv-panel">
+        <div class="rsv-panel__head">
+          <span class="rsv-panel__title">
+            <RsvIcon name="file" :size="16" />
+            填写申请信息
+          </span>
+          <span class="step-hint">表单内容来自服务运行时配置</span>
+        </div>
+        <div class="rsv-panel__body">
+          <DynamicForm
+            v-if="runtime.config.value?.applyForm?.length"
+            ref="formRef"
+            :rules="runtime.config.value.applyForm"
+            :form-id="`rsv-apply-${serviceId}`"
+          />
+          <RsvEmpty v-else icon="file" title="本服务无需填写申请表单" description="点击下一步继续确认预约信息" />
+        </div>
+      </section>
 
-    <footer class="rsv-book__footer">
-      <NButton secondary :disabled="current === 0" @click="prev">←</NButton>
-      <NButton v-if="current < visibleSteps.length - 1" type="primary" @click="next">→</NButton>
-      <NButton v-else type="primary" :disabled="submitting" @click="submit">
-        {{ t('action', 'submit') }}
-      </NButton>
-    </footer>
+      <!-- 确认 -->
+      <BookSummaryStep
+        v-else-if="visibleSteps[current] === 'confirm'"
+        :service-id="serviceId"
+        :resource-name="selectedResource?.name ?? ''"
+        :slot-info="selectedSlot ?? null"
+        :form-entries="formEntries"
+        :error-tip="submitError"
+      />
+
+      <!-- 支付步（needPay=1）：本期为线下收款确认，收款动作在订单详情页 -->
+      <section v-else-if="visibleSteps[current] === 'pay'" class="rsv-panel">
+        <div class="rsv-panel__head">
+          <span class="rsv-panel__title">
+            <RsvIcon name="wallet" :size="16" />
+            支付
+          </span>
+        </div>
+        <div class="rsv-panel__body">
+          <NEmpty :description="t('action', 'pay_step_tip')" class="pay" />
+        </div>
+      </section>
+
+      <footer class="book-footer">
+        <NButton secondary :disabled="current === 0" @click="prev">←</NButton>
+        <NButton v-if="current < visibleSteps.length - 1" type="primary" @click="next">→</NButton>
+        <NButton v-else type="primary" :loading="submitting" :disabled="submitting" @click="submit">
+          {{ t('action', 'submit') }}
+        </NButton>
+      </footer>
+    </template>
   </div>
 </template>
 
 <style scoped>
-.rsv-book__steps {
-  margin-bottom: 20px;
-}
-.rsv-book__body {
-  min-height: 240px;
-}
-.rsv-book__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-  gap: 10px;
-}
-.rsv-book__pick {
-  height: auto;
-  padding: 4px;
-}
-.rsv-book__pick-inner {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-}
-.rsv-book__pick-summary {
+.svc-pick__hint {
+  margin: 10px 0 0;
   font-size: 12px;
-  white-space: normal;
-  text-align: left;
+  color: var(--pv-muted);
 }
-.rsv-book__pay {
-  padding: 40px 0;
-}
-.rsv-book__waiting-alert {
-  margin-top: 14px;
-}
-.rsv-book__waiting-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 8px;
-}
-.rsv-book__waiting-cell {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.rsv-book__waiting-time {
+.step-hint {
   font-size: 12px;
-  font-variant-numeric: tabular-nums;
+  color: var(--pv-muted);
 }
-.rsv-book__waiting-result {
-  margin-top: 10px;
+.pay {
+  padding: 30px 0;
 }
-.rsv-book__footer {
+.book-footer {
   display: flex;
   justify-content: flex-end;
   gap: 10px;
-  margin-top: 16px;
 }
 </style>

@@ -2,11 +2,35 @@
 // 20261225-chenweihua：FE-W31-08 GRC 环境扫描。
 // 环境要素扫描卡（趋势箭头 + 影响度条）+ 扫描记录列表（要素 / 影响评级 + 分页）+ 详情抽屉 + 发起扫描弹窗。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { grcArchExtendApi } from '../api/grc-arch-extend-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import {
+  C01TraceTimeline,
+  addTrace,
+  exportCsv,
+  fileStamp,
+  overlayList,
+  overlayRemove,
+  overlayUpsert,
+  traceScope
+} from '../demo/ext/depth-C01';
+import type { C01Column } from '../demo/ext/depth-C01';
 import type { EnvFactorType, EnvImpact, EnvRecord, EnvTrend } from '../demo/ext/grc-arch-extend';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 import {
@@ -16,6 +40,8 @@ import {
   ENV_IMPACT_OPTIONS,
   ENV_TREND_MAP
 } from '../demo/ext/grc-arch-extend';
+
+const TREND_OPTIONS = (Object.keys(ENV_TREND_MAP) as EnvTrend[]).map(k => ({ label: ENV_TREND_MAP[k], value: k }));
 
 defineOptions({ name: 'AuditGrcEnv' });
 
@@ -69,8 +95,8 @@ async function load(): Promise<void> {
       pageNum: 1,
       pageSize: 100
     });
-    rows.value = page.rows || [];
-    total.value = page.total || 0;
+    rows.value = overlayList('c01-env', page.rows || []);
+    total.value = page.total || rows.value.length;
   } catch (e) {
     err.value = errText(e);
     rows.value = [];
@@ -108,23 +134,45 @@ const detail = ref<EnvRecord | null>(null);
 
 async function openDetail(item: EnvRecord): Promise<void> {
   try {
-    detail.value = await grcArchExtendApi.env.detail(item.id);
+    const fetched = await grcArchExtendApi.env.detail(item.id);
+    const [merged] = overlayList('c01-env', [fetched]);
+    detail.value = merged ?? fetched;
     detailShow.value = true;
   } catch (e) {
     toastError(e);
   }
 }
 
-// ---------------- 发起扫描 ----------------
+// ---------------- 发起扫描 / 编辑 / 删除 / 导出 ----------------
 
 const modal = reactive({
   show: false,
   saving: false,
-  form: { factor: 'REGULATION' as EnvFactorType, name: '', changeNote: '', impact: 'MEDIUM' as EnvImpact }
+  editId: '',
+  form: {
+    factor: 'REGULATION' as EnvFactorType,
+    name: '',
+    changeNote: '',
+    impact: 'MEDIUM' as EnvImpact,
+    trend: 'FLAT' as EnvTrend
+  }
 });
 
 function openCreate(): void {
-  modal.form = { factor: 'REGULATION', name: '', changeNote: '', impact: 'MEDIUM' };
+  modal.editId = '';
+  modal.form = { factor: 'REGULATION', name: '', changeNote: '', impact: 'MEDIUM', trend: 'FLAT' };
+  modal.show = true;
+}
+
+function openEdit(item: EnvRecord): void {
+  modal.editId = item.id;
+  modal.form = {
+    factor: item.factor,
+    name: item.name,
+    changeNote: item.changeNote,
+    impact: item.impact,
+    trend: item.trend
+  };
   modal.show = true;
 }
 
@@ -139,13 +187,31 @@ async function submit(): Promise<void> {
   }
   modal.saving = true;
   try {
-    await grcArchExtendApi.env.scan({
-      factor: modal.form.factor,
-      name: modal.form.name.trim(),
-      changeNote: modal.form.changeNote.trim(),
-      impact: modal.form.impact
-    });
-    toastOk('环境扫描记录已登记');
+    if (modal.editId) {
+      const origin = rows.value.find(r => r.id === modal.editId) ?? detail.value;
+      if (!origin) throw new Error('记录不存在');
+      const updated: EnvRecord = {
+        ...origin,
+        factor: modal.form.factor,
+        name: modal.form.name.trim(),
+        changeNote: modal.form.changeNote.trim(),
+        impact: modal.form.impact,
+        trend: modal.form.trend
+      };
+      overlayUpsert('c01-env', updated, true);
+      addTrace(traceScope('grc-env', updated.id), '编辑环境扫描记录', updated.name);
+      if (detail.value?.id === updated.id) detail.value = updated;
+      toastOk('扫描记录已更新（演示内存态，刷新复位）');
+    } else {
+      await grcArchExtendApi.env.scan({
+        factor: modal.form.factor,
+        name: modal.form.name.trim(),
+        changeNote: modal.form.changeNote.trim(),
+        impact: modal.form.impact
+      });
+      addTrace(traceScope('grc-env', '*'), '登记环境扫描', modal.form.name.trim());
+      toastOk('环境扫描记录已登记');
+    }
     modal.show = false;
     search();
   } catch (e) {
@@ -155,7 +221,64 @@ async function submit(): Promise<void> {
   }
 }
 
+async function removeRecord(item: EnvRecord): Promise<void> {
+  overlayRemove('c01-env', item.id);
+  addTrace(traceScope('grc-env', item.id), '删除环境扫描记录', item.name);
+  toastOk('扫描记录已删除（演示内存态，刷新复位）');
+  if (detail.value?.id === item.id) detailShow.value = false;
+  await load();
+}
+
+// ---------------- 批量勾选删除 ----------------
+
+const checkedKeys = ref<string[]>([]);
+const batchRemoving = ref(false);
+
+async function batchRemove(): Promise<void> {
+  const ids = [...checkedKeys.value];
+  if (!ids.length || batchRemoving.value) return;
+  batchRemoving.value = true;
+  let removed = 0;
+  let skipped = 0;
+  try {
+    for (const id of ids) {
+      const row = rows.value.find(r => r.id === id);
+      if (row) {
+        overlayRemove('c01-env', id);
+        addTrace(traceScope('grc-env', id), '批量删除环境扫描记录', row.name);
+        removed += 1;
+      } else {
+        skipped += 1;
+      }
+    }
+    checkedKeys.value = [];
+    toastOk(
+      `批量删除完成：成功 ${removed} 条${skipped ? `，跳过 ${skipped} 条（当前列表未找到）` : ''}（演示内存态，刷新复位）`
+    );
+    await load();
+  } finally {
+    batchRemoving.value = false;
+  }
+}
+
+const exportColumns: C01Column<EnvRecord>[] = [
+  { title: '编号', key: 'code' },
+  { title: '环境要素', key: 'factor', format: r => ENV_FACTOR_MAP[r.factor] },
+  { title: '要素名称', key: 'name' },
+  { title: '变化说明', key: 'changeNote' },
+  { title: '影响评级', key: 'impact', format: r => ENV_IMPACT_MAP[r.impact] },
+  { title: '趋势', key: 'trend', format: r => ENV_TREND_MAP[r.trend] },
+  { title: '扫描时间', key: 'scannedAt' }
+];
+
+function exportEnv(): void {
+  const count = exportCsv(`GRC环境扫描台账-${fileStamp()}`, exportColumns, rows.value);
+  addTrace(traceScope('grc-env', '*'), '导出环境扫描 CSV', `${count} 条`);
+  toastOk(`已导出当前筛选 ${count} 条扫描记录（CSV）`);
+}
+
 const columns = [
+  { type: 'selection' as const },
   { title: '编号', key: 'code', width: 90, render: (item: EnvRecord) => h('span', { class: 'mono' }, item.code) },
   {
     title: '环境要素',
@@ -189,15 +312,28 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 80,
+    width: 170,
+    fixed: 'right' as const,
     render: (item: EnvRecord) =>
-      h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(item) }, () => '详情')
+      h('div', { class: 'row-ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(item) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(item) }, () => '编辑'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeRecord(item) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除扫描记录「${item.name}」？`
+          }
+        )
+      ])
   }
 ];
 </script>
 
 <template>
   <AuditPage title="GRC 环境扫描" desc="监管政策、市场、技术、地缘政治、社会期望与供应链等外部环境要素变化跟踪">
+    <PageAiAdvice page-key="grc/env" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -231,6 +367,7 @@ const columns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportEnv">导出 CSV</NButton>
       <NButton size="small" type="primary" @click="openCreate">发起扫描</NButton>
     </template>
 
@@ -259,6 +396,18 @@ const columns = [
       <NEmpty v-if="!factorCards.length" description="暂无环境要素卡片" size="small" />
 
       <div class="card">
+        <div class="batch-bar">
+          <NPopconfirm @positive-click="batchRemove">
+            <template #trigger>
+              <NButton size="small" type="error" ghost :disabled="!checkedKeys.length" :loading="batchRemoving">
+                批量删除
+                <template v-if="checkedKeys.length">（已选 {{ checkedKeys.length }} 项）</template>
+              </NButton>
+            </template>
+            确认删除勾选的 {{ checkedKeys.length }} 条环境扫描记录？删除后演示内存态刷新复位。
+          </NPopconfirm>
+          <span v-if="checkedKeys.length" class="batch-hint">仅删除当前勾选行，勾选状态在删除后清空</span>
+        </div>
         <NDataTable
           class="dt"
           :columns="columns"
@@ -267,6 +416,8 @@ const columns = [
           size="small"
           :pagination="false"
           :row-key="(r: EnvRecord) => r.id"
+          :checked-row-keys="checkedKeys"
+          @update:checked-row-keys="(keys: Array<string | number>) => (checkedKeys = keys.map(String))"
         >
           <template #empty>
             <NEmpty description="暂无环境扫描记录" size="small" />
@@ -304,10 +455,26 @@ const columns = [
           <label>变化说明</label>
           <p>{{ detail.changeNote }}</p>
         </div>
+        <div class="d-block">
+          <label>本会话操作留痕</label>
+          <C01TraceTimeline :id="detail.id" entity="grc-env" />
+        </div>
+        <template #footer>
+          <div class="drawer-foot">
+            <NButton size="small" @click="detailShow = false">关闭</NButton>
+            <NButton size="small" @click="exportEnv">导出</NButton>
+            <NButton size="small" type="primary" @click="openEdit(detail)">编辑记录</NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
 
-    <NModal v-model:show="modal.show" preset="card" :style="{ width: '520px' }" title="发起环境扫描">
+    <NModal
+      v-model:show="modal.show"
+      preset="card"
+      :style="{ width: '520px' }"
+      :title="modal.editId ? '编辑环境扫描记录' : '发起环境扫描'"
+    >
       <div class="form-grid">
         <div class="f-row">
           <label>
@@ -322,6 +489,10 @@ const columns = [
             <i>*</i>
           </label>
           <NSelect v-model:value="modal.form.impact" size="small" :options="ENV_IMPACT_OPTIONS" />
+        </div>
+        <div class="f-row">
+          <label>变化趋势</label>
+          <NSelect v-model:value="modal.form.trend" size="small" :options="TREND_OPTIONS" />
         </div>
         <div class="f-row span2">
           <label>
@@ -396,6 +567,18 @@ const columns = [
   align-items: center;
   gap: 12px;
 }
+.row-ops {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.drawer-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
 .card {
   background: var(--pv-surface);
   border: 1px solid var(--pv-border-soft);
@@ -461,6 +644,17 @@ const columns = [
   text-align: center;
   color: var(--pv-muted);
   font-size: 12px;
+}
+.batch-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.batch-hint {
+  font-size: 12px;
+  color: var(--pv-muted);
 }
 .pager {
   display: flex;
@@ -543,14 +737,6 @@ const columns = [
   display: flex;
   justify-content: flex-end;
   gap: 12px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

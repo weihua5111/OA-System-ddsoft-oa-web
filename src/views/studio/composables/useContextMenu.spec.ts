@@ -184,6 +184,28 @@ describe('useContextMenu buildContextMenuItems', () => {
     expect(findDeep(items, 'release-mask')?.disabled).toBe(false);
   });
 
+  it('节点菜单：提供用 AI 修改，无选区时禁用、选中后可用', () => {
+    const page: StudioPage = {
+      id: 'pg1',
+      name: 'p',
+      canvasId: 'cv1',
+      sortOrder: 0,
+      background: null,
+      components: [makeNode('a')],
+      comments: [],
+      view: { x: 0, y: 0, zoom: 1 },
+      guides: []
+    };
+    useDocumentStore().load({ document: makeDocument([page]) });
+    const selection = useSelectionStore();
+    selection.clear();
+    expect(buildContextMenuItems('node', null).find(i => i.id === 'ai-modify-selection')?.disabled).toBe(true);
+    selection.set(['a']);
+    const item = buildContextMenuItems('node', null).find(i => i.id === 'ai-modify-selection');
+    expect(item?.disabled).toBe(false);
+    expect(item?.label).toBe('用 AI 修改');
+  });
+
   it('单选便签：露出添加子级', () => {
     const page: StudioPage = {
       id: 'pg1',

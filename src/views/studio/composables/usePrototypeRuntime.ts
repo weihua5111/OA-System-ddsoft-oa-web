@@ -8,6 +8,7 @@
 
 import { computed, nextTick, onScopeDispose, ref, watch } from 'vue';
 import type { Ref } from 'vue';
+import { createActionRequestKey, invokeAction } from '@/service/api/ai-action';
 import { resolveSafeUrl } from '@/utils/safeUrl';
 import { type ActionHooks, type NodeRuntimeOverride, applyNodeOverridesBatch, runActions } from '../core/event/actions';
 import { createEventBus } from '../core/event/bus';
@@ -36,8 +37,15 @@ import { useDocumentStore } from '../stores/document';
 import { useUiStore } from '../stores/ui';
 import { buildDataRoots } from '../core/data/buildContext';
 import { resolvePageDataOverrides } from '../core/data/resolveBinding';
-import { fetchDataSource } from '../core/data/fetchSource';
+import { type ManagedFetchResult, fetchDataSourceResult } from '../core/data/fetchSource';
 import { validateFormTree } from '../core/data/validateField';
+import {
+  type LowcodeExecutionResult,
+  type LowcodeExecutorDeps,
+  type ScalarArgs,
+  createLowcodeExecutor
+} from '../core/event/actionExecutors';
+import { recordRuntimeData, recordRuntimeError } from '../core/event/runtimeDiagnostics';
 
 const HOVER_DEFAULT_MS = 200;
 
@@ -71,6 +79,15 @@ export function usePrototypeRuntime(enabled: Ref<boolean>) {
   const scrollSeen = new Set<string>();
   /** 预览数据源运行态缓存（fetchData 写入）。20260923-chenweihua */
   const dataRuntime = new Map<string, unknown>();
+  /** STUDIO-FE-08：预览运行时可恢复提示（校验/提交/取数失败、HITL 待确认），不伪造成功 */
+  const runtimeNotice = ref<{
+    kind: 'info' | 'error' | 'pending';
+    message: string;
+    receipt?: LowcodeExecutionResult['receipt'];
+  } | null>(null);
+  function dismissRuntimeNotice(): void {
+    runtimeNotice.value = null;
+  }
   /** 页切换视觉过渡（dissolve/slide/scale）。20260923-chenweihua */
   const pageFx = ref<{
     transition: EventTransition;
@@ -213,29 +230,8 @@ export function usePrototypeRuntime(enabled: Ref<boolean>) {
       }
       window.open(safe, newWindow === false ? '_self' : '_blank', 'noopener,noreferrer');
     },
-    toast() {
-      // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
-    },
-    async fetchData(action) {
-      await runFetchData(action);
-    },
-    async validateForm(action) {
-      runValidateForm(action);
-    },
-    openDrawer(targetId) {
-      const id = targetId.trim();
-      if (!id) return;
-      const rt = state.value;
-      if (rt.overlays.some(o => o.nodeId === id)) return;
-      if (rt.overlays.length >= 5) {
-        console.warn('[studio] 浮层已达上限，openDrawer 已跳过');
-        return;
-      }
-      rt.overlays.push({ nodeId: id });
-      rt.overrideTick = (rt.overrideTick ?? 0) + 1;
-    },
-    refreshComponent() {
-      applyDataBindings();
+    toast(message) {
+      runtimeNotice.value = { kind: 'info', message };
     },
     setTokenMode(modeId) {
       document.setTokenMode(modeId);
@@ -264,65 +260,129 @@ export function usePrototypeRuntime(enabled: Ref<boolean>) {
     applyNodeOverridesBatch(state.value, frame);
   }
 
-  async function runFetchData(action: EventAction): Promise<void> {
-    const key = (action.targetId || String(action.params?.sourceId ?? '')).trim();
-    if (!key) {
-      console.warn('[studio] fetchData 缺少数据源 id');
-      return;
-    }
-    const sources = document.doc?.dataSources ?? [];
-    const source = sources.find(s => s.id === key || s.name === key);
-    if (!source) {
-      console.warn('[studio] fetchData 找不到数据源', key);
-      return;
-    }
-    try {
-      const payload = await fetchDataSource(source);
-      dataRuntime.set(source.id, payload);
-      applyDataBindings();
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      console.warn('[studio] fetchData 失败', msg);
-      hooks.toast?.(`请求失败：${msg}`);
-    }
+  /** 当前服务端页面 id（后端受管代理按页面文档解析 dataSources） */
+  function currentServerPageId(): string {
+    return String(document.currentPage?.id ?? state.value.currentPageId ?? '').trim();
   }
 
-  function runValidateForm(action: EventAction): void {
-    const rootId = (action.targetId || '').trim();
-    if (!rootId) {
-      console.warn('[studio] validateForm 缺少表单容器 id');
-      return;
+  /** 受管数据源取数：经后端代理，禁止浏览器直连外链（STUDIO-FE-08） */
+  async function resolveManagedSource(sourceId: string, args?: ScalarArgs): Promise<ManagedFetchResult> {
+    const sources = document.doc?.dataSources ?? [];
+    const source = sources.find(s => s.id === sourceId || s.name === sourceId);
+    if (!source) {
+      const message = `找不到数据源：${sourceId}`;
+      recordRuntimeError('data-source-missing', message, 'preview');
+      return { ok: false, status: 'rejected', code: 'DATA_SOURCE_NOT_FOUND', error: message };
     }
+    const startedAt = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    const result = await fetchDataSourceResult(source, {
+      pageId: currentServerPageId(),
+      args
+    });
+    const durationMs = (typeof performance !== 'undefined' ? performance.now() : Date.now()) - startedAt;
+    recordRuntimeData({
+      sourceId: source.id,
+      status: result.status,
+      durationMs,
+      detail: result.ok ? undefined : result.error
+    });
+    if (result.ok) {
+      dataRuntime.set(source.id, result.data);
+      applyDataBindings();
+    }
+    return result;
+  }
+
+  function validateRuntimeForm(rootId: string): { ok: boolean; failures: { nodeId: string; message: string }[] } {
     const nodes = document.orderedComponents.map(n => ({
       id: n.id,
       parentId: n.parentId,
       props: n.props,
       type: n.type
     }));
-    const result = validateFormTree(nodes, rootId, id => state.value.nodeOverrides.get(id)?.text);
-    if (result.ok) {
-      hooks.toast?.('校验通过');
-      return;
+    return validateFormTree(nodes, rootId, id => state.value.nodeOverrides.get(id)?.text);
+  }
+
+  function openRuntimeDrawer(targetId: string): boolean {
+    const id = targetId.trim();
+    if (!id) return false;
+    const rt = state.value;
+    if (rt.overlays.some(o => o.nodeId === id)) return false;
+    if (rt.overlays.length >= 5) return false;
+    rt.overlays.push({ nodeId: id });
+    rt.overrideTick = (rt.overrideTick ?? 0) + 1;
+    return true;
+  }
+
+  function refreshRuntimeComponent(): boolean {
+    applyDataBindings();
+    return true;
+  }
+
+  /** 统一动作执行器依赖（真实运行时状态 + 受管取数 + Action Mesh） */
+  const lowcodeDeps: LowcodeExecutorDeps = {
+    resolveDataSource: resolveManagedSource,
+    invokeAction: body => invokeAction(body),
+    createRequestKey: createActionRequestKey,
+    validateForm: validateRuntimeForm,
+    openDrawer: openRuntimeDrawer,
+    refreshComponent: refreshRuntimeComponent,
+    toast(message) {
+      runtimeNotice.value = { kind: 'info', message };
+    },
+    warn(message) {
+      recordRuntimeError('action-warn', String(message ?? ''), 'preview');
     }
-    const first = result.failures[0];
-    hooks.toast?.(first ? first.message : '校验失败');
-    if (first) {
+  };
+  const lowcodeExecutor = createLowcodeExecutor(lowcodeDeps);
+
+  /** 把执行结果反映到预览提示与焦点：HITL 待确认 / 拒绝 / 错误均可恢复，绝不伪造成功 */
+  function publishLowcodeResult(result: LowcodeExecutionResult): void {
+    if (result.type === 'validateForm' && !result.ok && result.failures?.length) {
+      const first = result.failures[0]!;
       const prev = state.value.nodeOverrides.get(first.nodeId) ?? {};
       state.value.nodeOverrides.set(first.nodeId, { ...prev, focused: true });
       state.value.overrideTick = (state.value.overrideTick ?? 0) + 1;
     }
+    if (result.status === 'success') {
+      if ((result.type === 'validateForm' || result.type === 'submitForm' || result.type === 'toast') && result.message) {
+        runtimeNotice.value = { kind: 'info', message: result.message };
+      }
+      return;
+    }
+    if (result.status === 'skipped') return;
+    if (result.status === 'pending_confirmation') {
+      runtimeNotice.value = {
+        kind: 'pending',
+        message: result.message || '需要人工确认后执行',
+        receipt: result.receipt
+      };
+      return;
+    }
+    runtimeNotice.value = {
+      kind: 'error',
+      message: result.message || '操作失败',
+      receipt: result.receipt
+    };
+  }
+
+  async function runLowcodeThroughExecutor(action: EventAction): Promise<LowcodeExecutionResult> {
+    const result = await lowcodeExecutor(action);
+    publishLowcodeResult(result);
+    return result;
   }
 
   async function autoFetchSources(): Promise<void> {
     const sources = document.doc?.dataSources ?? [];
     for (const source of sources) {
       if (!source.auto) continue;
-      try {
-        // eslint-disable-next-line no-await-in-loop -- 原型运行时按声明顺序串行：数据源/动作链/触发器都有先后依赖
-        const payload = await fetchDataSource(source);
-        dataRuntime.set(source.id, payload);
-      } catch (err) {
-        console.warn('[studio] auto fetch 失败', source.id, err);
+      // 受管代理取数：static/mock 本地确定性返回，http/action 经后端；禁止直连外链
+      // eslint-disable-next-line no-await-in-loop -- 原型运行时按声明顺序串行：数据源/动作链/触发器都有先后依赖
+      const result = await fetchDataSourceResult(source, { pageId: currentServerPageId() });
+      if (result.ok) {
+        dataRuntime.set(source.id, result.data);
+      } else {
+        recordRuntimeError('auto-fetch', `${source.id}: ${result.error ?? result.code ?? 'failed'}`, 'preview');
       }
     }
   }
@@ -353,6 +413,7 @@ export function usePrototypeRuntime(enabled: Ref<boolean>) {
       evalContext: { variables: state.value.variables, builtins: state.value.builtins },
       bus,
       lowcode: ui.lowcodeEnabled,
+      lowcodeExecutor: runLowcodeThroughExecutor,
       onGeometryChange(nodeId: string, kind: 'move' | 'resize' | 'rotate') {
         const set = pendingGeometry.get(nodeId) ?? new Set();
         set.add(kind);
@@ -526,6 +587,7 @@ export function usePrototypeRuntime(enabled: Ref<boolean>) {
     const opts = runOpts();
     const ok = await dispatchNodeTrigger(node, trigger, hooks, state.value, {
       lowcode: ui.lowcodeEnabled,
+      lowcodeExecutor: opts.lowcodeExecutor,
       triggerParam,
       bus,
       onGeometryChange: opts.onGeometryChange,
@@ -743,6 +805,8 @@ export function usePrototypeRuntime(enabled: Ref<boolean>) {
     onNodeLongPress,
     onNodeTrigger,
     closeTopOverlay,
+    runtimeNotice,
+    dismissRuntimeNotice,
     hooks,
     bus,
     eventIndex: computed(() => eventIndex.value),

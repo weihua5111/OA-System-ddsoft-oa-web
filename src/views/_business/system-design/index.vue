@@ -35,6 +35,7 @@ import {
   fetchGetSystemDesignList,
   fetchUpdateSystemDesign
 } from '@/service/api/system-design';
+import type { FlatResponseData } from '@sa/axios';
 import type { SystemDesignApi } from '@/service/api/system-design';
 import { useAppStore } from '@/store/modules/app';
 import { useAuth } from '@/hooks/business/auth';
@@ -236,7 +237,7 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
                 type="primary"
                 icon="material-symbols:drive-file-rename-outline-outline"
                 tooltipContent="编辑"
-                onClick={() => handleEdit(row as unknown as SystemDesignApi.SystemDesign)}
+                onClick={() => handleEdit(row as unknown as Parameters<typeof handleEdit>[0])}
               />
             );
           };

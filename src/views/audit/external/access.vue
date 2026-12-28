@@ -2,12 +2,27 @@
 // 20261225-chenweihua：外部账号授权（FE-W01-10）。授权台账 + 到期自动失效 + 撤销 +
 // 到期回收扫描 + 越范围访问校验演示；口径对齐契约 3.1~3.7、R-EXT-001。
 import { computed, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NEmpty, NInput, NInputNumber, NModal, NPopconfirm, NSelect, NSpin, NSwitch, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NEmpty,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NSwitch,
+  NTag
+} from 'naive-ui';
 import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import '../demo/ext/depth-advice-C03';
 import { defEvalExtApi } from '../api/def-eval-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { AccessCmd, AccessQuery, ExternalAccess } from '../types/def-eval-ext';
+import { c03Csv } from '../demo/ext/depth-C03';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 const STATUS_MAP: Record<string, string> = { ACTIVE: '有效', EXPIRED: '已过期', REVOKED: '已撤销' };
@@ -78,6 +93,62 @@ async function load(): Promise<void> {
     total.value = 0;
   } finally {
     loading.value = false;
+  }
+}
+
+/** 按当前筛选导出外部账号授权台账全量 CSV */
+async function exportAccesses(): Promise<void> {
+  try {
+    const page = await defEvalExtApi.external.accessPage({
+      keyword: filters.keyword.trim() || undefined,
+      status: filters.status || undefined,
+      orgId: filters.orgId || undefined,
+      pageNum: 1,
+      pageSize: 1000
+    });
+    const list = page.rows || [];
+    if (!list.length) {
+      toastError('当前筛选条件下没有可导出的授权记录');
+      return;
+    }
+    c03Csv(
+      '外部访问授权台账',
+      [
+        '申请人',
+        '外部机构',
+        '账号',
+        '用途',
+        '授权范围',
+        '只读',
+        '下载上限',
+        '水印',
+        '到期时间',
+        '撤销时间',
+        '最近访问',
+        '状态',
+        '备注',
+        '创建时间'
+      ],
+      list.map(a => [
+        a.applicantName,
+        a.agencyName || '',
+        a.accountName || '',
+        a.purpose || '',
+        a.scopeText || a.resourceScope || '',
+        Number(a.readonly) === 1 ? '是' : '否',
+        a.downloadLimit ?? '',
+        a.watermarkText || '',
+        a.expiresAt || '',
+        a.revokedAt || '',
+        a.lastAccessAt || '',
+        STATUS_MAP[a.status as string] || a.status,
+        a.remark || '',
+        a.createdAt || ''
+      ])
+    );
+    toastOk(`已导出 ${list.length} 条授权记录（当前筛选全量）`);
+  } catch (e) {
+    toastError(e);
   }
 }
 
@@ -251,11 +322,38 @@ async function runCheck(): Promise<void> {
 
 const columns = [
   { title: '外部人员', key: 'applicantName', width: 110 },
-  { title: '机构', key: 'agencyName', width: 130, ellipsis: { tooltip: true }, render: (a: ExternalAccess) => a.agencyName || '-' },
-  { title: '账号', key: 'accountName', width: 120, render: (a: ExternalAccess) => h('span', { class: 'mono' }, a.accountName || '-') },
-  { title: '授权范围', key: 'scope', minWidth: 160, ellipsis: { tooltip: true }, render: (a: ExternalAccess) => scopeText(a) },
-  { title: '有效期至', key: 'expiresAt', width: 110, render: (a: ExternalAccess) => h('span', { class: 'num' }, a.expiresAt || '-') },
-  { title: '只读', key: 'readonly', width: 70, render: (a: ExternalAccess) => (Number(a.readonly) === 1 ? '是' : '否') },
+  {
+    title: '机构',
+    key: 'agencyName',
+    width: 130,
+    ellipsis: { tooltip: true },
+    render: (a: ExternalAccess) => a.agencyName || '-'
+  },
+  {
+    title: '账号',
+    key: 'accountName',
+    width: 120,
+    render: (a: ExternalAccess) => h('span', { class: 'mono' }, a.accountName || '-')
+  },
+  {
+    title: '授权范围',
+    key: 'scope',
+    minWidth: 160,
+    ellipsis: { tooltip: true },
+    render: (a: ExternalAccess) => scopeText(a)
+  },
+  {
+    title: '有效期至',
+    key: 'expiresAt',
+    width: 110,
+    render: (a: ExternalAccess) => h('span', { class: 'num' }, a.expiresAt || '-')
+  },
+  {
+    title: '只读',
+    key: 'readonly',
+    width: 70,
+    render: (a: ExternalAccess) => (Number(a.readonly) === 1 ? '是' : '否')
+  },
   {
     title: '下载限制',
     key: 'downloadLimit',
@@ -271,7 +369,12 @@ const columns = [
         isExpired(a) ? '已失效' : STATUS_MAP[a.status] || a.status
       )
   },
-  { title: '最近访问', key: 'lastAccessAt', width: 140, render: (a: ExternalAccess) => h('span', { class: 'num' }, a.lastAccessAt || '-') },
+  {
+    title: '最近访问',
+    key: 'lastAccessAt',
+    width: 140,
+    render: (a: ExternalAccess) => h('span', { class: 'num' }, a.lastAccessAt || '-')
+  },
   {
     title: '操作',
     key: 'ops',
@@ -297,6 +400,7 @@ function rowClassName(a: ExternalAccess): string {
 
 <template>
   <AuditPage title="外部账号授权" desc="外审 / 监管机构访问授权、只读与水印管控、到期自动回收、越范围访问校验">
+    <PageAiAdvice page-key="external/access" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -322,6 +426,7 @@ function rowClassName(a: ExternalAccess): string {
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportAccesses">导出</NButton>
       <NButton size="small" @click="openCheck">越范围访问校验</NButton>
       <NPopconfirm positive-text="执行扫描" negative-text="取消" @positive-click="expireScan">
         <template #trigger>
@@ -517,14 +622,6 @@ function rowClassName(a: ExternalAccess): string {
   border-radius: var(--pv-radius);
   padding: 16px 20px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

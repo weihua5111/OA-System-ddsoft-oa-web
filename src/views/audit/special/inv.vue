@@ -3,14 +3,43 @@
 // 被投项目列表筛选（投后年度 / 关键词）+ 指标计算卡（IRR / NPV / 回收期 / EVA，目标 vs 实际，偏差 >10% 标红）+ 详情抽屉与重新计算。
 // 数据出口：specialItInvApi.inv。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
-import { specialItInvApi } from '../api/special-it-inv-ext-api';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import { c10SpecialItInvApi, specialItInvApi } from '../api/special-it-inv-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import type { InvIndicator, InvProject } from '../demo/ext/special-it-inv';
+import { createTraceMap, exportTableCsv, fileStamp, requireFields, useBatchSelection } from '../demo/ext/depth-C10';
+import type { InvIndicator, InvProject, InvStatus } from '../demo/ext/special-it-inv';
+import SpecialMethodPanel from './parts/SpecialMethodPanel.vue';
+import InvBench from './bench/inv/InvBench.vue';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditSpecialInv' });
+
+const trails = createTraceMap();
+
+const INV_STATUS_MAP: Record<InvStatus, string> = { ONGOING: '评价中', EVALUATED: '已评价', CLOSED: '已归档' };
+const INV_NEXT: Record<InvStatus, { value: InvStatus; label: string }[]> = {
+  ONGOING: [{ value: 'EVALUATED', label: '完成评价' }],
+  EVALUATED: [
+    { value: 'CLOSED', label: '归档' },
+    { value: 'ONGOING', label: '退回评价' }
+  ],
+  CLOSED: []
+};
 
 const loading = ref(false);
 const err = ref('');
@@ -100,7 +129,184 @@ function indicatorValue(ind: InvIndicator): string {
   return `${ind.actual}${ind.unit}`;
 }
 
+async function refreshDetail(id: string): Promise<void> {
+  if (detail.show && detail.item?.id === id) detail.item = await specialItInvApi.inv.detail(id);
+}
+
+// ---------------- 项目维护 ----------------
+
+const formModal = reactive({
+  show: false,
+  saving: false,
+  editingId: '',
+  form: { code: '', name: '', location: '', investWan: 0, postYear: new Date().getFullYear(), owner: '' }
+});
+
+function openCreate(): void {
+  formModal.editingId = '';
+  formModal.form = { code: '', name: '', location: '', investWan: 0, postYear: new Date().getFullYear(), owner: '' };
+  formModal.show = true;
+}
+
+function openEdit(r: InvProject): void {
+  formModal.editingId = r.id;
+  formModal.form = {
+    code: r.code,
+    name: r.name,
+    location: r.location,
+    investWan: r.investWan,
+    postYear: r.postYear,
+    owner: r.owner
+  };
+  formModal.show = true;
+}
+
+async function submitForm(): Promise<void> {
+  const f = formModal.form;
+  if (!f.name.trim()) {
+    toastError('请填写项目名称');
+    return;
+  }
+  formModal.saving = true;
+  try {
+    if (formModal.editingId) {
+      await c10SpecialItInvApi.inv.update(formModal.editingId, { ...f });
+      trails.push(formModal.editingId, '编辑投资项目', { note: f.name });
+      toastOk('项目已更新');
+      await refreshDetail(formModal.editingId);
+    } else {
+      const id = await c10SpecialItInvApi.inv.create({ ...f });
+      trails.ensure(id, [{ time: '', operator: '当前用户', action: '新增投资后评价项目', note: f.name }]);
+      toastOk('项目已创建（演示内存态，刷新复位）');
+    }
+    formModal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    formModal.saving = false;
+  }
+}
+
+async function removeRow(r: InvProject): Promise<void> {
+  try {
+    await c10SpecialItInvApi.inv.remove(r.id);
+    toastOk(`项目 ${r.code} 已删除`);
+    if (detail.item?.id === r.id) detail.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+const { checkedRowKeys, batchDeleting, checkedCount, onCheckedChange, batchRemove } = useBatchSelection<InvProject>();
+
+async function batchRemoveRows(): Promise<void> {
+  const { success, failed } = await batchRemove(rows.value, r => c10SpecialItInvApi.inv.remove(r.id));
+  await load();
+  if (failed) toastError(`批量删除完成：成功 ${success} 条，失败 ${failed} 条（已归档项目按业务规则禁删）`);
+  else if (success) toastOk(`已批量删除 ${success} 个评价项目（演示内存态）`);
+}
+
+async function changeStatus(r: InvProject, status: InvStatus): Promise<void> {
+  try {
+    await c10SpecialItInvApi.inv.status(r.id, status);
+    trails.push(r.id, `状态流转为${INV_STATUS_MAP[status]}`);
+    toastOk(`状态已更新为${INV_STATUS_MAP[status]}`);
+    await load();
+    await refreshDetail(r.id);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+function exportCsv(): void {
+  if (!filtered.value.length) {
+    toastError('当前筛选结果为空');
+    return;
+  }
+  exportTableCsv(
+    `投资后评价台账-${fileStamp()}.csv`,
+    [
+      { title: '编号', key: 'code' },
+      { title: '项目名称', key: 'name' },
+      { title: '地点', key: 'location' },
+      { title: '投资额(万元)', key: 'investWan' },
+      { title: '投后年度', key: 'postYear' },
+      { title: '状态', render: (r: InvProject) => INV_STATUS_MAP[r.status] },
+      { title: '问题数', key: 'findings' },
+      { title: '负责人', key: 'owner' },
+      { title: '更新时间', key: 'updatedAt' }
+    ],
+    filtered.value
+  );
+  toastOk(`已导出 ${filtered.value.length} 个项目（CSV）`);
+}
+
+// ---------------- 指标维护 ----------------
+
+const indModal = reactive({
+  show: false,
+  saving: false,
+  projectId: '',
+  form: { key: '', name: '', unit: '', target: 0, actual: 0 }
+});
+
+function openIndCreate(p: InvProject): void {
+  indModal.projectId = p.id;
+  indModal.form = { key: '', name: '', unit: '%', target: 0, actual: 0 };
+  indModal.show = true;
+}
+
+function openIndEdit(p: InvProject, ind: InvIndicator): void {
+  indModal.projectId = p.id;
+  indModal.form = { key: ind.key, name: ind.name, unit: ind.unit, target: ind.target, actual: ind.actual };
+  indModal.show = true;
+}
+
+async function submitInd(): Promise<void> {
+  const f = indModal.form;
+  const msg = requireFields([
+    { label: '指标名称', value: f.name },
+    { label: '计量单位', value: f.unit }
+  ]);
+  if (msg) {
+    toastError(msg);
+    return;
+  }
+  if (!Number.isFinite(f.target) || f.target === 0) {
+    toastError('目标值须为非零数字');
+    return;
+  }
+  indModal.saving = true;
+  try {
+    await c10SpecialItInvApi.inv.indicatorSave(indModal.projectId, { ...f, deviationPct: 0 });
+    trails.push(indModal.projectId, '维护评价指标', { note: f.name });
+    toastOk('指标已保存并重算偏差');
+    indModal.show = false;
+    await load();
+    await refreshDetail(indModal.projectId);
+  } catch (e) {
+    toastError(e);
+  } finally {
+    indModal.saving = false;
+  }
+}
+
+async function removeInd(p: InvProject, key: string): Promise<void> {
+  try {
+    await c10SpecialItInvApi.inv.indicatorRemove(p.id, key);
+    trails.push(p.id, '删除评价指标');
+    toastOk('指标已删除');
+    await load();
+    await refreshDetail(p.id);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
 const invColumns = [
+  { type: 'selection' as const, width: 42 },
   {
     title: '项目名称 / 地点',
     key: 'name',
@@ -150,11 +356,35 @@ const invColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 150,
+    width: 260,
+    fixed: 'right' as const,
     render: (r: InvProject) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
-        h(NButton, { text: true, type: 'warning', size: 'tiny', onClick: () => recalc(r) }, () => '重新计算')
+        r.status !== 'CLOSED'
+          ? h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑')
+          : null,
+        h(NButton, { text: true, type: 'warning', size: 'tiny', onClick: () => recalc(r) }, () => '重算'),
+        ...INV_NEXT[r.status].map(a =>
+          h(
+            NPopconfirm,
+            { onPositiveClick: () => changeStatus(r, a.value) },
+            {
+              trigger: () => h(NButton, { text: true, type: 'info', size: 'tiny' }, () => a.label),
+              default: () => `确认流转为「${INV_STATUS_MAP[a.value]}」？非法流转将被阻断。`
+            }
+          )
+        ),
+        r.status !== 'CLOSED'
+          ? h(
+              NPopconfirm,
+              { onPositiveClick: () => removeRow(r) },
+              {
+                trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+                default: () => `确认删除项目 ${r.code}？仅作用于演示内存态。`
+              }
+            )
+          : null
       ])
   }
 ];
@@ -162,6 +392,8 @@ const invColumns = [
 
 <template>
   <AuditPage title="投资后评价" desc="被投项目指标目标对比、偏差归因与投后履职评价">
+    <PageAiAdvice page-key="special/inv" />
+    <InvBench />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -186,6 +418,16 @@ const invColumns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportCsv">导出 CSV</NButton>
+      <NPopconfirm @positive-click="batchRemoveRows">
+        <template #trigger>
+          <NButton size="small" type="error" ghost :disabled="!checkedCount" :loading="batchDeleting">
+            批量删除{{ checkedCount ? `（${checkedCount}）` : '' }}
+          </NButton>
+        </template>
+        确认删除选中的 {{ checkedCount }} 个评价项目？已归档项目会被业务规则拦截，此操作仅作用于演示内存态。
+      </NPopconfirm>
+      <NButton size="small" type="primary" @click="openCreate">新增评价项目</NButton>
     </template>
 
     <div class="kpi-row">
@@ -215,9 +457,13 @@ const invColumns = [
           size="small"
           :pagination="false"
           :row-key="(r: InvProject) => r.id"
+          :checked-row-keys="checkedRowKeys"
+          @update:checked-row-keys="onCheckedChange"
         >
           <template #empty>
-            <NEmpty description="暂无被投项目" size="small" />
+            <NEmpty description="暂无被投项目，可新增投资后评价项目" size="small">
+              <NButton size="small" type="primary" @click="openCreate">新增评价项目</NButton>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -234,6 +480,7 @@ const invColumns = [
         <div class="d-head">
           <div class="d-name">{{ detail.item.name }}</div>
           <div class="d-meta">
+            <NTag size="small" :bordered="false" type="info">{{ INV_STATUS_MAP[detail.item.status] }}</NTag>
             <span>编号 {{ detail.item.code }}</span>
             <span>{{ detail.item.location }}</span>
             <span>投后年度 {{ detail.item.postYear }}</span>
@@ -256,13 +503,41 @@ const invColumns = [
         </div>
 
         <div class="d-block">
-          <label>指标计算（目标 vs 实际）</label>
+          <label>
+            指标计算（目标 vs 实际）
+            <NButton
+              v-if="detail.item.status !== 'CLOSED'"
+              size="tiny"
+              quaternary
+              type="primary"
+              @click="openIndCreate(detail.item)"
+            >
+              新增指标
+            </NButton>
+          </label>
           <div v-for="ind in detail.item.indicators" :key="ind.key" class="ind-row">
             <div class="ind-head">
               <span>{{ ind.name }}（{{ ind.unit }}）</span>
-              <NTag size="small" :bordered="false" :type="devTagType(ind)">
-                偏差 {{ ind.deviationPct > 0 ? '+' : '' }}{{ ind.deviationPct }}%
-              </NTag>
+              <span class="ind-ops">
+                <NTag size="small" :bordered="false" :type="devTagType(ind)">
+                  偏差 {{ ind.deviationPct > 0 ? '+' : '' }}{{ ind.deviationPct }}%
+                </NTag>
+                <NButton
+                  v-if="detail.item.status !== 'CLOSED'"
+                  size="tiny"
+                  text
+                  type="primary"
+                  @click="openIndEdit(detail.item!, ind)"
+                >
+                  编辑
+                </NButton>
+                <NPopconfirm v-if="detail.item.status !== 'CLOSED'" @positive-click="removeInd(detail.item!, ind.key)">
+                  <template #trigger>
+                    <NButton size="tiny" text type="error">删除</NButton>
+                  </template>
+                  确认删除指标「{{ ind.name }}」？
+                </NPopconfirm>
+              </span>
             </div>
             <div class="ind-values">
               <span>目标 {{ ind.target }}</span>
@@ -276,17 +551,152 @@ const invColumns = [
               />
             </div>
           </div>
-          <NEmpty v-if="!detail.item.indicators.length" description="暂无指标计算结果" size="small" />
+          <NEmpty v-if="!detail.item.indicators.length" description="暂无指标，可新增 IRR/NPV 等评价指标" size="small">
+            <NButton
+              v-if="detail.item.status !== 'CLOSED'"
+              size="tiny"
+              type="primary"
+              @click="openIndCreate(detail.item)"
+            >
+              新增指标
+            </NButton>
+          </NEmpty>
+        </div>
+
+        <div class="d-block">
+          <label>操作轨迹（演示内存态）</label>
+          <ul class="trace-list">
+            <li v-for="(t, i) in trails.map[detail.item.id] || []" :key="i">
+              <span class="trace-time">{{ t.time }}</span>
+              <span class="trace-action">{{ t.action }}</span>
+              <span class="trace-meta">
+                {{ t.operator }}
+                <template v-if="t.note">· {{ t.note }}</template>
+              </span>
+            </li>
+            <li v-if="!(trails.map[detail.item.id] || []).length" class="trace-empty">暂无写操作轨迹</li>
+          </ul>
         </div>
 
         <template #footer>
-          <div class="m-foot">
+          <div class="drawer-foot">
             <NButton size="small" @click="detail.show = false">关闭</NButton>
-            <NButton size="small" type="primary" @click="recalc(detail.item)">重新计算</NButton>
+            <NButton v-if="detail.item.status !== 'CLOSED'" size="small" type="primary" @click="openEdit(detail.item!)">
+              编辑项目
+            </NButton>
+            <NButton size="small" type="warning" @click="recalc(detail.item!)">重新计算</NButton>
+            <NPopconfirm
+              v-for="a in INV_NEXT[detail.item.status]"
+              :key="a.value"
+              @positive-click="changeStatus(detail.item!, a.value)"
+            >
+              <template #trigger>
+                <NButton size="small" type="info">{{ a.label }}</NButton>
+              </template>
+              确认流转为「{{ INV_STATUS_MAP[a.value] }}」？
+            </NPopconfirm>
+            <NPopconfirm
+              v-if="detail.item.status !== 'CLOSED'"
+              :positive-button-props="{ type: 'error' }"
+              @positive-click="removeRow(detail.item!)"
+            >
+              <template #trigger>
+                <NButton size="small" type="error" ghost>删除</NButton>
+              </template>
+              确认删除该项目？仅作用于演示内存态。
+            </NPopconfirm>
           </div>
         </template>
       </NDrawerContent>
     </NDrawer>
+
+    <NModal
+      v-model:show="formModal.show"
+      preset="card"
+      :title="formModal.editingId ? '编辑评价项目' : '新增投资后评价项目'"
+      style="width: 560px"
+    >
+      <div class="form-grid">
+        <div class="f-row">
+          <label>项目编号</label>
+          <NInput v-model:value="formModal.form.code" size="small" placeholder="留空自动生成" />
+        </div>
+        <div class="f-row">
+          <label>投后年度</label>
+          <NInputNumber
+            v-model:value="formModal.form.postYear"
+            size="small"
+            :min="2000"
+            :max="2100"
+            style="width: 100%"
+          />
+        </div>
+        <div class="f-row span2">
+          <label>
+            项目名称
+            <i>*</i>
+          </label>
+          <NInput v-model:value="formModal.form.name" size="small" />
+        </div>
+        <div class="f-row span2">
+          <label>项目地点</label>
+          <NInput v-model:value="formModal.form.location" size="small" />
+        </div>
+        <div class="f-row">
+          <label>投资额(万元)</label>
+          <NInputNumber v-model:value="formModal.form.investWan" size="small" :min="0" style="width: 100%" />
+        </div>
+        <div class="f-row">
+          <label>负责人</label>
+          <NInput v-model:value="formModal.form.owner" size="small" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="formModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="formModal.saving" @click="submitForm">保存</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <NModal
+      v-model:show="indModal.show"
+      preset="card"
+      :title="indModal.form.key ? '编辑评价指标' : '新增评价指标'"
+      style="width: 520px"
+    >
+      <div class="form-grid">
+        <div class="f-row span2">
+          <label>
+            指标名称
+            <i>*</i>
+          </label>
+          <NInput v-model:value="indModal.form.name" size="small" placeholder="如 IRR / NPV / 回收期 / EVA" />
+        </div>
+        <div class="f-row">
+          <label>
+            计量单位
+            <i>*</i>
+          </label>
+          <NInput v-model:value="indModal.form.unit" size="small" placeholder="% / 万元 / 年" />
+        </div>
+        <div class="f-row">
+          <label>目标值</label>
+          <NInputNumber v-model:value="indModal.form.target" size="small" style="width: 100%" />
+        </div>
+        <div class="f-row span2">
+          <label>实际值</label>
+          <NInputNumber v-model:value="indModal.form.actual" size="small" style="width: 100%" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="indModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="indModal.saving" @click="submitInd">保存并重算</NButton>
+        </div>
+      </template>
+    </NModal>
+    <SpecialMethodPanel type-key="special/inv" />
   </AuditPage>
 </template>
 
@@ -328,14 +738,6 @@ const invColumns = [
   border-radius: var(--pv-radius);
   padding: 12px 16px 16px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -489,5 +891,67 @@ const invColumns = [
   display: flex;
   justify-content: flex-end;
   gap: 12px;
+}
+.drawer-foot {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ind-ops {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.f-row {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+}
+.f-row.span2 {
+  grid-column: 1 / -1;
+}
+.f-row label {
+  color: var(--pv-text-2);
+}
+.f-row label i {
+  color: var(--pv-error);
+  font-style: normal;
+}
+.trace-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.trace-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--pv-muted);
+  padding: 6px 8px;
+  background: var(--pv-fill);
+  border-radius: var(--pv-radius-sm);
+}
+.trace-time {
+  font-variant-numeric: tabular-nums;
+  color: var(--pv-text-2);
+}
+.trace-action {
+  color: var(--pv-text);
+  font-weight: 600;
+}
+.trace-empty {
+  justify-content: center;
 }
 </style>

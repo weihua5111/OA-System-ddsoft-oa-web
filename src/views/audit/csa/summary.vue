@@ -5,10 +5,14 @@ import { computed, h, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { NButton, NDataTable, NEmpty, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import GapBReadonlyBadge from '../components/gap/gapB-ReadonlyBadge.vue';
+import '../demo/ext/depth-advice-C03';
 import { csaTestApi } from '../api/csa-test-api';
-import { errText, toastError } from '../feedback';
+import { errText, toastError, toastOk } from '../feedback';
 import { CSA_DIMENSION_MAP } from '../constants-csa-test';
 import type { CsaItem, CsaScheme, CsaSummary } from '../types/csa-test';
+import { c03HtmlReport, c03Table } from '../demo/ext/depth-C03';
 
 const router = useRouter();
 const loading = ref(false);
@@ -101,6 +105,36 @@ function goTasks(): void {
   router.push({ path: '/audit/csa/task', query: schemeId.value ? { schemeId: schemeId.value } : {} });
 }
 
+/** 导出当前方案 CSA 汇总快照（HTML，可用 Word 打开），含 KPI、维度均分、单位统计与低分项 */
+function exportSummary(): void {
+  const s = summary.value;
+  if (!s) {
+    toastError('汇总数据尚未加载完成，请稍后重试');
+    return;
+  }
+  const scheme = schemes.value.find(x => x.id === s.schemeId);
+  const body = `<h2>一、总体指标</h2>${c03Table(
+    ['指标', '数值'],
+    [
+      ['方案', scheme ? `${scheme.code} · ${scheme.name}` : s.schemeId],
+      ['任务总数 / 已提交 / 已复核', `${s.totalTasks} / ${s.submittedTasks} / ${s.reviewedTasks}`],
+      ['完成率 / 复核率', `${s.completionRate}% / ${s.reviewedRate}%`],
+      ['平均得分 / 低分项数', `${s.avgScore} / ${s.lowScoreCount}`]
+    ]
+  )}<h2>二、五维度均分</h2>${c03Table(
+    ['维度', '均分', '样本数'],
+    (s.dimensionAvgs || []).map(d => [CSA_DIMENSION_MAP[d.dimension] || d.dimension, d.avgScore, d.count])
+  )}<h2>三、单位完成情况</h2>${c03Table(
+    ['填报单位', '任务总数', '已提交', '平均得分'],
+    (s.byOrg || []).map(o => [o.orgName, o.totalTasks, o.submittedTasks, o.avgScore])
+  )}<h2>四、低分项候选清单（待转化缺陷）</h2>${c03Table(
+    ['题目', '类型', '得分', '状态', '责任人', '说明'],
+    candidates.value.map(c => [c.questionTitle, c.itemType, c.score, c.status, c.ownerName || '', c.description])
+  )}`;
+  c03HtmlReport('CSA控制自评汇总', `CSA 控制自评汇总快照（${scheme?.name || s.schemeId}）`, body);
+  toastOk('汇总快照已导出（HTML，可用 Word 打开）');
+}
+
 const columns = [
   {
     title: '题目',
@@ -142,7 +176,11 @@ const columns = [
 
 <template>
   <AuditPage title="CSA 汇总看板" desc="任务完成进度、维度均分与低分项一览；口径取自汇总接口，与任务清单一致">
+    <PageAiAdvice page-key="csa/summary" />
     <template #actions>
+      <GapBReadonlyBadge
+        reason="CSA 汇总看板为只读分析视图，完成率、维度均分与低分项均取自汇总接口，本页仅支持方案切换、刷新、导出与下钻任务清单，不提供新增、编辑、删除与状态变更。"
+      />
       <NSelect
         v-model:value="schemeId"
         size="small"
@@ -152,6 +190,7 @@ const columns = [
         @update:value="onSchemeChange"
       />
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" :disabled="!summary" @click="exportSummary">导出汇总</NButton>
     </template>
 
     <div v-if="err" class="panel err-panel">
@@ -428,14 +467,6 @@ const columns = [
 .radar-label {
   font-size: 11px;
   fill: var(--pv-muted);
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

@@ -3,14 +3,36 @@
 // 资讯列表（标题/发布机构/领域/发布日期/重要程度，机构与重要程度筛选 + 关键词 + 分页）；
 // 详情抽屉（摘要、原文要点、影响分析、关联制度）；标记已读；新增资讯弹窗。数据出口：regCoreApi.news。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import { regCoreApi } from '../api/reg-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import { NEWS_IMPORTANCE_MAP, NEWS_IMPORTANCE_OPTIONS } from '../demo/ext/reg-core';
+import { NEWS_IMPORTANCE_MAP, NEWS_IMPORTANCE_OPTIONS, state as regState } from '../demo/ext/reg-core';
 import type { NewsImportance, RegNews } from '../demo/ext/reg-core';
 import PageAiAdvice from '../components/PageAiAdvice.vue';
+import {
+  DepthEditModal,
+  type DepthField,
+  TraceDrawer,
+  addTrace,
+  batchRemoveRows,
+  traceKey,
+  useC02Depth
+} from '../demo/ext/depth-C02';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditRegNews' });
@@ -69,7 +91,85 @@ function importanceTagType(level: NewsImportance): 'error' | 'warning' | 'defaul
   return 'default';
 }
 
+// ---------------- C02 深度：编辑/删除/Word/轨迹 ----------------
+
+const EXPORT_COLUMNS = [
+  { title: '标题', key: 'title' },
+  { title: '发布机构', key: 'agency' },
+  { title: '领域', key: 'domain' },
+  { title: '发布日期', key: 'publishDate' },
+  { title: '重要程度', format: (n: RegNews) => NEWS_IMPORTANCE_MAP[n.importance] },
+  { title: '阅读状态', format: (n: RegNews) => (n.read ? '已读' : '未读') },
+  { title: '摘要', key: 'summary' },
+  { title: '影响分析', key: 'impactAnalysis' }
+];
+
+const {
+  traceShow,
+  traceRows,
+  openTraces,
+  remove: removeNews,
+  exportWordAll,
+  modalShow,
+  editing,
+  openEdit
+} = useC02Depth<RegNews>({
+  entity: 'reg-news',
+  label: '监管资讯',
+  stateList: regState.news,
+  baseName: '监管资讯台账',
+  wordTitle: '监管资讯台账',
+  columns: EXPORT_COLUMNS,
+  fetchAll: () =>
+    regCoreApi.news.page({
+      agency: query.agency,
+      importance: query.importance,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
+    }),
+  reload: load
+});
+
+const checkedKeys = ref<Array<string | number>>([]);
+function onCheckChange(keys: Array<string | number>): void {
+  checkedKeys.value = keys;
+}
+function batchRemoveSelected(): void {
+  const keys = checkedKeys.value.map(String);
+  if (!keys.length) return;
+  batchRemoveRows({ list: regState.news, keys, entity: 'reg-news', label: '监管资讯', reload: load });
+  checkedKeys.value = [];
+}
+
+const editFields: DepthField[] = [
+  { key: 'title', label: '资讯标题', required: true, full: true },
+  { key: 'agency', label: '发布机构', type: 'select', options: AGENCY_OPTIONS },
+  { key: 'domain', label: '业务领域', required: true },
+  { key: 'importance', label: '重要程度', type: 'select', options: NEWS_IMPORTANCE_OPTIONS },
+  { key: 'publishDate', label: '发布日期', type: 'date' },
+  { key: 'summary', label: '摘要', type: 'textarea', required: true, full: true },
+  { key: 'impactAnalysis', label: '影响分析', type: 'textarea', required: true, full: true }
+];
+
+function saveNewsEdit(form: Record<string, unknown>): void {
+  const row = editing.value;
+  if (!row) return;
+  row.title = String(form.title || row.title);
+  row.agency = String(form.agency || row.agency);
+  row.domain = String(form.domain || row.domain);
+  row.importance = (form.importance as NewsImportance) || row.importance;
+  row.publishDate = String(form.publishDate || row.publishDate);
+  row.summary = String(form.summary || '');
+  row.impactAnalysis = String(form.impactAnalysis || '');
+  addTrace(traceKey('reg-news', row.id), '编辑监管资讯', `更新「${row.title}」`);
+  toastOk('资讯已更新（演示内存态）');
+  modalShow.value = false;
+  load();
+}
+
 const columns = [
+  { type: 'selection' as const },
   {
     title: '标题',
     key: 'title',
@@ -105,14 +205,27 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 130,
+    width: 260,
+    fixed: 'right' as const,
     render: (r: RegNews) => {
       const btns = [
-        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情')
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openTraces(r.id) }, () => '轨迹')
       ];
       if (!r.read) {
         btns.push(h(NButton, { text: true, type: 'success', size: 'tiny', onClick: () => markRead(r) }, () => '已读'));
       }
+      btns.push(
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeNews(r.id, r.title) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除资讯「${r.title}」？仅影响演示内存数据。`
+          }
+        )
+      );
       return h('div', { class: 'ops' }, btns);
     }
   }
@@ -167,7 +280,7 @@ async function exportCsv(): Promise<void> {
       importance: query.importance,
       keyword: query.keyword.trim() || undefined,
       pageNum: 1,
-      pageSize: 9999
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
     });
     if (!p.rows.length) {
       toastError('当前筛选无资讯可导出');
@@ -219,6 +332,7 @@ async function openDetail(item: RegNews): Promise<void> {
 async function markRead(item: RegNews): Promise<void> {
   try {
     await regCoreApi.news.markRead(item.id);
+    addTrace(traceKey('reg-news', item.id), '标记已读', item.title);
     toastOk('已标记为已读');
     await load();
   } catch (e) {
@@ -320,7 +434,16 @@ async function submit(): Promise<void> {
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-      <NButton size="small" @click="exportCsv">导出台账（CSV）</NButton>
+      <NPopconfirm @positive-click="batchRemoveSelected">
+        <template #trigger>
+          <NButton size="small" type="error" ghost :disabled="checkedKeys.length === 0">
+            批量删除{{ checkedKeys.length ? `（已选 ${checkedKeys.length} 条）` : '' }}
+          </NButton>
+        </template>
+        仅删除选中的 {{ checkedKeys.length }} 条演示内存数据，刷新页面后恢复种子，确认删除？
+      </NPopconfirm>
+      <NButton size="small" @click="exportCsv">导出 CSV</NButton>
+      <NButton size="small" @click="exportWordAll">导出 Word</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增资讯</NButton>
     </template>
 
@@ -336,9 +459,15 @@ async function submit(): Promise<void> {
           size="small"
           :pagination="false"
           :row-key="(r: RegNews) => r.id"
+          :checked-row-keys="checkedKeys"
+          @update:checked-row-keys="onCheckChange"
         >
           <template #empty>
-            <NEmpty description="暂无监管资讯" size="small" />
+            <NEmpty description="暂无监管资讯，可录入监管动态并跟踪影响分析" size="small">
+              <template #extra>
+                <NButton size="small" type="primary" @click="openCreate">新增资讯</NButton>
+              </template>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -390,10 +519,39 @@ async function submit(): Promise<void> {
             <NTag v-for="p in detail.item.relatedPolicies" :key="p" size="small" type="info" :bordered="false">
               {{ p }}
             </NTag>
+            <span v-if="!detail.item.relatedPolicies.length" class="empty-inline">暂未关联制度</span>
           </div>
+        </div>
+
+        <div class="d-actions">
+          <NButton v-if="!detail.item.read" size="small" type="success" @click="markRead(detail.item)">
+            标记已读
+          </NButton>
+          <NButton size="small" @click="openEdit(detail.item)">编辑</NButton>
+          <NButton size="small" @click="openTraces(detail.item.id)">操作轨迹</NButton>
+          <NPopconfirm
+            @positive-click="
+              removeNews(detail.item.id, detail.item.title);
+              detail.show = false;
+            "
+          >
+            <template #trigger>
+              <NButton size="small" type="error">删除资讯</NButton>
+            </template>
+            确认删除该资讯？仅影响演示内存数据。
+          </NPopconfirm>
         </div>
       </NDrawerContent>
     </NDrawer>
+
+    <DepthEditModal
+      v-model:show="modalShow"
+      title="编辑监管资讯"
+      :fields="editFields"
+      :row="editing"
+      @save="saveNewsEdit"
+    />
+    <TraceDrawer v-model:show="traceShow" :traces="traceRows" title="监管资讯操作轨迹" />
 
     <!-- 新增资讯 -->
     <NModal v-model:show="modal.show" preset="card" title="新增监管资讯" :style="{ width: '560px' }">
@@ -437,6 +595,18 @@ async function submit(): Promise<void> {
 </template>
 
 <style scoped>
+.d-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--pv-border-soft);
+}
+.empty-inline {
+  font-size: 12px;
+  color: var(--pv-muted);
+}
 .filters {
   display: flex;
   flex-wrap: wrap;
@@ -449,14 +619,6 @@ async function submit(): Promise<void> {
   border-radius: var(--pv-radius);
   padding: 12px 16px 16px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

@@ -3,12 +3,29 @@
 // 接口：/audit/v1/csa/task/**、/audit/v1/csa/scheme/{id}（取题目快照）。
 // 20261225-chenweihua：演示态无文件服务，证据以「证据编号 / 链接」记录型录入（不做文件上传）；后台态若契约提供 upload 接口再接入。
 import { computed, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NEmpty, NInput, NInputNumber, NModal, NPopconfirm, NSelect, NSpin, NSwitch, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NEmpty,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NSwitch,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import GapAToolbar from '../components/gap/GapAToolbar.vue';
+import { useGapAForm } from '../components/gap/gapA-kit';
+import '../demo/ext/depth-advice-C03';
 import { csaTestApi } from '../api/csa-test-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { CSA_DIMENSION_MAP, CSA_TASK_STATUS_MAP, taskTagType } from '../constants-csa-test';
 import type { CsaQuestion, CsaSchemeDetail, CsaTask, CsaTaskQuery } from '../types/csa-test';
+import { c03Csv } from '../demo/ext/depth-C03';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 const loading = ref(false);
@@ -53,6 +70,64 @@ async function load(): Promise<void> {
 }
 
 onMounted(load);
+
+/** 按当前筛选导出 CSA 填报任务全量 CSV */
+async function exportTasks(): Promise<void> {
+  try {
+    const res = await csaTestApi.csa.taskPage({
+      keyword: query.keyword.trim() || undefined,
+      status: query.status || undefined,
+      respondentOrgName: query.orgName || undefined,
+      pageNum: 1,
+      pageSize: 1000
+    });
+    const list = res.rows || [];
+    if (!list.length) {
+      toastError('当前筛选条件下没有可导出的填报任务');
+      return;
+    }
+    c03Csv(
+      'CSA自评任务台账',
+      [
+        '任务编号',
+        '方案编码',
+        '填报单位',
+        '流程',
+        '控制编码',
+        '控制名称',
+        '填报人',
+        '复核人',
+        '状态',
+        '得分',
+        '题目数',
+        '已答数',
+        '提交时间',
+        '复核时间',
+        '复核意见'
+      ],
+      list.map(t => [
+        t.taskNo,
+        t.schemeCode,
+        t.respondentOrgName,
+        t.processName,
+        t.controlCode || '',
+        t.controlName || '',
+        t.respondentName || '',
+        t.reviewerName || '',
+        CSA_TASK_STATUS_MAP[t.status as string] || t.status,
+        t.totalScore ?? '',
+        t.questionCount,
+        t.answeredCount,
+        t.submittedAt || '',
+        t.reviewedAt || '',
+        t.reviewComment || ''
+      ])
+    );
+    toastOk(`已导出 ${list.length} 条任务（当前筛选全量）`);
+  } catch (e) {
+    toastError(e);
+  }
+}
 
 function search(): void {
   query.pageNum = 1;
@@ -322,10 +397,22 @@ const columns = [
     }
   }
 ];
+// 20261227 L2-A：CSA 自评任务删除入口（演示内存态；答卷、提交复核流程不变）
+const {
+  selectedId: gapASelectedId,
+  rowOptions: gapAOptions,
+  removeSelected: removeGapA
+} = useGapAForm<CsaTask>(rows, {
+  label: 'CSA 自评任务',
+  idPrefix: 'CSA-TASK',
+  fields: [],
+  optionLabel: row => `${row.taskNo} ${row.respondentOrgName}`
+});
 </script>
 
 <template>
   <AuditPage title="我的填报任务" desc="按方案问卷逐题评分并登记证据；草稿自动保存，低于 4 分题目须附证据后方可提交">
+    <PageAiAdvice page-key="csa/task" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -362,6 +449,7 @@ const columns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportTasks">导出</NButton>
     </template>
 
     <div v-if="err" class="err">
@@ -496,9 +584,9 @@ const columns = [
           </NButton>
           <NPopconfirm
             v-if="drawer.task && editable(drawer.task.status)"
-            @positive-click="submitTask"
             positive-text="确认提交"
             negative-text="再检查一下"
+            @positive-click="submitTask"
           >
             <template #trigger>
               <NButton size="small" type="primary" :loading="submitting">提交答卷</NButton>
@@ -541,6 +629,17 @@ const columns = [
         </div>
       </template>
     </NModal>
+    <!-- 20261227 L2-A：任务删除（演示内存态，刷新复位） -->
+    <GapAToolbar
+      v-model:selected-id="gapASelectedId"
+      label="CSA 自评任务"
+      :options="gapAOptions"
+      :show-create="false"
+      :show-edit="false"
+      delete-text="删除任务"
+      confirm-text="确认删除选中的 CSA 自评任务？删除后仅在当前页面内存移除，刷新页面后复位，不影响既有任务、答卷与复核记录。"
+      @delete="removeGapA"
+    />
   </AuditPage>
 </template>
 
@@ -557,14 +656,6 @@ const columns = [
   border-radius: var(--pv-radius);
   padding: 12px 16px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

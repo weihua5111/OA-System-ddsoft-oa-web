@@ -179,7 +179,8 @@ export const CERT_STATUS_OPTIONS = [
 
 // ---------------- 内存状态 ----------------
 
-const state = reactive({
+// 20261227-C02：导出内存态，供合规/监管分区深度补齐（编辑/删除/轨迹）在演示态直接维护，不改既有 ID 与种子。
+export const state = reactive({
   news: [] as RegNews[],
   reports: [] as RegReport[],
   inquiries: [] as RegInquiry[],

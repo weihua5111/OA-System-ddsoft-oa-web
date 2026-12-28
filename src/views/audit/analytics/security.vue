@@ -16,10 +16,15 @@ import {
   NTabs,
   NTag
 } from 'naive-ui';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import GapAToolbar from '../components/gap/GapAToolbar.vue';
+import GapAFormModal from '../components/gap/GapAFormModal.vue';
+import { useGapAForm } from '../components/gap/gapA-kit';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { analyticsCoreApi } from '../api/analytics-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { c08FilterDeleted, useC08Delete } from '../demo/ext/depth-C08';
 import {
   ANOMALY_TYPE_MAP,
   EXPORT_STATUS_MAP,
@@ -67,11 +72,11 @@ async function load(): Promise<void> {
       analyticsCoreApi.security.accessLogs(),
       analyticsCoreApi.security.anomalies()
     ]);
-    maskRules.value = mask;
-    exports.value = expPage.rows;
+    maskRules.value = c08FilterDeleted('analytics.maskRule', mask || []);
+    exports.value = c08FilterDeleted('analytics.exportApproval', expPage.rows || []);
     exportTotal.value = expPage.total;
     logs.value = logList;
-    anomalies.value = anmList;
+    anomalies.value = c08FilterDeleted('analytics.anomaly', anmList || []);
   } catch (e) {
     err.value = errText(e);
   } finally {
@@ -80,6 +85,16 @@ async function load(): Promise<void> {
 }
 
 onMounted(load);
+
+const { removingId: maskRemovingId, removeOne: removeMaskRule } = useC08Delete('analytics.maskRule', load, {
+  entityLabel: '脱敏规则'
+});
+const { removingId: exportRemovingId, removeOne: removeExport } = useC08Delete('analytics.exportApproval', load, {
+  entityLabel: '导出审批单'
+});
+const { removingId: anomalyRemovingId, removeOne: removeAnomaly } = useC08Delete('analytics.anomaly', load, {
+  entityLabel: '异常记录'
+});
 
 function searchExport(): void {
   exportQuery.pageNum = 1;
@@ -244,6 +259,26 @@ const maskColumns = [
       h(NTag, { size: 'small', bordered: false, type: r.status === 'ACTIVE' ? 'success' : 'default' }, () =>
         r.status === 'ACTIVE' ? '启用' : '停用'
       )
+  },
+  {
+    title: '操作',
+    key: 'ops',
+    width: 80,
+    fixed: 'right' as const,
+    render: (r: MaskRule) =>
+      h(
+        NPopconfirm,
+        { onPositiveClick: () => removeMaskRule(r.id, r.field) },
+        {
+          trigger: () =>
+            h(
+              NButton,
+              { text: true, type: 'error', size: 'tiny', loading: maskRemovingId.value === r.id },
+              () => '删除'
+            ),
+          default: () => `确认删除脱敏规则「${r.field}」？演示内存态，刷新复位。`
+        }
+      )
   }
 ];
 
@@ -273,34 +308,54 @@ const exportColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 150,
+    width: 210,
+    fixed: 'right' as const,
     render: (r: ExportApproval) =>
-      r.status === 'PENDING'
-        ? h('div', { class: 'ops' }, [
-            h(
-              NPopconfirm,
-              { onPositiveClick: () => approve(r), positiveText: '确认批准', negativeText: '取消' },
-              {
-                trigger: () =>
-                  h(
-                    NButton,
-                    { text: true, type: 'success', size: 'tiny', loading: busyId.value === r.id },
-                    () => '通过'
-                  ),
-                default: () => `确认批准 ${r.applicant} 对「${r.dataset}」的导出申请（${r.rowCount} 条）？`
-              }
-            ),
-            h(
-              NPopconfirm,
-              { onPositiveClick: () => reject(r), positiveText: '确认驳回', negativeText: '取消' },
-              {
-                trigger: () =>
-                  h(NButton, { text: true, type: 'error', size: 'tiny', loading: busyId.value === r.id }, () => '驳回'),
-                default: () => `确认驳回 ${r.applicant} 对「${r.dataset}」的导出申请？驳回后申请人可重新提交。`
-              }
-            )
-          ])
-        : h('span', { class: 'ops-done' }, '已处理')
+      h('div', { class: 'ops' }, [
+        r.status === 'PENDING'
+          ? h('div', { class: 'ops' }, [
+              h(
+                NPopconfirm,
+                { onPositiveClick: () => approve(r), positiveText: '确认批准', negativeText: '取消' },
+                {
+                  trigger: () =>
+                    h(
+                      NButton,
+                      { text: true, type: 'success', size: 'tiny', loading: busyId.value === r.id },
+                      () => '通过'
+                    ),
+                  default: () => `确认批准 ${r.applicant} 对「${r.dataset}」的导出申请（${r.rowCount} 条）？`
+                }
+              ),
+              h(
+                NPopconfirm,
+                { onPositiveClick: () => reject(r), positiveText: '确认驳回', negativeText: '取消' },
+                {
+                  trigger: () =>
+                    h(
+                      NButton,
+                      { text: true, type: 'error', size: 'tiny', loading: busyId.value === r.id },
+                      () => '驳回'
+                    ),
+                  default: () => `确认驳回 ${r.applicant} 对「${r.dataset}」的导出申请？驳回后申请人可重新提交。`
+                }
+              )
+            ])
+          : h('span', { class: 'ops-done' }, '已处理'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeExport(r.id, r.code) },
+          {
+            trigger: () =>
+              h(
+                NButton,
+                { text: true, type: 'error', size: 'tiny', loading: exportRemovingId.value === r.id },
+                () => '删除'
+              ),
+            default: () => `确认删除导出审批单「${r.code}」？演示内存态，刷新复位。`
+          }
+        )
+      ])
   }
 ];
 
@@ -348,25 +403,84 @@ const anomalyColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 110,
+    width: 170,
+    fixed: 'right' as const,
     render: (r: Anomaly) =>
-      r.status === 'OPEN'
-        ? h(
-            NPopconfirm,
-            { onPositiveClick: () => resolve(r), positiveText: '确认处置', negativeText: '取消' },
-            {
-              trigger: () =>
-                h(
-                  NButton,
-                  { text: true, type: 'primary', size: 'tiny', loading: busyId.value === r.id },
-                  () => '标记处置'
-                ),
-              default: () => `确认将异常 ${r.code} 标记为已处置？处置记录将保留在异常台账中。`
-            }
-          )
-        : h('span', { class: 'ops-done' }, '已处置')
+      h('div', { class: 'ops' }, [
+        r.status === 'OPEN'
+          ? h(
+              NPopconfirm,
+              { onPositiveClick: () => resolve(r), positiveText: '确认处置', negativeText: '取消' },
+              {
+                trigger: () =>
+                  h(
+                    NButton,
+                    { text: true, type: 'primary', size: 'tiny', loading: busyId.value === r.id },
+                    () => '标记处置'
+                  ),
+                default: () => `确认将异常 ${r.code} 标记为已处置？处置记录将保留在异常台账中。`
+              }
+            )
+          : h('span', { class: 'ops-done' }, '已处置'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeAnomaly(r.id, r.code) },
+          {
+            trigger: () =>
+              h(
+                NButton,
+                { text: true, type: 'error', size: 'tiny', loading: anomalyRemovingId.value === r.id },
+                () => '删除'
+              ),
+            default: () => `确认删除异常记录「${r.code}」？演示内存态，刷新复位。`
+          }
+        )
+      ])
   }
 ];
+// 20261227 L2-A：脱敏规则编辑演示内存态收口（新增规则与导出审批沿用既有逻辑）
+const maskAlgorithmOptions = [
+  { label: '掩码 MASK', value: 'MASK' },
+  { label: '加密 ENCRYPT', value: 'ENCRYPT' },
+  { label: '哈希 HASH', value: 'HASH' },
+  { label: '替换 REPLACE', value: 'REPLACE' },
+  { label: '截断 TRUNCATE', value: 'TRUNCATE' }
+];
+const maskStatusOptions = [
+  { label: '启用', value: 'ACTIVE' },
+  { label: '停用', value: 'DISABLED' }
+];
+const {
+  selectedId: gapASelectedId,
+  show: gapAShow,
+  model: gapAModel,
+  fields: gapAFields,
+  rowOptions: gapAOptions,
+  openEdit: openGapAEdit,
+  submit: submitGapA
+} = useGapAForm<MaskRule>(maskRules, {
+  label: '脱敏规则',
+  idPrefix: 'DA-MASK',
+  fields: [
+    { key: 'field', label: '敏感字段', required: true, span: true },
+    { key: 'algorithm', label: '脱敏算法', type: 'select', options: maskAlgorithmOptions },
+    { key: 'status', label: '状态', type: 'select', options: maskStatusOptions },
+    { key: 'roleExempt', label: '豁免角色' }
+  ],
+  optionLabel: row => `${row.code} ${row.field}`,
+  toForm: row => ({
+    field: row.field,
+    algorithm: row.algorithm,
+    status: row.status,
+    roleExempt: row.roleExempt
+  }),
+  toPatch: values => ({
+    field: String(values.field ?? ''),
+    algorithm: values.algorithm as MaskRule['algorithm'],
+    status: values.status as MaskRule['status'],
+    roleExempt: String(values.roleExempt ?? '')
+  })
+});
 </script>
 
 <template>
@@ -374,6 +488,7 @@ const anomalyColumns = [
     title="数据安全与脱敏"
     desc="脱敏规则、导出审批、访问日志与异常查询检测，敏感字段按角色豁免访问，操作全程留痕"
   >
+    <PageAiAdvice page-key="analytics/security" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar v-if="activeTab === 'mask'">
@@ -398,9 +513,7 @@ const anomalyColumns = [
           @update:value="searchExport"
         />
         <NButton size="small" type="primary" @click="searchExport">查询</NButton>
-        <NButton size="small" ghost type="primary" :loading="loading" @click="exportApprovals">
-          导出审批单 CSV
-        </NButton>
+        <NButton size="small" ghost type="primary" :loading="loading" @click="exportApprovals">导出审批单 CSV</NButton>
       </AuditFilterBar>
       <AuditFilterBar v-if="activeTab === 'log'">
         <NButton size="small" ghost type="primary" :disabled="!logs.length" @click="exportLogs">
@@ -433,7 +546,9 @@ const anomalyColumns = [
             :row-key="(r: MaskRule) => r.id"
           >
             <template #empty>
-              <NEmpty description="暂无脱敏规则" size="small" />
+              <NEmpty description="暂无脱敏规则，可新增字段脱敏策略" size="small">
+                <NButton size="small" type="primary" @click="openMaskCreate">新增规则</NButton>
+              </NEmpty>
             </template>
           </NDataTable>
         </div>
@@ -533,6 +648,24 @@ const anomalyColumns = [
         </template>
       </NDrawerContent>
     </NDrawer>
+    <!-- 20261227 L2-A：脱敏规则编辑（演示内存态，刷新复位） -->
+    <GapAToolbar
+      label="脱敏规则"
+      :options="gapAOptions"
+      v-model:selected-id="gapASelectedId"
+      :show-create="false"
+      :show-delete="false"
+      edit-text="编辑规则"
+      @edit="openGapAEdit"
+    />
+    <GapAFormModal
+      v-model:show="gapAShow"
+      title="编辑脱敏规则"
+      :fields="gapAFields"
+      :model="gapAModel"
+      submit-text="保存修改"
+      @submit="submitGapA"
+    />
   </AuditPage>
 </template>
 
@@ -560,14 +693,6 @@ const anomalyColumns = [
 }
 .f-select {
   width: 130px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

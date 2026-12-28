@@ -3,11 +3,32 @@
 // AI 审计任务列表（状态/关键词筛选 + 分页）+ 任务详情抽屉（输入数据、输出结论、证据引用、人工复核结论）；
 // 「启动审计」「人工复核」内存操作。数据出口：govDataAiApi.aiAudit。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import AuditPage from '../components/AuditPage.vue';
 import { govDataAiApi } from '../api/gov-data-ai-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import AuditFilterBar from '../components/AuditFilterBar.vue';
+import {
+  type C11ExportColumn,
+  type C11Trace,
+  C11TraceList,
+  applyOverlay,
+  exportRowsCsv,
+  overlayMergeDetail,
+  overlayRemove,
+  overlayUpdate
+} from '../demo/ext/depth-C11';
 import {
   AI_AUDIT_STAGE_MAP,
   AI_AUDIT_STATUS_MAP,
@@ -16,8 +37,15 @@ import {
   type AiAuditTask,
   type AiSystem
 } from '../demo/ext/gov-data-ai';
+import GapAToolbar from '../components/gap/GapAToolbar.vue';
+import GapAFormModal from '../components/gap/GapAFormModal.vue';
+import { useGapAForm } from '../components/gap/gapA-kit';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditGovAiAudit' });
+
+type DetailItem = AiAuditTask & { traces?: C11Trace[] };
+const OV_KEY = 'c11-gov-ai-audit';
 
 const loading = ref(false);
 const err = ref('');
@@ -55,7 +83,7 @@ async function load(): Promise<void> {
       }),
       govDataAiApi.aiSystem.page({ pageNum: 1, pageSize: 500 })
     ]);
-    rows.value = page.rows || [];
+    rows.value = applyOverlay(OV_KEY, page.rows || []);
     total.value = page.total || 0;
     systems.value = sysPage.rows || [];
   } catch (e) {
@@ -81,15 +109,84 @@ function reset(): void {
   load();
 }
 
-const detail = reactive({ show: false, item: null as AiAuditTask | null });
+const detail = reactive({ show: false, item: null as DetailItem | null });
 
 async function openDetail(item: AiAuditTask): Promise<void> {
   try {
-    detail.item = await govDataAiApi.aiAudit.detail(item.id);
+    const remote = await govDataAiApi.aiAudit.detail(item.id);
+    detail.item = overlayMergeDetail(OV_KEY, remote);
     detail.show = true;
   } catch (e) {
     toastError(e);
   }
+}
+
+async function exportCsv(): Promise<void> {
+  try {
+    const page = await govDataAiApi.aiAudit.page({
+      status: query.status || undefined,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: 5000
+    });
+    const data = applyOverlay(OV_KEY, page.rows || []);
+    const columns: C11ExportColumn<AiAuditTask>[] = [
+      { title: '编号', key: 'code' },
+      { title: '任务名称', key: 'name' },
+      { title: '被审计对象', format: r => systemName(r.targetId) },
+      { title: '阶段', format: r => AI_AUDIT_STAGE_MAP[r.stage] },
+      { title: '进度%', key: 'progress' },
+      { title: '状态', format: r => AI_AUDIT_STATUS_MAP[r.status] },
+      { title: '负责人', key: 'ownerName' },
+      { title: '复核结论', key: 'reviewConclusion' }
+    ];
+    exportRowsCsv({ fileBase: 'AI审计作业任务', title: 'AI 审计作业任务清单', columns, rows: data });
+    toastOk(`已导出 ${data.length} 条任务（CSV）`);
+  } catch (e) {
+    toastError(e, '导出失败');
+  }
+}
+
+async function removeRow(r: AiAuditTask): Promise<void> {
+  overlayRemove(OV_KEY, r.id, { action: '删除审计任务', detail: r.name });
+  toastOk('已删除（演示内存态，刷新还原）');
+  if (detail.item?.id === r.id) detail.show = false;
+  await load();
+}
+
+const evidenceDraft = ref('');
+function addEvidence(): void {
+  if (!detail.item) return;
+  const ev = evidenceDraft.value.trim();
+  if (!ev) {
+    toastError('请填写证据引用编号/名称');
+    return;
+  }
+  const evidenceRefs = [...detail.item.evidenceRefs, ev];
+  overlayUpdate(OV_KEY, detail.item.id, { patch: { evidenceRefs }, action: '新增证据引用', detail: ev });
+  detail.item = { ...detail.item, evidenceRefs };
+  evidenceDraft.value = '';
+  toastOk('证据引用已追加并留痕');
+}
+function removeEvidence(ev: string): void {
+  if (!detail.item) return;
+  const evidenceRefs = detail.item.evidenceRefs.filter(x => x !== ev);
+  overlayUpdate(OV_KEY, detail.item.id, { patch: { evidenceRefs }, action: '移除证据引用', detail: ev });
+  detail.item = { ...detail.item, evidenceRefs };
+}
+function exportDetail(): void {
+  if (!detail.item) return;
+  exportRowsCsv({
+    fileBase: `AI审计任务-${detail.item.code}`,
+    title: `AI 审计任务 ${detail.item.code}`,
+    columns: [
+      { title: '编号', key: 'code' },
+      { title: '任务', key: 'name' },
+      { title: '结论', key: 'outputConclusion' },
+      { title: '复核', key: 'reviewConclusion' }
+    ],
+    rows: [detail.item]
+  });
 }
 
 // ---------------- 启动审计 ----------------
@@ -197,20 +294,60 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 130,
+    width: 190,
     render: (r: AiAuditTask) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
         r.status === 'WAITING' || r.status === 'REVIEWING'
           ? h(NButton, { text: true, type: 'warning', size: 'tiny', onClick: () => openReview(r) }, () => '人工复核')
-          : null
+          : null,
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeRow(r) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除任务「${r.name}」？演示态刷新后还原。`
+          }
+        )
       ])
   }
 ];
+// 20261227 L2-A：AI 审计任务编辑入口（演示内存态；启动/复核/删除与证据管理流程不变，刷新复位）
+const gapStageOptions = (Object.keys(AI_AUDIT_STAGE_MAP) as Array<keyof typeof AI_AUDIT_STAGE_MAP>).map(k => ({
+  label: AI_AUDIT_STAGE_MAP[k],
+  value: k
+}));
+const {
+  selectedId: gapASelectedId,
+  show: gapAShow,
+  model: gapAModel,
+  fields: gapAFields,
+  rowOptions: gapAOptions,
+  openEdit: openGapAEdit,
+  submit: submitGapA
+} = useGapAForm<AiAuditTask>(rows, {
+  label: 'AI 审计任务',
+  idPrefix: 'GOV-AIAUDIT',
+  fields: [
+    { key: 'name', label: '任务名称', required: true, span: true },
+    { key: 'ownerName', label: '负责人' },
+    { key: 'stage', label: '作业阶段', type: 'select', options: gapStageOptions },
+    { key: 'status', label: '任务状态', type: 'select', options: AI_AUDIT_STATUS_OPTIONS }
+  ],
+  optionLabel: row => `${row.code} ${row.name}`,
+  toForm: row => ({ name: row.name, ownerName: row.ownerName, stage: row.stage, status: row.status }),
+  toPatch: values => ({
+    name: String(values.name ?? ''),
+    ownerName: String(values.ownerName ?? ''),
+    stage: values.stage as AiAuditTask['stage'],
+    status: values.status as AiAuditStatus
+  })
+});
 </script>
 
 <template>
   <AuditPage title="AI 审计作业" desc="AI 系统专项审计任务：阶段进度、输入数据、输出结论、证据引用与人工复核结论">
+    <PageAiAdvice page-key="governance/ai-audit" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -235,6 +372,7 @@ const columns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportCsv">导出 CSV</NButton>
       <NButton size="small" type="primary" @click="openStart">启动审计</NButton>
     </template>
 
@@ -305,17 +443,52 @@ const columns = [
         </div>
         <div class="d-block">
           <label>证据引用（{{ detail.item.evidenceRefs.length }}）</label>
-          <div v-if="detail.item.evidenceRefs.length" class="ev-list">
-            <NTag v-for="ev in detail.item.evidenceRefs" :key="ev" size="small" :bordered="false" type="info">
+          <div class="ev-add">
+            <NInput
+              v-model:value="evidenceDraft"
+              size="small"
+              placeholder="证据编号 / 名称，回车追加"
+              @keyup.enter="addEvidence"
+            />
+            <NButton size="small" type="primary" @click="addEvidence">追加</NButton>
+          </div>
+          <div v-if="detail.item.evidenceRefs.length" class="ev-list" style="margin-top: 8px">
+            <NTag
+              v-for="ev in detail.item.evidenceRefs"
+              :key="ev"
+              size="small"
+              :bordered="false"
+              type="info"
+              closable
+              @close="removeEvidence(ev)"
+            >
               {{ ev }}
             </NTag>
           </div>
-          <div v-else><NEmpty description="暂无证据引用" size="small" /></div>
+          <div v-else style="margin-top: 8px"><NEmpty description="暂无证据引用，可在上方追加" size="small" /></div>
         </div>
         <div class="d-block">
           <label>人工复核结论</label>
           <p>{{ detail.item.reviewConclusion || '待复核' }}</p>
         </div>
+        <div class="d-block">
+          <label>操作轨迹（{{ detail.item.traces?.length || 0 }}）</label>
+          <C11TraceList :traces="detail.item.traces || []" />
+        </div>
+        <template #footer>
+          <div style="display: flex; justify-content: flex-end; gap: 8px">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton size="small" @click="exportDetail">导出本条</NButton>
+            <NButton
+              v-if="detail.item && (detail.item.status === 'WAITING' || detail.item.status === 'REVIEWING')"
+              size="small"
+              type="primary"
+              @click="openReview(detail.item!)"
+            >
+              人工复核
+            </NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
 
@@ -382,6 +555,24 @@ const columns = [
         </div>
       </template>
     </NModal>
+    <!-- 20261227 L2-A：任务编辑（演示内存态，刷新复位；启动/复核/删除确认保持原逻辑） -->
+    <GapAToolbar
+      v-model:selected-id="gapASelectedId"
+      label="AI 审计任务"
+      :options="gapAOptions"
+      :show-create="false"
+      :show-delete="false"
+      edit-text="编辑任务"
+      @edit="openGapAEdit"
+    />
+    <GapAFormModal
+      v-model:show="gapAShow"
+      title="编辑 AI 审计任务"
+      :fields="gapAFields"
+      :model="gapAModel"
+      submit-text="保存修改"
+      @submit="submitGapA"
+    />
   </AuditPage>
 </template>
 
@@ -398,14 +589,6 @@ const columns = [
   border-radius: var(--pv-radius);
   padding: 12px 16px 16px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -549,6 +732,11 @@ const columns = [
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+.ev-add {
+  display: flex;
+  gap: 8px;
+  align-items: center;
 }
 .form-grid {
   display: grid;

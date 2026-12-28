@@ -6,11 +6,16 @@ import { computed } from 'vue';
 import { useAppStore } from '@/store/modules/app';
 import { useThemeStore } from '@/store/modules/theme';
 import { useAuthStore } from '@/store/modules/auth';
+import { useSidebarCollapsed } from '@/composables/use-sidebar-collapsed';
 import defaultMaleAvatar from '@/assets/imgs/im-avatar-male.svg';
 import { EXAM_ROLE_LABEL, type ExamRole } from '@/types/api/exam';
+import SidebarCollapseToggle from '@/components/common/sidebar-collapse-toggle.vue';
 
 const props = defineProps<{ title: string; demoMode: boolean; role: ExamRole }>();
 const emit = defineEmits<{ toggleDemo: [on: boolean]; changeRole: [role: ExamRole] }>();
+
+/** 20261228-chenweihua：与 ExSidebar 共享收起状态，按钮内联放在顶栏面包屑左侧 */
+const sideCollapsed = useSidebarCollapsed('exam');
 
 const appStore = useAppStore();
 const themeStore = useThemeStore();
@@ -30,6 +35,12 @@ function toggleDark(): void {
 
 <template>
   <header class="ex-top">
+    <SidebarCollapseToggle
+      inline
+      :collapsed="sideCollapsed"
+      label="考试管理导航"
+      @toggle="sideCollapsed = !sideCollapsed"
+    />
     <div class="crumb">{{ title }}</div>
     <div class="top-right">
       <label class="demo-switch">
@@ -86,6 +97,8 @@ function toggleDark(): void {
 }
 .crumb {
   flex: 0 0 auto;
+  /* 20261228-chenweihua：顶栏新增左侧收起按钮后，面包屑用 auto 间距把右侧操作区推到最右 */
+  margin-right: auto;
   font-size: 14px;
   font-weight: 600;
   color: var(--ex-text);

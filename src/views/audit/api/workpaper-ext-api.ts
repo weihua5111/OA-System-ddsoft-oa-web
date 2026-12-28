@@ -58,6 +58,16 @@ export const workpaperApi = {
       via(
         () => demo.templateCopyVersion(id),
         () => http<string>({ url: `${BASE}/workpapers/templates/${id}/copy`, method: 'post' })
+      ),
+    update: (id: string, cmd: TemplateCmd) =>
+      via(
+        () => demo.templateUpdate(id, cmd),
+        () => http({ url: `${BASE}/workpapers/templates/${id}/update`, method: 'post', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.templateRemove(id),
+        () => http({ url: `${BASE}/workpapers/templates/${id}`, method: 'delete' })
       )
   },
 
@@ -118,6 +128,16 @@ export const workpaperApi = {
       via(
         () => demo.workpaperAddRecord(id, content),
         () => http({ url: `${BASE}/workpapers/${id}/records`, method: 'post', data: { content } })
+      ),
+    linkEvidence: (id: string, evidenceId: string) =>
+      via(
+        () => demo.workpaperLinkEvidence(id, evidenceId),
+        () => http({ url: `${BASE}/workpapers/${id}/evidence/link`, method: 'post', data: { evidenceId } })
+      ),
+    unlinkEvidence: (id: string, evidenceId: string) =>
+      via(
+        () => demo.workpaperUnlinkEvidence(id, evidenceId),
+        () => http({ url: `${BASE}/workpapers/${id}/evidence/unlink`, method: 'post', data: { evidenceId } })
       )
   },
 
@@ -138,6 +158,21 @@ export const workpaperApi = {
       via(
         () => demo.qaGet(id),
         () => http<QaTask>({ url: `${BASE}/workpapers/qa/${id}`, method: 'get' })
+      ),
+    create: (cmd: { workpaperId: string; reviewType: demo.QaReviewType; reviewer: string }) =>
+      via(
+        () => demo.qaCreate(cmd),
+        () => http<string>({ url: `${BASE}/workpapers/qa/create`, method: 'post', data: cmd })
+      ),
+    update: (id: string, cmd: { reviewType: demo.QaReviewType; reviewer: string }) =>
+      via(
+        () => demo.qaUpdate(id, cmd),
+        () => http({ url: `${BASE}/workpapers/qa/${id}/update`, method: 'post', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.qaRemove(id),
+        () => http({ url: `${BASE}/workpapers/qa/${id}`, method: 'delete' })
       ),
     submit: (
       id: string,
@@ -175,6 +210,26 @@ export const workpaperApi = {
       via(
         () => demo.borrowApply(cmd),
         () => http<string>({ url: `${BASE}/workpapers/borrow/apply`, method: 'post', data: cmd })
+      ),
+    update: (
+      id: string,
+      cmd: {
+        borrower: string;
+        dept: string;
+        purpose: demo.BorrowPurpose;
+        method: demo.BorrowMethod;
+        deadline: string;
+        reason: string;
+      }
+    ) =>
+      via(
+        () => demo.borrowUpdate(id, cmd),
+        () => http({ url: `${BASE}/workpapers/borrow/${id}/update`, method: 'post', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.borrowRemove(id),
+        () => http({ url: `${BASE}/workpapers/borrow/${id}`, method: 'delete' })
       ),
     approve: (id: string, opinion: string) =>
       via(
@@ -236,6 +291,11 @@ export const workpaperApi = {
       via(
         () => demo.evidenceAddAttachment(id, name),
         () => http({ url: `${BASE}/evidences/${id}/attachments`, method: 'post', data: { name } })
+      ),
+    removeAttachment: (id: string, index: number) =>
+      via(
+        () => demo.evidenceRemoveAttachment(id, index),
+        () => http({ url: `${BASE}/evidences/${id}/attachments/${index}`, method: 'delete' })
       )
   },
 

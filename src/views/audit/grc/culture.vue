@@ -11,16 +11,32 @@ import {
   NDrawerContent,
   NEmpty,
   NInput,
+  NInputNumber,
   NModal,
+  NPopconfirm,
   NSelect,
   NSpin,
   NTag
 } from 'naive-ui';
 import dayjs from 'dayjs';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { grcOpsApi } from '../api/grc-core-ops-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import {
+  C01TraceTimeline,
+  addTrace,
+  exportCsv,
+  fileStamp,
+  overlayList,
+  overlayNewId,
+  overlayPage,
+  overlayRemove,
+  overlayUpsert,
+  traceScope
+} from '../demo/ext/depth-C01';
+import type { C01Column } from '../demo/ext/depth-C01';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 import type {
   CultureActivity,
@@ -29,6 +45,8 @@ import type {
   CultureMaterial,
   CultureStatus
 } from '../demo/ext/grc-core-ops';
+
+type AssessRow = CultureAssess & { id: string };
 
 defineOptions({ name: 'AuditGrcCulture' });
 
@@ -55,7 +73,7 @@ const err = ref('');
 const rows = ref<CultureActivity[]>([]);
 const total = ref(0);
 const materials = ref<CultureMaterial[]>([]);
-const assesses = ref<CultureAssess[]>([]);
+const assesses = ref<AssessRow[]>([]);
 
 const query = reactive({ form: null as CultureForm | null, keyword: '', pageNum: 1, pageSize: 8 });
 
@@ -82,10 +100,14 @@ async function load(): Promise<void> {
       grcOpsApi.culture.materials(),
       grcOpsApi.culture.assess()
     ]);
-    rows.value = page.rows || [];
-    total.value = page.total || 0;
-    materials.value = mats || [];
-    assesses.value = assess || [];
+    const mergedPage = overlayPage('c01-culture', page.rows || [], page.total || 0);
+    rows.value = mergedPage.rows;
+    total.value = mergedPage.total;
+    materials.value = overlayList('c01-culture-mat', mats || []);
+    assesses.value = overlayList(
+      'c01-culture-assess',
+      (assess || []).map(a => ({ ...a, id: a.dept }))
+    );
   } catch (e) {
     err.value = errText(e);
     rows.value = [];
@@ -113,24 +135,187 @@ function reset(): void {
 
 const detail = reactive({ show: false, item: null as CultureActivity | null });
 
+const modal = reactive({
+  show: false,
+  saving: false,
+  editId: '',
+  form: { name: '', form: 'LECTURE' as CultureForm, time: '', remark: '' }
+});
+
 async function openDetail(item: CultureActivity): Promise<void> {
   try {
-    detail.item = await grcOpsApi.culture.activityDetail(item.id);
+    const fetched = await grcOpsApi.culture.activityDetail(item.id);
+    const [merged] = overlayList('c01-culture', [fetched]);
+    detail.item = merged ?? fetched;
     detail.show = true;
   } catch (e) {
     toastError(e);
   }
 }
 
-// ---------------- 登记活动 ----------------
+// ---------------- 编辑 / 删除 / 导出 / 状态推进 ----------------
 
-const modal = reactive({
+function openEdit(item: CultureActivity): void {
+  modal.editId = item.id;
+  modal.form = { name: item.name, form: item.form, time: item.time, remark: item.remark };
+  modal.show = true;
+}
+
+async function removeActivity(item: CultureActivity): Promise<void> {
+  overlayRemove('c01-culture', item.id);
+  addTrace(traceScope('grc-culture', item.id), '删除文化活动', item.name);
+  toastOk('活动已删除（演示内存态，刷新复位）');
+  if (detail.item?.id === item.id) detail.show = false;
+  await load();
+}
+
+const NEXT_STATUS: Partial<Record<CultureStatus, CultureStatus>> = { PLANNED: 'HELD', HELD: 'ENDED' };
+const NEXT_LABEL: Partial<Record<CultureStatus, string>> = { PLANNED: '标记已举办', HELD: '结束活动' };
+
+function advanceStatus(item: CultureActivity): void {
+  const next = NEXT_STATUS[item.status];
+  if (!next) {
+    toastError('当前状态为终态，不可继续流转');
+    return;
+  }
+  const updated: CultureActivity = { ...item, status: next };
+  overlayUpsert('c01-culture', updated, true);
+  addTrace(traceScope('grc-culture', item.id), '活动状态流转', `${STATUS_MAP[item.status]} → ${STATUS_MAP[next]}`);
+  toastOk(`状态已更新为「${STATUS_MAP[next]}」并留痕`);
+  if (detail.item?.id === item.id) detail.item = updated;
+  load();
+}
+
+const exportColumns: C01Column<CultureActivity>[] = [
+  { title: '编号', key: 'code' },
+  { title: '活动名称', key: 'name' },
+  { title: '形式', key: 'form', format: a => FORM_MAP[a.form] },
+  { title: '时间', key: 'time' },
+  { title: '参与人数', key: 'participants' },
+  { title: '状态', key: 'status', format: a => STATUS_MAP[a.status] },
+  { title: '说明', key: 'remark' }
+];
+
+async function exportActivities(): Promise<void> {
+  try {
+    const page = await grcOpsApi.culture.activityPage({
+      form: query.form || undefined,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: 500
+    });
+    const exportRows = overlayList('c01-culture', page.rows || []);
+    const count = exportCsv(`内控文化活动台账-${fileStamp()}`, exportColumns, exportRows);
+    toastOk(`已按当前筛选导出 ${count} 条活动（CSV）`);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+function updateParticipants(value: number | null): void {
+  const item = detail.item;
+  if (!item) return;
+  if (value === null || !Number.isFinite(value) || value < 0) {
+    toastError('参与人数须为不小于 0 的整数');
+    return;
+  }
+  item.participants = Math.floor(value);
+  overlayUpsert('c01-culture', item, true);
+  addTrace(traceScope('grc-culture', item.id), '更新参与人数', String(item.participants));
+  toastOk('参与人数已更新并留痕');
+}
+
+// ---------------- 宣传材料 CRUD ----------------
+
+const matModal = reactive({
   show: false,
-  saving: false,
-  form: { name: '', form: 'LECTURE' as CultureForm, time: '', remark: '' }
+  editId: '',
+  form: { name: '', type: '宣传册', dept: '内控合规部', views: 0 }
 });
 
+function openMatCreate(): void {
+  matModal.editId = '';
+  matModal.form = { name: '', type: '宣传册', dept: '内控合规部', views: 0 };
+  matModal.show = true;
+}
+
+function openMatEdit(m: CultureMaterial): void {
+  matModal.editId = m.id;
+  matModal.form = { name: m.name, type: m.type, dept: m.dept, views: m.views };
+  matModal.show = true;
+}
+
+function submitMat(): void {
+  const f = matModal.form;
+  if (!f.name.trim()) {
+    toastError('请填写材料名称');
+    return;
+  }
+  if (!f.type.trim()) {
+    toastError('请填写材料类型');
+    return;
+  }
+  if (!f.dept.trim()) {
+    toastError('请填写发布部门');
+    return;
+  }
+  if (matModal.editId) {
+    const origin = materials.value.find(m => m.id === matModal.editId);
+    if (!origin) {
+      toastError('材料不存在或已被删除');
+      return;
+    }
+    const updated: CultureMaterial = {
+      ...origin,
+      name: f.name.trim(),
+      type: f.type.trim(),
+      dept: f.dept.trim(),
+      views: Number(f.views) || 0
+    };
+    overlayUpsert('c01-culture-mat', updated, true);
+    addTrace(traceScope('grc-culture-material', updated.id), '编辑宣传材料', updated.name);
+    toastOk('材料已更新');
+  } else {
+    const created: CultureMaterial = {
+      id: overlayNewId('c01-mat'),
+      name: f.name.trim(),
+      type: f.type.trim(),
+      dept: f.dept.trim(),
+      views: Number(f.views) || 0
+    };
+    overlayUpsert('c01-culture-mat', created, false);
+    addTrace(traceScope('grc-culture-material', created.id), '新增宣传材料', created.name);
+    toastOk('材料已新增（演示内存态，刷新复位）');
+  }
+  matModal.show = false;
+  load();
+}
+
+function removeMat(m: CultureMaterial): void {
+  overlayRemove('c01-culture-mat', m.id);
+  addTrace(traceScope('grc-culture-material', m.id), '删除宣传材料', m.name);
+  toastOk('材料已删除');
+  load();
+}
+
+// ---------------- 测评得分维护 ----------------
+
+function updateAssess(a: AssessRow, value: number | null): void {
+  if (value === null || !Number.isFinite(value) || value < 0 || value > 100) {
+    toastError('测评得分须为 0-100 的数字');
+    return;
+  }
+  const updated: AssessRow = { ...a, score: Math.round(value) };
+  overlayUpsert('c01-culture-assess', updated, true);
+  addTrace(traceScope('grc-culture-assess', a.id), '更新文化测评得分', `${a.dept} ${updated.score}分`);
+  toastOk('测评得分已更新并留痕');
+  load();
+}
+
+// ---------------- 登记 / 编辑活动 ----------------
+
 function openCreate(): void {
+  modal.editId = '';
   modal.form = { name: '', form: 'LECTURE', time: dayjs().format('YYYY-MM-DD HH:mm'), remark: '' };
   modal.show = true;
 }
@@ -147,8 +332,25 @@ async function submitCreate(): Promise<void> {
   }
   modal.saving = true;
   try {
-    await grcOpsApi.culture.createActivity(f);
-    toastOk('活动已登记');
+    if (modal.editId) {
+      const origin = rows.value.find(a => a.id === modal.editId) ?? detail.item;
+      if (!origin) throw new Error('活动不存在或已被删除');
+      const updated: CultureActivity = {
+        ...origin,
+        name: f.name.trim(),
+        form: f.form,
+        time: f.time,
+        remark: f.remark.trim()
+      };
+      overlayUpsert('c01-culture', updated, true);
+      addTrace(traceScope('grc-culture', updated.id), '编辑文化活动', updated.name);
+      toastOk('活动已更新（演示内存态，刷新复位）');
+      if (detail.item?.id === updated.id) detail.item = updated;
+    } else {
+      await grcOpsApi.culture.createActivity(f);
+      addTrace(traceScope('grc-culture', '*'), '登记文化活动', f.name.trim());
+      toastOk('活动已登记');
+    }
     modal.show = false;
     await load();
   } catch (e) {
@@ -185,9 +387,32 @@ const activityColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 80,
+    width: 218,
+    fixed: 'right' as const,
     render: (a: CultureActivity) =>
-      h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(a) }, () => '详情')
+      h('div', { class: 'ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(a) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(a) }, () => '编辑'),
+        a.status !== 'ENDED'
+          ? h(
+              NPopconfirm,
+              { onPositiveClick: () => advanceStatus(a) },
+              {
+                trigger: () =>
+                  h(NButton, { text: true, type: 'success', size: 'tiny' }, () => NEXT_LABEL[a.status] ?? '流转'),
+                default: () => `确认将「${a.name}」状态流转为下一环节？`
+              }
+            )
+          : null,
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeActivity(a) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除活动「${a.name}」？删除仅在当前演示会话生效。`
+          }
+        )
+      ])
   }
 ];
 
@@ -195,21 +420,40 @@ const materialColumns = [
   {
     title: '材料名称',
     key: 'name',
-    minWidth: 160,
+    minWidth: 140,
     render: (m: CultureMaterial) => h('span', { class: 'ellipsis', title: m.name }, m.name)
   },
   { title: '类型', key: 'type', width: 70 },
+  { title: '部门', key: 'dept', width: 110 },
   {
     title: '浏览',
     key: 'views',
-    width: 80,
+    width: 60,
     render: (m: CultureMaterial) => h('span', { class: 'num' }, String(m.views))
+  },
+  {
+    title: '操作',
+    key: 'ops',
+    width: 100,
+    render: (m: CultureMaterial) =>
+      h('div', { class: 'ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openMatEdit(m) }, () => '编辑'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeMat(m) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => '确认删除该宣传材料？'
+          }
+        )
+      ])
   }
 ];
 </script>
 
 <template>
   <AuditPage title="内控文化" desc="内控合规文化建设：主题活动、宣传材料与部门文化测评得分">
+    <PageAiAdvice page-key="grc/culture" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -234,6 +478,7 @@ const materialColumns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportActivities">导出 CSV</NButton>
       <NButton size="small" type="primary" @click="openCreate">登记活动</NButton>
     </template>
 
@@ -252,7 +497,9 @@ const materialColumns = [
             :row-key="(r: CultureActivity) => r.id"
           >
             <template #empty>
-              <NEmpty description="暂无文化活动" size="small" />
+              <NEmpty description="暂无符合条件的文化活动" size="small">
+                <NButton size="tiny" type="primary" @click="openCreate">登记活动</NButton>
+              </NEmpty>
             </template>
           </NDataTable>
           <div class="pager">
@@ -266,7 +513,11 @@ const materialColumns = [
         </PanelCard>
 
         <div class="side">
-          <PanelCard title="内控宣传材料" :extra="`共 ${materials.length} 项`">
+          <PanelCard title="内控宣传材料">
+            <template #extra>
+              <span class="extra-tip">共 {{ materials.length }} 项</span>
+              <NButton size="tiny" type="primary" ghost @click="openMatCreate">新增材料</NButton>
+            </template>
             <NDataTable
               class="dt inner-dt"
               :columns="materialColumns"
@@ -274,27 +525,40 @@ const materialColumns = [
               :bordered="false"
               size="small"
               :pagination="false"
-              :scroll-x="320"
+              :scroll-x="480"
               :row-key="(r: CultureMaterial) => r.id"
             >
               <template #empty>
-                <NEmpty description="暂无宣传材料" size="small" />
+                <NEmpty description="暂无宣传材料，可点击右上角新增" size="small">
+                  <NButton size="tiny" type="primary" @click="openMatCreate">新增材料</NButton>
+                </NEmpty>
               </template>
             </NDataTable>
           </PanelCard>
 
-          <PanelCard title="部门文化测评得分" extra="满分 100">
+          <PanelCard title="部门文化测评得分">
+            <template #extra>
+              <span class="extra-tip">满分 100，可直接改分</span>
+            </template>
             <div class="assess-list">
-              <div v-for="a in assesses" :key="a.dept" class="assess-row">
+              <div v-for="a in assesses" :key="a.id" class="assess-row">
                 <div class="assess-head">
                   <span class="assess-dept">{{ a.dept }}</span>
-                  <span class="assess-score">{{ a.score }}</span>
+                  <NInputNumber
+                    :value="a.score"
+                    size="tiny"
+                    :min="0"
+                    :max="100"
+                    :show-button="false"
+                    class="assess-input"
+                    @update:value="(v: number | null) => updateAssess(a, v)"
+                  />
                 </div>
                 <div class="bar-track">
                   <div class="bar-fill" :style="{ width: `${(a.score / maxScore) * 100}%` }" />
                 </div>
               </div>
-              <div v-if="!assesses.length"><NEmpty description="暂无测评结果" size="small" /></div>
+              <NEmpty v-if="!assesses.length" description="暂无测评结果" size="small" />
             </div>
           </PanelCard>
         </div>
@@ -320,19 +584,48 @@ const materialColumns = [
             {{ detail.item.code }}
           </div>
           <div>
-            <label>参与人数</label>
-            {{ detail.item.participants }}
+            <label>参与人数（可编辑）</label>
+            <NInputNumber
+              :value="detail.item.participants"
+              size="small"
+              :min="0"
+              :show-button="false"
+              style="width: 120px"
+              @update:value="updateParticipants"
+            />
           </div>
         </div>
         <div class="d-block">
           <label>活动说明</label>
-          <p>{{ detail.item.remark }}</p>
+          <p>{{ detail.item.remark || '—' }}</p>
         </div>
+        <div class="d-block">
+          <label>本会话操作留痕</label>
+          <C01TraceTimeline :id="detail.item.id" entity="grc-culture" />
+        </div>
+        <template #footer>
+          <div class="drawer-foot">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton size="small" @click="exportActivities">导出 CSV</NButton>
+            <NButton size="small" @click="openEdit(detail.item)">编辑</NButton>
+            <NPopconfirm v-if="detail.item.status !== 'ENDED'" @positive-click="advanceStatus(detail.item)">
+              <template #trigger>
+                <NButton size="small" type="success">{{ NEXT_LABEL[detail.item.status] ?? '状态流转' }}</NButton>
+              </template>
+              确认流转到下一状态？
+            </NPopconfirm>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
 
-    <!-- 登记活动 -->
-    <NModal v-model:show="modal.show" preset="card" title="登记文化活动" style="width: 640px">
+    <!-- 登记 / 编辑活动 -->
+    <NModal
+      v-model:show="modal.show"
+      preset="card"
+      :title="modal.editId ? '编辑文化活动' : '登记文化活动'"
+      style="width: 640px"
+    >
       <div class="form-grid">
         <div class="f-row span2">
           <label>
@@ -365,7 +658,49 @@ const materialColumns = [
       <template #footer>
         <div class="m-foot">
           <NButton size="small" @click="modal.show = false">取消</NButton>
-          <NButton size="small" type="primary" :loading="modal.saving" @click="submitCreate">保存</NButton>
+          <NButton size="small" type="primary" :loading="modal.saving" @click="submitCreate">
+            {{ modal.editId ? '保存' : '登记' }}
+          </NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <!-- 宣传材料新增 / 编辑 -->
+    <NModal
+      v-model:show="matModal.show"
+      preset="card"
+      :title="matModal.editId ? '编辑宣传材料' : '新增宣传材料'"
+      style="width: 480px"
+    >
+      <div class="modal-form">
+        <label>
+          材料名称
+          <i>*</i>
+        </label>
+        <NInput v-model:value="matModal.form.name" size="small" maxlength="120" />
+        <label>
+          材料类型
+          <i>*</i>
+        </label>
+        <NInput v-model:value="matModal.form.type" size="small" placeholder="如：宣传册 / 视频 / 海报" />
+        <label>
+          发布部门
+          <i>*</i>
+        </label>
+        <NInput v-model:value="matModal.form.dept" size="small" />
+        <label>浏览次数</label>
+        <NInputNumber
+          v-model:value="matModal.form.views"
+          size="small"
+          :min="0"
+          :show-button="false"
+          style="width: 100%"
+        />
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="matModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" @click="submitMat">保存</NButton>
         </div>
       </template>
     </NModal>
@@ -602,14 +937,6 @@ const materialColumns = [
   justify-content: flex-end;
   gap: 12px;
 }
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
-}
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
   font-size: 12px;
@@ -625,5 +952,35 @@ const materialColumns = [
   align-items: center;
   gap: 8px;
   white-space: nowrap;
+}
+.extra-tip {
+  font-size: 12px;
+  color: var(--pv-muted);
+  white-space: nowrap;
+  margin-right: 8px;
+}
+.drawer-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.assess-input {
+  width: 72px;
+}
+.modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.modal-form label {
+  font-size: 12px;
+  color: var(--pv-text-2);
+}
+.modal-form label i {
+  color: var(--pv-error);
+  font-style: normal;
+  margin-left: 2px;
 }
 </style>

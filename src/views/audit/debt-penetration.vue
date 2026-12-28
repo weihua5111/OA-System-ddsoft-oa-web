@@ -3,14 +3,27 @@
 // 20261225-chenweihua：债务全景与穿透（W33-01~06，R1 §1.3）：全级次债务台账 + 显性/隐性分类 + 集团层级 + 风险权重 + 穿透指标。
 // 依赖：api-grc.ts（/debt/item、/debt/index）；被依赖：导航「债务与文档」。
 // 约束：债务总额/资产负债率/超期与穿透预警比例只读数据源，不在页面二次加权；隐性债务须显示认定依据与风险权重。
-import { computed, h, onMounted, ref } from 'vue';
-import { NButton, NDataTable, NEmpty, NSpin } from 'naive-ui';
+import { computed, h, onMounted, reactive, ref } from 'vue';
+import {
+  NButton,
+  NDataTable,
+  NEmpty,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NSwitch
+} from 'naive-ui';
 import AuditPage from './components/AuditPage.vue';
 import PanelCard from './components/PanelCard.vue';
 import LightTag from './components/LightTag.vue';
 import AiAdvice from './components/AiAdvice.vue';
 import { grcApi } from './api-grc';
-import { errText } from './feedback';
+import { errText, toastError, toastOk } from './feedback';
+import { downloadCsv, fileStamp } from './demo/ext/depth-C06';
+import type { DebtCmd } from './demo/grc-store';
 import type { AiAdviceData, DebtItem } from './types-grc';
 import AuditFilterBar from './components/AuditFilterBar.vue';
 
@@ -90,6 +103,7 @@ function ratioTone(v: number): 'red' | 'yellow' | 'green' {
 }
 
 const columns = computed(() => [
+  { type: 'selection' as const },
   {
     title: '债务主体',
     key: 'orgName',
@@ -165,8 +179,246 @@ const columns = computed(() => [
         })
       ]);
     }
+  },
+  {
+    title: '操作',
+    key: 'ops',
+    width: 120,
+    fixed: 'right' as const,
+    render: (r: DebtItem) =>
+      h('div', { class: 'row-ops' }, [
+        h(
+          NButton,
+          { size: 'tiny', text: true, type: 'primary', onClick: () => openEdit(r) },
+          { default: () => '编辑' }
+        ),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => remove(r.id) },
+          {
+            default: () => '确认删除该笔债务台账？（演示内存态）',
+            trigger: () => h(NButton, { size: 'tiny', text: true, type: 'error' }, { default: () => '删除' })
+          }
+        )
+      ])
   }
 ]);
+
+// ---------------- C06：债务台账新增 / 编辑 / 删除 / 导出 ----------------
+
+const LEVEL_OPTIONS = levels.map(v => ({ label: v, value: v }));
+const CLASS_OPTIONS = [
+  { label: '显性债务', value: 'EXPLICIT' },
+  { label: '隐性债务', value: 'IMPLICIT' }
+];
+
+interface DebtForm {
+  orgName: string;
+  parentOrg: string;
+  groupLevel: DebtItem['groupLevel'];
+  debtClass: DebtItem['debtClass'];
+  category: string;
+  counterparty: string;
+  principal: number | null;
+  rate: number | null;
+  startDate: string;
+  endDate: string;
+  overdue: boolean;
+  riskWeight: number | null;
+  assetLiabilityRatio: number | null;
+  penEnabled: boolean;
+  penTarget: string;
+  penRatio: number | null;
+  penWarnLine: number | null;
+  penNote: string;
+}
+
+function emptyForm(): DebtForm {
+  return {
+    orgName: '',
+    parentOrg: '',
+    groupLevel: '公司',
+    debtClass: 'EXPLICIT',
+    category: '',
+    counterparty: '',
+    principal: null,
+    rate: null,
+    startDate: '',
+    endDate: '',
+    overdue: false,
+    riskWeight: 1,
+    assetLiabilityRatio: null,
+    penEnabled: false,
+    penTarget: '',
+    penRatio: null,
+    penWarnLine: 70,
+    penNote: ''
+  };
+}
+
+const modal = reactive({ show: false, saving: false, editId: null as string | null, form: emptyForm() });
+
+function openCreate(): void {
+  modal.editId = null;
+  modal.form = emptyForm();
+  modal.show = true;
+}
+
+function openEdit(r: DebtItem): void {
+  modal.editId = r.id;
+  modal.form = {
+    orgName: r.orgName,
+    parentOrg: r.parentOrg,
+    groupLevel: r.groupLevel,
+    debtClass: r.debtClass,
+    category: r.category,
+    counterparty: r.counterparty,
+    principal: r.principal,
+    rate: r.rate,
+    startDate: r.startDate,
+    endDate: r.endDate,
+    overdue: r.overdue,
+    riskWeight: r.riskWeight,
+    assetLiabilityRatio: r.assetLiabilityRatio,
+    penEnabled: Boolean(r.penetration),
+    penTarget: r.penetration?.target ?? '',
+    penRatio: r.penetration?.ratio ?? null,
+    penWarnLine: r.penetration?.warnLine ?? 70,
+    penNote: r.penetration?.note ?? ''
+  };
+  modal.show = true;
+}
+
+async function submit(): Promise<void> {
+  const f = modal.form;
+  if (!f.orgName.trim() || !f.category.trim() || !f.counterparty.trim()) {
+    toastError('债务主体、分类、债权人/对手方必填');
+    return;
+  }
+  if (f.principal === null || f.principal < 0) {
+    toastError('本金须为不小于 0 的数字（亿元）');
+    return;
+  }
+  if (f.rate === null || f.rate < 0 || f.rate > 100) {
+    toastError('利率须在 0–100% 之间');
+    return;
+  }
+  if (f.assetLiabilityRatio === null || f.assetLiabilityRatio < 0 || f.assetLiabilityRatio > 100) {
+    toastError('资产负债率须在 0–100% 之间');
+    return;
+  }
+  const cmd: DebtCmd = {
+    orgName: f.orgName.trim(),
+    parentOrg: f.parentOrg.trim() || f.orgName.trim(),
+    groupLevel: f.groupLevel,
+    debtClass: f.debtClass,
+    category: f.category.trim(),
+    counterparty: f.counterparty.trim(),
+    principal: f.principal,
+    rate: f.rate,
+    startDate: f.startDate,
+    endDate: f.endDate,
+    overdue: f.overdue,
+    riskWeight: f.riskWeight ?? 1,
+    assetLiabilityRatio: f.assetLiabilityRatio,
+    penetration:
+      f.penEnabled && f.penTarget.trim() && f.penRatio !== null && f.penWarnLine !== null
+        ? { target: f.penTarget.trim(), ratio: f.penRatio, warnLine: f.penWarnLine, note: f.penNote.trim() }
+        : undefined
+  };
+  modal.saving = true;
+  try {
+    if (modal.editId) {
+      await grcApi.debt.update(modal.editId, cmd);
+      toastOk('债务记录已更新（演示内存态）');
+    } else {
+      await grcApi.debt.create(cmd);
+      toastOk('债务记录已新增，统计与穿透指标已联动（演示内存态）');
+    }
+    modal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    modal.saving = false;
+  }
+}
+
+async function remove(id: string): Promise<void> {
+  try {
+    await grcApi.debt.remove(id);
+    toastOk('债务记录已删除（演示内存态）');
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+// r3：台账批量勾选删除（仅删选中行，删后清勾）
+const checkedRowKeys = ref<string[]>([]);
+function onCheckedRowKeys(keys: Array<string | number>): void {
+  checkedRowKeys.value = keys.map(String);
+}
+async function batchRemove(): Promise<void> {
+  const ids = [...checkedRowKeys.value];
+  if (!ids.length) return;
+  // 并发删除选中行；allSettled 保证单条失败不影响其余行
+  const results = await Promise.allSettled(ids.map(id => grcApi.debt.remove(id)));
+  const failedCount = results.filter(r => r.status === 'rejected').length;
+  checkedRowKeys.value = [];
+  await load();
+  if (failedCount) toastError(`批量删除完成：成功 ${ids.length - failedCount}/${ids.length} 条，${failedCount} 条失败`);
+  else toastOk(`已批量删除 ${ids.length} 条债务记录（演示内存态）`);
+}
+
+function exportCsv(): void {
+  if (!filtered.value.length) {
+    toastError('当前筛选下无债务记录可导出');
+    return;
+  }
+  downloadCsv(
+    `债务全景台账-${fileStamp()}.csv`,
+    [
+      '债务主体',
+      '上级主体',
+      '集团层级',
+      '债务类别',
+      '分类',
+      '债权人/对手方',
+      '本金(亿元)',
+      '利率(%)',
+      '起始日',
+      '到期日',
+      '是否超期',
+      '风险权重',
+      '资产负债率(%)',
+      '穿透目标',
+      '穿透比例(%)',
+      '预警线(%)',
+      '穿透说明'
+    ],
+    filtered.value.map(d => [
+      d.orgName,
+      d.parentOrg,
+      d.groupLevel,
+      classLabel[d.debtClass],
+      d.category,
+      d.counterparty,
+      d.principal,
+      d.rate,
+      d.startDate,
+      d.endDate,
+      d.overdue ? '是' : '否',
+      d.riskWeight,
+      d.assetLiabilityRatio,
+      d.penetration?.target ?? '',
+      d.penetration?.ratio ?? '',
+      d.penetration?.warnLine ?? '',
+      d.penetration?.note ?? ''
+    ])
+  );
+  toastOk(`已按当前筛选导出 ${filtered.value.length} 笔债务（CSV）`);
+}
 
 const LIGHT_TONE: Record<'GREEN' | 'YELLOW' | 'RED', 'green' | 'yellow' | 'red'> = {
   GREEN: 'green',
@@ -244,6 +496,8 @@ const advice = computed<AiAdviceData>(() => {
           {{ lv }}
         </button>
       </AuditFilterBar>
+      <NButton size="small" @click="exportCsv">导出当前筛选（CSV）</NButton>
+      <NButton size="small" type="primary" @click="openCreate">新增债务</NButton>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
@@ -292,7 +546,19 @@ const advice = computed<AiAdviceData>(() => {
         </div>
       </PanelCard>
 
-      <PanelCard title="债务台账" :extra="`当前筛选 ${filtered.length} 笔`">
+      <PanelCard title="债务台账">
+        <template #extra>
+          <span class="pc-extra-text">当前筛选 {{ filtered.length }} 笔</span>
+          <NPopconfirm @positive-click="batchRemove">
+            <template #trigger>
+              <NButton size="tiny" type="error" ghost :disabled="!checkedRowKeys.length">
+                批量删除
+                <template v-if="checkedRowKeys.length">（{{ checkedRowKeys.length }}）</template>
+              </NButton>
+            </template>
+            确认删除选中的 {{ checkedRowKeys.length }} 笔债务记录？仅删除勾选行，删除后不可恢复（演示内存态）。
+          </NPopconfirm>
+        </template>
         <NDataTable
           :columns="columns"
           :data="filtered"
@@ -300,14 +566,145 @@ const advice = computed<AiAdviceData>(() => {
           size="small"
           :max-height="560"
           :row-key="(r: DebtItem) => r.id"
+          :checked-row-keys="checkedRowKeys"
           :scroll-x="1880"
+          @update:checked-row-keys="onCheckedRowKeys"
         >
           <template #empty>
-            <NEmpty description="暂无数据" size="small" />
+            <NEmpty description="当前筛选下暂无债务记录" size="small">
+              <template #extra>
+                <NButton size="small" type="primary" @click="openCreate">新增债务记录</NButton>
+              </template>
+            </NEmpty>
           </template>
         </NDataTable>
       </PanelCard>
     </NSpin>
+
+    <NModal
+      v-model:show="modal.show"
+      preset="card"
+      :title="modal.editId ? '编辑债务记录' : '新增债务记录'"
+      style="width: 720px"
+    >
+      <div class="c06-grid">
+        <div class="f-row">
+          <label>
+            债务主体
+            <i>*</i>
+          </label>
+          <NInput v-model:value="modal.form.orgName" size="small" />
+        </div>
+        <div class="f-row">
+          <label>上级主体</label>
+          <NInput v-model:value="modal.form.parentOrg" size="small" placeholder="默认同主体" />
+        </div>
+        <div class="f-row">
+          <label>集团层级</label>
+          <NSelect v-model:value="modal.form.groupLevel" size="small" :options="LEVEL_OPTIONS" />
+        </div>
+        <div class="f-row">
+          <label>债务类别</label>
+          <NSelect v-model:value="modal.form.debtClass" size="small" :options="CLASS_OPTIONS" />
+        </div>
+        <div class="f-row">
+          <label>
+            债务分类
+            <i>*</i>
+          </label>
+          <NInput v-model:value="modal.form.category" size="small" placeholder="如：银行贷款 / 债券 / 担保" />
+        </div>
+        <div class="f-row">
+          <label>
+            债权人/对手方
+            <i>*</i>
+          </label>
+          <NInput v-model:value="modal.form.counterparty" size="small" />
+        </div>
+        <div class="f-row">
+          <label>
+            本金（亿元）
+            <i>*</i>
+          </label>
+          <NInputNumber v-model:value="modal.form.principal" size="small" :min="0" :step="0.1" style="width: 100%" />
+        </div>
+        <div class="f-row">
+          <label>
+            利率（%）
+            <i>*</i>
+          </label>
+          <NInputNumber
+            v-model:value="modal.form.rate"
+            size="small"
+            :min="0"
+            :max="100"
+            :step="0.05"
+            style="width: 100%"
+          />
+        </div>
+        <div class="f-row">
+          <label>起始日期</label>
+          <NInput v-model:value="modal.form.startDate" size="small" placeholder="YYYY-MM-DD" />
+        </div>
+        <div class="f-row">
+          <label>到期日期</label>
+          <NInput v-model:value="modal.form.endDate" size="small" placeholder="YYYY-MM-DD" />
+        </div>
+        <div class="f-row">
+          <label>风险权重</label>
+          <NInputNumber
+            v-model:value="modal.form.riskWeight"
+            size="small"
+            :min="0"
+            :max="10"
+            :step="0.05"
+            style="width: 100%"
+          />
+        </div>
+        <div class="f-row">
+          <label>资产负债率（%）</label>
+          <NInputNumber
+            v-model:value="modal.form.assetLiabilityRatio"
+            size="small"
+            :min="0"
+            :max="100"
+            style="width: 100%"
+          />
+        </div>
+        <div class="f-row row-inline">
+          <label>是否已超期</label>
+          <NSwitch v-model:value="modal.form.overdue" size="small" />
+        </div>
+        <div class="f-row row-inline">
+          <label>登记穿透指标</label>
+          <NSwitch v-model:value="modal.form.penEnabled" size="small" />
+        </div>
+        <template v-if="modal.form.penEnabled">
+          <div class="f-row">
+            <label>穿透目标</label>
+            <NInput v-model:value="modal.form.penTarget" size="small" placeholder="如：最终用款方" />
+          </div>
+          <div class="f-row">
+            <label>穿透比例（%）</label>
+            <NInputNumber v-model:value="modal.form.penRatio" size="small" :min="0" :max="100" style="width: 100%" />
+          </div>
+          <div class="f-row">
+            <label>预警线（%）</label>
+            <NInputNumber v-model:value="modal.form.penWarnLine" size="small" :min="0" :max="100" style="width: 100%" />
+          </div>
+          <div class="f-row span2">
+            <label>穿透说明</label>
+            <NInput v-model:value="modal.form.penNote" size="small" type="textarea" :rows="2" />
+          </div>
+        </template>
+      </div>
+      <template #footer>
+        <div class="c06-foot">
+          <NButton size="small" @click="modal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="modal.saving" @click="submit">保存</NButton>
+        </div>
+      </template>
+    </NModal>
   </AuditPage>
 </template>
 
@@ -481,5 +878,42 @@ const advice = computed<AiAdviceData>(() => {
 }
 :deep(.num) {
   font-variant-numeric: tabular-nums;
+}
+.row-ops {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.c06-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+}
+.c06-grid .f-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.c06-grid .f-row.span2 {
+  grid-column: span 2;
+}
+.c06-grid .f-row.row-inline {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+.c06-grid label {
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.c06-grid label i {
+  color: rgb(var(--error-color));
+  font-style: normal;
+  margin-left: 2px;
+}
+.c06-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }
 </style>

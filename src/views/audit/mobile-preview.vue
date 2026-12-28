@@ -2,12 +2,14 @@
 // FE-AUDIT-114：审计高频移动 H5 六屏预览（375px 手机框切换）。
 // 六屏：决策驾驶舱 / 风险预警 / 整改待办 / 审计项目 / 审批 / 我的；数据复用 demo/ext/fe-audit-107-114.ts 与页面内演示数据。
 // 仅作前端预览承载，不接真实移动端路由与原生能力；审批同意/驳回、催办等操作仅改写页面内存态。
-import { computed, defineOptions, ref } from 'vue';
-import { NButton, NEmpty, NInput, NTag } from 'naive-ui';
+import { computed, defineOptions, onMounted, reactive, ref } from 'vue';
+import { NButton, NEmpty, NInput, NModal, NSpin, NTag } from 'naive-ui';
 import AuditPage from './components/AuditPage.vue';
+import PageAiAdvice from './components/PageAiAdvice.vue';
 import PanelCard from './components/PanelCard.vue';
 import LightTag from './components/LightTag.vue';
-import { toastOk } from './feedback';
+import GapBConfirmButton from './components/gap/gapB-ConfirmButton.vue';
+import { toastError, toastOk } from './feedback';
 import {
   type AnomalySeverity,
   CORRECTION_ANOMALIES,
@@ -73,7 +75,25 @@ function switchScreen(key: ScreenKey): void {
   activeScreen.value = key;
 }
 
+// B 批：预览首屏加载态（纯前端模拟，不请求后端；刷新仅重放加载动画）
+const loading = ref(true);
+function refreshPreview(): void {
+  loading.value = true;
+  window.setTimeout(() => {
+    loading.value = false;
+    toastOk('预览已刷新（演示内存态，刷新浏览器复位）');
+  }, 400);
+}
+onMounted(() => {
+  window.setTimeout(() => {
+    loading.value = false;
+  }, 300);
+});
+
 // ---------------- 驾驶舱 ----------------
+
+// C06：督办任务使用页面本地浅拷贝，催办计数等写操作不回写 fe-audit-107-114 共享种子（刷新复位）
+const tasks = ref(SUPERVISE_TASKS.map(t => ({ ...t })));
 
 const pendingApprovalCount = ref(5);
 
@@ -86,8 +106,8 @@ const cockpitKpis = computed(() => [
   },
   {
     label: '整改督办',
-    value: SUPERVISE_TASKS.filter(t => t.status !== 'DONE').length,
-    sub: `逾期 ${SUPERVISE_TASKS.filter(t => t.status === 'OVERDUE').length} 项`,
+    value: tasks.value.filter(t => t.status !== 'DONE').length,
+    sub: `逾期 ${tasks.value.filter(t => t.status === 'OVERDUE').length} 项`,
     tone: 'warn'
   },
   {
@@ -151,12 +171,14 @@ const TODO_STATUS_TONE: Record<SuperviseStatus, 'neutral' | 'info' | 'yellow' | 
   DONE: 'green'
 };
 const todoList = computed(() =>
-  SUPERVISE_TASKS.filter(t => {
-    if (todoFilter.value === 'DOING') return t.status === 'DOING' || t.status === 'NOT_STARTED';
-    if (todoFilter.value === 'NEAR') return t.status === 'NEAR_OVERDUE' || t.status === 'OVERDUE';
-    if (todoFilter.value === 'DONE') return t.status === 'DONE';
-    return true;
-  }).slice(0, 8)
+  tasks.value
+    .filter(t => {
+      if (todoFilter.value === 'DOING') return t.status === 'DOING' || t.status === 'NOT_STARTED';
+      if (todoFilter.value === 'NEAR') return t.status === 'NEAR_OVERDUE' || t.status === 'OVERDUE';
+      if (todoFilter.value === 'DONE') return t.status === 'DONE';
+      return true;
+    })
+    .slice(0, 8)
 );
 function urge(t: { owner: string; urgeCount: number }): void {
   t.urgeCount += 1;
@@ -324,6 +346,26 @@ function approve(a: MobileApproval, pass: boolean): void {
   toastOk(pass ? `已同意「${a.title}」（演示态）` : `已驳回「${a.title}」（演示态）`);
 }
 
+// B 批：驳回必须填写原因（必填校验 + toast 提示），通过后走既有 approve 内存流转
+const rejectModal = reactive<{ show: boolean; reason: string; target: MobileApproval | null }>({
+  show: false,
+  reason: '',
+  target: null
+});
+function openReject(a: MobileApproval): void {
+  rejectModal.target = a;
+  rejectModal.reason = '';
+  rejectModal.show = true;
+}
+function submitReject(): void {
+  if (!rejectModal.reason.trim()) {
+    toastError('请填写驳回原因（必填）');
+    return;
+  }
+  if (rejectModal.target) approve(rejectModal.target, false);
+  rejectModal.show = false;
+}
+
 // ---------------- 我的 ----------------
 
 const menus = [
@@ -353,339 +395,379 @@ const TABS: Array<{ key: ScreenKey; label: string }> = [
     title="移动端审计 H5 预览"
     desc="375px 宽审计高频六屏：决策驾驶舱 / 风险预警 / 整改待办 / 审计项目 / 审批 / 我的（FE-AUDIT-114，演示数据）"
   >
-    <div class="preview-layout">
-      <div class="phone-col">
-        <div class="screen-switch">
-          <button
-            v-for="s in SCREENS"
-            :key="s.key"
-            type="button"
-            class="chip"
-            :class="[activeScreen === s.key ? 'chip-active' : '']"
-            @click="switchScreen(s.key)"
-          >
-            {{ s.label }}
-          </button>
-        </div>
-
-        <div class="phone">
-          <div class="p-status">
-            <span class="p-time">9:41</span>
-            <span class="p-status-right">5G · 信号 · 100%</span>
-          </div>
-          <div class="p-nav">
-            <div class="p-nav-title">{{ current.title }}</div>
-            <div class="p-nav-sub">DDSOFT 审计移动工作台</div>
-          </div>
-
-          <div class="p-body">
-            <!-- 1 决策驾驶舱 -->
-            <section v-if="activeScreen === 'cockpit'" class="screen">
-              <div class="hero">
-                <div class="hero-hi">早上好，周明</div>
-                <div class="hero-date">2026年12月26日 星期六 · 审计部</div>
-                <div class="hero-badge">集团审计风险驾驶舱 · 演示数据</div>
-              </div>
-
-              <div class="kpi-grid">
-                <div v-for="k in cockpitKpis" :key="k.label" class="kpi-card">
-                  <span class="kpi-label">{{ k.label }}</span>
-                  <b class="kpi-value" :class="[`tone-${k.tone}`]">{{ k.value }}</b>
-                  <span class="kpi-sub">{{ k.sub }}</span>
-                </div>
-              </div>
-
-              <div class="m-card">
-                <div class="m-card-head">
-                  <b>近 7 日预警趋势</b>
-                  <span class="m-card-extra">单位：条</span>
-                </div>
-                <div class="chart">
-                  <div v-for="b in trendBars" :key="b.day" class="bar-col">
-                    <div class="bar-track"><div class="bar-fill" :style="{ height: `${b.value}%` }" /></div>
-                    <span class="bar-label">{{ b.day }}</span>
-                  </div>
-                </div>
-              </div>
-
-              <div class="quick-grid">
-                <button type="button" class="quick-item" @click="switchScreen('alert')">
-                  <b>风险预警</b>
-                  <span>24 条</span>
-                </button>
-                <button type="button" class="quick-item" @click="switchScreen('todo')">
-                  <b>整改待办</b>
-                  <span>36 项</span>
-                </button>
-                <button type="button" class="quick-item" @click="switchScreen('project')">
-                  <b>审计项目</b>
-                  <span>12 个</span>
-                </button>
-                <button type="button" class="quick-item" @click="switchScreen('approval')">
-                  <b>移动审批</b>
-                  <span>5 待办</span>
-                </button>
-              </div>
-
-              <div class="m-card">
-                <div class="m-card-head">
-                  <b>重大风险 TOP3</b>
-                  <span class="m-card-extra">风险台账</span>
-                </div>
-                <div v-for="r in topRisks" :key="r.id" class="risk-row">
-                  <div class="risk-main">
-                    <span class="risk-name">{{ r.name }}</span>
-                    <span class="risk-sub">{{ r.org }} · 敞口 {{ r.exposureWan.toLocaleString() }} 万元</span>
-                  </div>
-                  <LightTag tone="red" text="重大" />
-                </div>
-              </div>
-            </section>
-
-            <!-- 2 风险预警 -->
-            <section v-else-if="activeScreen === 'alert'" class="screen">
-              <div class="filter-chips">
-                <button
-                  v-for="t in alertTabs"
-                  :key="t.key"
-                  type="button"
-                  class="chip"
-                  :class="[alertFilter === t.key ? 'chip-active' : '']"
-                  @click="alertFilter = t.key"
-                >
-                  {{ t.label }}
-                </button>
-              </div>
-              <div v-if="alertList.length" class="alert-list">
-                <div v-for="a in alertList" :key="a.id" class="alert-card">
-                  <div class="alert-head">
-                    <span class="alert-title">{{ a.indicatorName }}</span>
-                    <LightTag :tone="SEV_TONE[a.severity]" :text="SEV_TEXT[a.severity]" />
-                  </div>
-                  <div class="alert-org">{{ a.org }} · {{ a.period }} · {{ a.id }}</div>
-                  <div class="alert-values">
-                    <span>
-                      当期
-                      <b class="num">{{ a.currentValue }}</b>
-                    </span>
-                    <span>
-                      基线
-                      <b class="num">{{ a.baselineValue }}</b>
-                    </span>
-                    <span class="alert-change" :class="[Math.abs(a.changePct) >= 20 ? 'change-strong' : '']">
-                      {{ a.changePct > 0 ? '+' : '' }}{{ a.changePct }}{{ a.unit === 'pct' ? ' pct' : '%' }}
-                    </span>
-                  </div>
-                  <div class="alert-foot">
-                    <NTag size="small" :bordered="false" type="info">
-                      {{ a.reasonCategory ? REASON_CATEGORY_META[a.reasonCategory] : '待归因' }}
-                    </NTag>
-                    <span class="alert-time">{{ a.detectedAt.slice(5, 16) }}</span>
-                  </div>
-                </div>
-              </div>
-              <NEmpty v-else description="该级别暂无预警" size="small" class="m-empty" />
-            </section>
-
-            <!-- 3 整改待办 -->
-            <section v-else-if="activeScreen === 'todo'" class="screen">
-              <div class="progress-card">
-                <div class="pc-row">
-                  <span>年度内控缺陷整改完成率</span>
-                  <b class="num">88.6%</b>
-                </div>
-                <div class="p-track"><div class="p-fill" style="width: 88.6%" /></div>
-                <div class="pc-sub">共 142 项 · 已闭环 126 · 逾期 3 · 临期 8</div>
-              </div>
-              <div class="filter-chips">
-                <button
-                  v-for="t in todoTabs"
-                  :key="t.key"
-                  type="button"
-                  class="chip"
-                  :class="[todoFilter === t.key ? 'chip-active' : '']"
-                  @click="todoFilter = t.key"
-                >
-                  {{ t.label }}
-                </button>
-              </div>
-              <div v-if="todoList.length" class="todo-list">
-                <div v-for="t in todoList" :key="t.id" class="todo-card">
-                  <div class="todo-head">
-                    <span class="todo-title">{{ t.title }}</span>
-                    <LightTag :tone="TODO_STATUS_TONE[t.status]" :text="TODO_STATUS_TEXT[t.status]" />
-                  </div>
-                  <div class="todo-sub">{{ t.taskNo }} · {{ t.org }} · {{ t.owner }}</div>
-                  <div class="todo-progress">
-                    <div class="p-track">
-                      <div
-                        class="p-fill"
-                        :class="[t.status === 'OVERDUE' ? 'p-danger' : '']"
-                        :style="{ width: `${t.progress}%` }"
-                      />
-                    </div>
-                    <span class="num">{{ t.progress }}%</span>
-                  </div>
-                  <div class="todo-foot">
-                    <span class="todo-deadline">时限 {{ t.deadline }} · 催办 {{ t.urgeCount }} 次</span>
-                    <NButton size="tiny" type="warning" secondary @click="urge(t)">催办</NButton>
-                  </div>
-                </div>
-              </div>
-              <NEmpty v-else description="该状态下暂无督办事项" size="small" class="m-empty" />
-            </section>
-
-            <!-- 4 审计项目 -->
-            <section v-else-if="activeScreen === 'project'" class="screen">
-              <NInput
-                v-model:value="projectKeyword"
-                size="small"
-                placeholder="搜索项目编号 / 名称 / 组长"
-                clearable
-                class="m-search"
-              />
-              <div v-if="projectList.length" class="project-list">
-                <div v-for="p in projectList" :key="p.id" class="project-card">
-                  <div class="project-head">
-                    <span class="project-name">{{ p.name }}</span>
-                    <NTag size="small" :bordered="false" type="success">{{ p.stage }}</NTag>
-                  </div>
-                  <div class="project-sub">
-                    {{ p.code }} · {{ p.period }} · 组长 {{ p.leader }} · {{ p.members }} 人
-                  </div>
-                  <div class="todo-progress">
-                    <div class="p-track"><div class="p-fill" :style="{ width: `${p.progress}%` }" /></div>
-                    <span class="num">{{ p.progress }}%</span>
-                  </div>
-                  <div class="project-milestone">下一里程碑：{{ p.nextMilestone }}</div>
-                </div>
-              </div>
-              <NEmpty v-else description="未找到匹配的审计项目" size="small" class="m-empty" />
-            </section>
-
-            <!-- 5 审批 -->
-            <section v-else-if="activeScreen === 'approval'" class="screen">
-              <div class="filter-chips">
-                <button
-                  type="button"
-                  class="chip"
-                  :class="[approvalTab === 'PENDING' ? 'chip-active' : '']"
-                  @click="approvalTab = 'PENDING'"
-                >
-                  待审批（{{ approvals.filter(a => a.status === 'PENDING').length }}）
-                </button>
-                <button
-                  type="button"
-                  class="chip"
-                  :class="[approvalTab === 'DONE' ? 'chip-active' : '']"
-                  @click="approvalTab = 'DONE'"
-                >
-                  已办
-                </button>
-              </div>
-              <div v-if="approvalList.length" class="approval-list">
-                <div v-for="a in approvalList" :key="a.id" class="approval-card">
-                  <div class="approval-head">
-                    <span class="approval-title">{{ a.title }}</span>
-                    <NTag
-                      size="small"
-                      :bordered="false"
-                      :type="a.status === 'PENDING' ? 'warning' : a.status === 'APPROVED' ? 'success' : 'error'"
-                    >
-                      {{ a.status === 'PENDING' ? '待审批' : a.status === 'APPROVED' ? '已同意' : '已驳回' }}
-                    </NTag>
-                  </div>
-                  <div class="approval-amount">{{ a.amount }}</div>
-                  <div class="approval-sub">{{ a.applicant }} · {{ a.org }} · {{ a.time }}</div>
-                  <div class="approval-reason">{{ a.reason }}</div>
-                  <div v-if="a.status === 'PENDING'" class="approval-ops">
-                    <NButton size="small" type="error" secondary @click="approve(a, false)">驳回</NButton>
-                    <NButton size="small" type="primary" @click="approve(a, true)">同意</NButton>
-                  </div>
-                </div>
-              </div>
-              <NEmpty v-else description="暂无审批单据" size="small" class="m-empty" />
-            </section>
-
-            <!-- 6 我的 -->
-            <section v-else class="screen">
-              <div class="me-header">
-                <div class="me-avatar">周</div>
-                <div class="me-info">
-                  <div class="me-name">周明</div>
-                  <div class="me-role">审计部 · 高级审计经理 · 注册会计师</div>
-                  <div class="me-org">集团审计部整改与质量处</div>
-                </div>
-              </div>
-              <div class="me-stats">
-                <div class="me-stat">
-                  <b class="num">12</b>
-                  <span>我的项目</span>
-                </div>
-                <div class="me-stat">
-                  <b class="num">8</b>
-                  <span>待办</span>
-                </div>
-                <div class="me-stat">
-                  <b class="num">46</b>
-                  <span>本年完成</span>
-                </div>
-              </div>
-              <div class="m-card me-menu-card">
-                <button v-for="m in menus" :key="m.label" type="button" class="me-menu" @click="onMenu(m.label)">
-                  <span class="me-menu-icon">{{ m.icon }}</span>
-                  <span class="me-menu-label">{{ m.label }}</span>
-                  <span v-if="m.badge" class="me-menu-badge">{{ m.badge }}</span>
-                  <span class="me-menu-arrow">›</span>
-                </button>
-              </div>
-              <div class="me-version">DDSOFT 审计移动版 v4.4.2（演示预览）</div>
-            </section>
-          </div>
-
-          <div class="p-tabbar">
+    <PageAiAdvice page-key="mobile-preview" />
+    <template #actions>
+      <NButton size="small" :loading="loading" @click="refreshPreview">重新加载预览</NButton>
+    </template>
+    <NSpin :show="loading">
+      <div class="preview-layout">
+        <div class="phone-col">
+          <div class="screen-switch">
             <button
-              v-for="t in TABS"
-              :key="t.key"
+              v-for="s in SCREENS"
+              :key="s.key"
               type="button"
-              class="tab-item"
-              :class="[activeScreen === t.key ? 'tab-active' : '']"
-              @click="switchScreen(t.key)"
+              class="chip"
+              :class="[activeScreen === s.key ? 'chip-active' : '']"
+              @click="switchScreen(s.key)"
             >
-              {{ t.label }}
+              {{ s.label }}
             </button>
           </div>
-        </div>
-      </div>
 
-      <aside class="side-col">
-        <PanelCard :title="`${current.title} · 预览说明`" extra="375px 宽 · FE-AUDIT-114">
-          <p class="side-desc">{{ current.desc }}</p>
-          <div class="side-points">
-            <div v-for="p in current.points" :key="p" class="side-point">
-              <span class="dot" />
-              <span>{{ p }}</span>
+          <div class="phone">
+            <div class="p-status">
+              <span class="p-time">9:41</span>
+              <span class="p-status-right">5G · 信号 · 100%</span>
+            </div>
+            <div class="p-nav">
+              <div class="p-nav-title">{{ current.title }}</div>
+              <div class="p-nav-sub">DDSOFT 审计移动工作台</div>
+            </div>
+
+            <div class="p-body">
+              <!-- 1 决策驾驶舱 -->
+              <section v-if="activeScreen === 'cockpit'" class="screen">
+                <div class="hero">
+                  <div class="hero-hi">早上好，周明</div>
+                  <div class="hero-date">2026年12月26日 星期六 · 审计部</div>
+                  <div class="hero-badge">集团审计风险驾驶舱 · 演示数据</div>
+                </div>
+
+                <div class="kpi-grid">
+                  <div v-for="k in cockpitKpis" :key="k.label" class="kpi-card">
+                    <span class="kpi-label">{{ k.label }}</span>
+                    <b class="kpi-value" :class="[`tone-${k.tone}`]">{{ k.value }}</b>
+                    <span class="kpi-sub">{{ k.sub }}</span>
+                  </div>
+                </div>
+
+                <div class="m-card">
+                  <div class="m-card-head">
+                    <b>近 7 日预警趋势</b>
+                    <span class="m-card-extra">单位：条</span>
+                  </div>
+                  <div class="chart">
+                    <div v-for="b in trendBars" :key="b.day" class="bar-col">
+                      <div class="bar-track"><div class="bar-fill" :style="{ height: `${b.value}%` }" /></div>
+                      <span class="bar-label">{{ b.day }}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="quick-grid">
+                  <button type="button" class="quick-item" @click="switchScreen('alert')">
+                    <b>风险预警</b>
+                    <span>24 条</span>
+                  </button>
+                  <button type="button" class="quick-item" @click="switchScreen('todo')">
+                    <b>整改待办</b>
+                    <span>36 项</span>
+                  </button>
+                  <button type="button" class="quick-item" @click="switchScreen('project')">
+                    <b>审计项目</b>
+                    <span>12 个</span>
+                  </button>
+                  <button type="button" class="quick-item" @click="switchScreen('approval')">
+                    <b>移动审批</b>
+                    <span>5 待办</span>
+                  </button>
+                </div>
+
+                <div class="m-card">
+                  <div class="m-card-head">
+                    <b>重大风险 TOP3</b>
+                    <span class="m-card-extra">风险台账</span>
+                  </div>
+                  <div v-for="r in topRisks" :key="r.id" class="risk-row">
+                    <div class="risk-main">
+                      <span class="risk-name">{{ r.name }}</span>
+                      <span class="risk-sub">{{ r.org }} · 敞口 {{ r.exposureWan.toLocaleString() }} 万元</span>
+                    </div>
+                    <LightTag tone="red" text="重大" />
+                  </div>
+                </div>
+              </section>
+
+              <!-- 2 风险预警 -->
+              <section v-else-if="activeScreen === 'alert'" class="screen">
+                <div class="filter-chips">
+                  <button
+                    v-for="t in alertTabs"
+                    :key="t.key"
+                    type="button"
+                    class="chip"
+                    :class="[alertFilter === t.key ? 'chip-active' : '']"
+                    @click="alertFilter = t.key"
+                  >
+                    {{ t.label }}
+                  </button>
+                </div>
+                <div v-if="alertList.length" class="alert-list">
+                  <div v-for="a in alertList" :key="a.id" class="alert-card">
+                    <div class="alert-head">
+                      <span class="alert-title">{{ a.indicatorName }}</span>
+                      <LightTag :tone="SEV_TONE[a.severity]" :text="SEV_TEXT[a.severity]" />
+                    </div>
+                    <div class="alert-org">{{ a.org }} · {{ a.period }} · {{ a.id }}</div>
+                    <div class="alert-values">
+                      <span>
+                        当期
+                        <b class="num">{{ a.currentValue }}</b>
+                      </span>
+                      <span>
+                        基线
+                        <b class="num">{{ a.baselineValue }}</b>
+                      </span>
+                      <span class="alert-change" :class="[Math.abs(a.changePct) >= 20 ? 'change-strong' : '']">
+                        {{ a.changePct > 0 ? '+' : '' }}{{ a.changePct }}{{ a.unit === 'pct' ? ' pct' : '%' }}
+                      </span>
+                    </div>
+                    <div class="alert-foot">
+                      <NTag size="small" :bordered="false" type="info">
+                        {{ a.reasonCategory ? REASON_CATEGORY_META[a.reasonCategory] : '待归因' }}
+                      </NTag>
+                      <span class="alert-time">{{ a.detectedAt.slice(5, 16) }}</span>
+                    </div>
+                  </div>
+                </div>
+                <NEmpty v-else description="该级别暂无预警" size="small" class="m-empty" />
+              </section>
+
+              <!-- 3 整改待办 -->
+              <section v-else-if="activeScreen === 'todo'" class="screen">
+                <div class="progress-card">
+                  <div class="pc-row">
+                    <span>年度内控缺陷整改完成率</span>
+                    <b class="num">88.6%</b>
+                  </div>
+                  <div class="p-track"><div class="p-fill" style="width: 88.6%" /></div>
+                  <div class="pc-sub">共 142 项 · 已闭环 126 · 逾期 3 · 临期 8</div>
+                </div>
+                <div class="filter-chips">
+                  <button
+                    v-for="t in todoTabs"
+                    :key="t.key"
+                    type="button"
+                    class="chip"
+                    :class="[todoFilter === t.key ? 'chip-active' : '']"
+                    @click="todoFilter = t.key"
+                  >
+                    {{ t.label }}
+                  </button>
+                </div>
+                <div v-if="todoList.length" class="todo-list">
+                  <div v-for="t in todoList" :key="t.id" class="todo-card">
+                    <div class="todo-head">
+                      <span class="todo-title">{{ t.title }}</span>
+                      <LightTag :tone="TODO_STATUS_TONE[t.status]" :text="TODO_STATUS_TEXT[t.status]" />
+                    </div>
+                    <div class="todo-sub">{{ t.taskNo }} · {{ t.org }} · {{ t.owner }}</div>
+                    <div class="todo-progress">
+                      <div class="p-track">
+                        <div
+                          class="p-fill"
+                          :class="[t.status === 'OVERDUE' ? 'p-danger' : '']"
+                          :style="{ width: `${t.progress}%` }"
+                        />
+                      </div>
+                      <span class="num">{{ t.progress }}%</span>
+                    </div>
+                    <div class="todo-foot">
+                      <span class="todo-deadline">时限 {{ t.deadline }} · 催办 {{ t.urgeCount }} 次</span>
+                      <GapBConfirmButton
+                        size="tiny"
+                        type="warning"
+                        text="催办"
+                        title="确认向该责任人发送催办提醒？仅作用于当前页面内存态，刷新复位。"
+                        @confirm="urge(t)"
+                      />
+                    </div>
+                  </div>
+                </div>
+                <NEmpty v-else description="该状态下暂无督办事项" size="small" class="m-empty" />
+              </section>
+
+              <!-- 4 审计项目 -->
+              <section v-else-if="activeScreen === 'project'" class="screen">
+                <NInput
+                  v-model:value="projectKeyword"
+                  size="small"
+                  placeholder="搜索项目编号 / 名称 / 组长"
+                  clearable
+                  class="m-search"
+                />
+                <div v-if="projectList.length" class="project-list">
+                  <div v-for="p in projectList" :key="p.id" class="project-card">
+                    <div class="project-head">
+                      <span class="project-name">{{ p.name }}</span>
+                      <NTag size="small" :bordered="false" type="success">{{ p.stage }}</NTag>
+                    </div>
+                    <div class="project-sub">
+                      {{ p.code }} · {{ p.period }} · 组长 {{ p.leader }} · {{ p.members }} 人
+                    </div>
+                    <div class="todo-progress">
+                      <div class="p-track"><div class="p-fill" :style="{ width: `${p.progress}%` }" /></div>
+                      <span class="num">{{ p.progress }}%</span>
+                    </div>
+                    <div class="project-milestone">下一里程碑：{{ p.nextMilestone }}</div>
+                  </div>
+                </div>
+                <NEmpty v-else description="未找到匹配的审计项目" size="small" class="m-empty" />
+              </section>
+
+              <!-- 5 审批 -->
+              <section v-else-if="activeScreen === 'approval'" class="screen">
+                <div class="filter-chips">
+                  <button
+                    type="button"
+                    class="chip"
+                    :class="[approvalTab === 'PENDING' ? 'chip-active' : '']"
+                    @click="approvalTab = 'PENDING'"
+                  >
+                    待审批（{{ approvals.filter(a => a.status === 'PENDING').length }}）
+                  </button>
+                  <button
+                    type="button"
+                    class="chip"
+                    :class="[approvalTab === 'DONE' ? 'chip-active' : '']"
+                    @click="approvalTab = 'DONE'"
+                  >
+                    已办
+                  </button>
+                </div>
+                <div v-if="approvalList.length" class="approval-list">
+                  <div v-for="a in approvalList" :key="a.id" class="approval-card">
+                    <div class="approval-head">
+                      <span class="approval-title">{{ a.title }}</span>
+                      <NTag
+                        size="small"
+                        :bordered="false"
+                        :type="a.status === 'PENDING' ? 'warning' : a.status === 'APPROVED' ? 'success' : 'error'"
+                      >
+                        {{ a.status === 'PENDING' ? '待审批' : a.status === 'APPROVED' ? '已同意' : '已驳回' }}
+                      </NTag>
+                    </div>
+                    <div class="approval-amount">{{ a.amount }}</div>
+                    <div class="approval-sub">{{ a.applicant }} · {{ a.org }} · {{ a.time }}</div>
+                    <div class="approval-reason">{{ a.reason }}</div>
+                    <div v-if="a.status === 'PENDING'" class="approval-ops">
+                      <NButton size="small" type="error" secondary @click="openReject(a)">驳回</NButton>
+                      <GapBConfirmButton
+                        size="small"
+                        type="primary"
+                        text="同意"
+                        :title="`确认同意「${a.title}」？同意后该单据进入已办，仅演示内存态，刷新复位。`"
+                        @confirm="approve(a, true)"
+                      />
+                    </div>
+                  </div>
+                </div>
+                <NEmpty v-else description="暂无审批单据" size="small" class="m-empty" />
+              </section>
+
+              <!-- 6 我的 -->
+              <section v-else class="screen">
+                <div class="me-header">
+                  <div class="me-avatar">周</div>
+                  <div class="me-info">
+                    <div class="me-name">周明</div>
+                    <div class="me-role">审计部 · 高级审计经理 · 注册会计师</div>
+                    <div class="me-org">集团审计部整改与质量处</div>
+                  </div>
+                </div>
+                <div class="me-stats">
+                  <div class="me-stat">
+                    <b class="num">12</b>
+                    <span>我的项目</span>
+                  </div>
+                  <div class="me-stat">
+                    <b class="num">8</b>
+                    <span>待办</span>
+                  </div>
+                  <div class="me-stat">
+                    <b class="num">46</b>
+                    <span>本年完成</span>
+                  </div>
+                </div>
+                <div class="m-card me-menu-card">
+                  <button v-for="m in menus" :key="m.label" type="button" class="me-menu" @click="onMenu(m.label)">
+                    <span class="me-menu-icon">{{ m.icon }}</span>
+                    <span class="me-menu-label">{{ m.label }}</span>
+                    <span v-if="m.badge" class="me-menu-badge">{{ m.badge }}</span>
+                    <span class="me-menu-arrow">›</span>
+                  </button>
+                </div>
+                <div class="me-version">DDSOFT 审计移动版 v4.4.2（演示预览）</div>
+              </section>
+            </div>
+
+            <div class="p-tabbar">
+              <button
+                v-for="t in TABS"
+                :key="t.key"
+                type="button"
+                class="tab-item"
+                :class="[activeScreen === t.key ? 'tab-active' : '']"
+                @click="switchScreen(t.key)"
+              >
+                {{ t.label }}
+              </button>
             </div>
           </div>
-        </PanelCard>
-        <PanelCard title="数据与接线说明">
-          <div class="side-note">
-            <p>
-              1. 页面复用
-              <span class="mono">demo/ext/fe-audit-107-114.ts</span>
-              演示数据，与风险台账、督查督办、异动纠偏同源。
-            </p>
-            <p>2. 审批同意/驳回、催办、筛选均为页面内存交互，不调用后端、不写库。</p>
-            <p>
-              3. 正式移动端建议独立 H5 路由（如
-              <span class="mono">/audit/mobile/preview</span>
-              ）或接入企业移动门户，复用同一审计 API 与权限体系。
-            </p>
-            <p>4. 本预览仅承载六屏视觉与信息结构，未引入新依赖，未修改路由与菜单。</p>
-          </div>
-        </PanelCard>
-      </aside>
-    </div>
+        </div>
+
+        <aside class="side-col">
+          <PanelCard :title="`${current.title} · 预览说明`" extra="375px 宽 · FE-AUDIT-114">
+            <p class="side-desc">{{ current.desc }}</p>
+            <div class="side-points">
+              <div v-for="p in current.points" :key="p" class="side-point">
+                <span class="dot" />
+                <span>{{ p }}</span>
+              </div>
+            </div>
+          </PanelCard>
+          <PanelCard title="数据与接线说明">
+            <div class="side-note">
+              <p>
+                1. 页面复用
+                <span class="mono">demo/ext/fe-audit-107-114.ts</span>
+                演示数据，与风险台账、督查督办、异动纠偏同源。
+              </p>
+              <p>2. 审批同意/驳回、催办、筛选均为页面内存交互，不调用后端、不写库。</p>
+              <p>
+                3. 正式移动端建议独立 H5 路由（如
+                <span class="mono">/audit/mobile/preview</span>
+                ）或接入企业移动门户，复用同一审计 API 与权限体系。
+              </p>
+              <p>4. 本预览仅承载六屏视觉与信息结构，未引入新依赖，未修改路由与菜单。</p>
+            </div>
+          </PanelCard>
+        </aside>
+      </div>
+    </NSpin>
+
+    <!-- B 批：驳回原因必填弹窗（校验通过后执行既有驳回逻辑） -->
+    <NModal v-model:show="rejectModal.show" preset="card" title="驳回审批" style="width: 420px">
+      <div class="gapb-reject-form">
+        <label>
+          驳回原因
+          <i>*</i>
+        </label>
+        <NInput
+          v-model:value="rejectModal.reason"
+          type="textarea"
+          :rows="3"
+          placeholder="请填写驳回原因，将随审批结果留痕（演示内存态）"
+        />
+      </div>
+      <template #footer>
+        <div class="gapb-reject-foot">
+          <NButton size="small" @click="rejectModal.show = false">取消</NButton>
+          <NButton size="small" type="error" @click="submitReject">确认驳回</NButton>
+        </div>
+      </template>
+    </NModal>
   </AuditPage>
 </template>
 
@@ -731,7 +813,7 @@ const TABS: Array<{ key: ScreenKey; label: string }> = [
   border-radius: 32px;
   background: var(--pv-fill);
   overflow: hidden;
-  box-shadow: 0 12px 32px rgb(15 23 42 / 0.18);
+  box-shadow: 0 2px 8px rgb(15 23 42 / 0.12);
 }
 .p-status {
   display: flex;
@@ -837,7 +919,7 @@ const TABS: Array<{ key: ScreenKey; label: string }> = [
   color: var(--pv-muted);
 }
 .kpi-value {
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 600;
   line-height: 1.3;
   font-variant-numeric: tabular-nums;
@@ -1305,5 +1387,22 @@ const TABS: Array<{ key: ScreenKey; label: string }> = [
   .side-col {
     width: 100%;
   }
+}
+.gapb-reject-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--pv-text-2);
+}
+.gapb-reject-form i {
+  margin-left: 2px;
+  font-style: normal;
+  color: var(--pv-error);
+}
+.gapb-reject-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }
 </style>

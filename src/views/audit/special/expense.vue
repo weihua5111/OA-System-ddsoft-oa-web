@@ -3,14 +3,30 @@
 // 规则检查结果（严重度 / 关键词筛选 + 命中明细抽屉）+ 银行账户台账 + 流水对账批次（重新对账操作）。
 // 数据出口：specialCoreApi.expense。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDatePicker,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
-import { specialCoreApi } from '../api/special-core-ext-api';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import { c10SpecialCoreApi, specialCoreApi } from '../api/special-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import AuditFilterBar from '../components/AuditFilterBar.vue';
+import { createTraceMap, exportTableCsv, fileStamp, requireFields, useBatchSelection } from '../demo/ext/depth-C10';
 import {
   BANK_STATUS_MAP,
   type BankAccount,
+  type ExpenseHit,
   type ExpenseRule,
   RECON_STATUS_MAP,
   type ReconcileBatch,
@@ -18,8 +34,12 @@ import {
   SEVERITY_OPTIONS,
   type Severity
 } from '../demo/ext/special-core';
+import SpecialMethodPanel from './parts/SpecialMethodPanel.vue';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditSpecialExpense' });
+
+const trails = createTraceMap();
 
 const loading = ref(false);
 const err = ref('');
@@ -123,9 +143,243 @@ async function retryRecon(item: ReconcileBatch): Promise<void> {
   }
 }
 
-type ExpenseHit = ExpenseRule['hits'][number];
+async function refreshDetail(id: string): Promise<void> {
+  if (detail.show && detail.item?.id === id) detail.item = await specialCoreApi.expense.ruleDetail(id);
+}
+
+// ---------------- 规则新增 / 编辑 / 删除 / 导出 ----------------
+
+const ruleModal = reactive({
+  show: false,
+  saving: false,
+  editingId: '',
+  form: { code: '', name: '', severity: 'MID' as Severity, ruleText: '', owner: '' }
+});
+
+function openRuleCreate(): void {
+  ruleModal.editingId = '';
+  ruleModal.form = { code: '', name: '', severity: 'MID', ruleText: '', owner: '' };
+  ruleModal.show = true;
+}
+
+function openRuleEdit(r: ExpenseRule): void {
+  ruleModal.editingId = r.id;
+  ruleModal.form = { code: r.code, name: r.name, severity: r.severity, ruleText: r.ruleText, owner: r.owner };
+  ruleModal.show = true;
+}
+
+async function submitRule(): Promise<void> {
+  const f = ruleModal.form;
+  const msg = requireFields([
+    { label: '规则名称', value: f.name },
+    { label: '规则口径', value: f.ruleText }
+  ]);
+  if (msg) {
+    toastError(msg);
+    return;
+  }
+  ruleModal.saving = true;
+  try {
+    if (ruleModal.editingId) {
+      await c10SpecialCoreApi.expense.ruleUpdate(ruleModal.editingId, { ...f });
+      trails.push(ruleModal.editingId, '编辑费用规则', { note: f.name });
+      toastOk('规则已更新');
+      await refreshDetail(ruleModal.editingId);
+    } else {
+      const id = await c10SpecialCoreApi.expense.ruleCreate({ ...f });
+      trails.ensure(id, [{ time: '', operator: '当前用户', action: '新增费用规则', note: f.name }]);
+      toastOk('规则已创建（演示内存态，刷新复位）');
+    }
+    ruleModal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    ruleModal.saving = false;
+  }
+}
+
+async function removeRule(r: ExpenseRule): Promise<void> {
+  try {
+    await c10SpecialCoreApi.expense.ruleRemove(r.id);
+    toastOk(`规则 ${r.code} 已删除（演示内存态）`);
+    if (detail.item?.id === r.id) detail.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+const { checkedRowKeys, batchDeleting, checkedCount, onCheckedChange, batchRemove } = useBatchSelection<ExpenseRule>();
+
+async function batchRemoveRules(): Promise<void> {
+  const { success, failed } = await batchRemove(rules.value, r => c10SpecialCoreApi.expense.ruleRemove(r.id));
+  await load();
+  if (failed) toastError(`批量删除完成：成功 ${success} 条，失败 ${failed} 条`);
+  else if (success) toastOk(`已批量删除 ${success} 条审计规则（演示内存态）`);
+}
+
+function exportRules(): void {
+  if (!filteredRules.value.length) {
+    toastError('当前筛选结果为空，无可导出数据');
+    return;
+  }
+  exportTableCsv(
+    `费用审计规则-${fileStamp()}.csv`,
+    [
+      { title: '规则编号', key: 'code' },
+      { title: '规则名称', key: 'name' },
+      { title: '严重度', render: (r: ExpenseRule) => SEVERITY_MAP[r.severity] },
+      { title: '命中笔数', key: 'hitCount' },
+      { title: '命中金额(万元)', key: 'amountWan' },
+      { title: '规则口径', key: 'ruleText' },
+      { title: '负责人', key: 'owner' },
+      { title: '更新时间', key: 'updatedAt' }
+    ],
+    filteredRules.value
+  );
+  toastOk(`已按当前筛选导出 ${filteredRules.value.length} 条规则（CSV）`);
+}
+
+// ---------------- 命中明细子表 ----------------
+
+const hitModal = reactive({
+  show: false,
+  saving: false,
+  ruleId: '',
+  form: { date: '', voucherNo: '', amountWan: 0, summary: '', dept: '' }
+});
+
+function openHitCreate(r: ExpenseRule): void {
+  hitModal.ruleId = r.id;
+  hitModal.form = { date: new Date().toISOString().slice(0, 10), voucherNo: '', amountWan: 0, summary: '', dept: '' };
+  hitModal.show = true;
+}
+
+async function submitHit(): Promise<void> {
+  const f = hitModal.form;
+  if (!f.voucherNo.trim() || !f.summary.trim()) {
+    toastError('凭证号与事由摘要不能为空');
+    return;
+  }
+  hitModal.saving = true;
+  try {
+    await c10SpecialCoreApi.expense.hitAdd(hitModal.ruleId, { ...f });
+    trails.push(hitModal.ruleId, '新增命中明细', { note: f.voucherNo });
+    toastOk('命中记录已追加');
+    hitModal.show = false;
+    await load();
+    await refreshDetail(hitModal.ruleId);
+  } catch (e) {
+    toastError(e);
+  } finally {
+    hitModal.saving = false;
+  }
+}
+
+async function removeHit(r: ExpenseRule, index: number): Promise<void> {
+  try {
+    await c10SpecialCoreApi.expense.hitRemove(r.id, index);
+    trails.push(r.id, '删除命中明细');
+    toastOk('命中记录已删除');
+    await load();
+    await refreshDetail(r.id);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+// ---------------- 银行账户 / 对账批次 ----------------
+
+async function changeBankStatus(b: BankAccount, status: BankAccount['status']): Promise<void> {
+  try {
+    await c10SpecialCoreApi.expense.bankStatus(b.id, status);
+    toastOk(`账户 ${b.accountTail} 已更新为${BANK_STATUS_MAP[status]}`);
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+function exportBanks(): void {
+  if (!banks.value.length) {
+    toastError('暂无银行账户可导出');
+    return;
+  }
+  exportTableCsv(
+    `银行账户台账-${fileStamp()}.csv`,
+    [
+      { title: '开户行', key: 'bank' },
+      { title: '账号尾号', key: 'accountTail' },
+      { title: '所属部门', key: 'ownerDept' },
+      { title: '币种', key: 'currency' },
+      { title: '状态', render: (b: BankAccount) => BANK_STATUS_MAP[b.status] },
+      { title: '开户日期', key: 'openedAt' }
+    ],
+    banks.value
+  );
+  toastOk(`已导出 ${banks.value.length} 个账户（CSV）`);
+}
+
+const batchModal = reactive({ show: false, saving: false, form: { period: '', owner: '', note: '' } });
+
+function openBatchCreate(): void {
+  batchModal.form = { period: '', owner: '', note: '' };
+  batchModal.show = true;
+}
+
+async function submitBatch(): Promise<void> {
+  if (!batchModal.form.period.trim()) {
+    toastError('请填写对账期间（如 2026-11）');
+    return;
+  }
+  batchModal.saving = true;
+  try {
+    await c10SpecialCoreApi.expense.reconcileCreate({ ...batchModal.form });
+    toastOk('对账批次已发起（演示内存态，刷新复位）');
+    batchModal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    batchModal.saving = false;
+  }
+}
+
+async function removeBatch(b: ReconcileBatch): Promise<void> {
+  try {
+    await c10SpecialCoreApi.expense.reconcileRemove(b.id);
+    toastOk(`批次 ${b.code} 已删除`);
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+function exportBatches(): void {
+  if (!batches.value.length) {
+    toastError('暂无对账批次可导出');
+    return;
+  }
+  exportTableCsv(
+    `流水对账批次-${fileStamp()}.csv`,
+    [
+      { title: '批次号', key: 'code' },
+      { title: '期间', key: 'period' },
+      { title: '差异笔数', key: 'diffCount' },
+      { title: '差异金额(万元)', key: 'diffAmountWan' },
+      { title: '状态', render: (b: ReconcileBatch) => RECON_STATUS_MAP[b.status] },
+      { title: '负责人', key: 'owner' },
+      { title: '检查时间', key: 'checkedAt' },
+      { title: '备注', key: 'note' }
+    ],
+    batches.value
+  );
+  toastOk(`已导出 ${batches.value.length} 个批次（CSV）`);
+}
 
 const ruleColumns = [
+  { type: 'selection' as const, width: 42 },
   { title: '规则编号', key: 'code', width: 120, render: (r: ExpenseRule) => h('span', { class: 'mono' }, r.code) },
   {
     title: '规则名称',
@@ -156,10 +410,20 @@ const ruleColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 110,
+    width: 210,
+    fixed: 'right' as const,
     render: (r: ExpenseRule) =>
       h('div', { class: 'ops' }, [
-        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '命中明细')
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '命中明细'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openRuleEdit(r) }, () => '编辑'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeRule(r) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除规则 ${r.code} 及其命中记录？仅作用于演示内存态。`
+          }
+        )
       ])
   }
 ];
@@ -183,6 +447,44 @@ const bankColumns = [
         { size: 'small', bordered: false, type: b.status === 'ACTIVE' ? 'success' : 'warning' },
         () => BANK_STATUS_MAP[b.status]
       )
+  },
+  {
+    title: '账户操作',
+    key: 'ops',
+    width: 150,
+    render: (b: BankAccount) =>
+      h('div', { class: 'ops' }, [
+        b.status === 'ACTIVE'
+          ? h(
+              NPopconfirm,
+              { onPositiveClick: () => changeBankStatus(b, 'FROZEN') },
+              {
+                trigger: () => h(NButton, { text: true, type: 'warning', size: 'tiny' }, () => '冻结'),
+                default: () => `确认冻结账户尾号 ${b.accountTail}？`
+              }
+            )
+          : null,
+        b.status === 'FROZEN'
+          ? h(
+              NPopconfirm,
+              { onPositiveClick: () => changeBankStatus(b, 'ACTIVE') },
+              {
+                trigger: () => h(NButton, { text: true, type: 'success', size: 'tiny' }, () => '解冻'),
+                default: () => `确认恢复账户尾号 ${b.accountTail} 为正常？`
+              }
+            )
+          : null,
+        b.status !== 'CLOSED'
+          ? h(
+              NPopconfirm,
+              { onPositiveClick: () => changeBankStatus(b, 'CLOSED') },
+              {
+                trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '销户'),
+                default: () => `确认对账户尾号 ${b.accountTail} 办理销户？销户后不可恢复。`
+              }
+            )
+          : null
+      ])
   }
 ];
 
@@ -205,14 +507,24 @@ const batchColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 120,
+    width: 180,
     render: (b: ReconcileBatch) =>
       h('div', { class: 'ops' }, [
         h(
           NButton,
           { text: true, type: 'primary', size: 'tiny', disabled: b.status === 'RUNNING', onClick: () => retryRecon(b) },
           () => '重新对账'
-        )
+        ),
+        b.status !== 'RUNNING'
+          ? h(
+              NPopconfirm,
+              { onPositiveClick: () => removeBatch(b) },
+              {
+                trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+                default: () => `确认删除对账批次 ${b.code}？`
+              }
+            )
+          : null
       ])
   }
 ];
@@ -231,12 +543,27 @@ const hitColumns = [
     width: 120,
     render: (hit: ExpenseHit) => h('span', { class: 'nowrap num' }, hit.amountWan.toFixed(2))
   },
-  { title: '事由 / 部门', key: 'summary', minWidth: 200, render: (hit: ExpenseHit) => `${hit.summary} · ${hit.dept}` }
+  { title: '事由 / 部门', key: 'summary', minWidth: 200, render: (hit: ExpenseHit) => `${hit.summary} · ${hit.dept}` },
+  {
+    title: '操作',
+    key: 'ops',
+    width: 70,
+    render: (_hit: ExpenseHit, index: number) =>
+      h(
+        NPopconfirm,
+        { onPositiveClick: () => detail.item && removeHit(detail.item, index) },
+        {
+          trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+          default: () => '确认删除该条命中记录？'
+        }
+      )
+  }
 ];
 </script>
 
 <template>
   <AuditPage title="费用资金审计" desc="费用报销规则命中、银行账户合规与流水对账差异核查">
+    <PageAiAdvice page-key="special/expense" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -261,6 +588,16 @@ const hitColumns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportRules">导出规则 CSV</NButton>
+      <NPopconfirm @positive-click="batchRemoveRules">
+        <template #trigger>
+          <NButton size="small" type="error" ghost :disabled="!checkedCount" :loading="batchDeleting">
+            批量删除{{ checkedCount ? `（${checkedCount}）` : '' }}
+          </NButton>
+        </template>
+        确认删除选中的 {{ checkedCount }} 条审计规则？此操作仅作用于演示内存态。
+      </NPopconfirm>
+      <NButton size="small" type="primary" @click="openRuleCreate">新增规则</NButton>
     </template>
 
     <div class="kpi-row">
@@ -285,6 +622,7 @@ const hitColumns = [
     <div class="card">
       <div class="card-head">
         <span class="card-title">规则检查结果</span>
+        <NButton size="tiny" quaternary type="primary" @click="exportRules">按筛选导出</NButton>
       </div>
       <NSpin :show="loading">
         <NDataTable
@@ -295,9 +633,13 @@ const hitColumns = [
           size="small"
           :pagination="false"
           :row-key="(r: ExpenseRule) => r.id"
+          :checked-row-keys="checkedRowKeys"
+          @update:checked-row-keys="onCheckedChange"
         >
           <template #empty>
-            <NEmpty description="暂无规则命中记录" size="small" />
+            <NEmpty description="暂无规则命中记录，可新增费用审计规则" size="small">
+              <NButton size="small" type="primary" @click="openRuleCreate">新增规则</NButton>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -313,7 +655,10 @@ const hitColumns = [
       <div class="card">
         <div class="card-head">
           <span class="card-title">银行账户台账</span>
-          <span class="card-extra">共 {{ banks.length }} 户</span>
+          <span class="card-extra">
+            共 {{ banks.length }} 户
+            <NButton size="tiny" quaternary type="primary" @click="exportBanks">导出</NButton>
+          </span>
         </div>
         <NDataTable
           class="dt"
@@ -333,7 +678,11 @@ const hitColumns = [
       <div class="card">
         <div class="card-head">
           <span class="card-title">流水对账批次</span>
-          <span class="card-extra">共 {{ batches.length }} 批</span>
+          <span class="card-extra">
+            共 {{ batches.length }} 批
+            <NButton size="tiny" quaternary type="primary" @click="openBatchCreate">发起对账</NButton>
+            <NButton size="tiny" quaternary type="primary" @click="exportBatches">导出</NButton>
+          </span>
         </div>
         <NDataTable
           class="dt"
@@ -368,7 +717,10 @@ const hitColumns = [
           <p>{{ detail.item.ruleText }}</p>
         </div>
         <div class="d-block">
-          <label>命中明细（抽样）</label>
+          <label>
+            命中明细（{{ detail.item.hits.length }}）
+            <NButton size="tiny" quaternary type="primary" @click="openHitCreate(detail.item)">追加命中</NButton>
+          </label>
           <NDataTable
             class="dt"
             :columns="hitColumns"
@@ -376,15 +728,155 @@ const hitColumns = [
             :bordered="false"
             size="small"
             :pagination="false"
-            :row-key="(r: ExpenseHit) => r.voucherNo"
+            :row-key="(r: ExpenseHit) => `${r.voucherNo}-${r.date}`"
           >
             <template #empty>
-              <NEmpty description="暂无命中明细" size="small" />
+              <NEmpty description="暂无命中明细，可手动追加" size="small">
+                <NButton size="tiny" type="primary" @click="openHitCreate(detail.item)">追加命中</NButton>
+              </NEmpty>
             </template>
           </NDataTable>
         </div>
+        <div class="d-block">
+          <label>操作轨迹（演示内存态）</label>
+          <ul class="trace-list">
+            <li v-for="(t, i) in trails.map[detail.item.id] || []" :key="i">
+              <span class="trace-time">{{ t.time }}</span>
+              <span class="trace-action">{{ t.action }}</span>
+              <span class="trace-meta">
+                {{ t.operator }}
+                <template v-if="t.note">· {{ t.note }}</template>
+              </span>
+            </li>
+            <li v-if="!(trails.map[detail.item.id] || []).length" class="trace-empty">暂无写操作轨迹</li>
+          </ul>
+        </div>
+        <template #footer>
+          <div class="drawer-foot">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton size="small" type="primary" @click="openRuleEdit(detail.item!)">编辑规则</NButton>
+            <NPopconfirm :positive-button-props="{ type: 'error' }" @positive-click="removeRule(detail.item!)">
+              <template #trigger>
+                <NButton size="small" type="error" ghost>删除规则</NButton>
+              </template>
+              确认删除该规则及其命中记录？
+            </NPopconfirm>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
+
+    <NModal
+      v-model:show="ruleModal.show"
+      preset="card"
+      :title="ruleModal.editingId ? '编辑费用规则' : '新增费用规则'"
+      style="width: 560px"
+    >
+      <div class="form-grid">
+        <div class="f-row">
+          <label>规则编号</label>
+          <NInput v-model:value="ruleModal.form.code" size="small" placeholder="留空自动生成" />
+        </div>
+        <div class="f-row">
+          <label>严重度</label>
+          <NSelect v-model:value="ruleModal.form.severity" size="small" :options="SEVERITY_OPTIONS" />
+        </div>
+        <div class="f-row span2">
+          <label>
+            规则名称
+            <i>*</i>
+          </label>
+          <NInput v-model:value="ruleModal.form.name" size="small" />
+        </div>
+        <div class="f-row span2">
+          <label>
+            规则口径
+            <i>*</i>
+          </label>
+          <NInput v-model:value="ruleModal.form.ruleText" type="textarea" size="small" :rows="3" />
+        </div>
+        <div class="f-row span2">
+          <label>负责人</label>
+          <NInput v-model:value="ruleModal.form.owner" size="small" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="ruleModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="ruleModal.saving" @click="submitRule">保存</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <NModal v-model:show="hitModal.show" preset="card" title="追加命中明细" style="width: 560px">
+      <div class="form-grid">
+        <div class="f-row">
+          <label>日期</label>
+          <NDatePicker
+            v-model:formatted-value="hitModal.form.date"
+            type="date"
+            value-format="yyyy-MM-dd"
+            size="small"
+            style="width: 100%"
+          />
+        </div>
+        <div class="f-row">
+          <label>
+            凭证号
+            <i>*</i>
+          </label>
+          <NInput v-model:value="hitModal.form.voucherNo" size="small" />
+        </div>
+        <div class="f-row">
+          <label>金额(万元)</label>
+          <NInputNumber v-model:value="hitModal.form.amountWan" size="small" :min="0" style="width: 100%" />
+        </div>
+        <div class="f-row">
+          <label>所属部门</label>
+          <NInput v-model:value="hitModal.form.dept" size="small" />
+        </div>
+        <div class="f-row span2">
+          <label>
+            事由摘要
+            <i>*</i>
+          </label>
+          <NInput v-model:value="hitModal.form.summary" type="textarea" size="small" :rows="2" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="hitModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="hitModal.saving" @click="submitHit">保存</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <NModal v-model:show="batchModal.show" preset="card" title="发起流水对账" style="width: 480px">
+      <div class="form-grid">
+        <div class="f-row span2">
+          <label>
+            对账期间
+            <i>*</i>
+          </label>
+          <NInput v-model:value="batchModal.form.period" size="small" placeholder="如 2026-11" />
+        </div>
+        <div class="f-row span2">
+          <label>负责人</label>
+          <NInput v-model:value="batchModal.form.owner" size="small" />
+        </div>
+        <div class="f-row span2">
+          <label>备注</label>
+          <NInput v-model:value="batchModal.form.note" type="textarea" size="small" :rows="2" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="batchModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="batchModal.saving" @click="submitBatch">发起</NButton>
+        </div>
+      </template>
+    </NModal>
+    <SpecialMethodPanel type-key="special/expense" />
   </AuditPage>
 </template>
 
@@ -450,14 +942,6 @@ const hitColumns = [
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -555,5 +1039,67 @@ const hitColumns = [
   color: var(--pv-text);
   line-height: 1.55;
   white-space: pre-wrap;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.f-row {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+}
+.f-row.span2 {
+  grid-column: 1 / -1;
+}
+.f-row label {
+  color: var(--pv-text-2);
+}
+.f-row label i {
+  color: var(--pv-error);
+  font-style: normal;
+}
+.m-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.drawer-foot {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.trace-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.trace-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--pv-muted);
+  padding: 6px 8px;
+  background: var(--pv-fill);
+  border-radius: var(--pv-radius-sm);
+}
+.trace-time {
+  font-variant-numeric: tabular-nums;
+  color: var(--pv-text-2);
+}
+.trace-action {
+  color: var(--pv-text);
+  font-weight: 600;
+}
+.trace-empty {
+  justify-content: center;
 }
 </style>

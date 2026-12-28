@@ -5,9 +5,12 @@ import { computed, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { NButton, NEmpty, NInput, NModal, NPopconfirm, NSelect, NSpin, NTabPane, NTabs, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import '../demo/ext/depth-advice-C03';
 import { processSodApi } from '../api/process-sod-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { ChainView, OrgProcess, ProcessCmd, ProcessDetail } from '../types/process-sod';
+import { c03Csv } from '../demo/ext/depth-C03';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 const router = useRouter();
@@ -72,6 +75,56 @@ async function load(): Promise<void> {
     total.value = 0;
   } finally {
     loading.value = false;
+  }
+}
+
+/** 按当前筛选导出流程台账全量 CSV */
+async function exportProcesses(): Promise<void> {
+  try {
+    const page = await processSodApi.process.page({
+      keyword: query.keyword.trim() || undefined,
+      businessLine: query.businessLine || undefined,
+      status: query.status || undefined,
+      pageNum: 1,
+      pageSize: 1000
+    });
+    const list = page.rows || [];
+    if (!list.length) {
+      toastError('当前筛选条件下没有可导出的流程');
+      return;
+    }
+    c03Csv(
+      '业务流程台账',
+      [
+        '流程编码',
+        '流程名称',
+        '业务条线',
+        '状态',
+        '版本',
+        '责任部门/人',
+        '涉及系统',
+        '关键节点',
+        '输入',
+        '输出',
+        '备注'
+      ],
+      list.map(p => [
+        p.code,
+        p.name,
+        LINE_MAP[p.businessLine] || p.businessLine,
+        STATUS_MAP[p.status] || p.status,
+        p.versionNo,
+        p.ownerName || p.orgName || '',
+        p.involvedSystems || '',
+        p.keyNodes || '',
+        p.inputDesc || '',
+        p.outputDesc || '',
+        p.remark || ''
+      ])
+    );
+    toastOk(`已导出 ${list.length} 条流程（当前筛选全量）`);
+  } catch (e) {
+    toastError(e);
   }
 }
 
@@ -330,6 +383,7 @@ function goControls(): void {
 
 <template>
   <AuditPage title="流程库" desc="业务流程主数据：条线归属、流程节点、输入输出、涉及系统，以及流程→风险→控制联动链路">
+    <PageAiAdvice page-key="control/process" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -361,6 +415,7 @@ function goControls(): void {
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportProcesses">导出</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增流程</NButton>
     </template>
 
@@ -524,7 +579,10 @@ function goControls(): void {
 
             <div class="d-ops">
               <NButton v-if="current" size="small" @click="openEdit(current)">编辑</NButton>
-              <NPopconfirm v-if="current && current.status !== 'ARCHIVED'" @positive-click="changeStatus(current, 'ARCHIVED')">
+              <NPopconfirm
+                v-if="current && current.status !== 'ARCHIVED'"
+                @positive-click="changeStatus(current, 'ARCHIVED')"
+              >
                 <template #trigger>
                   <NButton size="small">归档</NButton>
                 </template>

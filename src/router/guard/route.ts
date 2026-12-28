@@ -213,6 +213,10 @@ function isPublicFreeAccessPath(to: RouteLocationNormalized): boolean {
   // 生产构建不放行，正式上线由 sys_menu 下发菜单与 audit:* 权限位后移除此条。
   if (import.meta.env.DEV && (to.path === '/audit' || to.path.startsWith('/audit/'))) return true;
 
+  // 20261228-chenweihua：预约服务子系统（/reservation）dev 免登录评审放行；演示态走本地内存库，
+  // 生产构建不放行，正式上线由 sys_menu 下发菜单与 reservation:* 权限位后移除此条。
+  if (import.meta.env.DEV && (to.path === '/reservation' || to.path.startsWith('/reservation/'))) return true;
+
   // 20261123-chenweihua：CRM 客户管理演示评审 dev 免登录（与 /partner 同一临时层），只读本地静态数据；
   // 生产构建不放行，正式上线改走后台后删除本条。
   if (import.meta.env.DEV && (to.path === '/crm' || to.path.startsWith('/crm/'))) return true;

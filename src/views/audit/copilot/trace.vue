@@ -12,19 +12,33 @@ import {
   NDrawerContent,
   NEmpty,
   NInput,
+  NModal,
+  NPopconfirm,
   NSelect,
   NSpin,
   NTag
 } from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import GlobalTracePanel from '../components/copilot/GlobalTracePanel.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import { copilotApi } from '../api/copilot-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { AiTrace, ManualAction, SuggestionScene } from '../demo/ext/copilot-ext';
+import { DepthTrailTimeline, downloadCsv, useDepthTrail } from '../demo/ext/depth-C09';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditCopilotTrace' });
+
+const trail = useDepthTrail();
+
+/** 审计轨迹为系统生成、不可删除；此处仅补登人工处置结果（演示内存态，刷新复位） */
+const manualOverride = reactive<Record<string, { manual: ManualAction; note: string; at: string }>>({});
+
+function effectiveManual(r: AiTrace): ManualAction {
+  return manualOverride[r.id]?.manual || r.manual;
+}
 
 const sceneOfMap: Record<SuggestionScene, string> = {
   RISK_ID: '风险识别',
@@ -152,6 +166,90 @@ async function exportTrace(row: AiTrace): Promise<void> {
   }
 }
 
+// ---------------- 人工处置补登（审计轨迹不可删改，仅追加处置记录） ----------------
+
+const handleModal = reactive({
+  show: false,
+  saving: false,
+  item: null as AiTrace | null,
+  manual: 'ADOPTED' as ManualAction,
+  note: ''
+});
+
+function openHandle(row: AiTrace): void {
+  handleModal.item = row;
+  handleModal.manual = effectiveManual(row) === 'NONE' ? 'ADOPTED' : effectiveManual(row);
+  handleModal.note = manualOverride[row.id]?.note || '';
+  handleModal.show = true;
+}
+
+function submitHandle(): void {
+  if (!handleModal.item) return;
+  if (handleModal.manual === 'REJECTED' && !handleModal.note.trim()) {
+    toastError('登记为「已拒绝」时必须填写原因');
+    return;
+  }
+  const row = handleModal.item;
+  const at = dayjs().format('YYYY-MM-DD HH:mm');
+  manualOverride[row.id] = { manual: handleModal.manual, note: handleModal.note.trim(), at };
+  trail.log(
+    row.id,
+    `人工处置补登：${MANUAL_MAP[handleModal.manual].label}`,
+    `轨迹 ${row.code}；${handleModal.note.trim() || '无补充说明'}（演示内存态，刷新复位）`
+  );
+  toastOk('处置结果已登记并追加轨迹（演示内存态）');
+  handleModal.show = false;
+}
+
+async function exportCsv(): Promise<void> {
+  try {
+    const page = await copilotApi.trace.page({
+      scene: query.scene || undefined,
+      manual: query.manual || undefined,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: 500
+    });
+    const list = page.rows || [];
+    if (!list.length) {
+      toastError('当前筛选结果为空，无可导出轨迹');
+      return;
+    }
+    const n = downloadCsv(
+      `AI轨迹清单-${dayjs().format('YYYYMMDD-HHmm')}.csv`,
+      [
+        '轨迹编号',
+        '场景',
+        '操作人',
+        '时间',
+        '模型',
+        '耗时(ms)',
+        '输入Token',
+        '输出Token',
+        '人工处置',
+        '处置说明',
+        '输出摘要'
+      ],
+      list.map(r => [
+        r.code,
+        sceneOfMap[r.scene],
+        r.operator,
+        r.time,
+        r.model,
+        r.latencyMs,
+        r.inputTokens,
+        r.outputTokens,
+        MANUAL_MAP[effectiveManual(r)].label,
+        manualOverride[r.id]?.note || '',
+        r.outputSummary
+      ])
+    );
+    toastOk(`已导出 ${n} 条轨迹（CSV，基于当前筛选全量）`);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
 onMounted(load);
 
 // ---------------- 表格列 ----------------
@@ -190,17 +288,23 @@ const traceColumns = [
     key: 'manual',
     width: 100,
     render: (r: AiTrace) =>
-      h(NTag, { size: 'small', bordered: false, type: MANUAL_MAP[r.manual].type }, () => MANUAL_MAP[r.manual].label)
+      h(
+        NTag,
+        { size: 'small', bordered: false, type: MANUAL_MAP[effectiveManual(r)].type },
+        () => MANUAL_MAP[effectiveManual(r)].label
+      )
   },
   {
     title: '操作',
     key: 'ops',
-    width: 180,
+    width: 232,
+    fixed: 'right' as const,
     render: (r: AiTrace) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
         h(NButton, { text: true, size: 'tiny', onClick: () => copyId(r) }, () => '复制 ID'),
-        h(NButton, { text: true, size: 'tiny', onClick: () => exportTrace(r) }, () => '导出')
+        h(NButton, { text: true, size: 'tiny', onClick: () => exportTrace(r) }, () => 'JSON'),
+        h(NButton, { text: true, type: 'warning', size: 'tiny', onClick: () => openHandle(r) }, () => '处置登记')
       ])
   }
 ];
@@ -211,6 +315,7 @@ const traceColumns = [
     title="AI 轨迹查看"
     desc="顶部为 AI 写操作执行留痕（申请人身份执行、审批单号、变更前后值、幂等键）；下方为 Copilot 每次调用的模型轨迹：请求场景、操作人、耗时与 token、检索引用及人工处置结果"
   >
+    <PageAiAdvice page-key="copilot/trace" />
     <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
     <template #actions>
       <AuditFilterBar>
@@ -242,12 +347,16 @@ const traceColumns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
+        <NButton size="small" secondary :disabled="!total" @click="exportCsv">导出 CSV</NButton>
       </AuditFilterBar>
     </template>
     <GlobalTracePanel />
     <NSpin :show="loading">
-      <PanelCard title="轨迹清单">
-        <div v-if="err" class="err">加载失败：{{ err }}</div>
+      <PanelCard title="轨迹清单" extra="审计轨迹由系统生成，不可删除或修改，仅可追加人工处置记录与导出">
+        <div v-if="err" class="err">
+          加载失败：{{ err }}
+          <NButton size="tiny" type="primary" secondary style="margin-left: 8px" @click="load">重试</NButton>
+        </div>
 
         <NDataTable
           class="dt"
@@ -322,15 +431,67 @@ const traceColumns = [
           </NCollapseItem>
           <NCollapseItem name="manual" title="人工处置">
             <div class="manual-row">
-              <NTag size="small" :bordered="false" :type="MANUAL_MAP[detail.item.manual].type">
-                {{ MANUAL_MAP[detail.item.manual].label }}
+              <NTag size="small" :bordered="false" :type="MANUAL_MAP[effectiveManual(detail.item)].type">
+                {{ MANUAL_MAP[effectiveManual(detail.item)].label }}
               </NTag>
-              <span class="cell-sub">处置时间：{{ detail.item.time }}</span>
+              <span class="cell-sub">原始处置时间：{{ detail.item.time }}</span>
             </div>
+            <div v-if="manualOverride[detail.item.id]" class="d-block" style="margin-top: 8px">
+              <label>补登说明（{{ manualOverride[detail.item.id].at }}）</label>
+              <p class="d-text">{{ manualOverride[detail.item.id].note || '无补充说明' }}</p>
+            </div>
+            <NButton size="tiny" type="warning" secondary style="margin-top: 8px" @click="openHandle(detail.item)">
+              处置登记 / 更正
+            </NButton>
           </NCollapseItem>
         </NCollapse>
+
+        <div class="d-block" style="margin-top: 12px">
+          <label>处置与导出轨迹（{{ trail.trailMap.get(detail.item.id)?.length || 0 }}）</label>
+          <DepthTrailTimeline :items="trail.trailMap.get(detail.item.id) || []" />
+        </div>
+
+        <template #footer>
+          <div class="m-foot" style="display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton size="small" @click="copyId(detail.item)">复制轨迹 ID</NButton>
+            <NButton size="small" @click="exportTrace(detail.item)">导出 JSON</NButton>
+            <NButton size="small" type="warning" @click="openHandle(detail.item)">处置登记</NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
+
+    <NModal v-model:show="handleModal.show" preset="card" style="width: 480px" title="AI 轨迹人工处置登记">
+      <div
+        class="f-row"
+        style="display: grid; grid-template-columns: 96px 1fr; gap: 12px; align-items: center; margin-bottom: 12px"
+      >
+        <label>处置结果</label>
+        <NSelect v-model:value="handleModal.manual" size="small" :options="MANUAL_OPTIONS" />
+      </div>
+      <div class="f-row" style="display: grid; grid-template-columns: 96px 1fr; gap: 12px; align-items: start">
+        <label style="padding-top: 4px">处置说明</label>
+        <NInput
+          v-model:value="handleModal.note"
+          type="textarea"
+          size="small"
+          :rows="3"
+          :placeholder="handleModal.manual === 'REJECTED' ? '拒绝时必填原因' : '可补充采纳/修改依据'"
+        />
+      </div>
+      <template #footer>
+        <div style="display: flex; justify-content: flex-end; gap: 8px">
+          <NButton size="small" @click="handleModal.show = false">取消</NButton>
+          <NPopconfirm @positive-click="submitHandle">
+            <template #trigger>
+              <NButton size="small" type="primary" :loading="handleModal.saving">保存登记</NButton>
+            </template>
+            确认提交该人工处置登记？提交后将作为追加记录写入不可变审计轨迹，不可删除或修改。
+          </NPopconfirm>
+        </div>
+      </template>
+    </NModal>
   </AuditPage>
 </template>
 
@@ -341,14 +502,6 @@ const traceColumns = [
   align-items: center;
   gap: 12px;
   margin-bottom: 12px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

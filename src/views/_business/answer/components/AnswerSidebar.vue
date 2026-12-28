@@ -6,12 +6,16 @@ import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { NIcon } from 'naive-ui';
 import { ChatbubbleEllipsesOutline } from '@vicons/ionicons5';
+import { useSidebarCollapsed } from '@/composables/use-sidebar-collapsed';
 import { useAuth } from '@/hooks/business/auth';
 import { ANSWER_NAV, isAnswerNavActive } from '../nav';
 
 const route = useRoute();
 const router = useRouter();
 const { hasAuth } = useAuth();
+
+/** 20261228-chenweihua：左侧栏整体收起/展开（与 AnswerTopbar 共享状态，按钮已移至顶栏面包屑左侧） */
+const sideCollapsed = useSidebarCollapsed('answer');
 
 const groups = computed(() =>
   ANSWER_NAV.map(group => ({
@@ -27,7 +31,7 @@ function go(path: string): void {
 </script>
 
 <template>
-  <aside class="answer-side">
+  <aside class="answer-side" :class="{ 'is-collapsed': sideCollapsed }">
     <div class="brand">
       <div class="brand-mark">
         <NIcon :size="20"><ChatbubbleEllipsesOutline /></NIcon>
@@ -58,6 +62,7 @@ function go(path: string): void {
 
 <style scoped>
 .answer-side {
+  position: relative;
   width: 216px;
   flex: 0 0 216px;
   display: flex;
@@ -65,6 +70,10 @@ function go(path: string): void {
   min-height: 0;
   background: var(--pv-surface);
   border-right: 1px solid var(--pv-border-soft);
+}
+/* 20261228-chenweihua：收起后侧栏完全隐藏、不占列；收起/展开按钮在顶栏面包屑左侧内联显示 */
+.answer-side.is-collapsed {
+  display: none;
 }
 
 .brand {

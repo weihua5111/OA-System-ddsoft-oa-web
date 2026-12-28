@@ -3,98 +3,28 @@
  * capabilities 单测：能力注册表覆盖性与关键类型语义验证。
  *
  * 验证策略（文档 12 §1.6.12）：
- *   1. 全覆盖 —— 遍历 ComponentType 全部 51 种类型，每个都必须有非空能力集
- *      （含 4 项隐含基础能力），防止未来新增类型时漏配。
+ *   1. 全覆盖 —— 从 types/schema.ts ComponentType 单一真源动态派生全部类型（20261227-chenweihua
+ *      STUDIO-AI-02-B1-WP2：移除硬编码清单，避免新增类型时清单与注册表漂移），每个类型都必须有
+ *      非空能力集（含 4 项隐含基础能力）。
  *   2. 关键类型语义 —— 抽查文档 10 §4.5 的典型映射：
  *      形状可填充、线性元素不可填充、文本类含 textual、评论含 commentable+textual。
  *   3. 纯函数 —— capabilitiesOf 相同入参返回相同结果（引用缓存不影响语义）。
  */
 
 import { describe, expect, it } from 'vitest';
+import { readComponentTypes } from '../../../../scripts/studio/studio-catalog';
 import type { ComponentType } from '../types/schema';
 import { capabilitiesOf, capabilityTable } from './capabilities';
 
 /** 隐含基础能力（文档 10 §4.5）：每个类型都必须具备 */
 const BASE = ['identity', 'arrange', 'geometry', 'appearance'] as const;
 
-/** 全部组件类型（与 schema ComponentType 同步；P2-T33-02 起 66 种） */
-const ALL_TYPES: ComponentType[] = [
-  // 设计/原型类
-  'rect',
-  'ellipse',
-  'line',
-  'polygon',
-  'star',
-  'text',
-  'button',
-  'input',
-  'textarea',
-  'select',
-  'checkbox',
-  'radio',
-  'switch',
-  'slider',
-  'rate',
-  'date',
-  'upload',
-  'cascader',
-  'treeSelect',
-  'image',
-  'icon',
-  'divider',
-  'avatar',
-  'badge',
-  'tag',
-  'progress',
-  'steps',
-  'timeline',
-  'notification',
-  'tree',
-  'transfer',
-  'popover',
-  'richText',
-  'table',
-  'frame',
-  'group',
-  'scroll',
-  'modal',
-  'drawer',
-  'tabs',
-  'nav',
-  'card',
-  'collapse',
-  // 矢量路径
-  'vector',
-  // 白板类
-  'sticky',
-  'pen',
-  'connector',
-  'comment',
-  'shapeRect',
-  'shapeRound',
-  'shapeEllipse',
-  'shapeTriangle',
-  'shapeDiamond',
-  'shapeHexagon',
-  'shapePentagon',
-  'shapeStar',
-  'shapeCross',
-  'shapeArrow',
-  'shapeTerminator',
-  'shapeParallelogram',
-  'shapeDocument',
-  'shapeDatabase',
-  'shapeCallout',
-  'shapeCloud',
-  // 20260929-chenweihua（D3-3.17 形状快速预设）：胶囊/心形
-  'shapeCapsule',
-  'shapeHeart',
-  'frameBoard',
-  'textBoard'
-];
+/** 全部组件类型（由 schema ComponentType 动态派生，单一真源） */
+const ALL_TYPES: ComponentType[] = readComponentTypes() as ComponentType[];
 
 describe('capabilityTable', () => {
   it('覆盖全部组件类型', () => {
+    expect(ALL_TYPES.length).toBeGreaterThan(0);
     const table = capabilityTable();
     expect(table.size).toBe(ALL_TYPES.length);
     for (const type of ALL_TYPES) {

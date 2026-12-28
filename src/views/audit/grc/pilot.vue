@@ -2,11 +2,39 @@
 // 20261225-chenweihua：FE-W31-10 GRC 试点管理。
 // 试点项目列表（阶段 / 状态 + 分页）+ 阶段时间线 + 试点成果与推广建议 + 详情抽屉 + 新增试点弹窗。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDatePicker,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
+import dayjs from 'dayjs';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import AuditPage from '../components/AuditPage.vue';
 import { grcArchExtendApi } from '../api/grc-arch-extend-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import type { PilotProject, PilotStage, PilotStatus } from '../demo/ext/grc-arch-extend';
+import {
+  C01TraceTimeline,
+  addTrace,
+  exportCsv,
+  fileStamp,
+  overlayList,
+  overlayPage,
+  overlayRemove,
+  overlayUpsert,
+  traceScope
+} from '../demo/ext/depth-C01';
+import type { C01Column } from '../demo/ext/depth-C01';
+import type { PilotNode, PilotProject, PilotStage, PilotStatus } from '../demo/ext/grc-arch-extend';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 import {
   PILOT_STAGE_MAP,
@@ -61,8 +89,9 @@ async function load(): Promise<void> {
       pageNum: query.pageNum,
       pageSize: query.pageSize
     });
-    rows.value = page.rows || [];
-    total.value = page.total || 0;
+    const mergedPage = overlayPage('c01-pilot', page.rows || [], page.total || 0);
+    rows.value = mergedPage.rows;
+    total.value = mergedPage.total;
   } catch (e) {
     err.value = errText(e);
     rows.value = [];
@@ -94,11 +123,158 @@ const detail = ref<PilotProject | null>(null);
 
 async function openDetail(item: PilotProject): Promise<void> {
   try {
-    detail.value = await grcArchExtendApi.pilot.detail(item.id);
+    const fetched = await grcArchExtendApi.pilot.detail(item.id);
+    const [merged] = overlayList('c01-pilot', [fetched]);
+    detail.value = merged ?? fetched;
     detailShow.value = true;
   } catch (e) {
     toastError(e);
   }
+}
+
+function persistDetail(): void {
+  if (!detail.value) return;
+  overlayUpsert('c01-pilot', detail.value, true);
+  const idx = rows.value.findIndex(r => r.id === detail.value?.id);
+  if (idx >= 0) rows.value[idx] = detail.value;
+}
+
+// ---------------- 编辑 / 删除 / 导出 ----------------
+
+const editModal = reactive({
+  show: false,
+  editId: '',
+  form: {
+    name: '',
+    pilotUnit: '',
+    scope: '',
+    stage: 'PREPARING' as PilotStage,
+    status: 'ONGOING' as PilotStatus,
+    progress: 0,
+    result: '',
+    recommendation: ''
+  }
+});
+
+function openEdit(item: PilotProject): void {
+  editModal.editId = item.id;
+  editModal.form = {
+    name: item.name,
+    pilotUnit: item.pilotUnit,
+    scope: item.scope,
+    stage: item.stage,
+    status: item.status,
+    progress: item.progress,
+    result: item.result,
+    recommendation: item.recommendation
+  };
+  editModal.show = true;
+}
+
+function submitEdit(): void {
+  const origin = detail.value ?? rows.value.find(r => r.id === editModal.editId);
+  if (!origin) return;
+  const f = editModal.form;
+  if (!f.name.trim() || !f.pilotUnit.trim()) {
+    toastError('请填写试点名称与试点单位');
+    return;
+  }
+  if (f.progress === null || f.progress < 0 || f.progress > 100) {
+    toastError('进度需为 0-100');
+    return;
+  }
+  const updated: PilotProject = {
+    ...origin,
+    name: f.name.trim(),
+    pilotUnit: f.pilotUnit.trim(),
+    scope: f.scope.trim(),
+    stage: f.stage,
+    status: f.status,
+    progress: Number(f.progress),
+    result: f.result.trim(),
+    recommendation: f.recommendation.trim()
+  };
+  overlayUpsert('c01-pilot', updated, true);
+  addTrace(
+    traceScope('grc-pilot', updated.id),
+    '编辑试点项目',
+    `${updated.name}（${PILOT_STAGE_MAP[updated.stage]} / ${updated.progress}%）`
+  );
+  if (detail.value?.id === updated.id) detail.value = updated;
+  editModal.show = false;
+  toastOk('试点项目已更新（演示内存态，刷新复位）');
+  load();
+}
+
+async function removeItem(item: PilotProject): Promise<void> {
+  overlayRemove('c01-pilot', item.id);
+  addTrace(traceScope('grc-pilot', item.id), '删除试点项目', item.name);
+  toastOk('试点项目已删除（演示内存态，刷新复位）');
+  if (detail.value?.id === item.id) detailShow.value = false;
+  await load();
+}
+
+const exportColumns: C01Column<PilotProject>[] = [
+  { title: '编号', key: 'code' },
+  { title: '试点项目', key: 'name' },
+  { title: '试点单位', key: 'pilotUnit' },
+  { title: '试点范围', key: 'scope' },
+  { title: '阶段', key: 'stage', format: r => PILOT_STAGE_MAP[r.stage] },
+  { title: '进度%', key: 'progress' },
+  { title: '状态', key: 'status', format: r => PILOT_STATUS_MAP[r.status] },
+  { title: '试点成果', key: 'result' },
+  { title: '推广建议', key: 'recommendation' }
+];
+
+async function exportPilots(): Promise<void> {
+  try {
+    const page = await grcArchExtendApi.pilot.page({
+      stage: query.stage || undefined,
+      status: query.status || undefined,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: 500
+    });
+    const exportRows = overlayList('c01-pilot', page.rows || []);
+    const count = exportCsv(`GRC试点项目台账-${fileStamp()}`, exportColumns, exportRows);
+    toastOk(`已按当前筛选导出 ${count} 个试点项目（CSV）`);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+// ---------------- 阶段时间线子表 ----------------
+
+const nodeForm = reactive({ date: dayjs().format('YYYY-MM-DD'), stage: '', note: '' });
+
+function addNode(): void {
+  const item = detail.value;
+  if (!item) return;
+  if (!nodeForm.stage.trim() || !nodeForm.note.trim()) {
+    toastError('请填写阶段名称与进展说明');
+    return;
+  }
+  if (!nodeForm.date) {
+    toastError('请选择日期');
+    return;
+  }
+  const node: PilotNode = { date: nodeForm.date, stage: nodeForm.stage.trim(), note: nodeForm.note.trim() };
+  item.timeline.push(node);
+  item.timeline.sort((a, b) => a.date.localeCompare(b.date));
+  persistDetail();
+  addTrace(traceScope('grc-pilot', item.id), '追加阶段节点', `${node.date} ${node.stage}`);
+  nodeForm.stage = '';
+  nodeForm.note = '';
+  toastOk('时间线节点已追加');
+}
+
+function removeNode(index: number): void {
+  const item = detail.value;
+  if (!item) return;
+  const [removed] = item.timeline.splice(index, 1);
+  persistDetail();
+  addTrace(traceScope('grc-pilot', item.id), '删除阶段节点', removed ? `${removed.date} ${removed.stage}` : '');
+  toastOk('时间线节点已删除');
 }
 
 // ---------------- 新增试点 ----------------
@@ -183,15 +359,28 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 80,
+    width: 170,
+    fixed: 'right' as const,
     render: (item: PilotProject) =>
-      h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(item) }, () => '详情')
+      h('div', { class: 'row-ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(item) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(item) }, () => '编辑'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeItem(item) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除试点项目「${item.name}」？`
+          }
+        )
+      ])
   }
 ];
 </script>
 
 <template>
   <AuditPage title="GRC 试点管理" desc="GRC 机制与工具试点项目阶段进展、试点成果与推广建议跟踪">
+    <PageAiAdvice page-key="grc/pilot" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -225,6 +414,7 @@ const columns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportPilots">导出 CSV</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增试点</NButton>
     </template>
 
@@ -279,17 +469,34 @@ const columns = [
         </div>
 
         <div class="d-block">
-          <label>阶段时间线</label>
+          <div class="d-label-row">
+            <label>阶段时间线（{{ detail.timeline.length }}）</label>
+          </div>
           <div class="timeline">
-            <div v-for="node in detail.timeline" :key="node.date + node.stage" class="tl-node">
+            <div v-for="(node, i) in detail.timeline" :key="`${node.date}-${node.stage}-${i}`" class="tl-node">
               <div class="tl-date">{{ node.date }}</div>
               <div class="tl-body">
-                <div class="tl-title">{{ node.stage }}</div>
+                <div class="tl-title">
+                  {{ node.stage }}
+                  <NButton text type="error" size="tiny" @click="removeNode(i)">删除</NButton>
+                </div>
                 <div class="tl-note">{{ node.note }}</div>
               </div>
             </div>
           </div>
-          <NEmpty v-if="!detail.timeline.length" description="暂无阶段时间线" size="small" />
+          <NEmpty v-if="!detail.timeline.length" description="暂无阶段时间线，可在下方追加" size="small" />
+          <div class="node-add">
+            <NDatePicker
+              v-model:formatted-value="nodeForm.date"
+              type="date"
+              value-format="yyyy-MM-dd"
+              size="small"
+              style="width: 140px"
+            />
+            <NInput v-model:value="nodeForm.stage" size="small" placeholder="阶段名称，如：试运行" />
+            <NInput v-model:value="nodeForm.note" size="small" placeholder="进展说明" />
+            <NButton size="small" type="primary" ghost @click="addNode">追加节点</NButton>
+          </div>
         </div>
 
         <div class="d-block">
@@ -300,8 +507,75 @@ const columns = [
           <label>推广建议</label>
           <p>{{ detail.recommendation || '待试点验收后形成推广建议。' }}</p>
         </div>
+        <div class="d-block">
+          <label>本会话操作留痕</label>
+          <C01TraceTimeline :id="detail.id" entity="grc-pilot" />
+        </div>
+        <template #footer>
+          <div class="drawer-foot">
+            <NButton size="small" @click="detailShow = false">关闭</NButton>
+            <NButton size="small" @click="exportPilots">导出</NButton>
+            <NButton size="small" type="primary" @click="openEdit(detail)">编辑试点</NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
+
+    <NModal v-model:show="editModal.show" preset="card" title="编辑试点项目" :style="{ width: '620px' }">
+      <div class="form-grid">
+        <div class="f-row span2">
+          <label>
+            试点名称
+            <i>*</i>
+          </label>
+          <NInput v-model:value="editModal.form.name" size="small" />
+        </div>
+        <div class="f-row">
+          <label>
+            试点单位
+            <i>*</i>
+          </label>
+          <NInput v-model:value="editModal.form.pilotUnit" size="small" />
+        </div>
+        <div class="f-row">
+          <label>当前进度（0-100）</label>
+          <NInputNumber
+            v-model:value="editModal.form.progress"
+            size="small"
+            :min="0"
+            :max="100"
+            :precision="0"
+            style="width: 100%"
+          />
+        </div>
+        <div class="f-row">
+          <label>阶段</label>
+          <NSelect v-model:value="editModal.form.stage" size="small" :options="PILOT_STAGE_OPTIONS" />
+        </div>
+        <div class="f-row">
+          <label>状态</label>
+          <NSelect v-model:value="editModal.form.status" size="small" :options="PILOT_STATUS_OPTIONS" />
+        </div>
+        <div class="f-row span2">
+          <label>试点范围</label>
+          <NInput v-model:value="editModal.form.scope" type="textarea" :rows="2" size="small" />
+        </div>
+        <div class="f-row span2">
+          <label>试点成果</label>
+          <NInput v-model:value="editModal.form.result" type="textarea" :rows="2" size="small" />
+        </div>
+        <div class="f-row span2">
+          <label>推广建议</label>
+          <NInput v-model:value="editModal.form.recommendation" type="textarea" :rows="2" size="small" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="editModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" @click="submitEdit">保存</NButton>
+        </div>
+      </template>
+    </NModal>
 
     <NModal v-model:show="modal.show" preset="card" :style="{ width: '520px' }" title="新增试点项目">
       <div class="form-grid">
@@ -340,6 +614,37 @@ const columns = [
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
+}
+.row-ops {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.d-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.d-label-row label {
+  margin: 0;
+}
+.node-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.node-add .n-input {
+  flex: 1 1 160px;
+}
+.drawer-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
 }
 .card {
   background: var(--pv-surface);
@@ -543,14 +848,6 @@ const columns = [
   display: flex;
   justify-content: flex-end;
   gap: 12px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

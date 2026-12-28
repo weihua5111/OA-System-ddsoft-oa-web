@@ -75,6 +75,8 @@ const options = computed<CalendarOptions>(() => ({
   firstDay: 1,
   // 受约人的单量按天看更实用，月视图一屏能看完当月所有上门
   headerToolbar: { left: 'prev,next today', center: 'title', right: '' },
+  // 20261228-chenweihua：显式指定按钮文案，避免 FullCalendar 语言包未加载时露出 today/prev/next
+  buttonText: { today: '今天', prev: '上一月', next: '下一月' },
   height: 420,
   fixedWeekCount: false,
   dayMaxEventRows: 3,

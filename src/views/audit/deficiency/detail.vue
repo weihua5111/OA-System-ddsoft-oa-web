@@ -17,6 +17,10 @@ import {
   NTag
 } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import GapBConfirmButton from '../components/gap/gapB-ConfirmButton.vue';
+import { gapBToast } from '../components/gap/gapB-kit';
+import '../demo/ext/depth-advice-C03';
 import GradeCalculator from '../components/GradeCalculator.vue';
 import { defEvalExtApi } from '../api/def-eval-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -28,6 +32,7 @@ import type {
   DeficiencyDetail,
   DeficiencyGradeResult
 } from '../types/def-eval-ext';
+import { c03HtmlReport, c03Table } from '../demo/ext/depth-C03';
 
 const route = useRoute();
 const router = useRouter();
@@ -257,8 +262,87 @@ const timeline = computed<Array<{ label: string; time: string; who?: string }>>(
   return list.sort((a, b) => a.time.localeCompare(b.time));
 });
 
+function dossierMainRowsA(d: Deficiency): Array<Array<string | number>> {
+  const level = LEVEL_MAP[d.level as string] || d.level;
+  const source = SOURCE_MAP[d.source as string] || d.source;
+  const status = STATUS_MAP[d.status as string] || d.status;
+  const overdue = Number(d.isOverdue) === 1 ? '是' : '否';
+  const escalated = Number(d.isEscalated) === 1 ? '是' : '否';
+  return [
+    ['缺陷编号 / 标题', `${d.code} / ${d.title}`],
+    ['组织 / 期间', `${d.orgName || ''} / ${d.period || ''}`],
+    ['等级 / 来源 / 状态', `${level} / ${source} / ${status}`],
+    ['关联控制 / 风险', `${d.controlName || ''} / ${d.riskName || ''}`],
+    ['责任人 / 部门 / 期限', `${d.ownerName || ''} / ${d.ownerDept || ''} / ${d.deadline || ''}`],
+    ['超期 / 升级', `${overdue} / ${escalated}`]
+  ];
+}
+
+function dossierMainRowsB(d: Deficiency): Array<Array<string | number>> {
+  return [
+    [
+      '定级：影响金额/性质/可能性/总分',
+      `${d.impactAmount ?? ''} / ${d.natureScore ?? ''} / ${d.likelihoodScore ?? ''} / ${d.gradeScore ?? ''}`
+    ],
+    ['缺陷成因', d.cause || ''],
+    ['可能后果', d.consequence || ''],
+    ['认定依据', d.basis || ''],
+    ['认定人 / 时间', `${d.certifiedBy || ''} / ${d.certifiedAt || ''}`],
+    ['关闭时间', d.closedAt || ''],
+    ['备注', d.remark || '']
+  ];
+}
+
+function dossierMainRows(d: Deficiency): Array<Array<string | number>> {
+  return [...dossierMainRowsA(d), ...dossierMainRowsB(d)];
+}
+
+function dossierActionRows(list: DeficiencyAction[]): Array<Array<string | number>> {
+  return list.map(a => [
+    a.measure,
+    a.ownerName || '',
+    a.ownerDept || '',
+    a.deadline || '',
+    ACTION_STATUS_MAP[a.status as string] || a.status,
+    a.progress,
+    a.verifiedBy || '',
+    a.verifiedAt || '',
+    a.verifyConclusion || '',
+    a.verifyNote || ''
+  ]);
+}
+
+/** 导出缺陷评价档案（HTML，可用 Word 打开）：主档 + 整改措施 + 操作留痕 */
+function exportDossier(): void {
+  const d = def.value;
+  if (!d) {
+    toastError('缺陷详情尚未加载完成');
+    return;
+  }
+  const body = `<h2>一、缺陷主档</h2>${c03Table(['项目', '内容'], dossierMainRows(d))}<h2>二、整改措施（${
+    actions.value.length
+  } 项）</h2>${c03Table(
+    ['整改措施', '责任人', '部门', '期限', '状态', '进度%', '验证人', '验证时间', '验证结论', '验证说明'],
+    dossierActionRows(actions.value)
+  )}<h2>三、操作留痕</h2>${c03Table(
+    ['时间', '动作', '操作人'],
+    timeline.value.map(t => [t.time, t.label, t.who || ''])
+  )}`;
+  c03HtmlReport(`缺陷评价档案-${d.code}`, `内控缺陷评价档案 ${d.code}（前端演示数据）`, body);
+  toastOk('缺陷档案已导出（HTML，可用 Word 打开）');
+}
+
 function back(): void {
   router.push('/audit/deficiency/list');
+}
+
+// B 批：删除整改措施仅作用于当前详情内存态（直接变更 detail.actions 源数组，刷新复位）
+function gapBDeleteAction(a: DeficiencyAction): void {
+  const arr = detail.value?.actions;
+  if (!arr) return;
+  const idx = arr.indexOf(a);
+  if (idx >= 0) arr.splice(idx, 1);
+  gapBToast(`整改措施「${a.measure.slice(0, 20)}」已删除`);
 }
 
 const actionColumns = [
@@ -295,7 +379,7 @@ const actionColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 160,
+    width: 224,
     render: (a: DeficiencyAction) =>
       h('div', { class: 'ops' }, [
         def.value && def.value.status !== 'CLOSED' && def.value.status !== 'ESCALATED'
@@ -303,6 +387,15 @@ const actionColumns = [
           : null,
         a.status !== 'VERIFIED' && def.value && def.value.status !== 'CLOSED' && def.value.status !== 'ESCALATED'
           ? h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openVerify(a) }, () => '验证')
+          : null,
+        def.value && def.value.status !== 'CLOSED' && def.value.status !== 'ESCALATED'
+          ? h(GapBConfirmButton, {
+              text: '删除',
+              type: 'error',
+              size: 'tiny',
+              title: '确认删除该整改措施？仅删除当前页面内存态记录，刷新后复位。',
+              onConfirm: () => gapBDeleteAction(a)
+            })
           : null
       ])
   }
@@ -311,8 +404,10 @@ const actionColumns = [
 
 <template>
   <AuditPage :title="def?.title || '缺陷详情'" :desc="`编号 ${def?.code || '-'}`">
+    <PageAiAdvice page-key="deficiency/detail/:id" />
     <template #actions>
       <NButton size="small" @click="back">返回列表</NButton>
+      <NButton size="small" :disabled="!def" @click="exportDossier">导出档案</NButton>
       <NButton
         v-if="def && def.status !== 'CLOSED' && def.status !== 'ESCALATED'"
         size="small"
@@ -673,14 +768,6 @@ const actionColumns = [
 .num,
 .dt :deep(.num) {
   font-variant-numeric: tabular-nums;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

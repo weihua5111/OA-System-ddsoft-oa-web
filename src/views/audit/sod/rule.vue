@@ -3,12 +3,16 @@
 // 数据流：GET/POST /audit/v1/sod/rule/**、/audit/v1/sod/scan；演示态走本地内存库。
 import { computed, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
+import type { DataTableColumns } from 'naive-ui';
 import { NButton, NDataTable, NEmpty, NInput, NModal, NPopconfirm, NSelect, NSpin, NSwitch, NTag } from 'naive-ui';
 import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import '../demo/ext/depth-advice-C03';
 import { processSodApi } from '../api/process-sod-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { SodPair, SodRule, SodRuleCmd, SodRuleDetail } from '../types/process-sod';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 const router = useRouter();
@@ -279,13 +283,40 @@ async function submit(): Promise<void> {
   }
 }
 
+// r3：台账批量勾选状态（须在 remove 前声明；只删选中，被引用守卫拒绝时逐条回报）
+const checkedKeys = ref<string[]>([]);
+const batchDeleting = ref(false);
+
 async function remove(r: SodRule): Promise<void> {
   try {
     await processSodApi.sod.removeRule(r.id);
+    checkedKeys.value = checkedKeys.value.filter(k => k !== r.id);
     toastOk('已删除');
     await load();
   } catch (e) {
     toastError(e);
+  }
+}
+
+function onCheck(keys: Array<string | number>): void {
+  checkedKeys.value = keys.map(String);
+}
+async function batchRemove(): Promise<void> {
+  const ids = [...checkedKeys.value];
+  if (!ids.length || batchDeleting.value) return;
+  batchDeleting.value = true;
+  try {
+    const results = await Promise.allSettled(ids.map(id => processSodApi.sod.removeRule(id)));
+    const failed = results.filter(r => r.status === 'rejected').length;
+    if (failed) {
+      toastError(`批量删除完成：${ids.length - failed} 条成功，${failed} 条被守卫拒绝（可能被冲突或授权引用）`);
+    } else {
+      toastOk(`已删除选中的 ${ids.length} 条规则`);
+    }
+    checkedKeys.value = [];
+    await load();
+  } finally {
+    batchDeleting.value = false;
   }
 }
 
@@ -328,7 +359,7 @@ async function exportRules(): Promise<void> {
       status: query.status || undefined,
       riskLevel: query.riskLevel || undefined,
       pageNum: 1,
-      pageSize: 9999
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
     });
     const list = page.rows || [];
     if (!list.length) {
@@ -370,7 +401,8 @@ async function exportRules(): Promise<void> {
   }
 }
 
-const columns = [
+const columns: DataTableColumns<SodRule> = [
+  { type: 'selection', width: 40, fixed: 'left' },
   { title: '规则编码', key: 'code', width: 120, render: (r: SodRule) => h('span', { class: 'mono' }, r.code) },
   {
     title: '规则名称',
@@ -437,6 +469,7 @@ const columns = [
     title="SoD 规则库"
     desc="职责分离规则：互斥岗位组 / 权限对、风险等级、豁免策略；可基于授权名册立即扫描兼任冲突"
   >
+    <PageAiAdvice page-key="sod/rule" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -470,6 +503,15 @@ const columns = [
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" @click="exportRules">导出规则（CSV）</NButton>
       <NButton size="small" :loading="scanning" type="warning" @click="runScan">立即扫描</NButton>
+      <NPopconfirm @positive-click="batchRemove">
+        <template #trigger>
+          <NButton size="small" type="error" :disabled="!checkedKeys.length" :loading="batchDeleting">
+            批量删除
+            <template v-if="checkedKeys.length">（{{ checkedKeys.length }}）</template>
+          </NButton>
+        </template>
+        确认删除选中的 {{ checkedKeys.length }} 条规则？被冲突或授权引用的规则将被守卫拒绝。
+      </NPopconfirm>
       <NButton size="small" type="primary" @click="openCreate">新增规则</NButton>
     </template>
 
@@ -484,8 +526,10 @@ const columns = [
           :bordered="false"
           size="small"
           :pagination="false"
-          :scroll-x="1020"
+          :scroll-x="1060"
           :row-key="(r: SodRule) => r.id"
+          :checked-row-keys="checkedKeys"
+          @update:checked-row-keys="onCheck"
         >
           <template #empty>
             <NEmpty description="暂无规则数据" size="small" />
@@ -636,14 +680,6 @@ const columns = [
   border-radius: var(--pv-radius);
   padding: 16px 20px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

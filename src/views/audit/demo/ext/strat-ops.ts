@@ -1016,3 +1016,223 @@ export function diagnosisIssueStatus(id: string, status: IssueStatus): void {
   if (!['OPEN', 'TRACKING', 'CLOSED'].includes(status)) throw new Error('AUD-STRAT-400 问题状态取值非法');
   item.status = status;
 }
+
+// ============================================================================
+// 20261227-C10 深度补齐：投资 / 经济责任 / 研究课题 / 诊断问题与维度的增改删、流转。
+// 仅改写前端演示内存库，刷新后由 resetStratOpsDemo 复位；新增 ID 使用 c10- 前缀，不动既有种子 ID。
+// ============================================================================
+
+function c10Id(prefix: string): string {
+  return `${prefix}-c10-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e4).toString(36)}`;
+}
+
+// ---- 投资项目 ----
+
+export interface InvestUpdateCmd {
+  name: string;
+  field: string;
+  stage: InvestStage;
+  status: InvestStatus;
+  budget: number;
+  actual: number;
+  ownerName: string;
+  startAt: string;
+  postEvalAt: string;
+  note: string;
+}
+
+export function investUpdate(id: string, cmd: InvestUpdateCmd): void {
+  const p = stratOpsState.investProjects.find(x => x.id === id);
+  if (!p) throw new Error('投资项目不存在');
+  if (!cmd.name.trim()) throw new Error('项目名称不能为空');
+  const budget = Number(cmd.budget);
+  const actual = Number(cmd.actual);
+  if (!Number.isFinite(budget) || budget <= 0) throw new Error('预算投资额必须为正数');
+  const deviation = Number.isFinite(actual) ? Math.round(((actual - budget) / budget) * 1000) / 10 : 0;
+  Object.assign(p, {
+    name: cmd.name.trim(),
+    field: cmd.field.trim() || p.field,
+    stage: cmd.stage,
+    status: cmd.status,
+    budget,
+    actual: Number.isFinite(actual) ? actual : 0,
+    deviation,
+    ownerName: cmd.ownerName.trim() || p.ownerName,
+    startAt: cmd.startAt || p.startAt,
+    postEvalAt: cmd.postEvalAt || p.postEvalAt,
+    note: cmd.note.trim()
+  });
+}
+
+export function investRemove(id: string): void {
+  const idx = stratOpsState.investProjects.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('投资项目不存在');
+  stratOpsState.investProjects.splice(idx, 1);
+}
+
+export function investStatus(id: string, status: InvestStatus): void {
+  const p = stratOpsState.investProjects.find(x => x.id === id);
+  if (!p) throw new Error('投资项目不存在');
+  p.status = status;
+}
+
+// ---- 经济责任 ----
+
+export interface EconRespCmd {
+  leaderName: string;
+  unit: string;
+  period: string;
+  year: number;
+  strategyScore: number;
+  opsScore: number;
+  grade: RespGrade;
+  eval: string;
+  conclusion: string;
+}
+
+function calcTotal(strategyScore: number, opsScore: number): number {
+  return Math.round(((Number(strategyScore) || 0) * 0.6 + (Number(opsScore) || 0) * 0.4) * 10) / 10;
+}
+
+export function econRespCreate(cmd: EconRespCmd): string {
+  if (!cmd.leaderName.trim()) throw new Error('请填写领导人员姓名');
+  if (!cmd.unit.trim()) throw new Error('请填写所在单位');
+  const id = c10Id('er');
+  stratOpsState.econResps.unshift({
+    id,
+    code: `ER-C10-${String(stratOpsState.econResps.length + 1).padStart(2, '0')}`,
+    leaderName: cmd.leaderName.trim(),
+    unit: cmd.unit.trim(),
+    period: cmd.period.trim() || '2023-2026 任期',
+    year: Number(cmd.year) || 2026,
+    strategyScore: Number(cmd.strategyScore) || 0,
+    opsScore: Number(cmd.opsScore) || 0,
+    totalScore: calcTotal(cmd.strategyScore, cmd.opsScore),
+    grade: cmd.grade,
+    eval: cmd.eval.trim(),
+    conclusion: cmd.conclusion.trim(),
+    concludedAt: cmd.conclusion.trim() ? demoToday() : null
+  });
+  return id;
+}
+
+export function econRespUpdate(id: string, cmd: EconRespCmd): void {
+  const r = stratOpsState.econResps.find(x => x.id === id);
+  if (!r) throw new Error('经济责任考核记录不存在');
+  if (r.concludedAt) throw new Error('已出具结论的记录为只读台账，不可编辑');
+  Object.assign(r, {
+    leaderName: cmd.leaderName.trim() || r.leaderName,
+    unit: cmd.unit.trim() || r.unit,
+    period: cmd.period.trim() || r.period,
+    year: Number(cmd.year) || r.year,
+    strategyScore: Number(cmd.strategyScore) || 0,
+    opsScore: Number(cmd.opsScore) || 0,
+    totalScore: calcTotal(cmd.strategyScore, cmd.opsScore),
+    grade: cmd.grade,
+    eval: cmd.eval.trim(),
+    conclusion: cmd.conclusion.trim(),
+    concludedAt: cmd.conclusion.trim() ? demoToday() : null
+  });
+}
+
+export function econRespRemove(id: string): void {
+  const idx = stratOpsState.econResps.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('经济责任考核记录不存在');
+  stratOpsState.econResps.splice(idx, 1);
+}
+
+// ---- 研究课题 ----
+
+export interface ResearchUpdateCmd {
+  name: string;
+  field: string;
+  ownerName: string;
+  outputForm: string;
+  phase: ResearchPhase;
+  status: ResearchStatus;
+  summary: string;
+}
+
+export function researchUpdate(id: string, cmd: ResearchUpdateCmd): void {
+  const t = stratOpsState.researchTopics.find(x => x.id === id);
+  if (!t) throw new Error('研究课题不存在');
+  if (!cmd.name.trim()) throw new Error('课题名称不能为空');
+  Object.assign(t, {
+    name: cmd.name.trim(),
+    field: cmd.field.trim() || t.field,
+    ownerName: cmd.ownerName.trim() || t.ownerName,
+    outputForm: cmd.outputForm.trim() || t.outputForm,
+    phase: cmd.phase,
+    status: cmd.status,
+    summary: cmd.summary.trim(),
+    deliveredAt: cmd.status === 'COMPLETED' ? t.deliveredAt || demoToday() : null
+  });
+}
+
+export function researchRemove(id: string): void {
+  const idx = stratOpsState.researchTopics.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('研究课题不存在');
+  stratOpsState.researchTopics.splice(idx, 1);
+}
+
+// ---- 战略诊断 ----
+
+export interface DiagnosisIssueCmd {
+  dimension: DiagnosisDimension;
+  problem: string;
+  rootCause: string;
+  suggestion: string;
+  priority: IssuePriority;
+  status: IssueStatus;
+}
+
+export function diagnosisIssueCreate(cmd: DiagnosisIssueCmd): string {
+  if (!cmd.problem.trim()) throw new Error('请填写诊断问题');
+  const id = c10Id('dia');
+  stratOpsState.issues.unshift({
+    id,
+    code: `DIA-C10-${String(stratOpsState.issues.length + 1).padStart(2, '0')}`,
+    dimension: cmd.dimension,
+    problem: cmd.problem.trim(),
+    rootCause: cmd.rootCause.trim() || '待分析',
+    suggestion: cmd.suggestion.trim() || '待提出改进建议',
+    priority: cmd.priority,
+    status: cmd.status || 'OPEN',
+    foundAt: demoToday()
+  });
+  return id;
+}
+
+export function diagnosisIssueUpdate(id: string, cmd: DiagnosisIssueCmd): void {
+  const i = stratOpsState.issues.find(x => x.id === id);
+  if (!i) throw new Error('诊断问题不存在');
+  if (!cmd.problem.trim()) throw new Error('诊断问题不能为空');
+  Object.assign(i, {
+    dimension: cmd.dimension,
+    problem: cmd.problem.trim(),
+    rootCause: cmd.rootCause.trim(),
+    suggestion: cmd.suggestion.trim(),
+    priority: cmd.priority,
+    status: cmd.status
+  });
+}
+
+export function diagnosisIssueRemove(id: string): void {
+  const idx = stratOpsState.issues.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('诊断问题不存在');
+  stratOpsState.issues.splice(idx, 1);
+}
+
+export interface DimensionUpdateCmd {
+  score: number;
+  target: number;
+  note: string;
+}
+
+export function diagnosisDimensionUpdate(key: DiagnosisDimension, cmd: DimensionUpdateCmd): void {
+  const d = stratOpsState.dimensions.find(x => x.key === key);
+  if (!d) throw new Error('诊断维度不存在');
+  const s = Math.min(100, Math.max(0, Number(cmd.score) || 0));
+  const t = Math.min(100, Math.max(0, Number(cmd.target) || 0));
+  Object.assign(d, { score: s, target: t, note: cmd.note.trim() });
+}

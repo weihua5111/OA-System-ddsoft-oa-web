@@ -2,11 +2,13 @@
 // 20261225-chenweihua：FE-W02-06 计划调整。
 // 调整申请列表 + 新建调整弹窗；审批同意 / 驳回均需填写意见；版本 diff 按字段对比调整前 / 后，变更字段高亮。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import { NButton, NDataTable, NEmpty, NInput, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
+import AiAdvice from '../components/AiAdvice.vue';
 import { planningApi } from '../api/planning-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { c04Advice, downloadCsv } from '../demo/ext/depth-C04';
 import type { AuditPlan, PlanAdjust } from '../demo/ext/planning-ext';
 
 defineOptions({ name: 'AuditPlanAdjust' });
@@ -142,6 +144,40 @@ async function submitAudit(): Promise<void> {
   }
 }
 
+async function removeAdjust(row: PlanAdjust): Promise<void> {
+  try {
+    await planningApi.adjust.remove(row.id);
+    toastOk('待审批调整申请已撤回删除');
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+function exportCsv(): void {
+  if (!rows.value.length) {
+    toastError('暂无调整申请可导出');
+    return;
+  }
+  downloadCsv(
+    '计划调整申请导出.csv',
+    ['申请编号', '关联计划', '申请人', '调整理由', '差异字段', '调整前', '调整后', '状态', '审批意见', '申请时间'],
+    rows.value.map(r => [
+      r.id,
+      r.planName,
+      r.applicant,
+      r.reason,
+      r.diffs.map(d => d.field).join('；'),
+      r.diffs.map(d => d.before).join('；'),
+      r.diffs.map(d => d.after).join('；'),
+      STATUS_MAP[r.status],
+      r.opinion || '',
+      r.createdAt
+    ])
+  );
+  toastOk(`已导出 ${rows.value.length} 条调整申请（CSV）`);
+}
+
 const columns = [
   { title: '申请编号', key: 'id', width: 130, render: (r: PlanAdjust) => h('span', { class: 'mono' }, r.id) },
   { title: '关联计划', key: 'planName', minWidth: 160 },
@@ -190,7 +226,15 @@ const columns = [
       if (r.status !== 'PENDING') return h('span', { class: 'empty-inline' }, '已办结');
       return h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'success', size: 'tiny', onClick: () => openAudit(r, 'APPROVE') }, () => '同意'),
-        h(NButton, { text: true, type: 'error', size: 'tiny', onClick: () => openAudit(r, 'REJECT') }, () => '驳回')
+        h(NButton, { text: true, type: 'error', size: 'tiny', onClick: () => openAudit(r, 'REJECT') }, () => '驳回'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeAdjust(r) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认撤回删除待审批调整单「${r.id}」？已办结单据保留审批轨迹，不可删除。`
+          }
+        )
       ]);
     }
   }
@@ -199,12 +243,17 @@ const columns = [
 
 <template>
   <AuditPage title="计划调整" desc="计划执行过程中的条目、工时、档期或审计组调整申请；审批留痕并对比调整前后差异">
+    <AiAdvice :advice="c04Advice('plan/adjust')" page-key="plan/adjust" />
     <template #actions>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" :disabled="!rows.length" @click="exportCsv">导出 CSV</NButton>
       <NButton size="small" type="primary" @click="openCreate">新建调整申请</NButton>
     </template>
 
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
+    <div v-if="err" class="err">
+      <span>加载失败：{{ err }}</span>
+      <NButton size="tiny" @click="load">重试</NButton>
+    </div>
 
     <NSpin :show="loading">
       <PanelCard title="调整申请清单" :extra="`共 ${rows.length} 项`">
@@ -296,14 +345,6 @@ const columns = [
 </template>
 
 <style scoped>
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
-}
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
   font-size: 12px;
@@ -366,6 +407,10 @@ const columns = [
   color: var(--pv-muted);
 }
 .err {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   padding: 12px 16px;
   border: 1px solid var(--pv-error);
   border-radius: var(--pv-radius);

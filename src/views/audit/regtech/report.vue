@@ -18,10 +18,23 @@ import {
 } from 'naive-ui';
 import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import '../demo/ext/depth-advice-C02';
 import { regCoreApi } from '../api/reg-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import { REPORT_STATUS_MAP, REPORT_STATUS_OPTIONS } from '../demo/ext/reg-core';
+import { REPORT_STATUS_MAP, REPORT_STATUS_OPTIONS, state as regState } from '../demo/ext/reg-core';
 import type { RegReport, ReportStatus } from '../demo/ext/reg-core';
+import {
+  DepthEditModal,
+  type DepthField,
+  TraceDrawer,
+  addTrace,
+  genId,
+  nowFullText,
+  traceKey,
+  useC02Depth
+} from '../demo/ext/depth-C02';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditRegReport' });
@@ -64,6 +77,91 @@ function statusTagType(status: ReportStatus): 'warning' | 'info' | 'success' | '
   return 'warning';
 }
 
+// ---------------- C02 深度：新增/编辑/删除/Word 台账/轨迹 ----------------
+
+const EXPORT_COLUMNS = [
+  { title: '报送编号', key: 'no' },
+  { title: '报送名称', key: 'name' },
+  { title: '报送机构', key: 'agency' },
+  { title: '报送类型', key: 'reportType' },
+  { title: '经办人', key: 'owner' },
+  { title: '截止日期', key: 'deadline' },
+  { title: '状态', format: (r: RegReport) => REPORT_STATUS_MAP[r.status] },
+  { title: '报送内容', key: 'content' }
+];
+
+const {
+  traceShow,
+  traceRows,
+  openTraces,
+  remove: removeReport,
+  exportWordAll,
+  modalShow,
+  editing,
+  openCreate,
+  openEdit
+} = useC02Depth<RegReport>({
+  entity: 'reg-report',
+  label: '监管报送任务',
+  stateList: regState.reports,
+  baseName: '监管报送台账',
+  wordTitle: '监管报送台账（全量筛选）',
+  columns: EXPORT_COLUMNS,
+  fetchAll: () =>
+    regCoreApi.report.page({
+      status: query.status,
+      agency: query.agency,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
+    }),
+  reload: load
+});
+
+const editFields: DepthField[] = [
+  { key: 'name', label: '报送名称', required: true, full: true },
+  { key: 'no', label: '报送编号', placeholder: '留空则自动生成' },
+  { key: 'agency', label: '报送机构', type: 'select', options: AGENCY_OPTIONS },
+  { key: 'reportType', label: '报送类型', required: true, placeholder: '如：定期报告 / 专项报告' },
+  { key: 'owner', label: '经办人', required: true },
+  { key: 'deadline', label: '截止日期', type: 'date', required: true },
+  { key: 'status', label: '状态', type: 'select', options: REPORT_STATUS_OPTIONS },
+  { key: 'content', label: '报送内容', type: 'textarea', full: true }
+];
+
+function buildReportRow(form: Record<string, unknown>): RegReport {
+  const id = editing.value?.id || genId('REG-RPT');
+  return {
+    id,
+    no: String(form.no || editing.value?.no || id),
+    name: String(form.name || ''),
+    agency: String(form.agency || '国务院国资委'),
+    reportType: String(form.reportType || '定期报告'),
+    owner: String(form.owner || '合规操作员（演示）'),
+    deadline: String(form.deadline || dayjs().add(7, 'day').format('YYYY-MM-DD')),
+    status: (form.status as ReportStatus) || 'DRAFT',
+    content: String(form.content || ''),
+    auditRecords: editing.value?.auditRecords || [],
+    createdAt: editing.value?.createdAt || nowFullText()
+  };
+}
+
+function saveReport(form: Record<string, unknown>): void {
+  const isEdit = Boolean(editing.value);
+  const row = buildReportRow(form);
+  const idx = regState.reports.findIndex(x => x.id === row.id);
+  if (idx >= 0) regState.reports[idx] = row;
+  else regState.reports.unshift(row);
+  addTrace(
+    traceKey('reg-report', row.id),
+    isEdit ? '编辑报送任务' : '新增报送任务',
+    `${row.no}「${row.name}」已${isEdit ? '更新' : '创建'}（演示内存态）`
+  );
+  toastOk(isEdit ? '报送任务已更新（演示内存态）' : '报送任务已新增（演示内存态）');
+  modalShow.value = false;
+  load();
+}
+
 const columns = [
   { title: '编号', key: 'no', width: 110, render: (r: RegReport) => h('span', { class: 'mono' }, r.no) },
   {
@@ -101,11 +199,13 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 190,
+    width: 300,
+    fixed: 'right' as const,
     render: (r: RegReport) => {
       const canSubmit = r.status === 'FILLED' || r.status === 'RETURNED';
       return h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑'),
         h(
           NButton,
           { text: true, type: 'info', size: 'tiny', disabled: r.status === 'SUBMITTED', onClick: () => openFill(r) },
@@ -117,7 +217,19 @@ const columns = [
           {
             trigger: () =>
               h(NButton, { text: true, type: 'success', size: 'tiny', disabled: !canSubmit }, () => '提交报送'),
-            default: () => '确认将该报送任务提交监管端口？'
+            default: () =>
+              canSubmit
+                ? '确认将该报送任务提交监管端口？提交后状态变为「已报送」，填报入口关闭。'
+                : '当前状态不允许提交：仅「已填报/已退回」任务可提交。'
+          }
+        ),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openTraces(r.id) }, () => '轨迹'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeReport(r.id, r.no) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除报送任务「${r.name}」？仅影响演示内存数据。`
           }
         )
       ]);
@@ -198,7 +310,7 @@ async function exportCsv(): Promise<void> {
       agency: query.agency,
       keyword: query.keyword.trim() || undefined,
       pageNum: 1,
-      pageSize: 9999
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
     });
     if (!p.rows.length) {
       toastError('当前筛选无报送任务可导出');
@@ -281,9 +393,12 @@ async function submitFill(): Promise<void> {
   fillModal.saving = true;
   try {
     await regCoreApi.report.fill(fillModal.id, fillModal.form);
+    const target = regState.reports.find(x => x.id === fillModal.id);
+    addTrace(traceKey('reg-report', fillModal.id), '保存填报内容', target?.name || fillModal.id);
     toastOk('填报已保存');
     fillModal.show = false;
     await load();
+    if (detail.item?.id === fillModal.id) await openDetail(target || detail.item);
   } catch (e) {
     toastError(e);
   } finally {
@@ -292,8 +407,14 @@ async function submitFill(): Promise<void> {
 }
 
 async function submitReport(item: RegReport): Promise<void> {
+  const canSubmit = item.status === 'FILLED' || item.status === 'RETURNED';
+  if (!canSubmit) {
+    toastError('当前状态不允许提交：仅「已填报/已退回」任务可提交');
+    return;
+  }
   try {
     await regCoreApi.report.submit(item.id);
+    addTrace(traceKey('reg-report', item.id), '提交监管报送', `${item.no}「${item.name}」已提交`);
     toastOk('报送任务已提交，流转记录已更新');
     if (detail.item?.id === item.id) await openDetail(item);
     await load();
@@ -305,6 +426,7 @@ async function submitReport(item: RegReport): Promise<void> {
 
 <template>
   <AuditPage title="监管报送" desc="定期、临时与专项监管报送任务的填报、复核、提交与退回闭环跟踪">
+    <PageAiAdvice page-key="regtech/report" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -338,7 +460,9 @@ async function submitReport(item: RegReport): Promise<void> {
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-      <NButton size="small" @click="exportCsv">导出报送台账（CSV）</NButton>
+      <NButton size="small" @click="exportCsv">导出 CSV</NButton>
+      <NButton size="small" @click="exportWordAll">导出 Word 台账</NButton>
+      <NButton size="small" type="primary" @click="openCreate">新增报送任务</NButton>
     </template>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
@@ -355,7 +479,11 @@ async function submitReport(item: RegReport): Promise<void> {
           :row-key="(r: RegReport) => r.id"
         >
           <template #empty>
-            <NEmpty description="暂无报送任务" size="small" />
+            <NEmpty description="暂无报送任务，可新增定期/临时/专项报送任务" size="small">
+              <template #extra>
+                <NButton size="small" type="primary" @click="openCreate">新增报送任务</NButton>
+              </template>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -383,7 +511,43 @@ async function submitReport(item: RegReport): Promise<void> {
             <span>{{ detail.item.agency }}</span>
           </div>
           <div class="d-actions">
-            <NButton size="tiny" @click="exportReportWord(detail.item)">导出报送报告（Word）</NButton>
+            <NButton size="tiny" @click="openEdit(detail.item)">编辑</NButton>
+            <NButton
+              size="tiny"
+              type="info"
+              :disabled="detail.item.status === 'SUBMITTED'"
+              @click="openFill(detail.item)"
+            >
+              填报
+            </NButton>
+            <NPopconfirm
+              :disabled="detail.item.status !== 'FILLED' && detail.item.status !== 'RETURNED'"
+              @positive-click="submitReport(detail.item)"
+            >
+              <template #trigger>
+                <NButton
+                  size="tiny"
+                  type="success"
+                  :disabled="detail.item.status !== 'FILLED' && detail.item.status !== 'RETURNED'"
+                >
+                  提交报送
+                </NButton>
+              </template>
+              确认提交该报送任务？提交后填报入口关闭。
+            </NPopconfirm>
+            <NButton size="tiny" @click="exportReportWord(detail.item)">导出报告 Word</NButton>
+            <NButton size="tiny" @click="openTraces(detail.item.id)">操作轨迹</NButton>
+            <NPopconfirm
+              @positive-click="
+                removeReport(detail.item.id, detail.item.no);
+                detail.show = false;
+              "
+            >
+              <template #trigger>
+                <NButton size="tiny" type="error">删除</NButton>
+              </template>
+              确认删除该报送任务？仅影响演示内存数据。
+            </NPopconfirm>
           </div>
         </div>
 
@@ -444,10 +608,24 @@ async function submitReport(item: RegReport): Promise<void> {
         </div>
       </template>
     </NModal>
+
+    <DepthEditModal
+      v-model:show="modalShow"
+      :title="editing ? '编辑监管报送任务' : '新增监管报送任务'"
+      :fields="editFields"
+      :row="editing"
+      @save="saveReport"
+    />
+    <TraceDrawer v-model:show="traceShow" :traces="traceRows" title="监管报送操作轨迹" />
   </AuditPage>
 </template>
 
 <style scoped>
+.d-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 .filters {
   display: flex;
   flex-wrap: wrap;
@@ -460,14 +638,6 @@ async function submitReport(item: RegReport): Promise<void> {
   border-radius: var(--pv-radius);
   padding: 12px 16px 16px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

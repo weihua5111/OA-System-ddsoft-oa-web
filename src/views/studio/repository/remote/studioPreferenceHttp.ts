@@ -14,9 +14,9 @@
 import { request } from '@/service/request';
 import { getAuthorization } from '@/service/request/shared';
 import { getServiceBaseURL } from '@/utils/service';
+import { STUDIO_REQUEST_KEY_HEADER, newStudioRequestKey, studioWriteHeaders } from './studioWriteHeaders';
 
 const BASE = '/studio';
-const WRITE_HEADERS = { repeatSubmit: false, 'Cache-Control': 'no-cache' } as const;
 
 /** 后端 R 包装由 request 拦截器解开，此处只解 { data, error } 扁平结果 */
 async function unwrap<T>(result: Promise<{ data: T | null; error: unknown }>): Promise<T> {
@@ -110,7 +110,7 @@ export const studioPreferenceHttp = {
       request({
         url: `${BASE}/preference/user`,
         method: 'post',
-        headers: WRITE_HEADERS,
+        headers: studioWriteHeaders(),
         data: encodeAll(prefs)
       })
     );
@@ -123,7 +123,7 @@ export const studioPreferenceHttp = {
       request({
         url: `${BASE}/preference/user/${encodeURIComponent(key)}`,
         method: 'delete',
-        headers: WRITE_HEADERS
+        headers: studioWriteHeaders()
       })
     );
     invalidateRead('user');
@@ -145,7 +145,7 @@ export const studioPreferenceHttp = {
       request({
         url: `${BASE}/preference/project/${encodeURIComponent(projectId)}`,
         method: 'post',
-        headers: WRITE_HEADERS,
+        headers: studioWriteHeaders(),
         data: encodeAll(prefs)
       })
     );
@@ -167,7 +167,10 @@ export const studioPreferenceHttp = {
   flushUserPreferencesOnUnload(prefs: Record<string, unknown>): void {
     const isHttpProxy = import.meta.env.DEV && import.meta.env.VITE_HTTP_PROXY === 'Y';
     const { baseURL } = getServiceBaseURL(import.meta.env, isHttpProxy);
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      [STUDIO_REQUEST_KEY_HEADER]: newStudioRequestKey()
+    };
     const authorization = getAuthorization();
     if (authorization) {
       headers.Authorization = authorization;

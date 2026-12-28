@@ -4,8 +4,12 @@
  *
  * 20261007-chenweihua（P4 审计修复）：本文件原先有四处「调用方与后端对不上」的缺陷，
  * 已逐条修正，详见各函数注释。
+ *
+ * 20261228-chenweihua：接入演示数据层——演示开关开启时走内存库，关闭时走真实后端。
  */
 import { request } from '@/service/request';
+import { isReservationDemo } from './demo/mode';
+import { reservationDemoApi as demoApi } from './demo';
 
 /** 工作台/受约人待办分页（tab 取值见 Api.Reservation.WorkbenchTab，后端逐个映射到状态） */
 export function fetchWorkbenchPending(params: {
@@ -14,6 +18,7 @@ export function fetchWorkbenchPending(params: {
   tab: Api.Reservation.WorkbenchTab | string;
   keyword?: string;
 }) {
+  if (isReservationDemo()) return demoApi.fetchWorkbenchPending(params);
   return request<Api.Reservation.PageListResult<Api.Reservation.Order>>({
     url: '/reservation/workbench/pending',
     method: 'get',
@@ -23,6 +28,7 @@ export function fetchWorkbenchPending(params: {
 
 /** 手动派单 */
 export function manualDispatch(data: { orderId: string; providerUserId: string }) {
+  if (isReservationDemo()) return demoApi.manualDispatch(data);
   return request<null>({
     url: '/reservation/dispatch/manual',
     method: 'post',
@@ -37,6 +43,7 @@ export function manualDispatch(data: { orderId: string; providerUserId: string }
  * 只读地看候选请用 {@link fetchDispatchCandidates}。
  */
 export function autoDispatch(orderId: string) {
+  if (isReservationDemo()) return demoApi.autoDispatch(orderId);
   return request<Api.Reservation.DispatchResult>({
     url: '/reservation/dispatch/auto',
     method: 'post',
@@ -50,6 +57,7 @@ export function autoDispatch(orderId: string) {
  * 它与 auto 共用同一套 DispatchEngine 规则链，但只算不写。
  */
 export function fetchDispatchCandidates(orderId: string) {
+  if (isReservationDemo()) return demoApi.fetchDispatchCandidates(orderId);
   return request<Api.Reservation.DispatchCandidate[]>({
     url: '/reservation/dispatch/candidates',
     method: 'get',
@@ -59,6 +67,7 @@ export function fetchDispatchCandidates(orderId: string) {
 
 /** 转派 */
 export function transferOrder(data: { orderId: string; toUserId: string; reason: string }) {
+  if (isReservationDemo()) return demoApi.transferOrder(data);
   return request<null>({
     url: '/reservation/order/transfer',
     method: 'post',
@@ -68,6 +77,7 @@ export function transferOrder(data: { orderId: string; toUserId: string; reason:
 
 /** 抢单（先到先得，失败后端返回明确错误） */
 export function claimGrab(orderId: string) {
+  if (isReservationDemo()) return demoApi.claimGrab(orderId);
   return request<null>({
     url: '/reservation/grab/claim',
     method: 'post',
@@ -83,6 +93,7 @@ export function claimGrab(orderId: string) {
  * 且带 grabDeadline / remainSec，口径正确。
  */
 export function fetchGrabPool(limit?: number) {
+  if (isReservationDemo()) return demoApi.fetchGrabPool(limit);
   return request<Api.Reservation.GrabPoolItem[]>({
     url: '/reservation/grab/pool',
     method: 'get',
@@ -97,6 +108,7 @@ export function fetchGrabPool(limit?: number) {
  * 改为一次拿全量再按 status（waiting/calling/passed/done）分组，请求数从 3 降到 1。
  */
 export function fetchQueueList(queueType?: string) {
+  if (isReservationDemo()) return demoApi.fetchQueueList(queueType);
   return request<Api.Reservation.QueueTicket[]>({
     url: '/reservation/queue/list',
     method: 'get',
@@ -106,6 +118,7 @@ export function fetchQueueList(queueType?: string) {
 
 /** 叫号 */
 export function callQueue(data: { ticketNo: string; windowId?: string }) {
+  if (isReservationDemo()) return demoApi.callQueue(data);
   return request<null>({
     url: '/reservation/queue/call',
     method: 'post',
@@ -115,6 +128,7 @@ export function callQueue(data: { ticketNo: string; windowId?: string }) {
 
 /** 过号（policy：requeue / void / reschedule） */
 export function passQueue(data: { ticketNo: string; policy: string }) {
+  if (isReservationDemo()) return demoApi.passQueue(data);
   return request<null>({
     url: '/reservation/queue/passed',
     method: 'post',
@@ -128,6 +142,7 @@ export function passQueue(data: { ticketNo: string; policy: string }) {
  * 20261009-audit：后端 workbenchPending 已对派单员三 Tab 行补 taskId，工作台页已接出按钮。
  */
 export function urgeWorkbenchTask(taskId: string, reason?: string) {
+  if (isReservationDemo()) return demoApi.urgeWorkbenchTask(taskId, reason);
   return request<null>({
     url: `/reservation/workbench/${taskId}/urge`,
     method: 'post',
@@ -140,6 +155,7 @@ export function urgeWorkbenchTask(taskId: string, reason?: string) {
  * 返回候补条目（含 seq 位次 / aheadCount 前面还有几位）。
  */
 export function joinWaiting(data: { slotId: string; resourceId?: string }) {
+  if (isReservationDemo()) return demoApi.joinWaiting(data);
   return request<Api.Reservation.Waiting>({
     url: `/reservation/waiting/${data.slotId}`,
     method: 'post',
@@ -149,6 +165,7 @@ export function joinWaiting(data: { slotId: string; resourceId?: string }) {
 
 /** 候补队列（某时段），按加入顺序，含状态与确认窗口 */
 export function fetchWaitingList(slotId: string) {
+  if (isReservationDemo()) return demoApi.fetchWaitingList(slotId);
   return request<Api.Reservation.Waiting[]>({
     url: '/reservation/waiting/list',
     method: 'get',
@@ -168,6 +185,7 @@ export function handleProviderTask(data: {
   action: 'accept' | 'reject' | 'transfer';
   opinion?: string;
 }) {
+  if (isReservationDemo()) return demoApi.handleProviderTask(data);
   return request<null>({
     url: `/reservation/provider/${data.taskId}/handle`,
     method: 'post',
@@ -177,6 +195,7 @@ export function handleProviderTask(data: {
 
 /** 服务执行详情：服务表单 + 签到 + 结果表单 schema */
 export function fetchExecuteDetail(orderId: string) {
+  if (isReservationDemo()) return demoApi.fetchExecuteDetail(orderId);
   return request<Api.Reservation.OrderDetail>({
     url: '/reservation/execute/detail',
     method: 'get',
@@ -191,6 +210,7 @@ export function submitExecute(data: {
   resultData: Record<string, unknown>;
   attachments: string[];
 }) {
+  if (isReservationDemo()) return demoApi.submitExecute(data);
   return request<null>({
     url: '/reservation/execute/submit',
     method: 'post',
@@ -207,6 +227,7 @@ export function accessVerify(data: {
   verifyMode: string;
   deviceIp?: string;
 }) {
+  if (isReservationDemo()) return demoApi.accessVerify(data);
   return request<{ allow: boolean; reason: string; zones?: string; orderId?: string }>({
     url: '/reservation/access/verify',
     method: 'post',
@@ -216,6 +237,7 @@ export function accessVerify(data: {
 
 /** 出场核销（审计修复：gateId 可选；后端返回核验结果非空） */
 export function accessCheckout(data: { orderId: string; gateId?: string }) {
+  if (isReservationDemo()) return demoApi.accessCheckout(data);
   return request<{ allow: boolean; reason: string; orderId?: string }>({
     url: '/reservation/access/checkout',
     method: 'post',
@@ -225,6 +247,7 @@ export function accessCheckout(data: { orderId: string; gateId?: string }) {
 
 /** 部门统计 */
 export function fetchDeptStat(params: { dateFrom: string; dateTo: string; bizForm?: string; deptId?: string }) {
+  if (isReservationDemo()) return demoApi.fetchDeptStat(params);
   return request<Api.Reservation.DeptStat[]>({
     url: '/reservation/stat/dept',
     method: 'get',
@@ -242,6 +265,7 @@ export const STAT_EXPORT_URL = '/reservation/stat/export';
 
 /** BI 面板数据（大屏轮询用） */
 export function fetchBiPanel(panelId: string) {
+  if (isReservationDemo()) return demoApi.fetchBiPanel(panelId);
   return request<Api.Reservation.BiPanel>({
     url: '/reservation/bi/panel',
     method: 'get',

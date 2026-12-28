@@ -1444,6 +1444,33 @@ export function modelSetStatus(code: string, status: ModelStatus): void {
   m.updatedAt = '2026-12-25';
 }
 
+/** C09：编辑模型登记信息（不改既有 ID 与评测/调用统计） */
+export function modelUpdate(code: string, cmd: Partial<ModelCmd>): void {
+  const m = mgState.models.find(x => x.code === code);
+  if (!m) throw new Error('AUD-MG-404 模型记录不存在');
+  if (cmd.name !== undefined) {
+    const name = cmd.name.trim();
+    if (!name) throw new Error('AUD-MG-400 模型名称不能为空');
+    m.name = name;
+  }
+  if (cmd.vendor !== undefined) m.vendor = cmd.vendor;
+  if (cmd.version !== undefined) m.version = cmd.version || m.version;
+  if (cmd.purpose !== undefined) m.purpose = cmd.purpose;
+  if (cmd.riskLevel !== undefined) m.riskLevel = cmd.riskLevel;
+  if (cmd.dept !== undefined) m.dept = cmd.dept;
+  if (cmd.owner !== undefined) m.owner = cmd.owner;
+  if (cmd.desc !== undefined) m.desc = cmd.desc;
+  const d = new Date();
+  m.updatedAt = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** C09：删除模型登记（演示内存态；仅删除当前会话新增/种子副本，刷新复位） */
+export function modelRemove(code: string): void {
+  const idx = mgState.models.findIndex(x => x.code === code);
+  if (idx < 0) throw new Error('AUD-MG-404 模型记录不存在');
+  mgState.models.splice(idx, 1);
+}
+
 // ---------------- AI 场景 ----------------
 
 export function scenePage(query: SceneQuery): PageData<AiScene> {
@@ -1509,6 +1536,33 @@ export function sceneSetStatus(code: string, status: SceneStatus): void {
   s.status = status;
 }
 
+/** C09：编辑场景配置（绑定模型变更时同步模型名称快照） */
+export function sceneUpdate(code: string, cmd: Partial<SceneCmd>): void {
+  const s = mgState.scenes.find(x => x.code === code);
+  if (!s) throw new Error('AUD-MG-404 场景记录不存在');
+  if (cmd.name !== undefined) {
+    const name = cmd.name.trim();
+    if (!name) throw new Error('AUD-MG-400 场景名称不能为空');
+    s.name = name;
+  }
+  if (cmd.modelCode !== undefined) {
+    const model = mgState.models.find(m => m.code === cmd.modelCode);
+    if (!model) throw new Error('AUD-MG-404 绑定模型不存在');
+    s.modelCode = model.code;
+    s.modelName = model.name;
+  }
+  if (cmd.dept !== undefined) s.dept = cmd.dept;
+  if (cmd.desc !== undefined) s.desc = cmd.desc;
+  if (cmd.promptTemplate !== undefined) s.promptTemplate = cmd.promptTemplate;
+}
+
+/** C09：删除场景（演示内存态，刷新复位） */
+export function sceneRemove(code: string): void {
+  const idx = mgState.scenes.findIndex(x => x.code === code);
+  if (idx < 0) throw new Error('AUD-MG-404 场景记录不存在');
+  mgState.scenes.splice(idx, 1);
+}
+
 // ---------------- 实验与评测 ----------------
 
 export interface ExperimentQuery {
@@ -1571,6 +1625,47 @@ export function experimentCreate(cmd: ExperimentCmd): string {
   };
   mgState.experiments.unshift(item);
   return id;
+}
+
+/** C09：删除实验（演示内存态，刷新复位） */
+export function experimentRemove(id: string): void {
+  const idx = mgState.experiments.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-MG-404 实验记录不存在');
+  mgState.experiments.splice(idx, 1);
+}
+
+export interface MgEvalSetCmd {
+  name: string;
+  scene: string;
+  size: number;
+  owner: string;
+}
+
+/** C09：新增评测集（mg 治理域清单，演示内存态） */
+export function evalSetCreate(cmd: MgEvalSetCmd): EvalSet {
+  const name = (cmd.name || '').trim();
+  if (!name) throw new Error('AUD-MG-400 评测集名称不能为空');
+  const size = Number(cmd.size);
+  if (!Number.isFinite(size) || size <= 0) throw new Error('AUD-MG-400 题量必须为正整数');
+  const item: EvalSet = {
+    id: `evs-${Date.now()}`,
+    name,
+    scene: (cmd.scene || '综合评测').trim(),
+    size: Math.floor(size),
+    updatedAt: '2026-12-27',
+    owner: (cmd.owner || '模型治理负责人').trim(),
+    accuracy: 0,
+    satisfaction: 0
+  };
+  mgState.evalSets.unshift(item);
+  return { ...item };
+}
+
+/** C09：删除评测集（演示内存态） */
+export function evalSetRemove(id: string): void {
+  const idx = mgState.evalSets.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-MG-404 评测集不存在');
+  mgState.evalSets.splice(idx, 1);
 }
 
 // ---------------- 治理 ----------------
@@ -1651,4 +1746,156 @@ export function approvalDecide(id: string, decision: ApprovalStatus, note: strin
   if (!['APPROVED', 'REJECTED'].includes(decision)) throw new Error('AUD-MG-400 审批结论取值非法');
   a.status = decision;
   a.note = note || a.note;
+}
+
+// ---------------- C09：治理对象维护（演示内存态，不改既有种子 ID） ----------------
+
+function todayText(): string {
+  const d = new Date();
+  const p = (n: number): string => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function todayDate(): string {
+  return todayText().slice(0, 10);
+}
+
+export interface PolicyCmd {
+  title: string;
+  issuer: string;
+  version: string;
+  effectiveDate: string;
+  status: GovernancePolicy['status'];
+  desc: string;
+}
+
+export function policyCreate(cmd: PolicyCmd): GovernancePolicy {
+  if (!cmd.title.trim()) throw new Error('AUD-MG-400 制度名称不能为空');
+  const item: GovernancePolicy = {
+    id: `pol-${Date.now()}`,
+    title: cmd.title.trim(),
+    issuer: cmd.issuer.trim() || '模型治理委员会',
+    version: cmd.version.trim() || 'v1.0',
+    effectiveDate: cmd.effectiveDate || todayDate(),
+    status: cmd.status || 'ACTIVE',
+    desc: cmd.desc.trim()
+  };
+  mgState.policies.unshift(item);
+  return { ...item };
+}
+
+export function policyUpdate(id: string, cmd: Partial<PolicyCmd>): void {
+  const p = mgState.policies.find(x => x.id === id);
+  if (!p) throw new Error('AUD-MG-404 制度不存在');
+  if (cmd.title !== undefined) {
+    if (!cmd.title.trim()) throw new Error('AUD-MG-400 制度名称不能为空');
+    p.title = cmd.title.trim();
+  }
+  if (cmd.issuer !== undefined) p.issuer = cmd.issuer;
+  if (cmd.version !== undefined) p.version = cmd.version;
+  if (cmd.effectiveDate !== undefined) p.effectiveDate = cmd.effectiveDate;
+  if (cmd.status !== undefined) p.status = cmd.status;
+  if (cmd.desc !== undefined) p.desc = cmd.desc;
+}
+
+export function policyRemove(id: string): void {
+  const idx = mgState.policies.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-MG-404 制度不存在');
+  mgState.policies.splice(idx, 1);
+}
+
+export interface AssessmentUpdateCmd {
+  fairness?: CheckStatus;
+  explainability?: CheckStatus;
+  compliance?: CheckStatus;
+  status?: AssessmentStatus;
+  conclusion?: string;
+}
+
+export function assessmentUpdate(id: string, cmd: AssessmentUpdateCmd): void {
+  const a = mgState.assessments.find(x => x.id === id);
+  if (!a) throw new Error('AUD-MG-404 评估记录不存在');
+  if (cmd.fairness) a.fairness = cmd.fairness;
+  if (cmd.explainability) a.explainability = cmd.explainability;
+  if (cmd.compliance) a.compliance = cmd.compliance;
+  if (cmd.status) a.status = cmd.status;
+  if (cmd.conclusion !== undefined) a.conclusion = cmd.conclusion;
+  a.assessedAt = todayDate();
+}
+
+export function assessmentRemove(id: string): void {
+  const idx = mgState.assessments.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-MG-404 评估记录不存在');
+  mgState.assessments.splice(idx, 1);
+}
+
+export interface ReviewCmd {
+  modelCode: string;
+  scene: string;
+  reviewer: string;
+  result: ManualReview['result'];
+  opinion: string;
+  note: string;
+}
+
+export function reviewCreate(cmd: ReviewCmd): ManualReview {
+  const model = mgState.models.find(m => m.code === cmd.modelCode);
+  if (!model) throw new Error('AUD-MG-404 模型记录不存在');
+  if (!cmd.reviewer.trim()) throw new Error('AUD-MG-400 复核人必填');
+  if (!cmd.opinion.trim()) throw new Error('AUD-MG-400 复核意见必填');
+  const item: ManualReview = {
+    id: `rev-${Date.now()}`,
+    modelCode: model.code,
+    modelName: model.name,
+    scene: cmd.scene.trim() || '通用场景',
+    reviewer: cmd.reviewer.trim(),
+    time: todayText(),
+    opinion: cmd.opinion.trim(),
+    result: cmd.result || 'ADOPT',
+    note: cmd.note.trim()
+  };
+  mgState.reviews.unshift(item);
+  return { ...item };
+}
+
+export function reviewRemove(id: string): void {
+  const idx = mgState.reviews.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-MG-404 复核记录不存在');
+  mgState.reviews.splice(idx, 1);
+}
+
+export interface ApprovalCreateCmd {
+  modelCode: string;
+  reason: string;
+  applicant: string;
+  approverDept: string;
+}
+
+export function approvalCreate(cmd: ApprovalCreateCmd): OfflineApproval {
+  const model = mgState.models.find(m => m.code === cmd.modelCode);
+  if (!model) throw new Error('AUD-MG-404 模型记录不存在');
+  if (!cmd.reason.trim()) throw new Error('AUD-MG-400 下线/停用原因必填');
+  if (!cmd.applicant.trim()) throw new Error('AUD-MG-400 申请人必填');
+  const item: OfflineApproval = {
+    id: `apr-${Date.now()}`,
+    modelCode: model.code,
+    modelName: model.name,
+    reason: cmd.reason.trim(),
+    applicant: cmd.applicant.trim(),
+    approverDept: cmd.approverDept.trim() || '风险管控部 / 信息化管理部',
+    status: 'PENDING',
+    createdAt: todayText(),
+    note: ''
+  };
+  mgState.approvals.unshift(item);
+  return { ...item };
+}
+
+/** 仅待审批申请可撤回（删除）；已审批记录作为治理留痕保留 */
+export function approvalWithdraw(id: string): void {
+  const idx = mgState.approvals.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-MG-404 审批记录不存在');
+  if (mgState.approvals[idx].status !== 'PENDING') {
+    throw new Error('AUD-MG-409 已审批记录不可删除，须保留审计留痕');
+  }
+  mgState.approvals.splice(idx, 1);
 }

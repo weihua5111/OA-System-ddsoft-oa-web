@@ -748,3 +748,174 @@ export function graphLocate(keyword: string): string | null {
   const hit = state.nodes.find(n => kw(n.label).includes(text) || kw(n.note).includes(text));
   return hit ? hit.id : null;
 }
+
+// ---------------- C07 深度补齐：利益冲突申报编辑 / 删除 / 提交 ----------------
+
+export interface ConflictUpdateCmd {
+  post?: string;
+  relatedCompany?: string;
+  relationType?: RelationType;
+  amount?: number;
+  note?: string;
+}
+
+export function conflictUpdate(id: string, cmd: ConflictUpdateCmd): void {
+  const c = state.conflicts.find(x => x.id === id || x.code === id);
+  if (!c) throw new Error('AUD-CF-404 申报记录不存在');
+  if (c.status !== 'DRAFT' && c.status !== 'REJECTED') throw new Error('AUD-CF-409 仅草稿或被退回的申报可编辑');
+  if (cmd.post !== undefined) c.post = cmd.post.trim() || c.post;
+  if (cmd.relatedCompany !== undefined) c.relatedCompany = cmd.relatedCompany.trim() || c.relatedCompany;
+  if (cmd.relationType) c.relationType = cmd.relationType;
+  if (cmd.amount !== undefined) c.amount = Math.max(0, Number(cmd.amount) || 0);
+  if (cmd.note !== undefined) c.note = cmd.note.trim();
+}
+
+export function conflictSubmit(id: string): void {
+  const c = state.conflicts.find(x => x.id === id || x.code === id);
+  if (!c) throw new Error('AUD-CF-404 申报记录不存在');
+  if (c.status !== 'DRAFT' && c.status !== 'REJECTED') throw new Error('AUD-CF-409 仅草稿或被退回的申报可提交审批');
+  if (!c.relatedCompany.trim() || !c.post.trim()) throw new Error('AUD-CF-400 提交前必须补全岗位与关联企业');
+  c.status = 'PENDING';
+  c.applyDate = demoToday();
+  c.approver = '纪检监察部';
+  c.flowNote = '申报已提交，等待审批流转。';
+}
+
+export function conflictRemove(id: string): void {
+  const idx = state.conflicts.findIndex(x => x.id === id || x.code === id);
+  if (idx < 0) throw new Error('AUD-CF-404 申报记录不存在');
+  const c = state.conflicts[idx];
+  if (c.status === 'PENDING' || c.status === 'APPROVED')
+    throw new Error('AUD-CF-409 待审批或已通过的申报不可删除，请先走审批 / 回避流程');
+  state.conflicts.splice(idx, 1);
+}
+
+// ---------------- C07 深度补齐：礼品编辑 / 删除 ----------------
+
+export interface GiftUpdateCmd {
+  name?: string;
+  type?: GiftType;
+  giver?: string;
+  giverUnit?: string;
+  value?: number;
+  desc?: string;
+}
+
+export function giftUpdate(id: string, cmd: GiftUpdateCmd): void {
+  const g = state.gifts.find(x => x.id === id || x.code === id);
+  if (!g) throw new Error('AUD-GF-404 礼品记录不存在');
+  if (g.status === 'HANDED') throw new Error('AUD-GF-409 已上交礼品已入台账，不可修改');
+  if (cmd.name !== undefined) g.name = cmd.name.trim() || g.name;
+  if (cmd.type) g.type = cmd.type;
+  if (cmd.giver !== undefined) g.giver = cmd.giver.trim() || g.giver;
+  if (cmd.giverUnit !== undefined) g.giverUnit = cmd.giverUnit.trim() || g.giverUnit;
+  if (cmd.value !== undefined) g.value = Math.max(0, Number(cmd.value) || 0);
+  if (cmd.desc !== undefined) g.desc = cmd.desc.trim();
+}
+
+export function giftRemove(id: string): void {
+  const idx = state.gifts.findIndex(x => x.id === id || x.code === id);
+  if (idx < 0) throw new Error('AUD-GF-404 礼品记录不存在');
+  const g = state.gifts[idx];
+  if (g.status === 'HANDED') throw new Error('AUD-GF-409 已上交礼品已形成保管记录，不可删除');
+  state.gifts.splice(idx, 1);
+}
+
+// ---------------- C07 深度补齐：承诺版本维护 / 签署撤销 ----------------
+
+export interface CommitmentVersionCmd {
+  title: string;
+  publishDate: string;
+  content: string;
+  required: boolean;
+}
+
+export function commitmentVersionCreate(cmd: CommitmentVersionCmd): string {
+  if (!cmd.title.trim()) throw new Error('AUD-CV-400 承诺书标题不能为空');
+  const seq = state.versions.length + 1;
+  const id = `cv-${String(seq).padStart(2, '0')}`;
+  const version: CommitmentVersion = {
+    id,
+    code: `CV-2026-V${seq}`,
+    title: cmd.title.trim(),
+    publishDate: cmd.publishDate || demoToday(),
+    content: cmd.content.trim(),
+    required: Boolean(cmd.required)
+  };
+  state.versions.unshift(version);
+  return id;
+}
+
+export function commitmentVersionUpdate(id: string, cmd: CommitmentVersionCmd): void {
+  const v = state.versions.find(x => x.id === id);
+  if (!v) throw new Error('AUD-CV-404 承诺书版本不存在');
+  if (!cmd.title.trim()) throw new Error('AUD-CV-400 承诺书标题不能为空');
+  v.title = cmd.title.trim();
+  v.publishDate = cmd.publishDate || v.publishDate;
+  v.content = cmd.content.trim();
+  v.required = Boolean(cmd.required);
+}
+
+export function commitmentVersionRemove(id: string): void {
+  const idx = state.versions.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-CV-404 承诺书版本不存在');
+  const linked = state.signs.filter(s => s.versionId === id).length;
+  if (linked > 0) throw new Error(`AUD-CV-409 该版本已有 ${linked} 条签署记录，不可删除（可停用或保留归档）`);
+  state.versions.splice(idx, 1);
+}
+
+export function signRemove(id: string): void {
+  const idx = state.signs.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-CV-404 签署记录不存在');
+  state.signs.splice(idx, 1);
+}
+
+// ---------------- C07 深度补齐：关系图谱节点 / 关系维护 ----------------
+
+export interface GraphNodeCmd {
+  label: string;
+  kind: GraphNodeKind;
+  note: string;
+}
+
+export function graphNodeAdd(cmd: GraphNodeCmd): string {
+  if (!cmd.label.trim()) throw new Error('AUD-GR-400 实体名称不能为空');
+  const id = `node-${Date.now().toString(36)}`;
+  state.nodes.push({ id, label: cmd.label.trim(), kind: cmd.kind, note: cmd.note.trim() });
+  return id;
+}
+
+export function graphNodeUpdate(id: string, cmd: GraphNodeCmd): void {
+  const n = state.nodes.find(x => x.id === id);
+  if (!n) throw new Error('AUD-GR-404 图谱实体不存在');
+  if (!cmd.label.trim()) throw new Error('AUD-GR-400 实体名称不能为空');
+  n.label = cmd.label.trim();
+  n.kind = cmd.kind;
+  n.note = cmd.note.trim();
+}
+
+export function graphNodeRemove(id: string): void {
+  const idx = state.nodes.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-GR-404 图谱实体不存在');
+  state.nodes.splice(idx, 1);
+  for (let i = state.edges.length - 1; i >= 0; i -= 1) {
+    if (state.edges[i].from === id || state.edges[i].to === id) state.edges.splice(i, 1);
+  }
+}
+
+export function graphEdgeAdd(cmd: { from: string; to: string; label: string }): void {
+  if (!cmd.from || !cmd.to) throw new Error('AUD-GR-400 请选择关系两端实体');
+  if (cmd.from === cmd.to) throw new Error('AUD-GR-400 不能建立实体到自身的关系');
+  if (!cmd.label.trim()) throw new Error('AUD-GR-400 关系标签不能为空');
+  if (!state.nodes.some(n => n.id === cmd.from) || !state.nodes.some(n => n.id === cmd.to))
+    throw new Error('AUD-GR-404 关系端点实体不存在');
+  if (state.edges.some(e => e.from === cmd.from && e.to === cmd.to && e.label === cmd.label.trim()))
+    throw new Error('AUD-GR-409 相同关系已存在');
+  state.edges.push({ from: cmd.from, to: cmd.to, label: cmd.label.trim() });
+}
+
+export function graphEdgeRemove(from: string, to: string, label: string): void {
+  const idx = state.edges.findIndex(e => e.from === from && e.to === to && e.label === label);
+  if (idx < 0) throw new Error('AUD-GR-404 关系不存在');
+  state.edges.splice(idx, 1);
+}

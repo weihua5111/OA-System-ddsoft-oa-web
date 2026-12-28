@@ -65,6 +65,16 @@ export const mgApi = {
       via(
         () => demo.modelSetStatus(code, status),
         () => http({ url: `${BASE}/mg/model/${code}/status`, method: 'post', data: { status } })
+      ),
+    update: (code: string, cmd: Partial<demo.ModelCmd>) =>
+      via(
+        () => demo.modelUpdate(code, cmd),
+        () => http({ url: `${BASE}/mg/model/${code}`, method: 'put', data: cmd })
+      ),
+    remove: (code: string) =>
+      via(
+        () => demo.modelRemove(code),
+        () => http({ url: `${BASE}/mg/model/${code}`, method: 'delete' })
       )
   },
 
@@ -93,6 +103,16 @@ export const mgApi = {
       via(
         () => demo.sceneSetStatus(code, status),
         () => http({ url: `${BASE}/mg/scene/${code}/status`, method: 'post', data: { status } })
+      ),
+    update: (code: string, cmd: Partial<demo.SceneCmd>) =>
+      via(
+        () => demo.sceneUpdate(code, cmd),
+        () => http({ url: `${BASE}/mg/scene/${code}`, method: 'put', data: cmd })
+      ),
+    remove: (code: string) =>
+      via(
+        () => demo.sceneRemove(code),
+        () => http({ url: `${BASE}/mg/scene/${code}`, method: 'delete' })
       )
   },
 
@@ -116,6 +136,21 @@ export const mgApi = {
       via(
         () => demo.experimentCreate(cmd),
         () => http<string>({ url: `${BASE}/mg/experiment/create`, method: 'post', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.experimentRemove(id),
+        () => http({ url: `${BASE}/mg/experiment/${id}`, method: 'delete' })
+      ),
+    evalSetCreate: (cmd: demo.MgEvalSetCmd) =>
+      via(
+        () => demo.evalSetCreate(cmd),
+        () => http<EvalSet>({ url: `${BASE}/mg/experiment/eval-sets`, method: 'post', data: cmd })
+      ),
+    evalSetRemove: (id: string) =>
+      via(
+        () => demo.evalSetRemove(id),
+        () => http({ url: `${BASE}/mg/experiment/eval-sets/${id}`, method: 'delete' })
       )
   },
 
@@ -149,6 +184,51 @@ export const mgApi = {
       via(
         () => demo.approvalDecide(id, decision, note),
         () => http({ url: `${BASE}/mg/approval/${id}/decide`, method: 'post', data: { decision, note } })
+      ),
+    policyCreate: (cmd: demo.PolicyCmd) =>
+      via(
+        () => demo.policyCreate(cmd),
+        () => http<GovernancePolicy>({ url: `${BASE}/mg/governance/policies`, method: 'post', data: cmd })
+      ),
+    policyUpdate: (id: string, cmd: Partial<demo.PolicyCmd>) =>
+      via(
+        () => demo.policyUpdate(id, cmd),
+        () => http({ url: `${BASE}/mg/governance/policies/${id}`, method: 'put', data: cmd })
+      ),
+    policyRemove: (id: string) =>
+      via(
+        () => demo.policyRemove(id),
+        () => http({ url: `${BASE}/mg/governance/policies/${id}`, method: 'delete' })
+      ),
+    assessmentUpdate: (id: string, cmd: demo.AssessmentUpdateCmd) =>
+      via(
+        () => demo.assessmentUpdate(id, cmd),
+        () => http({ url: `${BASE}/mg/assessment/${id}`, method: 'put', data: cmd })
+      ),
+    assessmentRemove: (id: string) =>
+      via(
+        () => demo.assessmentRemove(id),
+        () => http({ url: `${BASE}/mg/assessment/${id}`, method: 'delete' })
+      ),
+    reviewCreate: (cmd: demo.ReviewCmd) =>
+      via(
+        () => demo.reviewCreate(cmd),
+        () => http<ManualReview>({ url: `${BASE}/mg/governance/reviews`, method: 'post', data: cmd })
+      ),
+    reviewRemove: (id: string) =>
+      via(
+        () => demo.reviewRemove(id),
+        () => http({ url: `${BASE}/mg/governance/reviews/${id}`, method: 'delete' })
+      ),
+    approvalCreate: (cmd: demo.ApprovalCreateCmd) =>
+      via(
+        () => demo.approvalCreate(cmd),
+        () => http<OfflineApproval>({ url: `${BASE}/mg/approval`, method: 'post', data: cmd })
+      ),
+    approvalWithdraw: (id: string) =>
+      via(
+        () => demo.approvalWithdraw(id),
+        () => http({ url: `${BASE}/mg/approval/${id}`, method: 'delete' })
       )
   }
 };

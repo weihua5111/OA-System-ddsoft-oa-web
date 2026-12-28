@@ -2,12 +2,26 @@
 // 20261225-chenweihua：FE-W16-03 依赖与利用。
 // 外部 / 他方工作底稿或报告可依赖性评估：来源方、事项、可信度评分、评估结论；来源类型 / 结论 / 关键词筛选；
 // 评估弹窗（五维打分展示 + 结论认定）；详情抽屉含采用记录；新增利用记录。
-import { defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import { assuranceCoreApi } from '../api/assurance-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { RelianceConclusion, RelianceItem, RelianceScores } from '../demo/ext/assurance-core';
+import { createTraceMap, exportTableCsv, fileStamp, nowText, requireFields } from '../demo/ext/depth-C10';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditAssuranceReliance' });
@@ -63,14 +77,119 @@ async function load(): Promise<void> {
 
 onMounted(load);
 
+const trace = createTraceMap();
+const detail = reactive({ show: false, item: null as RelianceItem | null });
+
+// ---------------- 新增评估台账 ----------------
+
+const createModal = reactive({
+  show: false,
+  saving: false,
+  form: { sourceParty: '', sourceType: 'EXTERNAL_AUDIT' as RelianceItem['sourceType'], matter: '', evaluator: '' }
+});
+
+function openCreate(): void {
+  createModal.form = { sourceParty: '', sourceType: 'EXTERNAL_AUDIT', matter: '', evaluator: '' };
+  createModal.show = true;
+}
+
+async function submitCreate(): Promise<void> {
+  const errMsg = requireFields([
+    { label: '来源方', value: createModal.form.sourceParty },
+    { label: '评估事项', value: createModal.form.matter }
+  ]);
+  if (errMsg) {
+    toastError(errMsg);
+    return;
+  }
+  createModal.saving = true;
+  try {
+    const id = await assuranceCoreApi.reliance.create({ ...createModal.form });
+    trace.ensure(id, [
+      {
+        at: nowText(),
+        operator: createModal.form.evaluator || '审计部',
+        action: '评估记录登记',
+        note: createModal.form.matter
+      }
+    ]);
+    toastOk('依赖评估记录已创建，请完成评估结论');
+    createModal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    createModal.saving = false;
+  }
+}
+
+// ---------------- 导出 / 删除 / 利用解除 ----------------
+
+function exportCsv(): void {
+  if (!rows.value.length) {
+    toastError('当前筛选结果为空，无可导出数据');
+    return;
+  }
+  exportTableCsv(
+    `依赖与利用评估-${fileStamp()}.csv`,
+    [
+      { title: '编号', key: 'code' },
+      { title: '来源方', key: 'sourceParty' },
+      { title: '来源类型', render: (r: RelianceItem) => SOURCE_MAP[r.sourceType] || r.sourceType },
+      { title: '评估事项', key: 'matter' },
+      { title: '可信度评分', key: 'credibilityScore' },
+      { title: '评估结论', render: (r: RelianceItem) => CONCLUSION_MAP[r.conclusion] },
+      { title: '结论说明', key: 'conclusionText' },
+      { title: '评估人', key: 'evaluator' },
+      { title: '评估时间', key: 'evaluatedAt' },
+      { title: '利用记录数', render: (r: RelianceItem) => r.adopted.length }
+    ],
+    rows.value
+  );
+  toastOk(`已按当前筛选导出 ${rows.value.length} 条评估记录（CSV）`);
+}
+
+async function removeItem(item: RelianceItem): Promise<void> {
+  try {
+    await assuranceCoreApi.reliance.remove(item.id);
+    toastOk(`评估记录 ${item.code} 已删除`);
+    if (detail.item?.id === item.id) detail.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function removeAdopt(item: RelianceItem, adoptId: string): Promise<void> {
+  try {
+    await assuranceCoreApi.reliance.adoptRemove(item.id, adoptId);
+    trace.push(item.id, '解除利用记录');
+    toastOk('利用记录已解除');
+    await openDetail(item);
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
 // ---------------- 详情 ----------------
 
-const detail = reactive({ show: false, item: null as RelianceItem | null });
+const detailTraces = computed(() => (detail.item ? trace.map[detail.item.id] || [] : []));
 
 async function openDetail(item: RelianceItem): Promise<void> {
   try {
     detail.item = await assuranceCoreApi.reliance.get(item.id);
     detail.show = true;
+    if (!trace.map[item.id]) {
+      trace.ensure(item.id, [
+        {
+          at: detail.item.evaluatedAt || '',
+          operator: detail.item.evaluator || '经办人',
+          action: '评估结论认定',
+          note: CONCLUSION_MAP[detail.item.conclusion]
+        }
+      ]);
+    }
   } catch (e) {
     toastError(e);
   }
@@ -101,6 +220,7 @@ async function submitEvaluate(): Promise<void> {
   evalModal.saving = true;
   try {
     await assuranceCoreApi.reliance.evaluate(evalModal.id, evalModal.conclusion, evalModal.conclusionText.trim());
+    trace.push(evalModal.id, '更新评估结论', { note: CONCLUSION_MAP[evalModal.conclusion] });
     toastOk('评估结论已保存并留痕');
     evalModal.show = false;
     await load();
@@ -147,6 +267,7 @@ async function submitAdopt(): Promise<void> {
       adoptedBy: adoptModal.adoptedBy.trim(),
       remark: adoptModal.remark.trim()
     });
+    trace.push(adoptModal.id, '登记利用记录', { note: adoptModal.scenario.trim() });
     toastOk('利用记录已登记并留痕');
     adoptModal.show = false;
     await load();
@@ -205,12 +326,20 @@ const relianceColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 170,
+    width: 230,
     render: (r: RelianceItem) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
         h(NButton, { text: true, type: 'info', size: 'tiny', onClick: () => openEvaluate(r) }, () => '评估'),
-        h(NButton, { text: true, type: 'success', size: 'tiny', onClick: () => openAdopt(r) }, () => '登记利用')
+        h(NButton, { text: true, type: 'success', size: 'tiny', onClick: () => openAdopt(r) }, () => '登记利用'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeItem(r) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除评估记录 ${r.code} 及其利用记录？仅作用于演示内存态。`
+          }
+        )
       ])
   }
 ];
@@ -218,6 +347,7 @@ const relianceColumns = [
 
 <template>
   <AuditPage title="依赖与利用" desc="外部审计、他方部门与监管机构工作成果的可依赖性评估：五维打分与结论认定">
+    <PageAiAdvice page-key="assurance/reliance" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -252,6 +382,8 @@ const relianceColumns = [
         <NButton size="small" type="primary" @click="load">查询</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportCsv">导出 CSV</NButton>
+      <NButton size="small" type="primary" @click="openCreate">新增评估记录</NButton>
     </template>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
@@ -268,7 +400,9 @@ const relianceColumns = [
           :row-key="r => r.id"
         >
           <template #empty>
-            <NEmpty description="暂无依赖评估记录" size="small" />
+            <NEmpty description="暂无依赖评估记录，可新增外部/他方成果评估台账" size="small">
+              <NButton size="small" type="primary" @click="openCreate">新增评估记录</NButton>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -317,7 +451,13 @@ const relianceColumns = [
             <div v-for="a in detail.item.adopted" :key="a.id" class="adopt-row">
               <div class="adopt-head">
                 <span class="mono">{{ a.adoptedAt }}</span>
-                <span>{{ a.scenario }}</span>
+                <span class="adopt-scenario">{{ a.scenario }}</span>
+                <NPopconfirm @positive-click="removeAdopt(detail.item!, a.id)">
+                  <template #trigger>
+                    <NButton size="tiny" text type="error">解除</NButton>
+                  </template>
+                  确认解除该利用记录？仅删除本页演示内存数据。
+                </NPopconfirm>
               </div>
               <div class="sub-text">
                 采用方：{{ a.adoptedBy }}
@@ -325,10 +465,95 @@ const relianceColumns = [
               </div>
             </div>
           </div>
-          <div v-else><NEmpty description="暂无采用记录" size="small" /></div>
+          <div v-else>
+            <NEmpty description="暂无采用记录，可在下方登记一果多用" size="small">
+              <NButton size="tiny" type="primary" @click="openAdopt(detail.item!)">登记利用</NButton>
+            </NEmpty>
+          </div>
         </div>
+
+        <div class="d-block">
+          <label>维护轨迹</label>
+          <ul class="trace-list">
+            <li v-for="(t, i) in detailTraces" :key="i">
+              <div class="trace-head">
+                <span class="trace-action">{{ t.action }}</span>
+                <span class="trace-at">{{ t.at }}</span>
+              </div>
+              <div class="trace-meta">
+                {{ t.operator }}
+                <template v-if="t.note">· {{ t.note }}</template>
+              </div>
+            </li>
+            <li v-if="!detailTraces.length" class="trace-empty">暂无维护记录</li>
+          </ul>
+        </div>
+
+        <template #footer>
+          <div class="drawer-foot">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton size="small" type="info" @click="openEvaluate(detail.item!)">评估结论</NButton>
+            <NButton size="small" type="success" @click="openAdopt(detail.item!)">登记利用</NButton>
+            <NPopconfirm :positive-button-props="{ type: 'error' }" @positive-click="removeItem(detail.item!)">
+              <template #trigger>
+                <NButton size="small" type="error" ghost>删除记录</NButton>
+              </template>
+              确认删除该评估记录及其利用记录？仅作用于演示内存态。
+            </NPopconfirm>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
+
+    <NModal v-model:show="createModal.show" preset="card" title="新增依赖评估记录" style="width: 560px">
+      <div class="form-grid">
+        <div class="f-row">
+          <label>
+            来源类型
+            <i>*</i>
+          </label>
+          <NSelect
+            v-model:value="createModal.form.sourceType"
+            size="small"
+            :options="Object.keys(SOURCE_MAP).map(k => ({ label: SOURCE_MAP[k], value: k }))"
+          />
+        </div>
+        <div class="f-row">
+          <label>
+            来源方
+            <i>*</i>
+          </label>
+          <NInput
+            v-model:value="createModal.form.sourceParty"
+            size="small"
+            maxlength="60"
+            placeholder="如：XX会计师事务所"
+          />
+        </div>
+        <div class="f-row span2">
+          <label>
+            评估事项
+            <i>*</i>
+          </label>
+          <NInput
+            v-model:value="createModal.form.matter"
+            size="small"
+            maxlength="120"
+            placeholder="如：2026 年度财务报表审计工作底稿"
+          />
+        </div>
+        <div class="f-row span2">
+          <label>评估人</label>
+          <NInput v-model:value="createModal.form.evaluator" size="small" maxlength="30" placeholder="如：审计二组" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="createModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="createModal.saving" @click="submitCreate">保存</NButton>
+        </div>
+      </template>
+    </NModal>
 
     <NModal v-model:show="evalModal.show" preset="card" title="可依赖性评估" style="width: 600px">
       <div class="form-grid">
@@ -344,7 +569,8 @@ const relianceColumns = [
         </div>
         <div class="f-row span2">
           <label>
-            结论说明<i>*</i>
+            结论说明
+            <i>*</i>
           </label>
           <NInput v-model:value="evalModal.conclusionText" type="textarea" size="small" :rows="4" maxlength="500" />
         </div>
@@ -368,7 +594,8 @@ const relianceColumns = [
         </div>
         <div class="f-row">
           <label>
-            采用方<i>*</i>
+            采用方
+            <i>*</i>
           </label>
           <NInput v-model:value="adoptModal.adoptedBy" size="small" placeholder="如：审计二组" />
         </div>
@@ -400,14 +627,6 @@ const relianceColumns = [
   border-radius: var(--pv-radius);
   padding: 16px 20px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -635,5 +854,61 @@ const relianceColumns = [
   display: flex;
   justify-content: flex-end;
   gap: 12px;
+}
+.drawer-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.adopt-head {
+  justify-content: space-between;
+  gap: 8px;
+}
+.adopt-scenario {
+  flex: 1;
+  min-width: 0;
+}
+.trace-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.trace-list li {
+  padding: 8px 10px;
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius-sm);
+  background: var(--pv-fill);
+}
+.trace-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+.trace-action {
+  color: var(--pv-text);
+  font-weight: 600;
+}
+.trace-at {
+  color: var(--pv-muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.trace-meta {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--pv-muted);
+  line-height: 1.5;
+}
+.trace-empty {
+  color: var(--pv-muted);
+  font-size: 12px;
+  text-align: center;
+  padding: 12px 0;
 }
 </style>

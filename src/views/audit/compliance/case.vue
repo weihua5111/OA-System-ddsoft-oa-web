@@ -11,15 +11,28 @@ import {
   NInput,
   NInputNumber,
   NModal,
+  NPopconfirm,
   NSelect,
   NSpin,
   NTag
 } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import '../demo/ext/depth-advice-C02';
 import PanelCard from '../components/PanelCard.vue';
 import { complianceOpsApi } from '../api/compliance-ops-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { CaseQuery, CaseSource, CaseStage, ComplianceCase } from '../demo/ext/compliance-ops';
+import {
+  DepthEditModal,
+  type DepthField,
+  TraceDrawer,
+  addTrace,
+  complianceOpsState,
+  traceKey,
+  useC02Depth
+} from '../demo/ext/depth-C02';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'ComplianceCase' });
@@ -186,6 +199,9 @@ function openFlow(row: ComplianceCase, action: 'advance' | 'close' | 'transfer')
 async function submitFlow(): Promise<void> {
   flowModal.saving = true;
   try {
+    let flowLabel = '案件移送';
+    if (flowModal.action === 'advance') flowLabel = '阶段流转';
+    else if (flowModal.action === 'close') flowLabel = '案件结案';
     if (flowModal.action === 'advance') {
       await complianceOpsApi.case.advance(flowModal.currentId, flowModal.note);
       toastOk('案件已流转');
@@ -196,6 +212,7 @@ async function submitFlow(): Promise<void> {
       await complianceOpsApi.case.transfer(flowModal.currentId, flowModal.note);
       toastOk('案件已移送');
     }
+    addTrace(traceKey('compliance-case', flowModal.currentId), flowLabel, flowModal.note || '未填写说明');
     flowModal.show = false;
     await Promise.all([load(), loadStats()]);
     if (detail.item) await openDetail(detail.item);
@@ -212,6 +229,84 @@ function goCheck(): void {
 
 function goPenalty(): void {
   router.push('/audit/compliance/penalty');
+}
+
+// ---------------- C02 深度：编辑/删除/导出/轨迹 ----------------
+
+const EXPORT_COLUMNS = [
+  { title: '编号', key: 'code' },
+  { title: '涉案单位/部门', key: 'targetUnit' },
+  { title: '所属部门', key: 'dept' },
+  { title: '违规类型', key: 'violationType' },
+  { title: '涉案金额(万元)', key: 'amount' },
+  { title: '立案日期', key: 'fileDate' },
+  { title: '承办人', key: 'handler' },
+  { title: '线索来源', format: (r: ComplianceCase) => SOURCE_MAP[r.source] },
+  { title: '阶段', format: (r: ComplianceCase) => STAGE_MAP[r.stage].label },
+  { title: '案情摘要', key: 'summary' }
+];
+
+async function reloadAll(): Promise<void> {
+  await Promise.all([load(), loadStats()]);
+}
+
+const {
+  traceShow,
+  traceRows,
+  openTraces,
+  remove: removeCase,
+  exportCsvAll,
+  exportWordAll,
+  modalShow,
+  editing,
+  openEdit
+} = useC02Depth<ComplianceCase>({
+  entity: 'compliance-case',
+  label: '违规案件',
+  stateList: complianceOpsState.cases,
+  baseName: '违规案件台账',
+  wordTitle: '违规案件管理台账',
+  columns: EXPORT_COLUMNS,
+  fetchAll: () =>
+    complianceOpsApi.case.page({
+      source: query.source,
+      stage: query.stage,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
+    }),
+  reload: reloadAll
+});
+
+const editFields: DepthField[] = [
+  { key: 'targetUnit', label: '涉案单位/部门', required: true },
+  { key: 'dept', label: '所属部门' },
+  { key: 'violationType', label: '违规类型', required: true },
+  { key: 'amount', label: '涉案金额(万元)', type: 'number', min: 0 },
+  { key: 'handler', label: '承办人' },
+  {
+    key: 'source',
+    label: '线索来源',
+    type: 'select',
+    options: SOURCE_OPTIONS
+  },
+  { key: 'summary', label: '案情摘要', type: 'textarea', full: true }
+];
+
+function saveCaseEdit(form: Record<string, unknown>): void {
+  const row = editing.value;
+  if (!row) return;
+  row.targetUnit = String(form.targetUnit || row.targetUnit);
+  row.dept = String(form.dept || '');
+  row.violationType = String(form.violationType || row.violationType);
+  if (form.amount !== undefined && form.amount !== null && form.amount !== '') row.amount = Number(form.amount);
+  row.handler = String(form.handler || '');
+  row.source = (form.source as CaseSource) || row.source;
+  row.summary = String(form.summary || '');
+  addTrace(traceKey('compliance-case', row.id), '编辑案件信息', `更新「${row.targetUnit}」案件信息`);
+  toastOk('案件信息已更新（演示内存态）');
+  modalShow.value = false;
+  reloadAll();
 }
 
 const columns = [
@@ -250,10 +345,13 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 210,
+    width: 340,
+    fixed: 'right' as const,
     render: (r: ComplianceCase) => {
       const ops = [
-        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情')
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openTraces(r.id) }, () => '轨迹')
       ];
       if (r.stage === 'FILED' || r.stage === 'INVESTIGATING' || r.stage === 'TRIAL') {
         ops.push(
@@ -268,6 +366,16 @@ const columns = [
           h(NButton, { text: true, type: 'error', size: 'tiny', onClick: () => openFlow(r, 'transfer') }, () => '移送')
         );
       }
+      ops.push(
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeCase(r.id, r.code) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除案件「${r.code}」？删除后办理时间线一并移除，仅影响演示内存数据。`
+          }
+        )
+      );
       return h('div', { class: 'ops' }, ops);
     }
   }
@@ -279,6 +387,7 @@ const columns = [
     title="违规案件管理"
     desc="违规案件立案、调查、审理、结案与移送全流程台账：线索来源、涉案单位、违规类型、涉案金额与承办人"
   >
+    <PageAiAdvice page-key="compliance/case" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -312,8 +421,11 @@ const columns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportCsvAll">导出 CSV</NButton>
+      <NButton size="small" @click="exportWordAll">导出 Word</NButton>
       <NButton size="small" type="primary" @click="openCreate">立案登记</NButton>
     </template>
+
 
     <div class="stats">
       <div class="stat-card">
@@ -347,7 +459,11 @@ const columns = [
           :row-key="(r: ComplianceCase) => r.id"
         >
           <template #empty>
-            <NEmpty description="暂无违规案件" size="small" />
+            <NEmpty description="暂无违规案件，可先立案登记并跟踪办理流转" size="small">
+              <template #extra>
+                <NButton size="small" type="primary" @click="openCreate">立案登记</NButton>
+              </template>
+            </NEmpty>
           </template>
         </NDataTable>
 
@@ -489,12 +605,48 @@ const columns = [
           </div>
           <NEmpty v-else description="暂无办理记录" size="small" />
         </div>
+
+        <div class="d-actions">
+          <NButton size="small" type="primary" @click="openFlow(detail.item, 'advance')">阶段流转</NButton>
+          <NButton size="small" type="success" @click="openFlow(detail.item, 'close')">结案</NButton>
+          <NButton size="small" type="warning" @click="openFlow(detail.item, 'transfer')">移送</NButton>
+          <NButton size="small" @click="openEdit(detail.item)">编辑</NButton>
+          <NButton size="small" @click="openTraces(detail.item.id)">操作轨迹</NButton>
+          <NPopconfirm
+            @positive-click="
+              removeCase(detail.item.id, detail.item.code);
+              detail.show = false;
+            "
+          >
+            <template #trigger>
+              <NButton size="small" type="error">删除案件</NButton>
+            </template>
+            确认删除该案件？仅影响演示内存数据。
+          </NPopconfirm>
+        </div>
       </NDrawerContent>
     </NDrawer>
+
+    <DepthEditModal
+      v-model:show="modalShow"
+      title="编辑案件信息"
+      :fields="editFields"
+      :row="editing"
+      @save="saveCaseEdit"
+    />
+    <TraceDrawer v-model:show="traceShow" :traces="traceRows" title="违规案件操作轨迹" />
   </AuditPage>
 </template>
 
 <style scoped>
+.d-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--pv-border-soft);
+}
 .err {
   padding: 12px 16px;
   border: 1px solid var(--pv-error);
@@ -533,14 +685,6 @@ const columns = [
   align-items: center;
   gap: 12px;
   margin-bottom: 12px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

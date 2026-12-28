@@ -6,10 +6,15 @@ import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { NButton, NDataTable, NEmpty, NInput, NInputNumber, NModal, NPopconfirm, NSpin, NTag, NText } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
+import AiAdvice from '../components/AiAdvice.vue';
 import { planningApi } from '../api/planning-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { OBJ_CATEGORY_MAP } from '../demo/ext/planning-ext';
+import { c04Advice, downloadCsv } from '../demo/ext/depth-C04';
 import type { AssessRow, AssessWeight, ObjGrade } from '../demo/ext/planning-ext';
+import GapAToolbar from '../components/gap/GapAToolbar.vue';
+import GapAFormModal from '../components/gap/GapAFormModal.vue';
+import { gapAId, useGapAForm } from '../components/gap/gapA-kit';
 
 defineOptions({ name: 'AuditUniverseAssessment' });
 
@@ -142,6 +147,37 @@ async function finalize(): Promise<void> {
   }
 }
 
+function exportCsv(): void {
+  if (!sortedRows.value.length) {
+    toastError('暂无评估结果可导出');
+    return;
+  }
+  downloadCsv(
+    '审计对象风险评估.csv',
+    [
+      '审计对象',
+      '责任人',
+      '类别',
+      ...weights.value.map(w => w.label),
+      '风险分',
+      '等级',
+      '是否已入建议池',
+      '人工调整理由'
+    ],
+    sortedRows.value.map(r => [
+      r.objectName,
+      r.ownerName,
+      OBJ_CATEGORY_MAP[r.category],
+      ...r.factors,
+      r.score,
+      GRADE_MAP[r.grade],
+      r.pushed ? '是' : '否',
+      r.adjustedReason || ''
+    ])
+  );
+  toastOk(`已导出 ${sortedRows.value.length} 条评估结果（CSV）`);
+}
+
 const columns = computed(() => [
   {
     title: '审计对象',
@@ -197,10 +233,8 @@ const columns = computed(() => [
           { onPositiveClick: () => pushOne(row) },
           {
             trigger: () =>
-              h(
-                NButton,
-                { text: true, type: 'primary', size: 'tiny', disabled: row.pushed },
-                () => (row.pushed ? '已入池' : '推送建议池')
+              h(NButton, { text: true, type: 'primary', size: 'tiny', disabled: row.pushed }, () =>
+                row.pushed ? '已入池' : '推送建议池'
               ),
             default: () => `确认将审计对象「${row.objectName}」推送至年度计划建议池？`
           }
@@ -208,6 +242,67 @@ const columns = computed(() => [
       ])
   }
 ]);
+// 20261227 L2-A：评估对象台账新增/编辑/删除演示内存态（评分、调整、定稿与推送流程不变，刷新复位）
+const gapCategoryOptions = (Object.keys(OBJ_CATEGORY_MAP) as AssessRow['category'][]).map(k => ({
+  label: OBJ_CATEGORY_MAP[k],
+  value: k
+}));
+const {
+  selectedId: gapASelectedId,
+  show: gapAShow,
+  editingId: gapAEditingId,
+  model: gapAModel,
+  fields: gapAFields,
+  rowOptions: gapAOptions,
+  openCreate: openGapACreate,
+  openEdit: openGapAEdit,
+  submit: submitGapA,
+  removeSelected: removeGapA
+} = useGapAForm<AssessRow>(rows, {
+  label: '评估对象',
+  idPrefix: 'UNIV-ASSESS',
+  fields: [
+    { key: 'objectName', label: '对象名称', required: true, span: true },
+    { key: 'ownerName', label: '责任部门/人' },
+    { key: 'category', label: '对象类别', type: 'select', options: gapCategoryOptions },
+    {
+      key: 'required',
+      label: '是否必审',
+      type: 'select',
+      options: [
+        { label: '必审', value: 'true' },
+        { label: '非必审', value: 'false' }
+      ]
+    }
+  ],
+  optionLabel: row => row.objectName,
+  toForm: row => ({
+    objectName: row.objectName,
+    ownerName: row.ownerName,
+    category: row.category,
+    required: row.required ? 'true' : 'false'
+  }),
+  build: values =>
+    ({
+      objectId: gapAId('UNIV-ASSESS'),
+      factors: [],
+      score: 0,
+      grade: 'C' as ObjGrade,
+      adjusted: false,
+      adjustedReason: '',
+      pushed: false,
+      objectName: String(values.objectName ?? ''),
+      category: (values.category as AssessRow['category']) || 'UNIT',
+      ownerName: String(values.ownerName ?? ''),
+      required: values.required === 'true'
+    }) as AssessRow,
+  toPatch: values => ({
+    objectName: String(values.objectName ?? ''),
+    ownerName: String(values.ownerName ?? ''),
+    category: (values.category as AssessRow['category']) || 'UNIT',
+    required: values.required === 'true'
+  })
+});
 </script>
 
 <template>
@@ -215,8 +310,10 @@ const columns = computed(() => [
     title="对象风险评估"
     desc="按维度权重对审计对象打分，形成风险分与 A/B/C/D 等级；定稿后高风险对象进入年度计划建议池"
   >
+    <AiAdvice :advice="c04Advice('universe/assessment')" page-key="universe/assessment" />
     <template #actions>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" :disabled="!rows.length" @click="exportCsv">导出 CSV</NButton>
       <NPopconfirm @positive-click="pushTopN(5)">
         <template #trigger>
           <NButton size="small" :disabled="!weightsValid">推送 Top5 至建议池</NButton>
@@ -233,7 +330,10 @@ const columns = computed(() => [
       </NPopconfirm>
     </template>
 
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
+    <div v-if="err" class="err">
+      <span>加载失败：{{ err }}</span>
+      <NButton size="tiny" @click="load">重试</NButton>
+    </div>
 
     <NSpin :show="loading">
       <PanelCard title="评估维度权重" :extra="`当前合计 ${weightSum}%`">
@@ -307,6 +407,27 @@ const columns = computed(() => [
         </div>
       </template>
     </NModal>
+    <!-- 20261227 L2-A：评估对象维护（演示内存态，刷新复位；定稿/推送确认保持原逻辑） -->
+    <GapAToolbar
+      v-model:selected-id="gapASelectedId"
+      label="评估对象"
+      :options="gapAOptions"
+      create-text="新增评估对象"
+      edit-text="编辑对象"
+      delete-text="删除对象"
+      confirm-text="确认删除选中的评估对象？删除后仅在当前页面内存移除，刷新页面后复位，不影响既有评分、调整与定稿记录。"
+      @create="openGapACreate"
+      @edit="openGapAEdit"
+      @delete="removeGapA"
+    />
+    <GapAFormModal
+      v-model:show="gapAShow"
+      :title="gapAEditingId ? '编辑评估对象' : '新增评估对象'"
+      :fields="gapAFields"
+      :model="gapAModel"
+      :submit-text="gapAEditingId ? '保存修改' : '新增对象'"
+      @submit="submitGapA"
+    />
   </AuditPage>
 </template>
 
@@ -340,14 +461,6 @@ const columns = computed(() => [
   gap: 12px;
   padding-top: 12px;
   border-top: 1px solid var(--pv-border-soft);
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -392,6 +505,10 @@ const columns = computed(() => [
   white-space: nowrap;
 }
 .err {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   padding: 12px 16px;
   border: 1px solid var(--pv-error);
   border-radius: var(--pv-radius);

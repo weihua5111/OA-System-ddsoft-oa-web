@@ -185,11 +185,11 @@ async function fetchData() {
       getAppClassify()
     ]);
 
-    appOptions.value = unwrapList<AppListItem>(appData).map(item => ({ label: item.name, value: item.id }));
+    appOptions.value = unwrapList<AppListItem>(appData).map(item => ({ label: item.name, value: Number(item.id) }));
     columnOptions.value = unwrapList<ColumnOption>(columnData);
     categoryOptions.value = unwrapList<CategoryListItem>(categoryData).map(item => ({
       label: item.name,
-      value: item.id
+      value: Number(item.id)
     }));
     permissionOptions.value = permissionData;
 

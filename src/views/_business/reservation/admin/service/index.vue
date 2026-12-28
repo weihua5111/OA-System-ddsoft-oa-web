@@ -19,16 +19,44 @@ const columns: DataTableColumns<Record<string, unknown>> = [
 ];
 
 type Opt = { label: string; value: string };
-const BIZ: Opt[] = ['booking', 'signup', 'workorder', 'repair', 'onsite'].map(v => ({ label: v, value: v }));
-const SLOT: Opt[] = ['interval', 'session', 'quota'].map(v => ({ label: v, value: v }));
-const QRM: Opt[] = ['dynamic', 'static_inline'].map(v => ({ label: v, value: v }));
+const BIZ: Opt[] = [
+  { label: '预约', value: 'booking' },
+  { label: '报名', value: 'signup' },
+  { label: '工单', value: 'workorder' },
+  { label: '报修', value: 'repair' },
+  { label: '上门服务', value: 'onsite' }
+];
+const SLOT: Opt[] = [
+  { label: '间隔预约（按时段切分）', value: 'interval' },
+  { label: '场次预约（整场起止）', value: 'session' },
+  { label: '名额预约（按名额池）', value: 'quota' }
+];
+const QRM: Opt[] = [
+  { label: '动态二维码（定时刷新）', value: 'dynamic' },
+  { label: '内联静态票（凭证直达）', value: 'static_inline' }
+];
+// 20261228-chenweihua：sceneId / resourceType 改为下拉，此前是自由文本（拼错即无法归档）
+const SCENE: Opt[] = [
+  { label: '会议室预约', value: 'scene-meeting' },
+  { label: '行政服务', value: 'scene-admin' },
+  { label: '培训活动', value: 'scene-training' },
+  { label: '技术运维', value: 'scene-it' },
+  { label: '设施报修', value: 'scene-facility' },
+  { label: '上门服务', value: 'scene-onsite' },
+  { label: '访客接待', value: 'scene-visit' }
+];
+const RESOURCE_TYPE: Opt[] = [
+  { label: '人员（按受约人库存）', value: 'person' },
+  { label: '设备资产（按实物库存）', value: 'asset' },
+  { label: '虚拟名额（按池容量）', value: 'virtual' }
+];
 
 const fields: Api.Reservation.CrudField[] = [
   { key: 'name', label: 'name' },
   { key: 'bizForm', label: 'bizForm', type: 'select', options: BIZ },
-  { key: 'sceneId', label: 'sceneId' },
+  { key: 'sceneId', label: 'sceneId', type: 'select', options: SCENE },
   { key: 'slotMode', label: 'slotMode', type: 'select', options: SLOT },
-  { key: 'resourceType', label: 'resourceType' },
+  { key: 'resourceType', label: 'resourceType', type: 'select', options: RESOURCE_TYPE },
   { key: 'needAccept', label: 'needAccept', type: 'switch' },
   { key: 'needDispatch', label: 'needDispatch', type: 'switch' },
   { key: 'needDoubleConfirm', label: 'needDoubleConfirm', type: 'switch' },
@@ -57,5 +85,8 @@ const fields: Api.Reservation.CrudField[] = [
     :on-remove="serviceApi.remove"
     :columns="columns"
     :fields="fields"
+    title="服务目录"
+    icon="layers"
+    description="配置可预约服务的业务形态、流程环节、表单与 SLA 绑定。"
   />
 </template>

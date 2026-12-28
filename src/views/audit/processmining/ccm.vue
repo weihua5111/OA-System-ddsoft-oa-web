@@ -21,9 +21,11 @@ import {
 } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import { procCoreApi } from '../api/proc-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { CcmAlert, CcmRule, FlowOption } from '../demo/ext/proc-core';
+import { DepthFormDrawer, DepthTrailTimeline, downloadCsv, uid, useDepthTrail } from '../demo/ext/depth-C09';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditProcCcm' });
@@ -248,6 +250,163 @@ function openAlert(a: CcmAlert): void {
   detail.show = true;
 }
 
+// ---------------- 规则维护（页面演示内存态，刷新复位） ----------------
+
+const { trailMap, log: logTrail } = useDepthTrail();
+
+const ruleModal = reactive({
+  show: false,
+  saving: false,
+  editId: '',
+  model: {
+    ruleName: '',
+    flowCode: 'PURCHASE' as CcmRule['flowCode'],
+    threshold: '',
+    frequency: '每日',
+    owner: '',
+    impactedCases: 0,
+    status: 'ENABLED' as CcmRule['status'],
+    description: ''
+  }
+});
+const ruleFields = computed(() => [
+  { key: 'ruleName', label: '规则名称', required: true },
+  {
+    key: 'flowCode',
+    label: '对应流程',
+    type: 'select' as const,
+    required: true,
+    options: flowOptions.value.map(f => ({ label: f.name, value: f.code }))
+  },
+  { key: 'threshold', label: '阈值口径', required: true, type: 'textarea' as const },
+  {
+    key: 'frequency',
+    label: '检测频率',
+    type: 'select' as const,
+    options: ['实时', '每小时', '每日', '每周'].map(v => ({ label: v, value: v }))
+  },
+  { key: 'owner', label: '责任人', required: true },
+  { key: 'impactedCases', label: '影响案例数', type: 'number' as const, min: 0 },
+  {
+    key: 'status',
+    label: '状态',
+    type: 'select' as const,
+    options: [
+      { label: '启用', value: 'ENABLED' },
+      { label: '停用', value: 'DISABLED' }
+    ]
+  },
+  { key: 'description', label: '规则说明', type: 'textarea' as const }
+]);
+
+function openRuleCreate(): void {
+  ruleModal.editId = '';
+  ruleModal.model = {
+    ruleName: '',
+    flowCode: (ruleQuery.flowCode || 'PURCHASE') as CcmRule['flowCode'],
+    threshold: '',
+    frequency: '每日',
+    owner: '',
+    impactedCases: 0,
+    status: 'ENABLED',
+    description: ''
+  };
+  ruleModal.show = true;
+}
+
+function openRuleEdit(r: CcmRule): void {
+  ruleModal.editId = r.id;
+  ruleModal.model = {
+    ruleName: r.ruleName,
+    flowCode: r.flowCode,
+    threshold: r.threshold,
+    frequency: r.frequency,
+    owner: r.owner,
+    impactedCases: r.impactedCases,
+    status: r.status,
+    description: r.description
+  };
+  ruleModal.show = true;
+}
+
+function submitRule(): void {
+  const m = ruleModal.model;
+  if (!m.ruleName.trim() || !m.threshold.trim() || !m.owner.trim()) {
+    toastError('规则名称、阈值口径与责任人必填');
+    return;
+  }
+  if (ruleModal.editId) {
+    const target = rules.value.find(x => x.id === ruleModal.editId);
+    if (target) Object.assign(target, { ...m, ruleName: m.ruleName.trim() });
+    logTrail(ruleModal.editId, '编辑监控规则', m.ruleName);
+    toastOk('规则已更新（演示内存态）');
+  } else {
+    const item: CcmRule = {
+      id: uid('CCM-R'),
+      ...m,
+      ruleName: m.ruleName.trim(),
+      lastTriggered: '—'
+    };
+    rules.value.unshift(item);
+    logTrail(item.id, '新增监控规则', item.ruleName);
+    toastOk('监控规则已新增（演示内存态，刷新复位）');
+  }
+  ruleModal.show = false;
+}
+
+function removeRule(r: CcmRule): void {
+  rules.value = rules.value.filter(x => x.id !== r.id);
+  logTrail(r.id, '删除监控规则', r.ruleName);
+  if (detail.rule?.id === r.id) detail.show = false;
+  toastOk('规则已删除（演示内存态）');
+}
+
+function exportRulesCsv(): void {
+  const list = ruleFiltered.value;
+  if (!list.length) {
+    toastError('当前筛选结果为空，无可导出规则');
+    return;
+  }
+  const n = downloadCsv(
+    `CCM监控规则-${new Date().toISOString().slice(0, 10)}.csv`,
+    ['编号', '规则名称', '流程', '阈值口径', '频率', '状态', '影响案例', '最近触发', '责任人'],
+    list.map(r => [
+      r.id,
+      r.ruleName,
+      flowName(r.flowCode),
+      r.threshold,
+      r.frequency,
+      RULE_STATUS_MAP[r.status],
+      r.impactedCases,
+      r.lastTriggered,
+      r.owner
+    ])
+  );
+  toastOk(`已导出 ${n} 条规则（CSV，基于当前筛选全量）`);
+}
+
+function exportAlertsCsv(): void {
+  const list = alertFiltered.value;
+  if (!list.length) {
+    toastError('当前筛选结果为空，无可导出告警');
+    return;
+  }
+  const n = downloadCsv(
+    `CCM告警记录-${new Date().toISOString().slice(0, 10)}.csv`,
+    ['时间', '规则', '流程', '影响案例', '处置状态', '处理人', '摘要'],
+    list.map(a => [
+      a.time,
+      a.ruleName,
+      flowName(a.flowCode),
+      a.impactCases,
+      ALERT_STATUS_MAP[a.status],
+      a.handler,
+      a.summary
+    ])
+  );
+  toastOk(`已导出 ${n} 条告警（CSV，基于当前筛选全量）`);
+}
+
 const ruleColumns = [
   { title: '编号', key: 'id', width: 110, render: (r: CcmRule) => h('span', { class: 'mono' }, r.id) },
   {
@@ -292,9 +451,21 @@ const ruleColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 80,
+    width: 180,
+    fixed: 'right' as const,
     render: (r: CcmRule) =>
-      h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openRule(r) }, () => '详情')
+      h('div', { class: 'ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openRule(r) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openRuleEdit(r) }, () => '编辑'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeRule(r) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除规则「${r.ruleName}」？仅作用于当前演示内存态。`
+          }
+        )
+      ])
   }
 ];
 
@@ -326,15 +497,22 @@ const alertColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 80,
+    width: 140,
+    fixed: 'right' as const,
     render: (a: CcmAlert) =>
-      h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openAlert(a) }, () => '详情')
+      h('div', { class: 'ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openAlert(a) }, () => '详情'),
+        a.status !== 'CLOSED'
+          ? h(NButton, { text: true, type: 'warning', size: 'tiny', onClick: () => openDispose(a) }, () => '处置')
+          : null
+      ])
   }
 ];
 </script>
 
 <template>
   <AuditPage title="持续监控 CCM" desc="关键流程规则化持续监控：阈值、检测频率与告警处置闭环跟踪">
+    <PageAiAdvice page-key="processmining/ccm" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -408,6 +586,9 @@ const alertColumns = [
           @keyup.enter="((alertQuery.pageNum = 1), load)"
         />
       </AuditFilterBar>
+      <NButton size="small" secondary :disabled="!ruleFiltered.length" @click="exportRulesCsv">导出规则</NButton>
+      <NButton size="small" secondary :disabled="!alertFiltered.length" @click="exportAlertsCsv">导出告警</NButton>
+      <NButton size="small" type="primary" @click="openRuleCreate">新增规则</NButton>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NPopconfirm @positive-click="runCheck">
         <template #trigger>
@@ -437,6 +618,9 @@ const alertColumns = [
     </div>
 
     <PanelCard title="监控规则列表" :extra="`共 ${ruleFiltered.length} 条`">
+      <template #extra>
+        <NButton size="tiny" type="primary" ghost @click="openRuleCreate">新增规则</NButton>
+      </template>
       <NSpin :show="loading">
         <NDataTable
           class="dt"
@@ -448,7 +632,9 @@ const alertColumns = [
           :row-key="(r: CcmRule) => r.id"
         >
           <template #empty>
-            <NEmpty description="暂无监控规则" size="small" />
+            <NEmpty description="暂无监控规则，可点击新增" size="small">
+              <NButton size="tiny" type="primary" @click="openRuleCreate">新增规则</NButton>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -465,6 +651,9 @@ const alertColumns = [
     </PanelCard>
 
     <PanelCard title="告警记录" :extra="`共 ${alertFiltered.length} 条`">
+      <template #extra>
+        <NButton size="tiny" secondary :disabled="!alertFiltered.length" @click="exportAlertsCsv">导出告警 CSV</NButton>
+      </template>
       <NSpin :show="loading">
         <NDataTable
           class="dt"
@@ -531,6 +720,22 @@ const alertColumns = [
           <label>责任人</label>
           <p>{{ detail.rule.owner }}</p>
         </div>
+        <div class="d-block">
+          <label>维护留痕</label>
+          <DepthTrailTimeline :items="trailMap.get(detail.rule.id) || []" />
+        </div>
+        <template #footer>
+          <div class="drawer-footer">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton size="small" type="primary" @click="openRuleEdit(detail.rule)">编辑规则</NButton>
+            <NPopconfirm @positive-click="removeRule(detail.rule)">
+              <template #trigger>
+                <NButton size="small" type="error" ghost>删除</NButton>
+              </template>
+              确认删除该规则？仅作用于当前演示内存态。
+            </NPopconfirm>
+          </div>
+        </template>
       </NDrawerContent>
 
       <NDrawerContent v-if="detail.kind === 'alert' && detail.alert" :title="detail.alert.ruleName" closable>
@@ -628,6 +833,15 @@ const alertColumns = [
         </div>
       </template>
     </NModal>
+
+    <DepthFormDrawer
+      v-model:show="ruleModal.show"
+      :title="ruleModal.editId ? '编辑监控规则' : '新增监控规则'"
+      :fields="ruleFields"
+      :model="ruleModal.model"
+      :saving="ruleModal.saving"
+      @submit="submitRule"
+    />
   </AuditPage>
 </template>
 
@@ -663,14 +877,6 @@ const alertColumns = [
   align-items: center;
   gap: 12px;
   margin-bottom: 12px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -845,5 +1051,17 @@ const alertColumns = [
   font-size: 11px;
   color: var(--pv-muted);
   line-height: 1.5;
+}
+.ops {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.drawer-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
 }
 </style>

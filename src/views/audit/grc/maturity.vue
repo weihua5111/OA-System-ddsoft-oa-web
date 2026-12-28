@@ -2,12 +2,36 @@
 // 20261225-chenweihua：FE-W31-05 GRC 成熟度。
 // 六维度等级与得分条 + 历年趋势（纯 SVG 折线）+ 对标差距表 + 详情抽屉 + 发起评估弹窗。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NModal, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { grcArchMainApi } from '../api/grc-arch-main-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import type { MaturityDimension } from '../demo/ext/grc-arch-main';
+import {
+  C01TraceTimeline,
+  addTrace,
+  exportCsv,
+  fileStamp,
+  overlayList,
+  overlayUpsert,
+  traceScope
+} from '../demo/ext/depth-C01';
+import type { C01Column } from '../demo/ext/depth-C01';
+import type { MaturityDimension, MaturityLevel } from '../demo/ext/grc-arch-main';
 
 defineOptions({ name: 'AuditGrcMaturity' });
 
@@ -34,7 +58,8 @@ async function load(): Promise<void> {
   loading.value = true;
   err.value = '';
   try {
-    dimensions.value = await grcArchMainApi.maturity.dimensions();
+    const data = await grcArchMainApi.maturity.dimensions();
+    dimensions.value = overlayList('c01-maturity', data || []);
   } catch (e) {
     err.value = errText(e);
     dimensions.value = [];
@@ -51,8 +76,112 @@ const detailShow = ref(false);
 const detail = ref<MaturityDimension | null>(null);
 
 function openDetail(d: MaturityDimension): void {
-  detail.value = d;
+  const [merged] = overlayList('c01-maturity', [d]);
+  detail.value = merged ?? d;
   detailShow.value = true;
+}
+
+function persistDetail(): void {
+  if (!detail.value) return;
+  overlayUpsert('c01-maturity', detail.value, true);
+  const idx = dimensions.value.findIndex(d => d.id === detail.value?.id);
+  if (idx >= 0) dimensions.value[idx] = detail.value;
+}
+
+// ---------------- 评分编辑 / 趋势维护 / 导出 ----------------
+
+const scoreModal = reactive({
+  show: false,
+  form: { score: 0, benchmark: 0, level: 1 as MaturityLevel, desc: '' }
+});
+
+const LEVEL_OPTIONS = [1, 2, 3, 4, 5].map(v => ({ label: LEVEL_LABEL[v], value: v }));
+
+function openScoreEdit(): void {
+  const d = detail.value;
+  if (!d) return;
+  scoreModal.form = { score: d.score, benchmark: d.benchmark, level: d.level, desc: d.desc };
+  scoreModal.show = true;
+}
+
+function submitScore(): void {
+  const d = detail.value;
+  if (!d) return;
+  const f = scoreModal.form;
+  if (
+    f.score === null ||
+    f.score < 0 ||
+    f.score > 100 ||
+    f.benchmark === null ||
+    f.benchmark < 0 ||
+    f.benchmark > 100
+  ) {
+    toastError('得分与基准需为 0-100 的数值');
+    return;
+  }
+  d.score = Number(f.score);
+  d.benchmark = Number(f.benchmark);
+  d.level = f.level;
+  d.desc = f.desc.trim() || d.desc;
+  persistDetail();
+  addTrace(
+    traceScope('grc-maturity', d.id),
+    '编辑成熟度评分',
+    `得分 ${d.score} / 基准 ${d.benchmark} / ${LEVEL_LABEL[d.level]}`
+  );
+  scoreModal.show = false;
+  toastOk('评分已保存并留痕（演示内存态，刷新复位）');
+}
+
+const trendForm = reactive({ year: String(new Date().getFullYear()), score: 0 });
+
+function addTrend(): void {
+  const d = detail.value;
+  if (!d) return;
+  const year = trendForm.year.trim();
+  if (!/^\d{4}$/.test(year)) {
+    toastError('请填写 4 位年份');
+    return;
+  }
+  if (trendForm.score === null || trendForm.score < 0 || trendForm.score > 100) {
+    toastError('得分需为 0-100');
+    return;
+  }
+  if (d.trend.some(t => t.year === year)) {
+    toastError(`${year} 年趋势点已存在，请先删除原记录`);
+    return;
+  }
+  d.trend.push({ year, score: Number(trendForm.score) });
+  d.trend.sort((a, b) => a.year.localeCompare(b.year));
+  persistDetail();
+  addTrace(traceScope('grc-maturity', d.id), '追加历年得分', `${year} 年 ${trendForm.score} 分`);
+  trendForm.score = 0;
+  toastOk('趋势点已追加');
+}
+
+function removeTrend(year: string): void {
+  const d = detail.value;
+  if (!d) return;
+  d.trend = d.trend.filter(t => t.year !== year);
+  persistDetail();
+  addTrace(traceScope('grc-maturity', d.id), '删除历年得分', year);
+  toastOk('趋势点已删除');
+}
+
+const exportColumns: C01Column<MaturityDimension>[] = [
+  { title: '编号', key: 'code' },
+  { title: '维度', key: 'name' },
+  { title: '等级', key: 'level', format: d => LEVEL_LABEL[d.level] },
+  { title: '本企业得分', key: 'score' },
+  { title: '行业基准', key: 'benchmark' },
+  { title: '差距', key: 'gap', format: d => (d.benchmark - d.score > 0 ? `-${d.benchmark - d.score}` : '持平') },
+  { title: '维度说明', key: 'desc' }
+];
+
+function exportMaturity(): void {
+  const count = exportCsv(`GRC成熟度对标-${fileStamp()}`, exportColumns, dimensions.value);
+  addTrace(traceScope('grc-maturity', '*'), '导出成熟度对标 CSV', `${count} 个维度`);
+  toastOk(`已导出 ${count} 个维度（CSV）`);
 }
 
 // ---------------- 发起评估 ----------------
@@ -66,9 +195,11 @@ function openEvaluate(): void {
 async function submitEvaluate(): Promise<void> {
   evalModal.saving = true;
   try {
-    dimensions.value = await grcArchMainApi.maturity.evaluate();
+    await grcArchMainApi.maturity.evaluate();
+    addTrace(traceScope('grc-maturity', '*'), '发起本轮成熟度评估');
     toastOk('本轮成熟度评估已完成，得分已更新');
     evalModal.show = false;
+    await load();
   } catch (e) {
     toastError(e);
   } finally {
@@ -135,8 +266,10 @@ const gapColumns = [
 
 <template>
   <AuditPage title="GRC 成熟度" desc="战略、组织、流程、数据、技术、文化六维度成熟度等级、历年趋势与行业对标差距">
+    <PageAiAdvice page-key="grc/maturity" />
     <template #actions>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportMaturity">导出 CSV</NButton>
       <NButton size="small" type="primary" @click="openEvaluate">发起评估</NButton>
     </template>
 
@@ -230,7 +363,7 @@ const gapColumns = [
           <p>{{ detail.desc }}</p>
         </div>
         <div class="d-block">
-          <label>历年得分</label>
+          <label>历年得分（{{ detail.trend.length }}）</label>
           <div class="trend-list">
             <div v-for="t in detail.trend" :key="t.year" class="trend-row">
               <span class="trend-year">{{ t.year }}</span>
@@ -238,12 +371,67 @@ const gapColumns = [
                 <span class="score-fill" :style="{ width: t.score + '%', background: 'var(--pv-primary)' }"></span>
               </div>
               <span class="num">{{ t.score }}</span>
+              <NPopconfirm @positive-click="removeTrend(t.year)">
+                <template #trigger>
+                  <NButton text type="error" size="tiny">删除</NButton>
+                </template>
+                确认删除 {{ t.year }} 年得分点？
+              </NPopconfirm>
             </div>
           </div>
-          <NEmpty v-if="!detail.trend.length" description="暂无历年得分" size="small" />
+          <NEmpty v-if="!detail.trend.length" description="暂无历年得分，可在下方追加" size="small" />
+          <div class="trend-add">
+            <NInput v-model:value="trendForm.year" size="small" placeholder="年份" style="width: 90px" />
+            <NInputNumber
+              v-model:value="trendForm.score"
+              size="small"
+              :min="0"
+              :max="100"
+              :precision="0"
+              placeholder="得分"
+              style="width: 110px"
+            />
+            <NButton size="small" type="primary" ghost @click="addTrend">追加年度得分</NButton>
+          </div>
         </div>
+        <div class="d-block">
+          <label>本会话操作留痕</label>
+          <C01TraceTimeline :id="detail.id" entity="grc-maturity" />
+        </div>
+        <template #footer>
+          <div class="drawer-foot">
+            <NButton size="small" @click="detailShow = false">关闭</NButton>
+            <NButton size="small" @click="exportMaturity">导出</NButton>
+            <NButton size="small" type="primary" @click="openScoreEdit">编辑评分</NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
+
+    <NModal v-model:show="scoreModal.show" preset="card" title="编辑成熟度评分" :style="{ width: '480px' }">
+      <div class="score-form">
+        <label>本企业得分（0-100）</label>
+        <NInputNumber v-model:value="scoreModal.form.score" :min="0" :max="100" :precision="0" style="width: 100%" />
+        <label>行业基准（0-100）</label>
+        <NInputNumber
+          v-model:value="scoreModal.form.benchmark"
+          :min="0"
+          :max="100"
+          :precision="0"
+          style="width: 100%"
+        />
+        <label>成熟度等级</label>
+        <NSelect v-model:value="scoreModal.form.level" :options="LEVEL_OPTIONS" />
+        <label>维度说明</label>
+        <NInput v-model:value="scoreModal.form.desc" type="textarea" :rows="3" />
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="scoreModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" @click="submitScore">保存</NButton>
+        </div>
+      </template>
+    </NModal>
 
     <NModal v-model:show="evalModal.show" preset="card" :style="{ width: '480px' }" title="发起成熟度评估">
       <p class="modal-text">将按战略、组织、流程、数据、技术、文化六维度重新评分，本轮评估结果将覆盖当前得分。</p>
@@ -262,6 +450,28 @@ const gapColumns = [
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: 16px;
+}
+.trend-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.drawer-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.score-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.score-form label {
+  font-size: 12px;
+  color: var(--pv-text-2);
 }
 .score-row {
   display: flex;
@@ -403,14 +613,6 @@ const gapColumns = [
   border-radius: var(--pv-radius);
   color: var(--pv-error);
   font-size: 12px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

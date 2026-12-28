@@ -18,12 +18,21 @@ import {
   NTag
 } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import AiAdvice from '../components/AiAdvice.vue';
+import GapBCrudHost from '../components/gap/gapB-CrudHost.vue';
+import GapBRowOps from '../components/gap/gapB-RowOps.vue';
+import GapBConfirmButton from '../components/gap/gapB-ConfirmButton.vue';
+import { type GapBField } from '../components/gap/gapB-kit';
 import { projectApi } from '../api/project-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { SAMPLE_METHOD_MAP, SAMPLE_RESULT_MAP } from '../demo/ext/project-ext';
+import { c04Advice, downloadCsv } from '../demo/ext/depth-C04';
 import type { AuditProject, SampleMethod, SampleRecord, SampleResult } from '../demo/ext/project-ext';
 
 defineOptions({ name: 'AuditProjectSampling' });
+
+// B 批：行内编辑/删除宿主（列 render 先于下方逻辑定义，ref 提前声明）
+const gapBHost = ref<InstanceType<typeof GapBCrudHost> | null>(null);
 
 const route = useRoute();
 const router = useRouter();
@@ -37,6 +46,21 @@ const RESULT_OPTIONS = (Object.keys(SAMPLE_RESULT_MAP) as SampleResult[]).map(k 
   label: SAMPLE_RESULT_MAP[k],
   value: k
 }));
+
+// B 批：抽样记录内存态编辑字段（删除由 GapBCrudHost 承载，刷新复位）
+const gapBFields: GapBField[] = [
+  { key: 'code', label: '样本编号', required: true },
+  { key: 'population', label: '抽样总体', required: true, span: 2 },
+  { key: 'programCode', label: '关联程序编号' },
+  { key: 'method', label: '抽样方法', type: 'select', options: METHOD_OPTIONS },
+  { key: 'popSize', label: '总体规模(笔)', type: 'number', min: 0 },
+  { key: 'popAmount', label: '总体金额(万元)', type: 'number', min: 0 },
+  { key: 'sampleSize', label: '样本量', type: 'number', min: 1 },
+  { key: 'confidence', label: '置信水平(%)', type: 'number', min: 0, max: 100 },
+  { key: 'materiality', label: '重要性(万元)', type: 'number', min: 0 },
+  { key: 'tolerable', label: '可容忍误差(万元)', type: 'number', min: 0 },
+  { key: 'sampler', label: '抽样人' }
+];
 
 function resultTagType(r: SampleResult): 'success' | 'warning' | 'error' {
   if (r === 'ALL_OK') return 'success';
@@ -199,6 +223,47 @@ function openDetail(s: SampleRecord): void {
   detail.show = true;
 }
 
+function exportCsv(): void {
+  if (!rows.value.length) {
+    toastError('暂无抽样记录可导出');
+    return;
+  }
+  downloadCsv(
+    `审计抽样_${project.value?.code || pid}.csv`,
+    [
+      '样本编号',
+      '抽样总体',
+      '关联程序',
+      '总体规模(笔)',
+      '总体金额(万元)',
+      '抽样方法',
+      '样本量',
+      '置信水平(%)',
+      '重要性水平',
+      '可容忍误差',
+      '结果',
+      '抽样人',
+      '结果说明'
+    ],
+    rows.value.map(s => [
+      s.code,
+      s.population,
+      s.programCode,
+      s.popSize,
+      s.popAmount,
+      SAMPLE_METHOD_MAP[s.method],
+      s.sampleSize,
+      s.confidence,
+      s.materiality,
+      s.tolerable,
+      SAMPLE_RESULT_MAP[s.result],
+      s.sampler,
+      s.note || ''
+    ])
+  );
+  toastOk(`已导出 ${rows.value.length} 条抽样记录（CSV）`);
+}
+
 const sampleColumns = [
   { title: '样本编号', key: 'code', width: 120, render: (s: SampleRecord) => h('span', { class: 'mono' }, s.code) },
   {
@@ -261,11 +326,19 @@ const sampleColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 170,
+    width: 286,
     render: (s: SampleRecord) =>
-      h('div', { class: 'ops' }, [
+      h('div', { class: 'ops gapb-ops-cell' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(s) }, () => '详情'),
-        h(NButton, { text: true, type: 'warning', size: 'tiny', onClick: () => openResult(s) }, () => '登记结果')
+        h(NButton, { text: true, type: 'warning', size: 'tiny', onClick: () => openResult(s) }, () => '登记结果'),
+        h(GapBRowOps, {
+          row: s,
+          editText: '编辑',
+          deleteText: '删除',
+          confirmTitle: `确认删除抽样记录「${s.code}」？删除仅作用于当前页面内存态，刷新后复位。`,
+          onEdit: (x: SampleRecord) => gapBHost.value?.openEdit(x),
+          onDelete: (x: SampleRecord) => gapBHost.value?.remove(x)
+        })
       ])
   }
 ];
@@ -273,8 +346,10 @@ const sampleColumns = [
 
 <template>
   <AuditPage title="审计抽样" desc="围绕审计程序确定抽样总体、抽样方法、样本量与置信水平，登记样本结果并与审计程序互链">
+    <AiAdvice :advice="c04Advice('project/sampling')" page-key="project/sampling" />
     <template #actions>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" :disabled="!rows.length" @click="exportCsv">导出 CSV</NButton>
       <NButton size="small" type="primary" @click="openCreate">生成抽样</NButton>
     </template>
 
@@ -416,7 +491,13 @@ const sampleColumns = [
       <template #footer>
         <div class="m-foot">
           <NButton size="small" @click="resultModal.show = false">取消</NButton>
-          <NButton size="small" type="primary" :loading="resultModal.saving" @click="submitResult">保存</NButton>
+          <GapBConfirmButton
+            size="small"
+            type="primary"
+            text="保存结果"
+            title="确认提交样本结果？提交后结果将写入当前抽样记录（演示内存态，刷新后复位）。"
+            @confirm="submitResult"
+          />
         </div>
       </template>
     </NModal>
@@ -474,6 +555,16 @@ const sampleColumns = [
         </div>
       </NDrawerContent>
     </NDrawer>
+
+    <!-- B 批：编辑 / 删除抽样记录（内存态） -->
+    <GapBCrudHost
+      ref="gapBHost"
+      v-model:rows="rows"
+      :fields="gapBFields"
+      id-prefix="SMP"
+      title="抽样记录"
+      edit-title="编辑抽样记录（演示）"
+    />
   </AuditPage>
 </template>
 
@@ -521,14 +612,6 @@ const sampleColumns = [
   border-radius: var(--pv-radius);
   padding: 12px 16px 16px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -664,5 +747,11 @@ const sampleColumns = [
   color: var(--pv-text);
   line-height: 1.55;
   white-space: pre-wrap;
+}
+.gapb-ops-cell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
 }
 </style>

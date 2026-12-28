@@ -32,6 +32,44 @@ export function useOrderActions(orderId: string, detail: Ref<Api.Reservation.Ord
   const router = useRouter();
   const { t } = usePortalText();
 
+  /** 直提动作进行中（用于顶部主操作区按钮 loading 与防重入） */
+  const acting = ref('');
+  /** 原因弹窗提交中 */
+  const reasonSaving = ref(false);
+
+  function errMessage(e: unknown, fallback: string) {
+    return (e as { message?: string })?.message || fallback;
+  }
+
+  function notifyError(e: unknown, fallback: string) {
+    window.$message?.error(errMessage(e, fallback));
+  }
+
+  function notifySuccess(text: string) {
+    window.$message?.success(text);
+  }
+
+  /** 无弹层动作的统一提交壳：防重入 → 业务失败提示且不刷新 → 成功提示并刷新详情 */
+  function runDirect(action: string, run: () => Promise<{ error?: unknown } | null | undefined>) {
+    if (acting.value) return;
+    acting.value = action;
+    run()
+      .then(res => {
+        if (res?.error) {
+          notifyError(res.error, '操作失败');
+          return undefined;
+        }
+        notifySuccess('操作成功');
+        return refreshAfterAction();
+      })
+      .catch((e: unknown) => {
+        notifyError(e, '操作失败');
+      })
+      .finally(() => {
+        acting.value = '';
+      });
+  }
+
   const reasonVisible = ref(false);
   const reason = ref('');
   const pendingAction = ref('');
@@ -97,7 +135,10 @@ export function useOrderActions(orderId: string, detail: Ref<Api.Reservation.Ord
         channel: payChannel.value,
         tradeNo: payTradeNo.value || undefined
       });
-      if (res.error) return;
+      if (res.error) {
+        notifyError(res.error, '收款失败');
+        return;
+      }
       payVisible.value = false;
       payAmount.value = null;
       payChannel.value = 'offline';
@@ -105,10 +146,12 @@ export function useOrderActions(orderId: string, detail: Ref<Api.Reservation.Ord
       const detailRes = await fetchOrderDetail(orderId);
       detail.value = detailRes.data;
       loadPayList().catch(() => {});
+      notifySuccess('收款已确认');
     } catch (e) {
       // 20261008-审计修复：补 catch 防 Uncaught (in promise)
       // eslint-disable-next-line no-console
       console.error('[order-detail] pay confirm failed:', e);
+      notifyError(e, '收款失败');
     } finally {
       paySaving.value = false;
     }
@@ -161,14 +204,19 @@ export function useOrderActions(orderId: string, detail: Ref<Api.Reservation.Ord
         newSlotId: rescheduleSlotId.value,
         changeFields: ['slotId']
       });
-      if (res.error) return;
+      if (res.error) {
+        notifyError(res.error, '改期失败');
+        return;
+      }
       rescheduleVisible.value = false;
       const detailRes = await fetchOrderDetail(orderId);
       detail.value = detailRes.data;
+      notifySuccess('改期成功');
     } catch (e) {
       // 20261008-审计修复：补 catch 防 Uncaught (in promise)
       // eslint-disable-next-line no-console
       console.error('[order-detail] reschedule failed:', e);
+      notifyError(e, '改期失败');
     } finally {
       rescheduleSaving.value = false;
     }
@@ -184,16 +232,21 @@ export function useOrderActions(orderId: string, detail: Ref<Api.Reservation.Ord
         toUserId: transferTarget.value,
         reason: transferReason.value
       });
-      if (res.error) return;
+      if (res.error) {
+        notifyError(res.error, '转派失败');
+        return;
+      }
       transferVisible.value = false;
       transferTarget.value = '';
       transferReason.value = '';
       const detailRes = await fetchOrderDetail(orderId);
       detail.value = detailRes.data;
+      notifySuccess('转派成功');
     } catch (e) {
       // 20261008-审计修复：补 catch 防 Uncaught (in promise)
       // eslint-disable-next-line no-console
       console.error('[order-detail] transfer failed:', e);
+      notifyError(e, '转派失败');
     } finally {
       transferSaving.value = false;
     }
@@ -212,7 +265,7 @@ export function useOrderActions(orderId: string, detail: Ref<Api.Reservation.Ord
       return;
     }
     if (action === 'reschedule') {
-      openReschedule().catch(() => {});
+      openReschedule().catch((e: unknown) => notifyError(e, '时段加载失败'));
       return;
     }
     if (action === 'transfer') {
@@ -230,28 +283,25 @@ export function useOrderActions(orderId: string, detail: Ref<Api.Reservation.Ord
     // 20261009-audit 补齐：approve/accept 为直接提交，result 走结果确认。
     // 受理接口后端本期新增（POST /reservation/order/accept），此前 submitted 态动作无落点。
     if (action === 'approve') {
-      approvalOrder({ id: orderId, approved: true })
-        .then(refreshAfterAction)
-        .catch(() => {});
+      runDirect(action, () => approvalOrder({ id: orderId, approved: true }));
       return;
     }
     if (action === 'accept') {
-      acceptOrder({ id: orderId, accepted: true })
-        .then(refreshAfterAction)
-        .catch(() => {});
+      runDirect(action, () => acceptOrder({ id: orderId, accepted: true }));
       return;
     }
     // provider_confirm 由后端按 ASSIGNED 状态推断 confirmType=provider，无需显式传
     if (action === 'provider_confirm') {
-      confirmOrder({ id: orderId })
-        .then(refreshAfterAction)
-        .catch(() => {});
+      runDirect(action, () => confirmOrder({ id: orderId }));
       return;
     }
     if (action === 'applicant_confirm' || action === 'confirm' || action === 'result') {
-      confirmOrder({ id: orderId })
-        .then(refreshAfterAction)
-        .catch(() => {});
+      runDirect(action, () => confirmOrder({ id: orderId }));
+      return;
+    }
+    // 20261228-chenweihua：result_confirmed 下发的「去评价」原先没有分支，点击静默无反应
+    if (action === 'review') {
+      router.push({ path: '/reservation/review', query: { orderId } });
       return;
     }
     // start/finish 进执行页完成服务表单与结果录入（ExecuteSubmitCmd 支持 action 推断）
@@ -272,21 +322,29 @@ export function useOrderActions(orderId: string, detail: Ref<Api.Reservation.Ord
 
   /** 原因弹窗提交：按 pendingAction 分发到取消/审批驳回/受理驳回/受约人拒单 */
   async function confirmCancel() {
-    if (!reason.value) return;
+    if (!reason.value || reasonSaving.value) return;
     const action = pendingAction.value;
+    reasonSaving.value = true;
     try {
+      let res: { error?: unknown } | undefined;
       if (action === 'reject_approval') {
-        await approvalOrder({ id: orderId, approved: false, comment: reason.value });
+        res = await approvalOrder({ id: orderId, approved: false, comment: reason.value });
       } else if (action === 'reject') {
-        await acceptOrder({ id: orderId, accepted: false, comment: reason.value });
+        res = await acceptOrder({ id: orderId, accepted: false, comment: reason.value });
       } else if (action === 'provider_reject') {
-        await confirmOrder({ id: orderId, confirmType: 'provider', accepted: false, opinion: reason.value });
+        res = await confirmOrder({ id: orderId, confirmType: 'provider', accepted: false, opinion: reason.value });
       } else {
-        await cancelOrder({ id: orderId, reason: reason.value });
+        res = await cancelOrder({ id: orderId, reason: reason.value });
+      }
+      // 20261228-chenweihua：业务失败时保留弹窗与已填原因，便于修改重试
+      if (res?.error) {
+        notifyError(res.error, '提交失败');
+        return;
       }
       reasonVisible.value = false;
       reason.value = '';
       pendingAction.value = '';
+      notifySuccess('操作成功');
       // 20261009-audit：原来这里写成 `refreshAfterAction().catch(() => {})`，
       // 但 refreshAfterAction 内部已经有 `.catch(() => {})`，返回的 promise 永不 reject，
       // 挂在这里的 catch 是走不到的死代码，已去掉。
@@ -295,16 +353,39 @@ export function useOrderActions(orderId: string, detail: Ref<Api.Reservation.Ord
       // 20261008-审计修复：补 catch 防 Uncaught (in promise)
       // eslint-disable-next-line no-console
       console.error('[order-detail] submit failed:', e);
+      notifyError(e, '提交失败');
+    } finally {
+      reasonSaving.value = false;
     }
+  }
+
+  /** 流水方向标签：退款 / 收款 */
+  function payDirectionLabel(direction?: string) {
+    return direction === 'refund' ? '退费' : '收款';
+  }
+
+  /** 流水状态标签：未知值回落原值，空值回落 '--' */
+  function payStatusLabel(status?: string) {
+    const map: Record<string, string> = {
+      success: '支付成功',
+      paid: '已支付',
+      pending: '待处理',
+      failed: '支付失败',
+      refunded: '已退款',
+      closed: '已关闭'
+    };
+    if (!status) return '--';
+    return map[status] ?? status;
   }
 
   /** 支付流水列：方向/渠道/金额/流水号/时间 */
   const payColumns = [
     {
-      title: t('action', 'pay_flow'),
+      // 20261228-chenweihua：该列内容是「收款/退费」，原先错用 pay_flow（支付流水）做表头
+      title: '方向',
       key: 'direction',
       width: 80,
-      render: (row: Api.Reservation.OrderPay) => (row.direction === 'refund' ? '退费' : '收款')
+      render: (row: Api.Reservation.OrderPay) => payDirectionLabel(row.direction)
     },
     {
       title: t('action', 'pay_channel'),
@@ -328,6 +409,8 @@ export function useOrderActions(orderId: string, detail: Ref<Api.Reservation.Ord
   ];
 
   return {
+    acting,
+    reasonSaving,
     reasonVisible,
     reason,
     pendingAction,
@@ -349,6 +432,8 @@ export function useOrderActions(orderId: string, detail: Ref<Api.Reservation.Ord
     pays,
     slotMode,
     payColumns,
+    payDirectionLabel,
+    payStatusLabel,
     loadPayList,
     confirmPay,
     openReschedule,

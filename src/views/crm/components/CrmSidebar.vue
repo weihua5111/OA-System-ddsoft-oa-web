@@ -5,10 +5,14 @@
 // 约束：分组与顺序只读 CRM_NAV，不在组件内另写一份菜单；徽标/角标不另建统计口径。
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { useSidebarCollapsed } from '@/composables/use-sidebar-collapsed';
 import { CRM_GROUPS, CRM_NAV, type CrmNavItem } from '../demo/catalog';
 
 const route = useRoute();
 const router = useRouter();
+
+/** 20261228-chenweihua：左侧栏整体收起/展开（与 CrmTopbar 共享状态，按钮已移至顶栏面包屑左侧） */
+const sideCollapsed = useSidebarCollapsed('crm');
 
 /** 侧栏图标：线性风格，尺寸由 CSS 控制 */
 const ICONS: Record<string, string> = {
@@ -60,7 +64,7 @@ function go(path: string): void {
 </script>
 
 <template>
-  <aside class="crm-side">
+  <aside class="crm-side" :class="{ 'is-collapsed': sideCollapsed }">
     <div class="brand">
       <div class="brand-mark">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8">
@@ -106,6 +110,7 @@ function go(path: string): void {
 
 <style scoped>
 .crm-side {
+  position: relative;
   width: 216px;
   flex: 0 0 216px;
   display: flex;
@@ -113,6 +118,10 @@ function go(path: string): void {
   background: var(--pv-surface);
   border-right: 1px solid var(--pv-border-soft);
   min-height: 0;
+}
+/* 20261228-chenweihua：收起后侧栏完全隐藏、不占列；收起/展开按钮在顶栏面包屑左侧内联显示 */
+.crm-side.is-collapsed {
+  display: none;
 }
 
 .brand {

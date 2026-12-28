@@ -6,6 +6,7 @@
 import { computed, defineAsyncComponent, provide, ref, watch } from 'vue';
 import { type LocationQueryRaw, useRoute, useRouter } from 'vue-router';
 import { extendedViews } from '@/store/modules/route/extended-views';
+import { useSidebarCollapsed } from '@/composables/use-sidebar-collapsed';
 import { hrCan } from './core/perms';
 import { hdb } from './demo/store';
 import HrWorkspaceTopbar from './components/hr-workspace-topbar.vue';
@@ -15,6 +16,9 @@ defineOptions({ name: 'HrWorkspace' });
 
 const route = useRoute();
 const router = useRouter();
+
+/** 20261228-chenweihua：左侧栏整体收起/展开（与 HrWorkspaceTopbar 共享状态，按钮已移至顶栏面包屑左侧） */
+const sideCollapsed = useSidebarCollapsed('hr-workspace');
 
 // 20261119-chenweihua：嵌入态标记——hr-page 据此隐藏自带的演示开关/角色选择器，全局 chrome 由顶栏接管，避免重复。
 provide('hrEmbedded', true);
@@ -115,8 +119,8 @@ defineExpose({ select, onSearch, activeKey, activeLabel });
 </script>
 
 <template>
-  <div class="hr-workspace">
-    <aside class="hr-side">
+  <div class="hr-workspace" :class="{ 'hr-workspace--side-collapsed': sideCollapsed }">
+    <aside class="hr-side" :class="{ 'is-collapsed': sideCollapsed }">
       <div class="brand">
         <div class="brand-mark">
           <svg viewBox="0 0 32 32" width="24" height="24">
@@ -217,6 +221,10 @@ defineExpose({ select, onSearch, activeKey, activeLabel });
   border-right: 1px solid var(--pv-border-soft);
   position: relative;
   z-index: 5;
+}
+/* 20261228-chenweihua：收起后侧栏完全隐藏、不占列；收起/展开按钮在顶栏面包屑左侧内联显示 */
+.hr-side.is-collapsed {
+  display: none;
 }
 .brand {
   display: flex;
@@ -345,4 +353,7 @@ defineExpose({ select, onSearch, activeKey, activeLabel });
     justify-content: center;
   }
 }
+
+/* 20261228-chenweihua：侧栏收起后主内容左右贴边、无左右留白；展开态保持原样（左侧有留白、右侧无留白） */
+/* 20261228-chenweihua：侧栏收起后不再清空内容区左右间距，沿用默认左右外边距/内边距，与上下间距保持一致 */
 </style>

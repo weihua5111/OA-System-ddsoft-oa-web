@@ -3,14 +3,31 @@
 // 经营指标表（目标值 / 实际值 / 达成率，偏差 >10% 红标），单位 / 年度 + 关键词筛选与分页；
 // 纯 CSS 目标—实际柱状对比图、指标详情抽屉、指标录入弹窗内存操作。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
-import { stratCoreApi } from '../api/strat-core-ext-api';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import SpecialMethodPanel from '../special/parts/SpecialMethodPanel.vue';
+import { c10StratCoreApi, stratCoreApi } from '../api/strat-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { C10TraceList, createPageTrail, exportTableCsv, fileStamp } from '../demo/ext/depth-C10';
 import type { PerfIndicator } from '../demo/ext/strat-core';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditStrategyPerformance' });
+
+const pageTrail = createPageTrail();
 
 const loading = ref(false);
 const err = ref('');
@@ -110,6 +127,7 @@ function openDetail(item: PerfIndicator): void {
 const modal = reactive({
   show: false,
   saving: false,
+  editingId: '',
   form: {
     unit: '',
     year: new Date().getFullYear(),
@@ -121,8 +139,8 @@ const modal = reactive({
   }
 });
 
-function openCreate(): void {
-  modal.form = {
+function emptyForm() {
+  return {
     unit: '',
     year: new Date().getFullYear(),
     indicator: '',
@@ -130,6 +148,25 @@ function openCreate(): void {
     target: 0,
     actual: 0,
     note: ''
+  };
+}
+
+function openCreate(): void {
+  modal.editingId = '';
+  modal.form = emptyForm();
+  modal.show = true;
+}
+
+function openEdit(item: PerfIndicator): void {
+  modal.editingId = item.id;
+  modal.form = {
+    unit: item.unit,
+    year: item.year,
+    indicator: item.indicator,
+    unitLabel: item.unitLabel,
+    target: item.target,
+    actual: item.actual,
+    note: item.note
   };
   modal.show = true;
 }
@@ -156,14 +193,73 @@ async function submit(): Promise<void> {
   }
   modal.saving = true;
   try {
-    await stratCoreApi.perf.create({ ...f, target, actual });
-    toastOk('绩效指标已录入');
+    const cmd = { ...f, target, actual };
+    if (modal.editingId) {
+      await c10StratCoreApi.perf.update(modal.editingId, cmd);
+      pageTrail.push('编辑绩效指标', f.indicator);
+      toastOk('绩效指标已更新，达成率与偏差已重算');
+    } else {
+      await stratCoreApi.perf.create(cmd);
+      pageTrail.push('录入绩效指标', f.indicator);
+      toastOk('绩效指标已录入');
+    }
     modal.show = false;
     await load();
+    if (detail.item && detail.item.id === modal.editingId) {
+      const fresh = rows.value.find(r => r.id === modal.editingId);
+      if (fresh) detail.item = fresh;
+    }
   } catch (e) {
     toastError(e);
   } finally {
     modal.saving = false;
+  }
+}
+
+async function removePerf(item: PerfIndicator): Promise<void> {
+  try {
+    await c10StratCoreApi.perf.remove(item.id);
+    pageTrail.push('删除绩效指标', item.code);
+    toastOk(`指标 ${item.code} 已删除`);
+    if (detail.item?.id === item.id) detail.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function exportCsv(): Promise<void> {
+  try {
+    const page = await stratCoreApi.perf.page({
+      unit: query.unit || undefined,
+      year: query.year || undefined,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
+    });
+    if (!page.rows.length) {
+      toastError('当前筛选结果为空，无可导出数据');
+      return;
+    }
+    exportTableCsv(
+      `经营绩效指标-${fileStamp()}.csv`,
+      [
+        { title: '编号', key: 'code' },
+        { title: '考核单位', key: 'unit' },
+        { title: '年度', key: 'year' },
+        { title: '指标', key: 'indicator' },
+        { title: '单位', key: 'unitLabel' },
+        { title: '目标值', key: 'target' },
+        { title: '实际值', key: 'actual' },
+        { title: '达成率(%)', key: 'attainment' },
+        { title: '偏差(%)', key: 'deviation' },
+        { title: '说明', key: 'note' }
+      ],
+      page.rows
+    );
+    toastOk(`已按当前筛选导出 ${page.rows.length} 项指标（CSV）`);
+  } catch (e) {
+    toastError(e, '导出失败');
   }
 }
 
@@ -206,10 +302,19 @@ const perfColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 96,
+    width: 170,
     render: (r: PerfIndicator) =>
       h('div', { class: 'ops' }, [
-        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情')
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removePerf(r) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除指标 ${r.code}？仅作用于演示内存态。`
+          }
+        )
       ])
   }
 ];
@@ -217,6 +322,7 @@ const perfColumns = [
 
 <template>
   <AuditPage title="经营绩效审计" desc="经营指标目标与实际达成对比、偏差预警与绩效责任跟踪；偏差超 10% 纳入红标关注">
+    <PageAiAdvice page-key="strategy/performance" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -251,7 +357,8 @@ const perfColumns = [
         <span class="filter-tip">偏差超 10% 红标：{{ overCount }} 项</span>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-      <NButton size="small" type="primary" @click="openCreate">指标录入</NButton>
+      <NButton size="small" @click="exportCsv">导出 CSV</NButton>
+      <NButton size="small" type="primary" @click="openCreate">新增指标</NButton>
     </template>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
@@ -269,7 +376,9 @@ const perfColumns = [
             :row-key="(r: PerfIndicator) => r.id"
           >
             <template #empty>
-              <NEmpty description="暂无绩效指标数据" size="small" />
+              <NEmpty description="暂无绩效指标数据，可录入目标与实际值" size="small">
+                <NButton size="small" type="primary" @click="openCreate">新增指标</NButton>
+              </NEmpty>
             </template>
           </NDataTable>
         </NSpin>
@@ -374,12 +483,28 @@ const perfColumns = [
           <label>指标说明</label>
           <p>{{ detail.item.note || '-' }}</p>
         </div>
+        <div class="d-block">
+          <label>操作轨迹（演示内存态，刷新复位）</label>
+          <C10TraceList :items="pageTrail.items" />
+        </div>
+        <template #footer>
+          <div class="drawer-foot">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton size="small" type="primary" @click="openEdit(detail.item!)">编辑</NButton>
+            <NPopconfirm :positive-button-props="{ type: 'error' }" @positive-click="removePerf(detail.item!)">
+              <template #trigger>
+                <NButton size="small" type="error" ghost>删除</NButton>
+              </template>
+              确认删除该绩效指标？仅作用于演示内存态。
+            </NPopconfirm>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
 
-    <!-- 指标录入 -->
+    <!-- 指标录入 / 编辑 -->
     <NDrawer v-model:show="modal.show" :width="600" placement="right">
-      <NDrawerContent title="指标录入" closable>
+      <NDrawerContent :title="modal.editingId ? '编辑绩效指标' : '指标录入'" closable>
         <div class="form-grid">
           <div class="f-row">
             <label>
@@ -430,6 +555,7 @@ const perfColumns = [
         </template>
       </NDrawerContent>
     </NDrawer>
+    <SpecialMethodPanel type-key="strategy/performance" />
   </AuditPage>
 </template>
 
@@ -552,14 +678,6 @@ const perfColumns = [
 .bar-actual.over {
   background: rgb(var(--error-color) / 0.8);
 }
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
-}
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
   font-size: 12px;
@@ -648,6 +766,12 @@ const perfColumns = [
   display: flex;
   justify-content: flex-end;
   gap: 12px;
+}
+.drawer-foot {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 .d-head {
   margin-bottom: 12px;

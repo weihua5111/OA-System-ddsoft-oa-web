@@ -6,6 +6,9 @@ import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { NButton, NDataTable, NEmpty, NPopconfirm, NSpin, NTabPane, NTabs, NTag } from 'naive-ui';
 import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import GapBReadonlyBadge from '../components/gap/gapB-ReadonlyBadge.vue';
+import '../demo/ext/depth-advice-C03';
 import { sodxApi } from '../api/sodx-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { HrCopy, SampleTask, SelfEval } from '../demo/ext/sodx-core';
@@ -357,7 +360,11 @@ const hrColumns = [
     title="SoD 年度自评与抽查"
     desc="不相容职务分离年度自评、审计抽查与 HR 考核抄送：覆盖率、设计有效性、冲突闭环情况与等级 A–D 跟踪"
   >
+    <PageAiAdvice page-key="sod/assess" />
     <template #actions>
+      <GapBReadonlyBadge
+        reason="SoD 年度自评看板：自评、抽查任务与 HR 考核抄送数据由年度评估流程与扫描生成，本页仅提供查询、导出及既有「提交自评 / 出具报告」状态流转（均有二次确认），不提供手工新增、编辑、删除，避免破坏评估口径与跨模块引用。"
+      />
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" @click="exportCurrentCsv">导出台账（CSV）</NButton>
     </template>
@@ -542,14 +549,6 @@ const hrColumns = [
   border-radius: var(--pv-radius);
   padding: 16px 20px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

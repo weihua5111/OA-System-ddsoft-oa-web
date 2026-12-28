@@ -4,6 +4,7 @@
 // 约束：徽标数值统一取数据源适配层；导航路径与路由表逐条对应。
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { useSidebarCollapsed } from '@/composables/use-sidebar-collapsed';
 import { stats } from '../demo/source';
 
 interface NavItem {
@@ -19,6 +20,9 @@ interface NavGroup {
 
 const route = useRoute();
 const router = useRouter();
+
+/** 20261228-chenweihua：左侧栏整体收起/展开（与 McTopbar 共享状态，收/展按钮已移至顶栏面包屑左侧） */
+const sideCollapsed = useSidebarCollapsed('meeting-center');
 
 const groups = computed<NavGroup[]>(() => [
   {
@@ -70,7 +74,7 @@ function go(path: string): void {
 </script>
 
 <template>
-  <aside class="mc-side">
+  <aside class="mc-side" :class="{ 'is-collapsed': sideCollapsed }">
     <div class="mc-brand" @click="go('/meeting-center/dashboard')">
       <div class="brand-mark">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8">
@@ -117,6 +121,8 @@ function go(path: string): void {
 
 <style scoped>
 .mc-side {
+  position: relative;
+  z-index: 5;
   width: 208px;
   flex: 0 0 208px;
   display: flex;
@@ -125,6 +131,10 @@ function go(path: string): void {
   background: var(--mc-surface);
   border: 1px solid var(--mc-border-soft);
   border-radius: var(--mc-radius);
+}
+/* 20261228-chenweihua：收起后侧栏完全隐藏、不占列；收起/展开按钮在 McTopbar 面包屑左侧内联显示 */
+.mc-side.is-collapsed {
+  display: none;
 }
 .mc-brand {
   display: flex;

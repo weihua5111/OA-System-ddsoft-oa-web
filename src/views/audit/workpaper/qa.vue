@@ -3,9 +3,23 @@
 // 复核任务 / 底稿编号 / 复核类型 / 复核人 / 复核要点清单 / 得分 / 结论 / 日期 / 状态；
 // 发起复核（打分 + 结论 + 意见）、通过 / 退回、筛选分页、详情抽屉。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NInputNumber, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
+import AiAdvice from '../components/AiAdvice.vue';
 import { workpaperApi } from '../api/workpaper-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import {
@@ -16,7 +30,9 @@ import {
   QA_TYPE_MAP,
   QA_TYPE_OPTIONS
 } from '../demo/ext/workpaper-ext';
-import type { QaConclusion, QaTask } from '../demo/ext/workpaper-ext';
+import { c04Advice, downloadCsv } from '../demo/ext/depth-C04';
+import type { QaConclusion, QaReviewType, QaTask } from '../demo/ext/workpaper-ext';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditWorkpaperQa' });
@@ -67,6 +83,121 @@ async function load(): Promise<void> {
 }
 
 onMounted(load);
+
+// ---------------- 发起 QA 复核 ----------------
+
+const createModal = reactive({
+  show: false,
+  saving: false,
+  wpOptions: [] as Array<{ label: string; value: string }>,
+  form: { workpaperId: '', reviewType: 'PM' as QaReviewType, reviewer: '' }
+});
+
+async function openCreate(): Promise<void> {
+  createModal.form = { workpaperId: '', reviewType: 'PM', reviewer: '' };
+  createModal.show = true;
+  try {
+    const page = await workpaperApi.workpaper.page({ pageNum: 1, pageSize: AUDIT_EXPORT_PAGE_SIZE });
+    createModal.wpOptions = (page.rows || []).map(w => ({
+      label: `${w.code} · ${w.name}`,
+      value: w.id
+    }));
+  } catch (e) {
+    toastError(e, '底稿列表加载失败');
+  }
+}
+
+async function submitCreate(): Promise<void> {
+  if (!createModal.form.workpaperId) {
+    toastError('请选择待复核底稿');
+    return;
+  }
+  if (!createModal.form.reviewer.trim()) {
+    toastError('请填写复核人');
+    return;
+  }
+  createModal.saving = true;
+  try {
+    await workpaperApi.qa.create({ ...createModal.form, reviewer: createModal.form.reviewer.trim() });
+    toastOk('QA 复核任务已发起');
+    createModal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    createModal.saving = false;
+  }
+}
+
+// ---------------- 待处理任务编辑 / 删除 ----------------
+
+const editModal = reactive({
+  show: false,
+  saving: false,
+  id: '',
+  form: { reviewType: 'PM' as QaReviewType, reviewer: '' }
+});
+
+function openEdit(t: QaTask): void {
+  editModal.id = t.id;
+  editModal.form = { reviewType: t.reviewType, reviewer: t.reviewer };
+  editModal.show = true;
+}
+
+async function submitEdit(): Promise<void> {
+  if (!editModal.form.reviewer.trim()) {
+    toastError('请填写复核人');
+    return;
+  }
+  editModal.saving = true;
+  try {
+    await workpaperApi.qa.update(editModal.id, {
+      reviewType: editModal.form.reviewType,
+      reviewer: editModal.form.reviewer.trim()
+    });
+    toastOk('QA 任务已更新');
+    editModal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    editModal.saving = false;
+  }
+}
+
+async function removeQa(t: QaTask): Promise<void> {
+  try {
+    await workpaperApi.qa.remove(t.id);
+    toastOk('待处理 QA 任务已删除');
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+function exportCsv(): void {
+  if (!rows.value.length) {
+    toastError('当前没有可导出的复核任务');
+    return;
+  }
+  downloadCsv(
+    '底稿QA复核导出.csv',
+    ['任务编号', '底稿编号', '底稿名称', '复核类型', '复核人', '得分', '结论', '状态', '复核日期', '复核意见'],
+    rows.value.map(t => [
+      t.id,
+      t.workpaperCode,
+      t.workpaperName,
+      QA_TYPE_MAP[t.reviewType],
+      t.reviewer,
+      t.score ?? '',
+      QA_CONCLUSION_MAP[t.conclusion],
+      QA_STATUS_MAP[t.status],
+      t.reviewDate,
+      t.opinion
+    ])
+  );
+  toastOk(`已导出 ${rows.value.length} 条 QA 任务（CSV）`);
+}
 
 function search(): void {
   query.pageNum = 1;
@@ -146,7 +277,13 @@ async function submitScore(): Promise<void> {
 
 // ---------------- 通过 / 退回（复核中任务） ----------------
 
-const opinionModal = reactive({ show: false, saving: false, id: '', mode: 'approve' as 'approve' | 'reject', opinion: '' });
+const opinionModal = reactive({
+  show: false,
+  saving: false,
+  id: '',
+  mode: 'approve' as 'approve' | 'reject',
+  opinion: ''
+});
 
 function openOpinion(t: QaTask, mode: 'approve' | 'reject'): void {
   opinionModal.id = t.id;
@@ -239,11 +376,24 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 210,
+    width: 280,
     render: (r: QaRow) => {
       const btns = [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情')
       ];
+      if (r.status === 'PENDING') {
+        btns.push(
+          h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑'),
+          h(
+            NPopconfirm,
+            { onPositiveClick: () => removeQa(r) },
+            {
+              trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+              default: () => `确认删除待处理 QA 任务「${r.id}」？已复核任务保留检查轨迹，不可删除。`
+            }
+          )
+        );
+      }
       if (r.status !== 'DONE') {
         btns.push(
           h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openScore(r) }, () => '打分提交')
@@ -267,6 +417,7 @@ const columns = [
 
 <template>
   <AuditPage title="底稿质量复核" desc="多级复核任务：复核要点、打分、结论与退回意见留痕">
+    <AiAdvice :advice="c04Advice('workpaper/qa')" page-key="workpaper/qa" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -309,6 +460,8 @@ const columns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" :disabled="!rows.length" @click="exportCsv">导出 CSV</NButton>
+      <NButton size="small" type="primary" @click="openCreate">发起 QA 复核</NButton>
     </template>
 
     <div class="stats">
@@ -330,7 +483,10 @@ const columns = [
       </div>
     </div>
 
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
+    <div v-if="err" class="err">
+      <span>加载失败：{{ err }}</span>
+      <NButton size="tiny" @click="load">重试</NButton>
+    </div>
 
     <PanelCard title="复核任务清单" :extra="`共 ${total} 项`">
       <NSpin :show="loading">
@@ -411,7 +567,14 @@ const columns = [
         <div class="form-grid">
           <div class="f-row">
             <label>复核得分</label>
-            <NInputNumber v-model:value="modal.score" size="small" :min="0" :max="100" :show-button="false" style="width: 100%" />
+            <NInputNumber
+              v-model:value="modal.score"
+              size="small"
+              :min="0"
+              :max="100"
+              :show-button="false"
+              style="width: 100%"
+            />
           </div>
           <div class="f-row">
             <label>复核结论</label>
@@ -437,7 +600,12 @@ const columns = [
         <template #footer>
           <div class="m-foot">
             <NButton size="small" @click="modal.show = false">取消</NButton>
-            <NButton size="small" type="primary" :loading="modal.saving" @click="submitScore">提交复核</NButton>
+            <NPopconfirm positive-text="确认提交" negative-text="再检查一下" @positive-click="submitScore">
+              <template #trigger>
+                <NButton size="small" type="primary" :loading="modal.saving">提交复核</NButton>
+              </template>
+              确认提交本次复核打分与结论？提交后任务进入复核流转（演示内存态，刷新复位）。
+            </NPopconfirm>
           </div>
         </template>
       </NDrawerContent>
@@ -458,11 +626,75 @@ const columns = [
         <template #footer>
           <div class="m-foot">
             <NButton size="small" @click="opinionModal.show = false">取消</NButton>
-            <NButton size="small" type="primary" :loading="opinionModal.saving" @click="submitOpinion">提交</NButton>
+            <NPopconfirm positive-text="确认提交" negative-text="取消" @positive-click="submitOpinion">
+              <template #trigger>
+                <NButton size="small" type="primary" :loading="opinionModal.saving">提交</NButton>
+              </template>
+              确认提交该复核处理意见？提交后任务状态将流转（演示内存态，刷新复位）。
+            </NPopconfirm>
           </div>
         </template>
       </NDrawerContent>
     </NDrawer>
+
+    <!-- 发起 QA 复核 -->
+    <NModal v-model:show="createModal.show" preset="card" title="发起 QA 复核" style="width: 520px">
+      <div class="form">
+        <div class="f-row span2">
+          <label>
+            待复核底稿
+            <i>*</i>
+          </label>
+          <NSelect
+            v-model:value="createModal.form.workpaperId"
+            size="small"
+            filterable
+            placeholder="选择底稿编号 / 名称"
+            :options="createModal.wpOptions"
+          />
+        </div>
+        <div class="f-row">
+          <label>复核类型</label>
+          <NSelect v-model:value="createModal.form.reviewType" size="small" :options="QA_TYPE_OPTIONS" />
+        </div>
+        <div class="f-row">
+          <label>
+            复核人
+            <i>*</i>
+          </label>
+          <NInput v-model:value="createModal.form.reviewer" size="small" placeholder="如：陈志远" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="createModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="createModal.saving" @click="submitCreate">发起</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <!-- 编辑待处理 QA 任务 -->
+    <NModal v-model:show="editModal.show" preset="card" title="编辑 QA 复核任务" style="width: 480px">
+      <div class="form">
+        <div class="f-row">
+          <label>复核类型</label>
+          <NSelect v-model:value="editModal.form.reviewType" size="small" :options="QA_TYPE_OPTIONS" />
+        </div>
+        <div class="f-row">
+          <label>
+            复核人
+            <i>*</i>
+          </label>
+          <NInput v-model:value="editModal.form.reviewer" size="small" placeholder="如：陈志远" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="editModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="editModal.saving" @click="submitEdit">保存</NButton>
+        </div>
+      </template>
+    </NModal>
   </AuditPage>
 </template>
 
@@ -497,14 +729,6 @@ const columns = [
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -575,11 +799,20 @@ const columns = [
   color: var(--pv-text-2);
 }
 .err {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   padding: 12px 16px;
   border: 1px solid var(--pv-error);
   border-radius: var(--pv-radius);
   color: var(--pv-error);
   font-size: 12px;
+}
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 .form-grid {
   display: grid;

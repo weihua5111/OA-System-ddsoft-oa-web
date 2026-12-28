@@ -236,6 +236,10 @@ import { confirmStudioDanger } from '../../core/confirmDanger';
 import type { DragPayload } from '../../composables/useBatchDrag';
 import type { ComponentSchema, VectorNode } from '../../types/schema';
 import BusinessContainerViewer from '../../components/biz/businessContainer/BusinessContainerViewer.vue';
+import StudioChart from '../../components/charts/StudioChart.vue';
+import StudioBasicUi from '../../components/ui/StudioBasicUi.vue';
+import StudioB2Ui from '../../components/ui/StudioB2Ui.vue';
+import { isB2UiType, isBasicUiType } from '../../core/ui/types';
 import type { BusinessComponentConfig } from '../../types/business';
 import { STUDIO_RUNTIME_KEY } from '../../core/runtime/context';
 import type { StudioRuntimeContext } from '../../core/runtime/context';
@@ -662,6 +666,16 @@ function isPathNode(): boolean {
   // 椭圆写过弧参数后走 path。20260924-chenweihua（D3.15）
   if (props.node.type === 'ellipse' && !readEllipseArc(props.node.props).legacy) return true;
   return false;
+}
+
+/** 20261227-chenweihua（STUDIO-AI-02-B1-WP2）：B1 Naive UI 常用组件走独立渲染器分支 */
+function isBasicUiNode(): boolean {
+  return isBasicUiType(props.node.type);
+}
+
+/** 20261227-chenweihua（STUDIO-AI-02-B2-WP3）：B2 Naive UI 缺件走独立渲染器分支 */
+function isB2UiNode(): boolean {
+  return isB2UiType(props.node.type);
 }
 
 /**
@@ -4317,6 +4331,9 @@ function onListSubEnter(index: number) {
           </div>
         </div>
       </div>
+      <StudioChart v-else-if="node.type === 'chart'" :node="node" :revision="revision" :interactive="!!readonly" />
+      <StudioBasicUi v-else-if="isBasicUiNode()" :node="node" :revision="revision" :interactive="!!readonly" />
+      <StudioB2Ui v-else-if="isB2UiNode()" :node="node" :revision="revision" :interactive="!!readonly" />
       <div v-else-if="node.type === 'table'" class="studio-node__table-wrap">
         <table class="studio-node__table" :style="textEditStyle()">
           <colgroup>

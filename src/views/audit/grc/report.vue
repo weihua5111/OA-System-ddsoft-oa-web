@@ -9,6 +9,7 @@ import {
   NDrawerContent,
   NEmpty,
   NInput,
+  NInputNumber,
   NModal,
   NPopconfirm,
   NSelect,
@@ -16,12 +17,26 @@ import {
   NTag
 } from 'naive-ui';
 import dayjs from 'dayjs';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import AuditPage from '../components/AuditPage.vue';
 import { grcArchMainApi } from '../api/grc-arch-main-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import {
+  C01TraceTimeline,
+  addTrace,
+  exportCsv,
+  fileStamp,
+  overlayList,
+  overlayPage,
+  overlayRemove,
+  overlayUpsert,
+  traceScope
+} from '../demo/ext/depth-C01';
+import type { C01Column } from '../demo/ext/depth-C01';
 import type { GrcReport, ReportStatus } from '../demo/ext/grc-arch-main';
 import { REPORT_STATUS_MAP, REPORT_STATUS_OPTIONS } from '../demo/ext/grc-arch-main';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
+import AuditTraceableMetric from '../components/AuditTraceableMetric.vue';
 
 defineOptions({ name: 'AuditGrcReport' });
 
@@ -64,8 +79,9 @@ async function load(): Promise<void> {
       pageNum: query.pageNum,
       pageSize: query.pageSize
     });
-    rows.value = page.rows || [];
-    total.value = page.total || 0;
+    const mergedPage = overlayPage('c01-report', page.rows || [], page.total || 0);
+    rows.value = mergedPage.rows;
+    total.value = mergedPage.total;
   } catch (e) {
     err.value = errText(e);
     rows.value = [];
@@ -96,7 +112,9 @@ const detail = ref<GrcReport | null>(null);
 
 async function openDetail(item: GrcReport): Promise<void> {
   try {
-    detail.value = await grcArchMainApi.report.detail(item.id);
+    const fetched = await grcArchMainApi.report.detail(item.id);
+    const [merged] = overlayList('c01-report', [fetched]);
+    detail.value = merged ?? fetched;
     detailShow.value = true;
   } catch (e) {
     toastError(e);
@@ -106,9 +124,106 @@ async function openDetail(item: GrcReport): Promise<void> {
 async function publish(item: GrcReport): Promise<void> {
   try {
     await grcArchMainApi.report.publish(item.id);
+    addTrace(traceScope('grc-report', item.id), '发布报告', item.name);
     toastOk('报告已发布');
     await load();
-    if (detail.value) detail.value = await grcArchMainApi.report.detail(detail.value.id);
+    if (detail.value) {
+      const fetched = await grcArchMainApi.report.detail(detail.value.id);
+      const [merged] = overlayList('c01-report', [fetched]);
+      detail.value = merged ?? fetched;
+    }
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+// ---------------- 编辑 / 删除 / 台账导出 ----------------
+
+const editModal = reactive({
+  show: false,
+  editId: '',
+  form: {
+    name: '',
+    period: '',
+    score: 0,
+    summary: '',
+    domainScores: { governance: 0, risk: 0, control: 0, compliance: 0, audit: 0 } as GrcReport['domainScores']
+  }
+});
+
+function openEdit(item: GrcReport): void {
+  editModal.editId = item.id;
+  editModal.form = {
+    name: item.name,
+    period: item.period,
+    score: item.score,
+    summary: item.summary,
+    domainScores: { ...item.domainScores }
+  };
+  editModal.show = true;
+}
+
+function submitEdit(): void {
+  const origin = detail.value ?? rows.value.find(r => r.id === editModal.editId);
+  if (!origin) return;
+  const f = editModal.form;
+  if (!f.name.trim()) {
+    toastError('请填写报告名称');
+    return;
+  }
+  if (!f.period.trim()) {
+    toastError('请填写报告期次');
+    return;
+  }
+  if (f.score === null || f.score < 0 || f.score > 100) {
+    toastError('综合评分需为 0-100');
+    return;
+  }
+  const updated: GrcReport = {
+    ...origin,
+    name: f.name.trim(),
+    period: f.period.trim(),
+    score: Number(f.score),
+    summary: f.summary.trim(),
+    domainScores: { ...f.domainScores }
+  };
+  overlayUpsert('c01-report', updated, true);
+  addTrace(traceScope('grc-report', updated.id), '编辑报告', `${updated.name}（综合评分 ${updated.score}）`);
+  if (detail.value?.id === updated.id) detail.value = updated;
+  editModal.show = false;
+  toastOk('报告已更新（演示内存态，刷新复位）');
+  load();
+}
+
+async function removeReport(item: GrcReport): Promise<void> {
+  overlayRemove('c01-report', item.id);
+  addTrace(traceScope('grc-report', item.id), '删除报告', item.name);
+  toastOk('报告已删除（演示内存态，刷新复位）');
+  if (detail.value?.id === item.id) detailShow.value = false;
+  await load();
+}
+
+const ledgerColumns: C01Column<GrcReport>[] = [
+  { title: '编号', key: 'code' },
+  { title: '报告名称', key: 'name' },
+  { title: '期次', key: 'period' },
+  { title: '综合评分', key: 'score', format: r => (r.score > 0 ? r.score : '待评分') },
+  { title: '状态', key: 'status', format: r => REPORT_STATUS_MAP[r.status] },
+  { title: '生成时间', key: 'generatedAt' },
+  { title: '摘要', key: 'summary' }
+];
+
+async function exportLedger(): Promise<void> {
+  try {
+    const page = await grcArchMainApi.report.page({
+      status: query.status || undefined,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: 500
+    });
+    const exportRows = overlayList('c01-report', page.rows || []);
+    const count = exportCsv(`GRC综合报告台账-${fileStamp()}`, ledgerColumns, exportRows);
+    toastOk(`已按当前筛选导出 ${count} 条报告台账（CSV）；单份报告可在详情导出 HTML`);
   } catch (e) {
     toastError(e);
   }
@@ -243,7 +358,8 @@ const columns = [
     width: 180,
     render: (item: GrcReport) => {
       const btns = [
-        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(item) }, () => '详情')
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(item) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(item) }, () => '编辑')
       ];
       if (item.status === 'DRAFT' && item.score > 0) {
         btns.push(
@@ -260,6 +376,16 @@ const columns = [
       btns.push(
         h(NButton, { text: true, type: 'info', size: 'tiny', onClick: () => exportReport(item) }, () => '导出')
       );
+      btns.push(
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeReport(item) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除报告「${item.name}」？`
+          }
+        )
+      );
       return h('div', { class: 'ops' }, btns);
     }
   }
@@ -268,6 +394,7 @@ const columns = [
 
 <template>
   <AuditPage title="GRC 综合报告" desc="治理、风险、内控、合规、审计五域综合评分与阶段性报告汇总">
+    <PageAiAdvice page-key="grc/report" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -292,10 +419,32 @@ const columns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-      <NButton size="small" type="primary" @click="openCreate">生成报告</NButton>
+      <NButton size="small" @click="exportLedger">导出台账 CSV</NButton>
+      <NButton size="small" type="primary" @click="openCreate">新增报告</NButton>
     </template>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
+
+    <div class="trace-strip">
+      <AuditTraceableMetric
+        label="报告台账条目数"
+        :value="total"
+        unit="份"
+        scope="当前状态 / 关键词筛选下 GRC 综合报告台账条目数，取自分页 total 字段"
+        source-to="/audit/grc/report"
+        owner="报告生成留痕（generatedAt 字段，未单列责任人）"
+        note="五域评分与报告摘要见各报告详情抽屉"
+      />
+      <AuditTraceableMetric
+        label="本页已发布数"
+        :value="rows.filter(r => r.status === 'PUBLISHED').length"
+        unit="份"
+        :scope="`当前页 ${rows.length} 份报告中 status 为 PUBLISHED 的数量，随分页与筛选变化`"
+        source-to="/audit/grc/report"
+        owner="报告生成留痕（generatedAt 字段，未单列责任人）"
+        note="按状态列筛选「已发布」可逐条复核"
+      />
+    </div>
 
     <NSpin :show="loading">
       <div class="card">
@@ -353,17 +502,79 @@ const columns = [
           <p>{{ detail.summary }}</p>
         </div>
 
-        <div class="d-actions">
-          <NPopconfirm v-if="detail.status === 'DRAFT' && detail.score > 0" @positive-click="publish(detail)">
-            <template #trigger>
-              <NButton type="success" size="small">发布报告</NButton>
-            </template>
-            确认发布该综合报告？发布后状态将变更为已发布。
-          </NPopconfirm>
-          <NButton size="small" @click="exportReport(detail)">导出报告（HTML）</NButton>
+        <div class="d-block">
+          <label>本会话操作留痕</label>
+          <C01TraceTimeline :id="detail.id" entity="grc-report" />
         </div>
+        <template #footer>
+          <div class="drawer-foot">
+            <NButton size="small" @click="detailShow = false">关闭</NButton>
+            <NButton size="small" @click="exportReport(detail)">导出 HTML</NButton>
+            <NButton size="small" @click="openEdit(detail)">编辑</NButton>
+            <NPopconfirm v-if="detail.status === 'DRAFT' && detail.score > 0" @positive-click="publish(detail)">
+              <template #trigger>
+                <NButton size="small" type="success">发布报告</NButton>
+              </template>
+              确认发布该综合报告？发布后状态将变更为已发布。
+            </NPopconfirm>
+            <NTag v-else-if="detail.status !== 'DRAFT'" size="small" :bordered="false" :type="statusTag[detail.status]">
+              {{ REPORT_STATUS_MAP[detail.status] }}
+            </NTag>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
+
+    <NModal v-model:show="editModal.show" preset="card" title="编辑综合报告" :style="{ width: '620px' }">
+      <div class="form-grid">
+        <div class="f-row span2">
+          <label>
+            报告名称
+            <i>*</i>
+          </label>
+          <NInput v-model:value="editModal.form.name" size="small" />
+        </div>
+        <div class="f-row">
+          <label>
+            报告期次
+            <i>*</i>
+          </label>
+          <NInput v-model:value="editModal.form.period" size="small" />
+        </div>
+        <div class="f-row">
+          <label>综合评分（0-100）</label>
+          <NInputNumber
+            v-model:value="editModal.form.score"
+            size="small"
+            :min="0"
+            :max="100"
+            :precision="0"
+            style="width: 100%"
+          />
+        </div>
+        <div v-for="d in DOMAIN_SCORES" :key="d.key" class="f-row">
+          <label>{{ d.label }}域评分</label>
+          <NInputNumber
+            v-model:value="editModal.form.domainScores[d.key]"
+            size="small"
+            :min="0"
+            :max="100"
+            :precision="0"
+            style="width: 100%"
+          />
+        </div>
+        <div class="f-row span2">
+          <label>报告摘要</label>
+          <NInput v-model:value="editModal.form.summary" type="textarea" :rows="4" size="small" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="editModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" @click="submitEdit">保存</NButton>
+        </div>
+      </template>
+    </NModal>
 
     <NModal v-model:show="modal.show" preset="card" :style="{ width: '480px' }" title="生成综合报告">
       <div class="form-grid">
@@ -393,11 +604,24 @@ const columns = [
 </template>
 
 <style scoped>
+.trace-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
 .filters {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
+}
+.drawer-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
 }
 .card {
   background: var(--pv-surface);
@@ -583,14 +807,6 @@ const columns = [
   display: flex;
   justify-content: flex-end;
   gap: 12px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

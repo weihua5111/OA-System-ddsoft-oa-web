@@ -7,9 +7,11 @@ import { useRoute, useRouter } from 'vue-router';
 import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NPopconfirm, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
+import AiAdvice from '../components/AiAdvice.vue';
 import { workpaperApi } from '../api/workpaper-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { EVIDENCE_LEVEL_MAP, EVIDENCE_STATUS_MAP, EVIDENCE_TYPE_MAP } from '../demo/ext/workpaper-ext';
+import { c04Advice } from '../demo/ext/depth-C04';
 import type { Evidence } from '../demo/ext/workpaper-ext';
 
 defineOptions({ name: 'AuditEvidenceDetail' });
@@ -195,12 +197,39 @@ const attachmentColumns = [
     render: (a: AttachmentRow) => h('div', { class: 'ellipsis', title: a.name }, a.name)
   },
   { title: '大小', key: 'size', width: 90, render: (a: AttachmentRow) => h('span', { class: 'num' }, a.size) },
-  { title: '上传时间', key: 'time', width: 150, render: (a: AttachmentRow) => h('span', { class: 'mono' }, a.time) }
+  { title: '上传时间', key: 'time', width: 150, render: (a: AttachmentRow) => h('span', { class: 'mono' }, a.time) },
+  {
+    title: '操作',
+    key: 'ops',
+    width: 80,
+    render: (a: AttachmentRow, index: number) =>
+      h(
+        NPopconfirm,
+        { onPositiveClick: () => removeAttachment(index) },
+        {
+          trigger: () =>
+            h(NButton, { text: true, type: 'error', size: 'tiny', disabled: readonly.value }, () => '移除'),
+          default: () => `确认移除附件「${a.name}」？移除操作会写入证据链。`
+        }
+      )
+  }
 ];
+
+async function removeAttachment(index: number): Promise<void> {
+  if (!evidence.value) return;
+  try {
+    await workpaperApi.evidence.removeAttachment(evidence.value.id, index);
+    toastOk('附件已移除，操作已写入证据链');
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
 </script>
 
 <template>
   <AuditPage title="审计证据详情" desc="证据来源、证明事项、关联底稿与附件、证据链留痕">
+    <AiAdvice :advice="c04Advice('evidence/detail')" page-key="evidence/detail" />
     <template #actions>
       <NButton size="small" @click="router.push('/audit/evidence/list')">返回证据库</NButton>
       <NButton size="small" :disabled="!evidence" @click="exportMarkdown">导出 MD</NButton>
@@ -229,7 +258,10 @@ const attachmentColumns = [
     </template>
 
     <NSpin :show="loading">
-      <div v-if="err" class="err">加载失败：{{ err }}</div>
+      <div v-if="err" class="err">
+        <span>加载失败：{{ err }}</span>
+        <NButton size="tiny" @click="load">重试</NButton>
+      </div>
 
       <div v-if="notFound && !loading" class="missing">
         <NEmpty description="未找到对应记录" size="small" />
@@ -543,14 +575,6 @@ const attachmentColumns = [
   font-size: 12px;
   color: var(--pv-muted);
 }
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
-}
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
   font-size: 12px;
@@ -596,7 +620,7 @@ const attachmentColumns = [
 }
 .tl-item {
   padding-left: 12px;
-  border-left: 2px solid var(--pv-border-soft);
+  border-left: 1px solid var(--pv-border-soft);
 }
 .tl-head {
   display: flex;
@@ -647,6 +671,10 @@ const attachmentColumns = [
   gap: 12px;
 }
 .err {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   padding: 12px 16px;
   border: 1px solid var(--pv-error);
   border-radius: var(--pv-radius);

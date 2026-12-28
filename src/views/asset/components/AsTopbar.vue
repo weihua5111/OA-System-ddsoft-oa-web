@@ -4,7 +4,9 @@
 // 约束：搜索、主题与演示开关只上抛事件，由外壳统一做跳转、抽屉与数据源切换，顶栏不直接改全局状态。
 import { ref } from 'vue';
 import { useThemeStore } from '@/store/modules/theme';
+import { useSidebarCollapsed } from '@/composables/use-sidebar-collapsed';
 import UserAvatar from '@/layouts/modules/global-header/components/user-avatar.vue';
+import SidebarCollapseToggle from '@/components/common/sidebar-collapse-toggle.vue';
 
 // 20261220-chenweihua：新增 demoLocked 入参——生产构建下演示态被硬锁定，顶栏不再渲染开关，避免出现「点了没反应」的假控件。
 defineProps<{ title: string; demoMode: boolean; demoLocked?: boolean }>();
@@ -14,12 +16,21 @@ const emit = defineEmits<{
   openTheme: [];
 }>();
 
+/** 20261228-chenweihua：与 AsSidebar 共享收起状态，按钮内联放在顶栏面包屑左侧 */
+const sideCollapsed = useSidebarCollapsed('asset');
+
 const themeStore = useThemeStore();
 const keyword = ref('');
 </script>
 
 <template>
   <header class="as-top">
+    <SidebarCollapseToggle
+      inline
+      :collapsed="sideCollapsed"
+      label="设备资产管理导航"
+      @toggle="sideCollapsed = !sideCollapsed"
+    />
     <div class="crumb">
       <span class="crumb-root">设备资产管理</span>
       <span class="crumb-sep">/</span>
@@ -74,6 +85,8 @@ const keyword = ref('');
 .crumb {
   display: flex;
   flex: 0 1 auto;
+  /* 20261228-chenweihua：顶栏新增左侧收起按钮后，面包屑用 auto 间距把右侧操作区推到最右 */
+  margin-right: auto;
   gap: 6px;
   align-items: center;
   min-width: 0;

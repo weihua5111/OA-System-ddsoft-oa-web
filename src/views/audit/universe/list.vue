@@ -7,10 +7,13 @@ import { useRouter } from 'vue-router';
 import { NButton, NDataTable, NEmpty, NInput, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import RiskBar from '../components/RiskBar.vue';
+import AiAdvice from '../components/AiAdvice.vue';
 import { planningApi } from '../api/planning-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { OBJ_CATEGORY_MAP } from '../demo/ext/planning-ext';
+import { c04Advice, downloadCsv } from '../demo/ext/depth-C04';
 import type { AuditObject, ObjCategory, ObjStatus } from '../demo/ext/planning-ext';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditUniverseList' });
@@ -128,6 +131,7 @@ const modal = reactive({
     ownerDept: '',
     tags: '',
     required: false,
+    status: 'ACTIVE' as ObjStatus,
     desc: ''
   }
 });
@@ -135,7 +139,7 @@ const modal = reactive({
 function openCreate(): void {
   modal.mode = 'create';
   modal.id = '';
-  modal.form = { name: '', category: 'UNIT', ownerName: '', ownerDept: '', tags: '', required: false, desc: '' };
+  modal.form = { name: '', category: 'UNIT', ownerName: '', ownerDept: '', tags: '', required: false, status: 'ACTIVE', desc: '' };
   modal.show = true;
 }
 
@@ -149,6 +153,7 @@ function openEdit(row: AuditObject): void {
     ownerDept: row.ownerDept,
     tags: row.tags.join('，'),
     required: row.required,
+    status: row.status,
     desc: row.desc
   };
   modal.show = true;
@@ -189,6 +194,43 @@ async function remove(row: AuditObject): Promise<void> {
 
 function goDetail(row: AuditObject): void {
   router.push(`/audit/universe/detail/${row.id}`);
+}
+
+async function exportCsv(): Promise<void> {
+  try {
+    const page = await planningApi.object.page({
+      category: query.category || undefined,
+      keyword: query.keyword.trim(),
+      status: query.status || undefined,
+      pageNum: 1,
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
+    });
+    const list = page.rows || [];
+    if (!list.length) {
+      toastError('当前筛选条件下没有可导出的审计对象');
+      return;
+    }
+    downloadCsv(
+      '审计对象库导出.csv',
+      ['对象编号', '对象名称', '类别', '责任人', '所属部门', '风险分', '风险等级', '状态', '是否必审', '上次审计', '标签'],
+      list.map(o => [
+        o.code,
+        o.name,
+        OBJ_CATEGORY_MAP[o.category],
+        o.ownerName,
+        o.ownerDept,
+        o.riskScore,
+        GRADE_MAP[o.grade],
+        STATUS_MAP[o.status],
+        o.required ? '是' : '否',
+        o.lastAuditDate,
+        o.tags.join('、')
+      ])
+    );
+    toastOk(`已按当前筛选导出 ${list.length} 条审计对象（CSV）`);
+  } catch (e) {
+    toastError(e, '导出失败');
+  }
 }
 
 const columns = [
@@ -258,6 +300,7 @@ const columns = [
     title="审计对象库"
     desc="纳入年度审计范围的单位、部门、业务、项目、资金、资产与干部等对象；风险分与等级由风险评估给出"
   >
+    <AiAdvice :advice="c04Advice('universe/list')" page-key="universe/list" />
     <template #actions>
       <AuditFilterBar>
         <NInput
@@ -284,10 +327,15 @@ const columns = [
         </template>
         确认从 HR 组织主数据同步审计对象与负责人信息？同步将按编号更新现有对象，不删除本地对象。
       </NPopconfirm>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportCsv">导出 CSV</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增对象</NButton>
     </template>
 
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
+    <div v-if="err" class="err">
+      <span>加载失败：{{ err }}</span>
+      <NButton size="tiny" @click="load">重试</NButton>
+    </div>
 
     <NSpin :show="loading">
       <div class="layout">
@@ -381,6 +429,10 @@ const columns = [
             @update:value="(v: string) => (modal.form.required = v === '1')"
           />
         </div>
+        <div class="f-row">
+          <label>对象状态</label>
+          <NSelect v-model:value="modal.form.status" size="small" :options="statusOptions" />
+        </div>
         <div class="f-row span2">
           <label>对象说明</label>
           <NInput v-model:value="modal.form.desc" type="textarea" size="small" :rows="3" />
@@ -470,14 +522,6 @@ const columns = [
   color: var(--pv-muted);
   font-variant-numeric: tabular-nums;
 }
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
-}
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
   font-size: 12px;
@@ -559,6 +603,10 @@ const columns = [
   color: var(--pv-text-2);
 }
 .err {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   padding: 12px 16px;
   border: 1px solid var(--pv-error);
   border-radius: var(--pv-radius);

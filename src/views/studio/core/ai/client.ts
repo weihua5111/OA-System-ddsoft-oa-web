@@ -2,6 +2,8 @@
  * Studio AI 生成客户端：remote HTTP + SSE 解析 + 结果校验。
  * 开发日期：2026-09-24
  * 作者：chenweihua
+ * 20261228-chenweihua STUDIO-FE-06：streamAiGenerate 为模型生成调用（v1 SSE），工作台仅用于 COPYWRITING
+ * 且不传 pageId（后端不走 createDraft、不落库）；所有页面/草稿/文案写入仍必须经 /action/invoke。
  */
 
 import { fetchStudioAiModels, postStudioAiGenerateStream } from '../../repository/remote/studioAiHttp';

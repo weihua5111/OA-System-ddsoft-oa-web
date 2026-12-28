@@ -18,10 +18,13 @@ import {
   NTag
 } from 'naive-ui';
 import AuditPage from './components/AuditPage.vue';
+import PageAiAdvice from './components/PageAiAdvice.vue';
+import './demo/ext/depth-advice-C03';
 import { auditApi } from './api';
 import { errText, toastError, toastOk } from './feedback';
 import { FREQUENCY_MAP, RCM_STATUS_MAP, TEST_METHOD_MAP, TEST_METHOD_OPTIONS, fmtTime } from './constants';
 import type { RcmDetail, RcmItem, RcmItemCmd, RcmVersion, Risk } from './types';
+import { c03Csv } from './demo/ext/depth-C03';
 
 const route = useRoute();
 const router = useRouter();
@@ -208,6 +211,52 @@ async function archive(): Promise<void> {
 
 const editable = computed(() => rcm.value && rcm.value.status !== 'ARCHIVED');
 
+/** 导出当前矩阵全部 RCM 明细（真实 CSV） */
+function exportItems(): void {
+  if (!items.value.length) {
+    toastError('当前矩阵暂无明细可导出');
+    return;
+  }
+  c03Csv(
+    `RCM明细-${rcm.value?.rcmYear || ''}-${rcm.value?.name || ''}`,
+    [
+      '序号',
+      '风险编码',
+      '风险名称',
+      '控制编码',
+      '控制名称',
+      '控制目标',
+      '控制活动',
+      '频率',
+      '关键控制',
+      '测试方法',
+      '测试程序',
+      '责任部门',
+      '责任岗位',
+      '信息系统',
+      '需穿行测试'
+    ],
+    items.value.map((it, idx) => [
+      idx + 1,
+      it.riskCode || '',
+      it.riskName || '',
+      it.controlCode || '',
+      it.controlName || '',
+      it.controlObjective || '',
+      it.controlActivity || '',
+      it.frequency ? FREQUENCY_MAP[it.frequency] || it.frequency : '',
+      it.keyControl ? '是' : '否',
+      it.testMethod ? TEST_METHOD_MAP[it.testMethod] || it.testMethod : '',
+      it.testProcedure || '',
+      it.ownerDept || '',
+      it.ownerPost || '',
+      it.systemName || '',
+      it.walkthroughRequired ? '是' : '否'
+    ])
+  );
+  toastOk(`已导出 ${items.value.length} 条 RCM 明细`);
+}
+
 const itemColumns = [
   {
     title: '序',
@@ -307,20 +356,20 @@ const versionColumns = [
     :title="rcm ? rcm.name : 'RCM 控制矩阵'"
     :desc="rcm ? `${rcm.rcmYear} 年度 · ${rcm.orgName || '集团总部'} · 明细 ${items.length} 条` : ''"
   >
+    <PageAiAdvice page-key="rcm/:id" />
     <template #actions>
       <NButton size="small" @click="router.push('/audit/rcm/list')">返回列表</NButton>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" :disabled="!items.length" @click="exportItems">导出明细</NButton>
       <NButton v-if="editable" size="small" type="primary" @click="openAdd">新增明细</NButton>
-      <NButton
-        v-if="editable"
-        size="small"
-        type="success"
-        :loading="publishing"
-        :disabled="!items.length"
-        @click="publish"
-      >
-        {{ rcm?.status === 'PUBLISHED' ? '重新发布（生成新版本）' : '发布矩阵' }}
-      </NButton>
+      <NPopconfirm v-if="editable" @positive-click="publish">
+        <template #trigger>
+          <NButton size="small" type="success" :loading="publishing" :disabled="!items.length">
+            {{ rcm?.status === 'PUBLISHED' ? '重新发布（生成新版本）' : '发布矩阵' }}
+          </NButton>
+        </template>
+        发布后固化为新版本并记录版本快照；已发布矩阵修改明细将回退为草稿，确认发布？
+      </NPopconfirm>
       <NPopconfirm v-if="rcm?.status === 'PUBLISHED'" @positive-click="archive">
         <template #trigger><NButton size="small" type="warning" secondary>归档</NButton></template>
         归档后矩阵只读且不可再发布，确认归档？
@@ -617,14 +666,6 @@ const versionColumns = [
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

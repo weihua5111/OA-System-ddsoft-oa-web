@@ -933,6 +933,22 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   // 父路由 /audit 以 view.auditShell 引用（routes/index.ts 的 customRoutes 末段），子页全部 hideInMenu；
   // 缺任何一条 transform.ts 的 getViewName() 会抛错 → 整条路由被丢弃 → 404。
   auditShell: () => import('@/views/audit/audit-shell.vue'),
+  // 20261227：审计子系统 404 页（未知 /audit/** 路由在审计壳层内渲染，不再落到全站 404）。
+  'audit-not-found': () => import('@/views/audit/not-found.vue'),
+  // 20261227-W5：AI 原生工作台（/audit/workspace，三栏 + 块画布 + 命令面板）。
+  'audit-workspace': () => import('@/views/audit/workspace/AiNativeWorkspace.vue'),
+  // 20261228-AUDIT-100：/audit 全部旧业务路由统一渲染 AI 原生路由页（不再渲染传统旧页/不保留双轨）。
+  'audit-ai-page': () => import('@/views/audit/ai-native/AiNativeRoutePage.vue'),
+  // 20261228-chenweihua：流程 AI 原生工作台（路由见 routes/index.ts 的 workflow-ai-workspace）
+  'workflow-ai-workspace': () => import('@/views/_business/workflow/ai-native/workspace/WorkflowAiWorkspace.vue'),
+  // 20261227：信息架构 v2 Hub 页签容器（旧页仍可由重定向或页签按需加载，不删旧页面）
+  'audit-dashboard-hub': () => import('@/views/audit/dashboard-hub.vue'),
+  'audit-policy-hub': () => import('@/views/audit/policy-hub.vue'),
+  'audit-authority-hub': () => import('@/views/audit/authority-hub.vue'),
+  'audit-rcm-hub': () => import('@/views/audit/rcm-hub.vue'),
+  'audit-profile-hub': () => import('@/views/audit/profile-hub.vue'),
+  'audit-partner-hub': () => import('@/views/audit/partner-hub.vue'),
+  'audit-report-center': () => import('@/views/audit/report-center.vue'),
   'audit-dashboard': () => import('@/views/audit/dashboard.vue'),
   'audit-risk-category': () => import('@/views/audit/risk-category.vue'),
   'audit-risk-list': () => import('@/views/audit/risk-list.vue'),
@@ -961,10 +977,6 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   'audit-strategy-map': () => import('@/views/audit/strategy/map.vue'),
   'audit-strategy-forecast': () => import('@/views/audit/strategy/forecast.vue'),
   'audit-platform-mining-ext': () => import('@/views/audit/platform/mining-ext.vue'),
-  'audit-platform-model-plugin': () => import('@/views/audit/platform/model-plugin.vue'),
-  'audit-platform-indicator-page': () => import('@/views/audit/platform/indicator-page.vue'),
-  'audit-platform-display-governance': () => import('@/views/audit/platform/display-governance.vue'),
-  'audit-platform-correction': () => import('@/views/audit/platform/correction.vue'),
   'audit-mobile-preview': () => import('@/views/audit/mobile-preview.vue'),
   // 20261225-chenweihua：W26 标准库三页（业务领域树 / 手册条目库 / 四级风险地图）。
   'audit-std-biz-domain': () => import('@/views/audit/std/biz-domain.vue'),
@@ -1004,11 +1016,6 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   'audit-regtech-penalty': () => import('@/views/audit/regtech/penalty.vue'),
   'audit-regtech-simulation': () => import('@/views/audit/regtech/simulation.vue'),
   'audit-regtech-cert': () => import('@/views/audit/regtech/cert.vue'),
-  'audit-copilot-models': () => import('@/views/audit/copilot/models.vue'),
-  'audit-copilot-models-id': () => import('@/views/audit/copilot/models-detail.vue'),
-  'audit-copilot-scenes': () => import('@/views/audit/copilot/scenes.vue'),
-  'audit-copilot-scenes-code': () => import('@/views/audit/copilot/scenes-detail.vue'),
-  'audit-copilot-experiments': () => import('@/views/audit/copilot/experiments.vue'),
   'audit-copilot-governance': () => import('@/views/audit/copilot/governance.vue'),
   'audit-grc-org': () => import('@/views/audit/grc/org.vue'),
   'audit-grc-plan': () => import('@/views/audit/grc/plan.vue'),
@@ -1056,8 +1063,6 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   'audit-automation-rpa': () => import('@/views/audit/automation/rpa.vue'),
   'audit-automation-agenttest': () => import('@/views/audit/automation/agenttest.vue'),
   'audit-automation-idp': () => import('@/views/audit/automation/idp.vue'),
-  'audit-automation-connector': () => import('@/views/audit/automation/connector.vue'),
-  'audit-automation-orch': () => import('@/views/audit/automation/orch.vue'),
   'audit-automation-gov': () => import('@/views/audit/automation/gov.vue'),
   'audit-governance-data': () => import('@/views/audit/governance/data.vue'),
   'audit-governance-privacy': () => import('@/views/audit/governance/privacy.vue'),
@@ -1135,19 +1140,11 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   'audit-quality-log': () => import('@/views/audit/quality/log.vue'),
   'audit-quality-secrecy': () => import('@/views/audit/quality/secrecy.vue'),
   'audit-quality-compliance-check': () => import('@/views/audit/quality/compliance-check.vue'),
-  'audit-config-role': () => import('@/views/audit/config/role.vue'),
   'audit-config-scope': () => import('@/views/audit/config/scope.vue'),
-  'audit-config-flow': () => import('@/views/audit/config/flow.vue'),
-  'audit-config-form': () => import('@/views/audit/config/form.vue'),
   'audit-config-template': () => import('@/views/audit/config/template.vue'),
-  'audit-config-rule': () => import('@/views/audit/config/rule.vue'),
   'audit-config-calendar': () => import('@/views/audit/config/calendar.vue'),
   'audit-config-notify': () => import('@/views/audit/config/notify.vue'),
-  'audit-config-job': () => import('@/views/audit/config/job.vue'),
   'audit-config-integration': () => import('@/views/audit/config/integration.vue'),
-  'audit-config-ai': () => import('@/views/audit/config/ai.vue'),
-  'audit-config-monitor': () => import('@/views/audit/config/monitor.vue'),
-  'audit-config-tenant': () => import('@/views/audit/config/tenant.vue'),
   'audit-special-econ-resp': () => import('@/views/audit/special/econ-resp.vue'),
   'audit-special-eng': () => import('@/views/audit/special/eng.vue'),
   'audit-special-contract': () => import('@/views/audit/special/contract.vue'),
@@ -1157,6 +1154,31 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   'audit-special-overseas': () => import('@/views/audit/special/overseas.vue'),
   'audit-special-inspection': () => import('@/views/audit/special/inspection.vue'),
   'audit-special-scene': () => import('@/views/audit/special/scene.vue'),
+  // 20261227：专项审计 2.0 —— 专项审计中心 Hub + 23 类新增专项专题（11 大类 / 46 类专项）
+  'audit-special-center': () => import('@/views/audit/special/center.vue'),
+  'audit-special-policy': () => import('@/views/audit/special/policy.vue'),
+  'audit-special-performance': () => import('@/views/audit/special/performance.vue'),
+  'audit-special-followup': () => import('@/views/audit/special/followup.vue'),
+  'audit-special-finance': () => import('@/views/audit/special/finance.vue'),
+  'audit-special-budget': () => import('@/views/audit/special/budget.vue'),
+  'audit-special-receivable': () => import('@/views/audit/special/receivable.vue'),
+  'audit-special-tax': () => import('@/views/audit/special/tax.vue'),
+  'audit-special-rd': () => import('@/views/audit/special/rd.vue'),
+  'audit-special-funds': () => import('@/views/audit/special/funds.vue'),
+  'audit-special-comp': () => import('@/views/audit/special/comp.vue'),
+  'audit-special-bidding': () => import('@/views/audit/special/bidding.vue'),
+  'audit-special-supply': () => import('@/views/audit/special/supply.vue'),
+  'audit-special-treasury': () => import('@/views/audit/special/treasury.vue'),
+  'audit-special-asset': () => import('@/views/audit/special/asset.vue'),
+  'audit-special-trade': () => import('@/views/audit/special/trade.vue'),
+  'audit-special-equity': () => import('@/views/audit/special/equity.vue'),
+  'audit-special-loss': () => import('@/views/audit/special/loss.vue'),
+  'audit-special-cyber': () => import('@/views/audit/special/cyber.vue'),
+  'audit-special-digital': () => import('@/views/audit/special/digital.vue'),
+  'audit-special-fraud': () => import('@/views/audit/special/fraud.vue'),
+  'audit-special-compliance': () => import('@/views/audit/special/compliance.vue'),
+  'audit-special-ehs': () => import('@/views/audit/special/ehs.vue'),
+  'audit-special-natural': () => import('@/views/audit/special/natural.vue'),
   'audit-assurance-map': () => import('@/views/audit/assurance/map.vue'),
   'audit-assurance-plan': () => import('@/views/audit/assurance/plan.vue'),
   'audit-assurance-reliance': () => import('@/views/audit/assurance/reliance.vue'),
@@ -1273,5 +1295,11 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
 
   // AI 原生操作投影独立整屏页。路由见 routes/index.ts 的 ai_native_shell，
   // 对应 component: 'layout.blank$view.ai_native_shell'；不登记会被 transform.ts 静默丢弃 → 404。
-  ai_native_shell: () => import('@/views/_business/ai-native-shell/AiNativeShellPage.vue')
+  ai_native_shell: () => import('@/views/_business/ai-native-shell/AiNativeShellPage.vue'),
+
+  // 20261228-chenweihua：预约服务独立子系统（/reservation）外壳 + 新增的资产档案页。
+  // 父路由 /reservation 以 view.reservationShell 引用（routes/index.ts 的 customRoutes 末段），
+  // 子页全部 hideInMenu；缺任何一条 transform.ts 的 getViewName() 会抛错 → 整条路由被丢弃 → 404。
+  reservationShell: () => import('@/views/_business/reservation/reservation-shell.vue'),
+  reservation_admin_asset: () => import('@/views/_business/reservation/admin/asset/index.vue')
 };

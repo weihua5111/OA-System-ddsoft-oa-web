@@ -12,14 +12,31 @@ import {
   NInput,
   NInputNumber,
   NModal,
+  NPopconfirm,
   NSelect,
   NSpin,
   NTag
 } from 'naive-ui';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import SpecialMethodPanel from '../special/parts/SpecialMethodPanel.vue';
 import AuditPage from '../components/AuditPage.vue';
 import { govEmergingApi } from '../api/gov-emerging-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
+import {
+  type C11ExportColumn,
+  type C11Field,
+  C11FormModal,
+  type C11Trace,
+  C11TraceList,
+  applyOverlay,
+  exportRowsCsv,
+  overlayMergeDetail,
+  overlayRemove,
+  overlayUpdate,
+  todayText,
+  useC11BatchDelete
+} from '../demo/ext/depth-C11';
 import {
   type EmergingRisk,
   RESPONSE_STATUS_MAP,
@@ -31,6 +48,31 @@ import {
 } from '../demo/ext/gov-emerging';
 
 defineOptions({ name: 'AuditGovEmerging' });
+
+type DetailItem = EmergingRisk & { traces?: C11Trace[] };
+const OV_KEY = 'c11-gov-emerging';
+const RESPONSE_FLOW: Record<ResponseStatus, ResponseStatus | null> = {
+  MONITORING: 'PLANNING',
+  PLANNING: 'ACTING',
+  ACTING: 'ACCEPTED',
+  ACCEPTED: null
+};
+const RESPONSE_NEXT_TEXT: Record<ResponseStatus, string> = {
+  MONITORING: '制定预案',
+  PLANNING: '落实应对',
+  ACTING: '风险接受',
+  ACCEPTED: '已接受'
+};
+const EDIT_FIELDS: C11Field[] = [
+  { key: 'name', label: '风险名称', required: true, span: true },
+  { key: 'domain', label: '风险领域', required: true },
+  { key: 'ownerName', label: '负责人', required: true },
+  { key: 'impact', label: '影响度(1-5)', type: 'number', min: 1, max: 5 },
+  { key: 'uncertainty', label: '不确定性(1-5)', type: 'number', min: 1, max: 5 },
+  { key: 'trend', label: '趋势', type: 'select', options: TREND_OPTIONS },
+  { key: 'responseStatus', label: '应对状态', type: 'select', options: RESPONSE_STATUS_OPTIONS },
+  { key: 'desc', label: '风险描述', type: 'textarea', span: true }
+];
 
 const loading = ref(false);
 const err = ref('');
@@ -96,10 +138,10 @@ async function load(): Promise<void> {
       // 风险热力气泡为全量视图，不能只渲染当前分页
       govEmergingApi.page({ pageNum: 1, pageSize: 500 })
     ]);
-    rows.value = page.rows || [];
+    rows.value = applyOverlay(OV_KEY, page.rows || []);
     total.value = page.total || 0;
     domains.value = domainList || [];
-    allRows.value = allPage.rows || [];
+    allRows.value = applyOverlay(OV_KEY, allPage.rows || []);
   } catch (e) {
     err.value = errText(e);
     rows.value = [];
@@ -126,15 +168,133 @@ function reset(): void {
   load();
 }
 
-const detail = reactive({ show: false, item: null as EmergingRisk | null });
+const detail = reactive({ show: false, item: null as DetailItem | null });
 
 async function openDetail(item: EmergingRisk): Promise<void> {
   try {
-    detail.item = await govEmergingApi.detail(item.id);
+    const remote = await govEmergingApi.detail(item.id);
+    detail.item = overlayMergeDetail(OV_KEY, remote);
     detail.show = true;
   } catch (e) {
     toastError(e);
   }
+}
+
+async function exportCsv(): Promise<void> {
+  try {
+    const page = await govEmergingApi.page({
+      domain: query.domain || undefined,
+      trend: query.trend || undefined,
+      responseStatus: query.responseStatus || undefined,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: 5000
+    });
+    const data = applyOverlay(OV_KEY, page.rows || []);
+    const columns: C11ExportColumn<EmergingRisk>[] = [
+      { title: '编号', key: 'code' },
+      { title: '风险名称', key: 'name' },
+      { title: '领域', key: 'domain' },
+      { title: '影响度', key: 'impact' },
+      { title: '不确定性', key: 'uncertainty' },
+      { title: '趋势', format: r => TREND_MAP[r.trend] },
+      { title: '应对状态', format: r => RESPONSE_STATUS_MAP[r.responseStatus] },
+      { title: '负责人', key: 'ownerName' },
+      { title: '更新时间', key: 'updatedAt' }
+    ];
+    exportRowsCsv({ fileBase: '新兴风险雷达清单', title: '新兴风险审计清单', columns, rows: data });
+    toastOk(`已导出 ${data.length} 条风险（CSV）`);
+  } catch (e) {
+    toastError(e, '导出失败');
+  }
+}
+
+const editModal = reactive({ show: false, saving: false, id: '', form: {} as Record<string, unknown> });
+function openEdit(r: EmergingRisk): void {
+  editModal.id = r.id;
+  editModal.form = {
+    name: r.name,
+    domain: r.domain,
+    ownerName: r.ownerName,
+    impact: r.impact,
+    uncertainty: r.uncertainty,
+    trend: r.trend,
+    responseStatus: r.responseStatus,
+    desc: r.desc
+  };
+  editModal.show = true;
+}
+async function submitEdit(): Promise<void> {
+  const f = editModal.form;
+  if (!String(f.name || '').trim() || !String(f.domain || '').trim() || !String(f.ownerName || '').trim()) {
+    toastError('风险名称、领域、负责人必填');
+    return;
+  }
+  editModal.saving = true;
+  try {
+    overlayUpdate(OV_KEY, editModal.id, {
+      patch: { ...f, impact: Number(f.impact), uncertainty: Number(f.uncertainty), updatedAt: todayText() },
+      action: '编辑新兴风险',
+      detail: String(f.name)
+    });
+    editModal.show = false;
+    toastOk('风险已保存（演示内存态）');
+    await load();
+    if (detail.item?.id === editModal.id) {
+      const remote = await govEmergingApi.detail(editModal.id);
+      detail.item = overlayMergeDetail(OV_KEY, remote);
+    }
+  } catch (e) {
+    toastError(e);
+  } finally {
+    editModal.saving = false;
+  }
+}
+async function removeRow(r: EmergingRisk): Promise<void> {
+  overlayRemove(OV_KEY, r.id, { action: '删除新兴风险', detail: r.name });
+  toastOk('已删除（演示内存态）');
+  if (detail.item?.id === r.id) detail.show = false;
+  await load();
+}
+
+const { checkedKeys, onCheckedRowKeys, removeChecked } = useC11BatchDelete({
+  ovKey: OV_KEY,
+  action: '批量删除新兴风险',
+  label: '新兴风险',
+  rows: () => rows.value,
+  reload: load
+});
+async function advanceResponse(r: EmergingRisk): Promise<void> {
+  const next = RESPONSE_FLOW[r.responseStatus];
+  if (!next) {
+    toastError('当前应对状态已终态（风险接受）');
+    return;
+  }
+  overlayUpdate(OV_KEY, r.id, {
+    patch: { responseStatus: next, updatedAt: todayText() },
+    action: '应对状态流转',
+    detail: `${RESPONSE_STATUS_MAP[r.responseStatus]} → ${RESPONSE_STATUS_MAP[next]}`
+  });
+  toastOk(`已流转至「${RESPONSE_STATUS_MAP[next]}」（演示态）`);
+  await load();
+  if (detail.item?.id === r.id) {
+    const remote = await govEmergingApi.detail(r.id);
+    detail.item = overlayMergeDetail(OV_KEY, remote);
+  }
+}
+function exportDetail(): void {
+  if (!detail.item) return;
+  exportRowsCsv({
+    fileBase: `新兴风险-${detail.item.code}`,
+    title: `新兴风险 ${detail.item.name}`,
+    columns: [
+      { title: '编号', key: 'code' },
+      { title: '名称', key: 'name' },
+      { title: '应对状态', format: r => RESPONSE_STATUS_MAP[r.responseStatus] },
+      { title: '描述', key: 'desc' }
+    ],
+    rows: [detail.item]
+  });
 }
 
 // ---------------- 登记风险 ----------------
@@ -188,6 +348,7 @@ async function submit(): Promise<void> {
 }
 
 const columns = [
+  { type: 'selection' as const },
   { title: '编号', key: 'code', width: 100, render: (r: EmergingRisk) => h('span', { class: 'mono' }, r.code) },
   {
     title: '风险名称',
@@ -234,9 +395,27 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 90,
+    width: 220,
     render: (r: EmergingRisk) =>
-      h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情')
+      h('div', { class: 'ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑'),
+        RESPONSE_FLOW[r.responseStatus]
+          ? h(
+              NButton,
+              { text: true, type: 'info', size: 'tiny', onClick: () => advanceResponse(r) },
+              () => RESPONSE_NEXT_TEXT[r.responseStatus]
+            )
+          : null,
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeRow(r) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除风险「${r.name}」？演示态刷新后还原。`
+          }
+        )
+      ])
   }
 ];
 </script>
@@ -246,6 +425,7 @@ const columns = [
     title="新兴风险审计"
     desc="生成式 AI、数据安全、供应链断链、气候转型、地缘政治等新兴风险雷达：影响度、不确定性、趋势与应对状态"
   >
+    <PageAiAdvice page-key="governance/emerging" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -288,6 +468,7 @@ const columns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportCsv">导出 CSV</NButton>
       <NButton size="small" type="primary" @click="openRegister">登记风险</NButton>
     </template>
 
@@ -319,6 +500,15 @@ const columns = [
       <div class="card">
         <div class="card-head">
           <span class="card-title">新兴风险雷达清单</span>
+          <NPopconfirm @positive-click="removeChecked">
+            <template #trigger>
+              <NButton size="small" type="error" ghost :disabled="!checkedKeys.length">
+                批量删除
+                <template v-if="checkedKeys.length">（已选 {{ checkedKeys.length }}）</template>
+              </NButton>
+            </template>
+            确认删除勾选的 {{ checkedKeys.length }} 项新兴风险？仅删除选中记录，演示态刷新后还原。
+          </NPopconfirm>
         </div>
         <NDataTable
           class="dt"
@@ -328,6 +518,8 @@ const columns = [
           size="small"
           :pagination="false"
           :row-key="(r: EmergingRisk) => r.id"
+          :checked-row-keys="checkedKeys"
+          @update:checked-row-keys="onCheckedRowKeys"
         >
           <template #empty>
             <NEmpty description="暂无新兴风险登记" size="small" />
@@ -391,8 +583,37 @@ const columns = [
           <label>风险描述</label>
           <p>{{ detail.item.desc || '-' }}</p>
         </div>
+
+        <div class="d-block">
+          <label>操作轨迹（{{ detail.item.traces?.length || 0 }}）</label>
+          <C11TraceList :traces="detail.item.traces || []" />
+        </div>
+        <template #footer>
+          <div style="display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton size="small" @click="exportDetail">导出本条</NButton>
+            <NButton
+              v-if="detail.item && RESPONSE_FLOW[detail.item.responseStatus]"
+              size="small"
+              type="info"
+              @click="advanceResponse(detail.item!)"
+            >
+              {{ detail.item ? RESPONSE_NEXT_TEXT[detail.item.responseStatus] : '' }}
+            </NButton>
+            <NButton size="small" type="primary" @click="openEdit(detail.item!)">编辑</NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
+
+    <C11FormModal
+      v-model:show="editModal.show"
+      title="编辑新兴风险"
+      :fields="EDIT_FIELDS"
+      :model="editModal.form"
+      :saving="editModal.saving"
+      @save="submitEdit"
+    />
 
     <NModal v-model:show="modal.show" preset="card" :style="{ width: '520px' }" title="登记新兴风险">
       <div class="form-grid">
@@ -421,7 +642,14 @@ const columns = [
         </div>
         <div class="f-row">
           <label>影响度（1-5）</label>
-          <NInputNumber v-model:value="modal.form.impact" size="small" :min="1" :max="5" :show-button="false" style="width: 100%" />
+          <NInputNumber
+            v-model:value="modal.form.impact"
+            size="small"
+            :min="1"
+            :max="5"
+            :show-button="false"
+            style="width: 100%"
+          />
         </div>
         <div class="f-row">
           <label>不确定性（1-5）</label>
@@ -446,6 +674,7 @@ const columns = [
         </div>
       </template>
     </NModal>
+    <SpecialMethodPanel type-key="governance/emerging" />
   </AuditPage>
 </template>
 
@@ -504,14 +733,6 @@ const columns = [
   fill: var(--pv-primary);
   fill-opacity: 0.5;
   cursor: pointer;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

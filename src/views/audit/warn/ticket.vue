@@ -3,14 +3,31 @@
 // 状态 / 超期筛选 + 关键词 + 分页；详情抽屉含流程时间线、附件清单与模拟上传；
 // 核实 → 整改 → 复核 → 关闭 各环节意见弹窗，超期红色提示。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDatePicker,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import AuditPage from '../components/AuditPage.vue';
 import { warnOpsApi } from '../api/warn-ops-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import type { WarnTicket, WarnTicketStageKey } from '../demo/ext/warn-ops';
+import { type C08Trace, c08AppendTrace, c08Traces, useC08Selection } from '../demo/ext/depth-C08';
+import type { WarnEventLevel, WarnTicket, WarnTicketStageKey } from '../demo/ext/warn-ops';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditWarnTicket' });
+
+const STORE = 'warn.ticket';
 
 const STAGE_MAP: Record<WarnTicketStageKey, string> = {
   VERIFY: '核实中',
@@ -20,6 +37,7 @@ const STAGE_MAP: Record<WarnTicketStageKey, string> = {
 };
 const STAGE_OPTIONS = Object.entries(STAGE_MAP).map(([value, label]) => ({ label, value }));
 const LEVEL_MAP: Record<string, string> = { CRITICAL: '严重', HIGH: '高', MEDIUM: '中', LOW: '低' };
+const LEVEL_OPTIONS = Object.entries(LEVEL_MAP).map(([value, label]) => ({ label, value }));
 
 function levelTagType(level: string): 'error' | 'warning' | 'info' | 'default' {
   if (level === 'CRITICAL') return 'error';
@@ -104,16 +122,153 @@ const actionModal = reactive({ show: false, stage: '' as WarnTicketStageKey | ''
 const detailLoading = ref(false);
 const uploading = ref(false);
 const fileInput = ref<HTMLInputElement | null>(null);
+const drawerTraces = ref<C08Trace[]>([]);
+const removingId = ref('');
+const batchRemoving = ref(false);
+const { checkedKeys, onChecked, clear: clearChecked } = useC08Selection<WarnTicket>();
+
+const editModal = reactive({
+  show: false,
+  saving: false,
+  id: '',
+  mode: 'create' as 'create' | 'edit',
+  deadlineTs: null as number | null,
+  form: { title: '', eventName: '', orgName: '', assignee: '', level: 'MEDIUM' as WarnEventLevel, deadline: '' }
+});
+
+function refreshTraces(): void {
+  drawerTraces.value = detail.ticket ? c08Traces(STORE, detail.ticket.id) : [];
+}
 
 async function openDetail(t: WarnTicket): Promise<void> {
   detailLoading.value = true;
   try {
     detail.ticket = await warnOpsApi.ticket.detail(t.id);
     detail.show = true;
+    refreshTraces();
   } catch (e) {
     toastError(e);
   } finally {
     detailLoading.value = false;
+  }
+}
+
+function openCreate(): void {
+  editModal.mode = 'create';
+  editModal.id = '';
+  editModal.deadlineTs = null;
+  editModal.form = { title: '', eventName: '', orgName: '', assignee: '', level: 'MEDIUM', deadline: '' };
+  editModal.show = true;
+}
+
+function openEdit(t: WarnTicket): void {
+  editModal.mode = 'edit';
+  editModal.id = t.id;
+  editModal.form = {
+    title: t.title,
+    eventName: t.eventName,
+    orgName: t.orgName,
+    assignee: t.assignee,
+    level: t.level,
+    deadline: t.deadline
+  };
+  editModal.deadlineTs = t.deadline ? new Date(`${t.deadline}T00:00:00`).getTime() : null;
+  editModal.show = true;
+}
+
+function onDeadlineChange(ts: number | null): void {
+  editModal.deadlineTs = ts;
+  if (ts) {
+    const d = new Date(ts);
+    const m = `${d.getMonth() + 1}`.padStart(2, '0');
+    const day = `${d.getDate()}`.padStart(2, '0');
+    editModal.form.deadline = `${d.getFullYear()}-${m}-${day}`;
+  } else {
+    editModal.form.deadline = '';
+  }
+}
+
+async function submitEdit(): Promise<void> {
+  const f = editModal.form;
+  if (!f.title.trim()) {
+    toastError('请填写工单标题');
+    return;
+  }
+  if (!f.assignee.trim()) {
+    toastError('请填写承办人');
+    return;
+  }
+  if (!f.deadline) {
+    toastError('请选择截止日期');
+    return;
+  }
+  editModal.saving = true;
+  try {
+    if (editModal.mode === 'create') {
+      const id = await warnOpsApi.ticket.create({ ...f });
+      c08AppendTrace(STORE, id, { action: '人工建单', note: `创建工单「${f.title.trim()}」` });
+      toastOk('工单已创建（演示内存态）');
+    } else {
+      await warnOpsApi.ticket.update(editModal.id, { ...f });
+      c08AppendTrace(STORE, editModal.id, { action: '编辑工单', note: `更新工单「${f.title.trim()}」` });
+      toastOk('工单已保存（演示内存态）');
+      if (detail.ticket?.id === editModal.id) await openDetail({ id: editModal.id } as WarnTicket);
+    }
+    editModal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    editModal.saving = false;
+  }
+}
+
+async function removeOne(t: WarnTicket): Promise<void> {
+  removingId.value = t.id;
+  try {
+    await warnOpsApi.ticket.remove(t.id);
+    toastOk(`工单「${t.code}」已删除（已关闭工单受留痕保护不可删）`);
+    if (detail.ticket?.id === t.id) detail.show = false;
+    clearChecked();
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    removingId.value = '';
+  }
+}
+
+async function batchRemove(): Promise<void> {
+  const ids = checkedKeys.value;
+  if (!ids.length) {
+    toastError('请先勾选要删除的工单');
+    return;
+  }
+  batchRemoving.value = true;
+  const results = await Promise.allSettled(ids.map(id => warnOpsApi.ticket.remove(id)));
+  const failed = results.filter((r): r is PromiseRejectedResult => r.status === 'rejected');
+  const ok = results.length - failed.length;
+  batchRemoving.value = false;
+  clearChecked();
+  await load();
+  if (failed.length) {
+    toastError(
+      `已删除 ${ok} 张，${failed.length} 张被拦截：${failed[0].reason instanceof Error ? failed[0].reason.message : '已关闭工单不可删除'}`
+    );
+  } else {
+    toastOk(`已批量删除 ${ok} 张工单（演示内存态）`);
+  }
+}
+
+async function removeAttachment(index: number): Promise<void> {
+  if (!detail.ticket) return;
+  try {
+    await warnOpsApi.ticket.attachmentRemove(detail.ticket.id, index);
+    c08AppendTrace(STORE, detail.ticket.id, { action: '删除附件', note: `删除第 ${index + 1} 个附件` });
+    await openDetail(detail.ticket);
+    toastOk('附件已删除');
+  } catch (e) {
+    toastError(e);
   }
 }
 
@@ -225,7 +380,11 @@ async function submitAction(): Promise<void> {
   actionModal.saving = true;
   try {
     await warnOpsApi.ticket.advance(detail.ticket.id, actionModal.stage as WarnTicketStageKey, actionModal.opinion);
-    toastOk('流转意见已提交');
+    c08AppendTrace(STORE, detail.ticket.id, {
+      action: `流转至「${STAGE_MAP[actionModal.stage as WarnTicketStageKey]}」`,
+      note: actionModal.opinion.trim()
+    });
+    toastOk('流转意见已提交并写入时间线');
     actionModal.show = false;
     await openDetail(detail.ticket);
     await load();
@@ -250,6 +409,7 @@ function canAct(stage: WarnTicketStageKey): boolean {
 }
 
 const ticketColumns = [
+  { type: 'selection' as const, width: 42, fixed: 'left' as const },
   { title: '工单号', key: 'code', width: 128, render: (r: WarnTicket) => h('span', { class: 'mono' }, r.code) },
   {
     title: '事项',
@@ -294,10 +454,21 @@ const ticketColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 96,
+    width: 200,
+    fixed: 'right' as const,
     render: (r: WarnTicket) =>
       h('div', { class: 'ops' }, [
-        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情')
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeOne(r) },
+          {
+            trigger: () =>
+              h(NButton, { text: true, type: 'error', size: 'tiny', loading: removingId.value === r.id }, () => '删除'),
+            default: () => `确认删除工单「${r.code}」？已关闭工单为闭环留痕不可删除。`
+          }
+        )
       ])
   }
 ];
@@ -305,6 +476,7 @@ const ticketColumns = [
 
 <template>
   <AuditPage title="预警工单" desc="预警事件转办工单：核实、整改、复核、关闭全流程跟踪，超期工单红色标识">
+    <PageAiAdvice page-key="warn/ticket" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -342,11 +514,22 @@ const ticketColumns = [
         <NButton size="small" ghost type="primary" @click="exportTickets">导出 CSV</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" type="primary" @click="openCreate">新建工单</NButton>
     </template>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
 
     <div class="card">
+      <div v-if="checkedKeys.length" class="batch-bar">
+        <span>已勾选 {{ checkedKeys.length }} 张工单</span>
+        <NPopconfirm @positive-click="batchRemove">
+          <template #trigger>
+            <NButton size="tiny" type="error" ghost :loading="batchRemoving">批量删除</NButton>
+          </template>
+          确认删除勾选工单？已关闭工单会被拦截。
+        </NPopconfirm>
+        <NButton size="tiny" @click="clearChecked">取消选择</NButton>
+      </div>
       <NSpin :show="loading">
         <NDataTable
           class="dt"
@@ -356,9 +539,13 @@ const ticketColumns = [
           size="small"
           :pagination="false"
           :row-key="(r: WarnTicket) => r.id"
+          :checked-row-keys="checkedKeys"
+          @update:checked-row-keys="onChecked"
         >
           <template #empty>
-            <NEmpty description="暂无预警工单" size="small" />
+            <NEmpty description="暂无预警工单，可人工建单或由预警事件转办" size="small">
+              <NButton size="small" type="primary" @click="openCreate">新建工单</NButton>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -444,6 +631,12 @@ const ticketColumns = [
               <div v-for="(a, i) in detail.ticket.attachments" :key="i" class="att-row">
                 <span class="att-name">{{ a.name }}</span>
                 <span class="att-size">{{ a.size }}</span>
+                <NPopconfirm @positive-click="removeAttachment(i)">
+                  <template #trigger>
+                    <NButton text size="tiny" type="error">删除</NButton>
+                  </template>
+                  确认删除该附件登记记录？（演示态仅移除内存记录）
+                </NPopconfirm>
               </div>
             </div>
             <div v-else><NEmpty description="暂无附件" size="small" /></div>
@@ -467,9 +660,99 @@ const ticketColumns = [
               {{ STAGE_MAP[stage] }}
             </NButton>
           </div>
+
+          <div class="d-block">
+            <label>补充操作留痕（演示内存态，流转记录见上方时间线）</label>
+            <div v-for="(t, i) in drawerTraces" :key="i" class="trace-row">
+              <span class="trace-time">{{ t.at }}</span>
+              <NTag size="tiny" :bordered="false" type="success">{{ t.action }}</NTag>
+              <span class="trace-by">{{ t.operator }}</span>
+              <span v-if="t.note" class="trace-note">{{ t.note }}</span>
+            </div>
+            <NEmpty v-if="!drawerTraces.length" description="本次会话暂无补充留痕" size="small" />
+          </div>
         </NSpin>
+        <template #footer>
+          <div class="m-foot drawer-foot">
+            <NButton size="small" type="primary" ghost @click="openEdit(detail.ticket)">编辑工单</NButton>
+            <NPopconfirm @positive-click="removeOne(detail.ticket)">
+              <template #trigger>
+                <NButton size="small" type="error" ghost :loading="removingId === detail.ticket.id">删除工单</NButton>
+              </template>
+              确认删除该工单？已关闭工单受留痕保护不可删除。
+            </NPopconfirm>
+            <NButton size="small" type="primary" @click="detail.show = false">关闭</NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
+
+    <!-- 新建 / 编辑工单 -->
+    <NModal
+      v-model:show="editModal.show"
+      preset="card"
+      class="edit-modal"
+      :title="editModal.mode === 'create' ? '新建预警工单' : '编辑工单'"
+    >
+      <div class="form-grid">
+        <div class="f-row span2">
+          <label>
+            工单标题
+            <i>*</i>
+          </label>
+          <NInput
+            v-model:value="editModal.form.title"
+            size="small"
+            maxlength="80"
+            placeholder="如：应收账款逾期核查整改"
+          />
+        </div>
+        <div class="f-row span2">
+          <label>关联事件</label>
+          <NInput
+            v-model:value="editModal.form.eventName"
+            size="small"
+            maxlength="80"
+            placeholder="事件名称 / 编号（人工建单可留空）"
+          />
+        </div>
+        <div class="f-row">
+          <label>级别</label>
+          <NSelect v-model:value="editModal.form.level" size="small" :options="LEVEL_OPTIONS" />
+        </div>
+        <div class="f-row">
+          <label>责任部门</label>
+          <NInput v-model:value="editModal.form.orgName" size="small" placeholder="如：内控管理部" />
+        </div>
+        <div class="f-row">
+          <label>
+            承办人
+            <i>*</i>
+          </label>
+          <NInput v-model:value="editModal.form.assignee" size="small" placeholder="部门-姓名" />
+        </div>
+        <div class="f-row">
+          <label>
+            截止日期
+            <i>*</i>
+          </label>
+          <NDatePicker
+            :value="editModal.deadlineTs"
+            type="date"
+            size="small"
+            class="full"
+            clearable
+            @update:value="onDeadlineChange"
+          />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="editModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="editModal.saving" @click="submitEdit">保存</NButton>
+        </div>
+      </template>
+    </NModal>
 
     <!-- 环节意见弹窗 -->
     <NModal v-model:show="actionModal.show" preset="card" class="action-modal" title="环节意见">
@@ -526,14 +809,6 @@ const ticketColumns = [
   border-radius: var(--pv-radius);
   padding: 12px 16px 16px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -756,5 +1031,68 @@ const ticketColumns = [
   gap: 12px;
   padding-top: 12px;
   border-top: 1px solid var(--pv-border-soft);
+}
+.batch-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+  font-size: 12px;
+  color: var(--pv-text-2);
+  background: var(--pv-primary-soft);
+  border-radius: var(--pv-radius-sm);
+}
+.trace-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px dashed var(--pv-border-soft);
+  font-size: 12px;
+}
+.trace-time {
+  color: var(--pv-muted);
+  font-variant-numeric: tabular-nums;
+}
+.trace-by {
+  color: var(--pv-text-2);
+}
+.trace-note {
+  flex-basis: 100%;
+  color: var(--pv-text);
+}
+.drawer-foot {
+  flex-wrap: wrap;
+}
+.edit-modal {
+  width: 620px;
+  max-width: calc(100vw - 32px);
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 16px;
+}
+.f-row {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+}
+.f-row.span2 {
+  grid-column: 1 / -1;
+}
+.f-row label {
+  color: var(--pv-text-2);
+}
+.f-row label i {
+  color: var(--pv-error);
+  font-style: normal;
+}
+.full {
+  width: 100%;
 }
 </style>

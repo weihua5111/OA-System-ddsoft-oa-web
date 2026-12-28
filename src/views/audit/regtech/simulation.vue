@@ -3,12 +3,25 @@
 // 场景卡片（重大合同违规提前履约 / 未按规定披露等）→ 情景描述 → 选项决策 → 评分与合规提示（内存交互）；
 // 模拟记录列表（参与人/场景/得分/时间，关键词 + 场景筛选 + 分页）。数据出口：regCoreApi.simulation。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import { NButton, NDataTable, NEmpty, NInput, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
 import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import '../demo/ext/depth-advice-C02';
 import { regCoreApi } from '../api/reg-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import type { SimulationRecord, SimulationScenario } from '../demo/ext/reg-core';
+import { state as regState } from '../demo/ext/reg-core';
+import type { ScenarioOption, SimulationRecord, SimulationScenario } from '../demo/ext/reg-core';
+import {
+  DepthEditModal,
+  type DepthField,
+  TraceDrawer,
+  addTrace,
+  genId,
+  traceKey,
+  useC02Depth
+} from '../demo/ext/depth-C02';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditRegSimulation' });
@@ -56,6 +69,136 @@ function scoreTagType(score: number): 'success' | 'warning' | 'error' {
   return 'error';
 }
 
+// ---------------- C02 深度：场景维护 / 记录删除导出 / 轨迹 ----------------
+
+const SCENARIO_EXPORT_COLUMNS = [
+  { title: '场景名称', key: 'title' },
+  { title: '场景描述', key: 'description' },
+  { title: '风险标签', format: (s: SimulationScenario) => s.riskTags.join('、') },
+  { title: '选项数', format: (s: SimulationScenario) => s.options.length }
+];
+
+const RECORD_EXPORT_COLUMNS = [
+  { title: '参与人', key: 'participant' },
+  { title: '模拟场景', key: 'scenarioTitle' },
+  { title: '得分', key: 'score' },
+  { title: '结果', key: 'result' },
+  { title: '完成时间', key: 'time' }
+];
+
+const scenarioDepth = useC02Depth<SimulationScenario>({
+  entity: 'reg-sim-scenario',
+  label: '沙盘场景',
+  stateList: regState.scenarios,
+  baseName: '合规沙盘场景库',
+  wordTitle: '合规沙盘场景库',
+  columns: SCENARIO_EXPORT_COLUMNS,
+  reload: loadScenarios
+});
+
+const recordDepth = useC02Depth<SimulationRecord>({
+  entity: 'reg-sim-record',
+  label: '模拟记录',
+  stateList: regState.records,
+  baseName: '合规沙盘模拟记录',
+  wordTitle: '合规沙盘模拟记录（当前筛选全量）',
+  columns: RECORD_EXPORT_COLUMNS,
+  fetchAll: () =>
+    regCoreApi.simulation.records({
+      scenarioId: query.scenarioId,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
+    }),
+  reload: loadRecords
+});
+
+const scenarioFields: DepthField[] = [
+  { key: 'title', label: '场景名称', required: true, full: true },
+  { key: 'description', label: '情景描述', type: 'textarea', required: true, full: true },
+  { key: 'riskTagsText', label: '风险标签（逗号分隔）', full: true },
+  {
+    key: 'optionsText',
+    label: '决策选项（每行：分值|是否正确(是/否)|选项内容|反馈说明）',
+    type: 'textarea',
+    required: true,
+    full: true
+  }
+];
+
+function optionsToText(row: SimulationScenario | null): string {
+  if (!row) return '';
+  return row.options.map(o => `${o.score}|${o.correct ? '是' : '否'}|${o.text}|${o.feedback}`).join('\n');
+}
+
+const scenarioEditRow = computed<Record<string, unknown> | null>(() =>
+  scenarioDepth.editing.value
+    ? {
+        ...scenarioDepth.editing.value,
+        riskTagsText: scenarioDepth.editing.value.riskTags.join('，'),
+        optionsText: optionsToText(scenarioDepth.editing.value)
+      }
+    : null
+);
+
+function parseOptions(text: string): ScenarioOption[] {
+  return text
+    .split('\n')
+    .map(line => line.trim())
+    .filter(Boolean)
+    .map((line, idx) => {
+      const parts = line.split('|').map(p => p.trim());
+      const score = Number(parts[0]);
+      return {
+        key: `OPT-${idx + 1}`,
+        score: Number.isFinite(score) ? score : 0,
+        correct: parts[1] === '是',
+        text: parts[2] || `选项 ${idx + 1}`,
+        feedback: parts[3] || ''
+      };
+    });
+}
+
+function saveScenario(form: Record<string, unknown>): void {
+  const isEdit = Boolean(scenarioDepth.editing.value);
+  const options = parseOptions(String(form.optionsText || ''));
+  if (options.length < 2) {
+    toastError('至少维护 2 个决策选项');
+    return;
+  }
+  if (!options.some(o => o.correct)) {
+    toastError('请至少将 1 个选项标记为正确（第二列填“是”）');
+    return;
+  }
+  const id = scenarioDepth.editing.value?.id || genId('REG-SIM');
+  const row: SimulationScenario = {
+    id,
+    title: String(form.title || ''),
+    description: String(form.description || ''),
+    riskTags: String(form.riskTagsText || '')
+      .split(/[,，、]/)
+      .map(s => s.trim())
+      .filter(Boolean),
+    options
+  };
+  const idx = regState.scenarios.findIndex(x => x.id === id);
+  if (idx >= 0) regState.scenarios[idx] = row;
+  else regState.scenarios.unshift(row);
+  addTrace(traceKey('reg-sim-scenario', id), isEdit ? '编辑沙盘场景' : '新增沙盘场景', row.title);
+  toastOk(isEdit ? '场景已更新（演示内存态）' : '场景已新增（演示内存态）');
+  scenarioDepth.modalShow.value = false;
+  loadScenarios();
+}
+
+function removeScenario(id: string, title: string): void {
+  scenarioDepth.remove(id, title);
+  if (selected.value?.id === id) {
+    selected.value = null;
+    chosenKey.value = null;
+    result.value = null;
+  }
+}
+
 const columns = [
   { title: '参与人', key: 'participant', width: 130 },
   { title: '模拟场景', key: 'scenarioTitle', minWidth: 200 },
@@ -67,7 +210,29 @@ const columns = [
       h(NTag, { size: 'tiny', bordered: false, type: scoreTagType(r.score) }, () => `${r.score} 分`)
   },
   { title: '结果', key: 'result', minWidth: 140, ellipsis: { tooltip: true } },
-  { title: '完成时间', key: 'time', width: 160, render: (r: SimulationRecord) => h('span', { class: 'num' }, r.time) }
+  { title: '完成时间', key: 'time', width: 160, render: (r: SimulationRecord) => h('span', { class: 'num' }, r.time) },
+  {
+    title: '操作',
+    key: 'ops',
+    width: 140,
+    fixed: 'right' as const,
+    render: (r: SimulationRecord) =>
+      h('div', { class: 'ops' }, [
+        h(
+          NButton,
+          { text: true, type: 'primary', size: 'tiny', onClick: () => recordDepth.openTraces(r.id) },
+          () => '轨迹'
+        ),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => recordDepth.remove(r.id, r.scenarioTitle) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => '确认删除该条模拟记录？仅影响演示内存数据。'
+          }
+        )
+      ])
+  }
 ];
 
 async function loadScenarios(): Promise<void> {
@@ -146,7 +311,7 @@ async function exportCsv(): Promise<void> {
       scenarioId: query.scenarioId,
       keyword: query.keyword.trim() || undefined,
       pageNum: 1,
-      pageSize: 9999
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
     });
     if (!p.rows.length) {
       toastError('当前筛选无模拟记录可导出');
@@ -192,6 +357,11 @@ async function chooseOption(optionKey: string): Promise<void> {
       participant: name
     });
     result.value = record;
+    addTrace(
+      traceKey('reg-sim-record', record.id),
+      '完成沙盘决策',
+      `${name} 在「${record.scenarioTitle}」得分 ${record.score}：${record.result}`
+    );
     toastOk(`沙盘评分 ${record.score} 分，记录已留痕`);
     await loadRecords();
   } catch (e) {
@@ -213,6 +383,7 @@ function selectedOption(): { text: string; feedback: string; score: number } | n
     title="合规沙盘模拟"
     desc="典型合规情景决策演练：选择场景后进行选项决策，即时评分并给出合规提示，记录参训结果"
   >
+    <PageAiAdvice page-key="regtech/simulation" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -237,8 +408,11 @@ function selectedOption(): { text: string; feedback: string; score: number } | n
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="loadRecords">刷新</NButton>
-      <NButton size="small" @click="exportCsv">导出模拟记录（CSV）</NButton>
+      <NButton size="small" @click="exportCsv">导出 CSV</NButton>
+      <NButton size="small" @click="recordDepth.exportWordAll">导出 Word</NButton>
+      <NButton size="small" type="primary" @click="scenarioDepth.openCreate">新增场景</NButton>
     </template>
+
 
     <div class="participant-bar">
       <label>参训人</label>
@@ -256,21 +430,41 @@ function selectedOption(): { text: string; feedback: string; score: number } | n
 
     <div class="card">
       <NSpin :show="scenarioLoading">
-        <NEmpty v-if="!scenarioLoading && !scenarios.length" description="暂无模拟场景" size="small" />
+        <NEmpty
+          v-if="!scenarioLoading && !scenarios.length"
+          description="暂无模拟场景，可新增合规决策演练场景"
+          size="small"
+        >
+          <template #extra>
+            <NButton size="small" type="primary" @click="scenarioDepth.openCreate">新增场景</NButton>
+          </template>
+        </NEmpty>
         <div v-else class="scenario-grid">
-          <button
+          <div
             v-for="s in scenarios"
             :key="s.id"
             class="scenario-card"
             :class="{ active: selected?.id === s.id }"
+            role="button"
+            tabindex="0"
             @click="chooseScenario(s)"
+            @keyup.enter="chooseScenario(s)"
           >
             <div class="scenario-title">{{ s.title }}</div>
             <div class="scenario-desc">{{ s.description }}</div>
             <div class="chips">
               <NTag v-for="t in s.riskTags" :key="t" size="tiny" type="info" :bordered="false">{{ t }}</NTag>
             </div>
-          </button>
+            <div class="card-ops" @click.stop>
+              <NButton size="tiny" text type="primary" @click="scenarioDepth.openEdit(s)">编辑场景</NButton>
+              <NPopconfirm @positive-click="removeScenario(s.id, s.title)">
+                <template #trigger>
+                  <NButton size="tiny" text type="error">删除</NButton>
+                </template>
+                确认删除场景「{{ s.title }}」？历史模拟记录保留。
+              </NPopconfirm>
+            </div>
+          </div>
         </div>
       </NSpin>
     </div>
@@ -323,7 +517,7 @@ function selectedOption(): { text: string; feedback: string; score: number } | n
           :row-key="(r: SimulationRecord) => r.id"
         >
           <template #empty>
-            <NEmpty description="暂无模拟记录" size="small" />
+            <NEmpty description="暂无模拟记录，请在上方选择场景完成一次决策演练" size="small" />
           </template>
         </NDataTable>
       </NSpin>
@@ -339,10 +533,39 @@ function selectedOption(): { text: string; feedback: string; score: number } | n
         </NButton>
       </div>
     </div>
+
+    <DepthEditModal
+      v-model:show="scenarioDepth.modalShow.value"
+      :title="scenarioDepth.editing.value ? '编辑沙盘场景' : '新增沙盘场景'"
+      :fields="scenarioFields"
+      :row="scenarioEditRow"
+      :width="760"
+      @save="saveScenario"
+    />
+    <TraceDrawer
+      v-model:show="recordDepth.traceShow.value"
+      :traces="recordDepth.traceRows.value"
+      title="模拟记录操作轨迹"
+    />
   </AuditPage>
 </template>
 
 <style scoped>
+.ops {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.card-ops {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--pv-border-soft);
+}
 .filters {
   display: flex;
   flex-wrap: wrap;
@@ -491,14 +714,6 @@ function selectedOption(): { text: string; feedback: string; score: number } | n
 }
 .dt {
   margin-top: 12px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

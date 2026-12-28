@@ -1776,3 +1776,204 @@ export function clueToCase(id: string): void {
   c.status = 'FILED';
   c.timeline.push({ date: now(), action: '线索转立案，进入立案审查程序', operator: c.handler || '纪检监察室' });
 }
+
+// ============================================================================
+// C05 深度补齐（20261227）：仅增量追加，不改变既有函数签名与语义。
+// 问题删除/进度更新/佐证移除、措施新增/删除、督办删除、问责编辑/结案/删除、
+// 线索编辑/删除/转入初核；写操作均在前端演示内存态生效并追加轨迹。
+// ============================================================================
+
+// ---------------- 审计问题：删除 / 进度 / 佐证移除 ----------------
+
+export function issueRemove(id: string): void {
+  const idx = remediationState.issues.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-REM-404 审计问题不存在');
+  const i = remediationState.issues[idx];
+  if (i.status !== 'UNFIXED')
+    throw new Error('AUD-REM-409 仅未整改且未下发的问题可删除，已进入整改流程的问题请走作废/销号');
+  remediationState.issues.splice(idx, 1);
+  for (let k = remediationState.measures.length - 1; k >= 0; k -= 1) {
+    if (remediationState.measures[k].issueId === id) remediationState.measures.splice(k, 1);
+  }
+}
+
+export function issueProgress(id: string, progress: number, note: string): void {
+  const i = findIssue(id);
+  if (!i) throw new Error('AUD-REM-404 审计问题不存在');
+  if (i.status === 'CLOSED' || i.status === 'ACCEPTED') throw new Error('AUD-REM-409 已验收 / 已销号问题不可更新进度');
+  const p = Math.max(0, Math.min(100, Math.round(Number(progress) || 0)));
+  i.progress = p;
+  if (i.status === 'UNFIXED' && p > 0) i.status = 'FIXING';
+  const text = (note || '').trim();
+  i.timeline.push({
+    date: now(),
+    action: `整改进度更新为 ${p}%${text ? `：${text}` : ''}`,
+    operator: i.owner || '当前用户'
+  });
+}
+
+export function evidenceRemove(issueId: string, fileName: string): void {
+  const i = findIssue(issueId);
+  if (!i) throw new Error('AUD-REM-404 审计问题不存在');
+  const idx = i.evidence.indexOf(fileName);
+  if (idx < 0) throw new Error('佐证材料不存在或已移除');
+  i.evidence.splice(idx, 1);
+  const m = remediationState.measures.find(x => x.issueId === issueId);
+  if (m) {
+    const mIdx = m.attachments.indexOf(fileName);
+    if (mIdx >= 0) m.attachments.splice(mIdx, 1);
+  }
+  i.timeline.push({ date: now(), action: `移除佐证材料：${fileName}`, operator: '当前用户' });
+}
+
+// ---------------- 整改措施：新增 / 删除 ----------------
+
+export function measureCreate(issueId: string, measureText: string): string {
+  const i = findIssue(issueId);
+  if (!i) throw new Error('AUD-REM-404 审计问题不存在');
+  if (i.status === 'CLOSED' || i.status === 'ACCEPTED') throw new Error('AUD-REM-409 已验收 / 已销号问题不可新增措施');
+  const text = (measureText || '').trim();
+  if (!text) throw new Error('R-REM-003 整改措施内容不能为空');
+  const id = `MSR-2026-${uid('M').slice(-4)}`;
+  remediationState.measures.push({
+    id,
+    issueId,
+    measureText: text,
+    progressNote: '',
+    attachments: [],
+    status: 'PLANNING',
+    updatedAt: now()
+  });
+  i.timeline.push({ date: now(), action: `新增整改措施：${text.slice(0, 40)}`, operator: i.owner || '当前用户' });
+  return id;
+}
+
+export function measureRemove(id: string): void {
+  const idx = remediationState.measures.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-REM-404 整改措施不存在');
+  const m = remediationState.measures[idx];
+  if (m.status === 'ACCEPTED') throw new Error('AUD-REM-409 已验收措施不可删除');
+  remediationState.measures.splice(idx, 1);
+  const i = findIssue(m.issueId);
+  i?.timeline.push({ date: now(), action: '删除一条整改措施', operator: '当前用户' });
+}
+
+// ---------------- 督办：删除（仅待响应） ----------------
+
+export function escalationRemove(id: string): void {
+  const idx = remediationState.escalations.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-REM-404 督办单不存在');
+  const e = remediationState.escalations[idx];
+  if (e.status !== 'WAITING') throw new Error('AUD-REM-409 仅待响应督办单可撤销，已响应/升级/办结单据须保留留痕');
+  remediationState.escalations.splice(idx, 1);
+}
+
+export type EscalationUpdateCmd = Partial<Pick<EscalationCmd, 'level' | 'reason' | 'deadline'>>;
+
+export function escalationUpdate(id: string, cmd: EscalationUpdateCmd): void {
+  const e = remediationState.escalations.find(x => x.id === id);
+  if (!e) throw new Error('AUD-REM-404 督办单不存在');
+  if (e.status !== 'WAITING') throw new Error('AUD-REM-409 仅待响应督办单可编辑，响应/升级/办结后须通过流转动作维护');
+  if (cmd.reason !== undefined) {
+    const reason = cmd.reason.trim();
+    if (!reason) throw new Error('AUD-REM-400 督办原因不能为空');
+    e.reason = reason;
+  }
+  if (cmd.deadline !== undefined) {
+    if (!cmd.deadline) throw new Error('AUD-REM-400 督办期限不能为空');
+    e.deadline = cmd.deadline;
+  }
+  if (cmd.level !== undefined) e.level = cmd.level;
+  e.logs ||= [];
+  e.logs.push({ date: now(), action: '编辑督办单要素（级别/原因/期限）', operator: '审计部' });
+}
+
+// ---------------- 问责：编辑 / 结案 / 删除 ----------------
+
+export type AccountabilityUpdateCmd = Partial<AccountabilityCmd>;
+
+export function accountabilityUpdate(id: string, cmd: AccountabilityUpdateCmd): void {
+  const a = remediationState.accountabilities.find(x => x.id === id);
+  if (!a) throw new Error('AUD-REM-404 问责记录不存在');
+  if (a.status !== 'DRAFT') throw new Error('AUD-REM-409 仅拟问责（草稿）记录可编辑，审批后变更须重新发起');
+  if (cmd.person !== undefined) {
+    const person = cmd.person.trim();
+    if (!person) throw new Error('AUD-REM-400 被问责人不能为空');
+    a.person = person;
+  }
+  if (cmd.reason !== undefined) {
+    const reason = cmd.reason.trim();
+    if (!reason) throw new Error('AUD-REM-400 问责事由不能为空');
+    a.reason = reason;
+  }
+  if (cmd.refNo !== undefined) a.refNo = cmd.refNo.trim() || '-';
+  if (cmd.position !== undefined) a.position = cmd.position.trim() || '-';
+  if (cmd.unit !== undefined) a.unit = cmd.unit.trim() || '-';
+  if (cmd.basis !== undefined) a.basis = cmd.basis.trim() || '-';
+  if (cmd.method !== undefined) a.method = cmd.method;
+  if (cmd.amount !== undefined) a.amount = Number(cmd.amount) || 0;
+  a.logs ||= [];
+  a.logs.push({ date: now(), action: '编辑问责草稿', operator: '审计部' });
+}
+
+export function accountabilityClose(id: string): void {
+  const a = remediationState.accountabilities.find(x => x.id === id);
+  if (!a) throw new Error('AUD-REM-404 问责记录不存在');
+  if (a.status === 'CLOSED') throw new Error('AUD-REM-409 问责记录已结案');
+  if (a.status === 'DRAFT') throw new Error('AUD-REM-409 拟问责记录须先审批并执行，方可结案');
+  a.status = 'CLOSED';
+  a.logs ||= [];
+  a.logs.push({ date: now(), action: '问责事项结案归档', operator: '审计部' });
+}
+
+export function accountabilityRemove(id: string): void {
+  const idx = remediationState.accountabilities.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-REM-404 问责记录不存在');
+  const a = remediationState.accountabilities[idx];
+  if (a.status !== 'DRAFT') throw new Error('AUD-REM-409 仅拟问责草稿可删除，已审批记录须保留留痕');
+  remediationState.accountabilities.splice(idx, 1);
+}
+
+// ---------------- 线索：编辑 / 删除 / 转入初核 ----------------
+
+export type ClueUpdateCmd = Partial<ClueCmd>;
+
+export function clueUpdate(id: string, cmd: ClueUpdateCmd): void {
+  const c = remediationState.clues.find(x => x.id === id);
+  if (!c) throw new Error('AUD-REM-404 问题线索不存在');
+  if (c.status !== 'PENDING') throw new Error('AUD-REM-409 仅待研判线索可编辑，受理后须通过流转动作维护');
+  if (cmd.title !== undefined) {
+    const title = cmd.title.trim();
+    if (!title) throw new Error('AUD-REM-400 线索标题不能为空');
+    c.title = title;
+  }
+  if (cmd.source !== undefined) c.source = cmd.source;
+  if (cmd.involvedUnit !== undefined) c.involvedUnit = cmd.involvedUnit.trim() || '-';
+  if (cmd.involvedPerson !== undefined) c.involvedPerson = cmd.involvedPerson.trim() || '-';
+  if (cmd.category !== undefined) c.category = cmd.category.trim() || '其他';
+  if (cmd.amount !== undefined) c.amount = Number(cmd.amount) || 0;
+  if (cmd.importance !== undefined) c.importance = cmd.importance;
+  c.timeline.push({ date: now(), action: '编辑线索登记信息', operator: '审计部' });
+}
+
+export function clueRemove(id: string): void {
+  const idx = remediationState.clues.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-REM-404 问题线索不存在');
+  const c = remediationState.clues[idx];
+  if (c.status !== 'PENDING') throw new Error('AUD-REM-409 仅待研判线索可删除，已受理线索须按程序流转或了结');
+  remediationState.clues.splice(idx, 1);
+}
+
+export function clueStartVerify(id: string, handler?: string, handlerDept?: string): void {
+  const c = remediationState.clues.find(x => x.id === id);
+  if (!c) throw new Error('AUD-REM-404 问题线索不存在');
+  if (c.status !== 'ACCEPTED') throw new Error('AUD-REM-409 仅已受理线索可转入初核');
+  // 兼容既有单参调用；页面可在转入初核时补录 / 修正承办人与部门
+  if (handler !== undefined && handler.trim()) c.handler = handler.trim();
+  if (handlerDept !== undefined && handlerDept.trim()) c.handlerDept = handlerDept.trim();
+  if (!c.handler.trim() || !c.handlerDept.trim() || c.handlerDept === '-') {
+    throw new Error('R-REM-007 转入初核前须明确承办人与承办部门');
+  }
+  c.status = 'VERIFYING';
+  c.timeline.push({ date: now(), action: '线索转入初步核实程序', operator: c.handler });
+}

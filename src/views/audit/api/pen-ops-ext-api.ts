@@ -42,6 +42,26 @@ export const penOpsApi = {
       via(
         () => demo.loopAdvance(id),
         () => http<PenLoop>({ url: `${BASE}/penetration/loop/${id}/advance`, method: 'post' })
+      ),
+    create: (cmd: demo.LoopCmd) =>
+      via(
+        () => demo.loopCreate(cmd),
+        () => http<string>({ url: `${BASE}/penetration/loop/create`, method: 'post', data: cmd })
+      ),
+    update: (id: string, patch: Partial<demo.LoopCmd>) =>
+      via(
+        () => demo.loopUpdate(id, patch),
+        () => http({ url: `${BASE}/penetration/loop/${id}/update`, method: 'post', data: patch })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.loopRemove(id),
+        () => http({ url: `${BASE}/penetration/loop/${id}/delete`, method: 'post' })
+      ),
+    timelineAdd: (id: string, entry: { stage: LoopStage; note: string; operator: string }) =>
+      via(
+        () => demo.loopTimelineAdd(id, entry),
+        () => http({ url: `${BASE}/penetration/loop/${id}/timeline`, method: 'post', data: entry })
       )
   },
 
@@ -60,6 +80,26 @@ export const penOpsApi = {
       via(
         () => demo.synergyCreate(cmd),
         () => http<string>({ url: `${BASE}/penetration/synergy/create`, method: 'post', data: cmd })
+      ),
+    update: (id: string, patch: Partial<SynergyCmd> & { status?: SynergyStatus }) =>
+      via(
+        () => demo.synergyUpdate(id, patch),
+        () => http({ url: `${BASE}/penetration/synergy/${id}/update`, method: 'post', data: patch })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.synergyRemove(id),
+        () => http({ url: `${BASE}/penetration/synergy/${id}/delete`, method: 'post' })
+      ),
+    recordAdd: (id: string, rec: { type: '会议' | '联合核查' | '督办'; summary: string; operator: string }) =>
+      via(
+        () => demo.synergyRecordAdd(id, rec),
+        () => http({ url: `${BASE}/penetration/synergy/${id}/record`, method: 'post', data: rec })
+      ),
+    recordRemove: (id: string, index: number) =>
+      via(
+        () => demo.synergyRecordRemove(id, index),
+        () => http({ url: `${BASE}/penetration/synergy/${id}/record/${index}/delete`, method: 'post' })
       )
   },
 
@@ -89,6 +129,16 @@ export const penOpsApi = {
       via(
         () => demo.transferFlow(id, action),
         () => http<PenTransfer>({ url: `${BASE}/penetration/transfer/${id}/flow`, method: 'post', data: { action } })
+      ),
+    update: (id: string, patch: Partial<TransferCmd> & { status?: TransferStatus }) =>
+      via(
+        () => demo.transferUpdate(id, patch),
+        () => http({ url: `${BASE}/penetration/transfer/${id}/update`, method: 'post', data: patch })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.transferRemove(id),
+        () => http({ url: `${BASE}/penetration/transfer/${id}/delete`, method: 'post' })
       )
   }
 };

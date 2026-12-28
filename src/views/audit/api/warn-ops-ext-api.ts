@@ -77,6 +77,16 @@ export const warnOpsApi = {
       via(
         () => demo.eventFalse(id, opinion),
         () => http({ url: `${BASE}/warn/event/${id}/false`, method: 'post', data: { opinion } })
+      ),
+    create: (cmd: demo.EventCmd) =>
+      via(
+        () => demo.eventCreate(cmd),
+        () => http<string>({ url: `${BASE}/warn/event/create`, method: 'post', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.eventRemove(id),
+        () => http({ url: `${BASE}/warn/event/${id}/remove`, method: 'post' })
       )
   },
 
@@ -106,6 +116,26 @@ export const warnOpsApi = {
       via(
         () => demo.ticketUpload(id),
         () => http<{ name: string; size: string }>({ url: `${BASE}/warn/ticket/${id}/upload`, method: 'post' })
+      ),
+    create: (cmd: demo.TicketCmd) =>
+      via(
+        () => demo.ticketCreate(cmd),
+        () => http<string>({ url: `${BASE}/warn/ticket/create`, method: 'post', data: cmd })
+      ),
+    update: (id: string, patch: Parameters<typeof demo.ticketUpdate>[1]) =>
+      via(
+        () => demo.ticketUpdate(id, patch),
+        () => http({ url: `${BASE}/warn/ticket/${id}/update`, method: 'post', data: patch })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.ticketRemove(id),
+        () => http({ url: `${BASE}/warn/ticket/${id}/remove`, method: 'post' })
+      ),
+    attachmentRemove: (id: string, index: number) =>
+      via(
+        () => demo.ticketAttachmentRemove(id, index),
+        () => http({ url: `${BASE}/warn/ticket/${id}/attachment/${index}/remove`, method: 'post' })
       )
   },
 
@@ -146,6 +176,26 @@ export const warnOpsApi = {
       via(
         () => demo.subscriptionCreate(cmd),
         () => http<WarnSubscription>({ url: `${BASE}/warn/report/subscription/create`, method: 'post', data: cmd })
+      ),
+    subRemove: (id: string) =>
+      via(
+        () => demo.subscriptionRemove(id),
+        () => http({ url: `${BASE}/warn/report/subscription/${id}/remove`, method: 'post' })
+      ),
+    create: (cmd: demo.ReportCmd) =>
+      via(
+        () => demo.reportCreate(cmd),
+        () => http<string>({ url: `${BASE}/warn/report/create`, method: 'post', data: cmd })
+      ),
+    update: (id: string, cmd: demo.ReportCmd) =>
+      via(
+        () => demo.reportUpdate(id, cmd),
+        () => http({ url: `${BASE}/warn/report/${id}/update`, method: 'post', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.reportRemove(id),
+        () => http({ url: `${BASE}/warn/report/${id}/remove`, method: 'post' })
       )
   },
 
@@ -169,6 +219,16 @@ export const warnOpsApi = {
       via(
         () => demo.indexPublish(id),
         () => http<WarnIndexModel>({ url: `${BASE}/warn/index/${id}/publish`, method: 'post' })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.indexModelRemove(id),
+        () => http({ url: `${BASE}/warn/index/${id}/remove`, method: 'post' })
+      ),
+    create: (cmd: demo.IndexModelCmd) =>
+      via(
+        () => demo.indexModelCreate(cmd),
+        () => http<string>({ url: `${BASE}/warn/index/create`, method: 'post', data: cmd })
       )
   },
 
@@ -186,6 +246,21 @@ export const warnOpsApi = {
             url: `${BASE}/warn/benchmark/red-black`,
             method: 'get'
           })
+      ),
+    create: (cmd: demo.BenchmarkCmd) =>
+      via(
+        () => demo.benchmarkCreate(cmd),
+        () => http<string>({ url: `${BASE}/warn/benchmark/create`, method: 'post', data: cmd })
+      ),
+    update: (id: string, cmd: demo.BenchmarkCmd) =>
+      via(
+        () => demo.benchmarkUpdate(id, cmd),
+        () => http({ url: `${BASE}/warn/benchmark/${id}/update`, method: 'post', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.benchmarkRemove(id),
+        () => http({ url: `${BASE}/warn/benchmark/${id}/remove`, method: 'post' })
       )
   },
 
@@ -204,6 +279,31 @@ export const warnOpsApi = {
       via(
         () => demo.dqGenerateTicket(ruleId, issueId),
         () => http<WarnTicket>({ url: `${BASE}/warn/dq/rule/${ruleId}/issue/${issueId}/ticket`, method: 'post' })
+      ),
+    create: (cmd: demo.DqRuleCmd) =>
+      via(
+        () => demo.dqRuleCreate(cmd),
+        () => http<string>({ url: `${BASE}/warn/dq/rule/create`, method: 'post', data: cmd })
+      ),
+    update: (id: string, cmd: demo.DqRuleCmd) =>
+      via(
+        () => demo.dqRuleUpdate(id, cmd),
+        () => http({ url: `${BASE}/warn/dq/rule/${id}/update`, method: 'post', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.dqRuleRemove(id),
+        () => http({ url: `${BASE}/warn/dq/rule/${id}/remove`, method: 'post' })
+      ),
+    issueAdd: (ruleId: string, issue: { desc: string; level: WarnTicket['level']; refCode: string }) =>
+      via(
+        () => demo.dqIssueAdd(ruleId, issue),
+        () => http<string>({ url: `${BASE}/warn/dq/rule/${ruleId}/issue/create`, method: 'post', data: issue })
+      ),
+    issueRemove: (ruleId: string, issueId: string) =>
+      via(
+        () => demo.dqIssueRemove(ruleId, issueId),
+        () => http({ url: `${BASE}/warn/dq/rule/${ruleId}/issue/${issueId}/remove`, method: 'post' })
       )
   }
 };

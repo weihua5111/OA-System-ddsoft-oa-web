@@ -4,12 +4,14 @@
 // 任务编号、名称、负责人 / 协办人、计划 / 实际完成、工时、优先级、状态、进度；新建任务、更新进度、标记完成、筛选与看板汇总。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NButton, NDataTable, NEmpty, NInput, NInputNumber, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import { NButton, NDataTable, NEmpty, NInput, NInputNumber, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
 import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
+import AiAdvice from '../components/AiAdvice.vue';
 import { projectApi } from '../api/project-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { TASK_PRIORITY_MAP, TASK_STATUS_MAP } from '../demo/ext/project-ext';
+import { c04Advice, downloadCsv, useBatchDelete } from '../demo/ext/depth-C04';
 import type { AuditProject, ProjectTask, TaskPriority, TaskStatus } from '../demo/ext/project-ext';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
@@ -193,7 +195,55 @@ async function complete(t: ProjectTask): Promise<void> {
   }
 }
 
+async function removeTask(t: ProjectTask): Promise<void> {
+  try {
+    await projectApi.task.remove(t.id);
+    toastOk('任务已删除');
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+// r3：批量勾选删除（仅未完成任务，复用带守卫 task.remove）
+const batch = useBatchDelete<ProjectTask>(
+  id => projectApi.task.remove(id),
+  () => filtered.value,
+  { reload: load, canRemove: t => t.status !== 'DONE', nameOf: t => t.name }
+);
+
+async function onBatchRemove(): Promise<void> {
+  const result = await batch.runBatchDelete();
+  if (result.ok) toastOk(`已批量删除 ${result.ok} 项任务`);
+  if (result.failed.length) toastError(result.failed.join('；'));
+}
+
+function exportCsv(): void {
+  if (!filtered.value.length) {
+    toastError('当前筛选条件下没有可导出的任务');
+    return;
+  }
+  downloadCsv(
+    `审计任务_${project.value?.code || pid}.csv`,
+    ['任务编号', '任务名称', '负责人', '协办人', '计划完成', '实际完成', '工时', '优先级', '状态', '进度(%)'],
+    filtered.value.map(t => [
+      t.code,
+      t.name,
+      t.owner,
+      t.assistant,
+      t.planDate,
+      t.actualDate,
+      t.hours,
+      TASK_PRIORITY_MAP[t.priority],
+      TASK_STATUS_MAP[t.status],
+      t.progress
+    ])
+  );
+  toastOk(`已导出 ${filtered.value.length} 条任务（CSV）`);
+}
+
 const taskColumns = [
+  { type: 'selection' as const, width: 40 },
   { title: '任务编号', key: 'code', width: 120, render: (t: ProjectTask) => h('span', { class: 'mono' }, t.code) },
   { title: '任务名称', key: 'name', minWidth: 160 },
   { title: '负责人', key: 'owner', width: 90 },
@@ -251,12 +301,22 @@ const taskColumns = [
     width: 170,
     render: (t: ProjectTask) =>
       h('div', { class: 'ops' }, [
-        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(t) }, () => '更新'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(t) }, () => '编辑'),
         h(
           NButton,
           { text: true, type: 'success', size: 'tiny', disabled: t.status === 'DONE', onClick: () => complete(t) },
           () => '完成'
-        )
+        ),
+        t.status !== 'DONE'
+          ? h(
+              NPopconfirm,
+              { onPositiveClick: () => removeTask(t) },
+              {
+                trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+                default: () => `确认删除未完成任务「${t.name}」？已完成任务保留执行记录。`
+              }
+            )
+          : null
       ])
   }
 ];
@@ -264,6 +324,7 @@ const taskColumns = [
 
 <template>
   <AuditPage title="任务分工与进度" desc="项目任务分解、负责人 / 协办人、计划与实际完成、工时、优先级与进度跟踪">
+    <AiAdvice :advice="c04Advice('project/tasks')" page-key="project/tasks" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -296,6 +357,20 @@ const taskColumns = [
         />
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" :disabled="!filtered.length" @click="exportCsv">导出 CSV</NButton>
+      <NPopconfirm @positive-click="onBatchRemove">
+        <template #trigger>
+          <NButton
+            size="small"
+            type="error"
+            :disabled="!batch.checkedKeys.value.length"
+            :loading="batch.batchLoading.value"
+          >
+            批量删除<template v-if="batch.checkedKeys.value.length">（{{ batch.checkedKeys.value.length }}）</template>
+          </NButton>
+        </template>
+        确认删除选中的 {{ batch.checkedKeys.value.length }} 项任务？仅未完成任务可删除，已完成任务保留执行记录。
+      </NPopconfirm>
       <NButton size="small" type="primary" @click="openCreate">新建任务</NButton>
     </template>
 
@@ -332,6 +407,8 @@ const taskColumns = [
             size="small"
             :pagination="false"
             :row-key="(r: ProjectTask) => r.id"
+            :checked-row-keys="batch.checkedKeys.value"
+            @update:checked-row-keys="batch.onCheckedRowKeys"
           >
             <template #empty>
               <NEmpty description="暂无符合条件的任务" size="small" />
@@ -479,14 +556,6 @@ const taskColumns = [
   border-radius: var(--pv-radius);
   padding: 12px 16px 16px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

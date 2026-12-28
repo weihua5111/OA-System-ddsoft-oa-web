@@ -3,11 +3,26 @@
 // 合同台账筛选（类型 / 风险等级 / 状态 / 关键词）+ 事前预审（通过 / 附条件 / 不通过）+ 倒签识别（签订晚于履约开始则标红）；详情抽屉。
 // 数据出口：specialCoreApi.contract。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDatePicker,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
-import { specialCoreApi } from '../api/special-core-ext-api';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import { c10SpecialCoreApi, specialCoreApi } from '../api/special-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import AuditFilterBar from '../components/AuditFilterBar.vue';
+import { createTraceMap, exportTableCsv, fileStamp, requireFields, useBatchSelection } from '../demo/ext/depth-C10';
 import {
   CONTRACT_STATUS_MAP,
   CONTRACT_STATUS_OPTIONS,
@@ -20,8 +35,12 @@ import {
   RISK_LEVEL_OPTIONS,
   type RiskLevel
 } from '../demo/ext/special-core';
+import SpecialMethodPanel from './parts/SpecialMethodPanel.vue';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditSpecialContract' });
+
+const trails = createTraceMap();
 
 const loading = ref(false);
 const err = ref('');
@@ -140,9 +159,15 @@ async function submitOpinion(): Promise<void> {
   opinionModal.saving = true;
   try {
     await specialCoreApi.contract.opinion(opinionModal.item.id, opinionModal.form.status, opinionModal.form.opinion);
+    trails.push(opinionModal.item.id, '出具预审意见', {
+      note: `${CONTRACT_STATUS_MAP[opinionModal.form.status]}：${opinionModal.form.opinion || '无'}`
+    });
     toastOk('预审意见已保存');
     opinionModal.show = false;
     await load();
+    if (detail.show && detail.item?.id === opinionModal.item.id) {
+      detail.item = await specialCoreApi.contract.detail(opinionModal.item.id);
+    }
   } catch (e) {
     toastError(e);
   } finally {
@@ -150,7 +175,148 @@ async function submitOpinion(): Promise<void> {
   }
 }
 
+// ---------------- 合同台账新增 / 编辑 / 删除 / 导出 ----------------
+
+const formModal = reactive({
+  show: false,
+  saving: false,
+  editingId: '',
+  form: {
+    code: '',
+    name: '',
+    type: 'PURCHASE' as ContractType,
+    riskLevel: 'MID' as RiskLevel,
+    signDate: null as string | null,
+    performStartDate: null as string | null,
+    backSignDays: 0,
+    amountWan: 0,
+    counterparty: '',
+    reviewer: '',
+    summary: ''
+  }
+});
+
+function openCreate(): void {
+  formModal.editingId = '';
+  formModal.form = {
+    code: '',
+    name: '',
+    type: 'PURCHASE',
+    riskLevel: 'MID',
+    signDate: null,
+    performStartDate: null,
+    backSignDays: 0,
+    amountWan: 0,
+    counterparty: '',
+    reviewer: '',
+    summary: ''
+  };
+  formModal.show = true;
+}
+
+function openEdit(r: ContractAudit): void {
+  formModal.editingId = r.id;
+  formModal.form = {
+    code: r.code,
+    name: r.name,
+    type: r.type,
+    riskLevel: r.riskLevel,
+    signDate: r.signDate,
+    performStartDate: r.performStartDate,
+    backSignDays: r.backSignDays,
+    amountWan: r.amountWan,
+    counterparty: r.counterparty,
+    reviewer: r.reviewer,
+    summary: r.summary
+  };
+  formModal.show = true;
+}
+
+async function submitForm(): Promise<void> {
+  const f = formModal.form;
+  const msg = requireFields([
+    { label: '合同名称', value: f.name },
+    { label: '相对方', value: f.counterparty },
+    { label: '签订日期', value: f.signDate }
+  ]);
+  if (msg) {
+    toastError(msg);
+    return;
+  }
+  if (Number(f.amountWan) < 0 || Number(f.backSignDays) < 0) {
+    toastError('金额与倒签天数不能为负数');
+    return;
+  }
+  formModal.saving = true;
+  try {
+    const payload = { ...f, signDate: f.signDate!, performStartDate: f.performStartDate || f.signDate! };
+    if (formModal.editingId) {
+      await c10SpecialCoreApi.contract.update(formModal.editingId, payload);
+      trails.push(formModal.editingId, '编辑合同台账', { note: f.name });
+      toastOk('合同台账已更新');
+    } else {
+      const id = await c10SpecialCoreApi.contract.create(payload);
+      trails.ensure(id, [{ time: '', operator: '当前用户', action: '新增合同台账', note: f.name }]);
+      toastOk('合同台账已创建（演示内存态，刷新复位）');
+    }
+    formModal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    formModal.saving = false;
+  }
+}
+
+async function removeRow(r: ContractAudit): Promise<void> {
+  try {
+    await c10SpecialCoreApi.contract.remove(r.id);
+    toastOk(`合同 ${r.code} 已删除（演示内存态）`);
+    if (detail.item?.id === r.id) detail.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+const { checkedRowKeys, batchDeleting, checkedCount, onCheckedChange, batchRemove } =
+  useBatchSelection<ContractAudit>();
+
+async function batchRemoveRows(): Promise<void> {
+  const { success, failed } = await batchRemove(rows.value, r => c10SpecialCoreApi.contract.remove(r.id));
+  await load();
+  if (failed) toastError(`批量删除完成：成功 ${success} 条，失败 ${failed} 条（已预审通过的合同按业务规则禁删）`);
+  else if (success) toastOk(`已批量删除 ${success} 条合同（演示内存态）`);
+}
+
+function exportCsv(): void {
+  if (!filtered.value.length) {
+    toastError('当前筛选结果为空，无可导出数据');
+    return;
+  }
+  exportTableCsv(
+    `合同采购审计台账-${fileStamp()}.csv`,
+    [
+      { title: '编号', key: 'code' },
+      { title: '合同名称', key: 'name' },
+      { title: '类型', render: (r: ContractAudit) => CONTRACT_TYPE_MAP[r.type] },
+      { title: '风险', render: (r: ContractAudit) => RISK_LEVEL_MAP[r.riskLevel] },
+      { title: '相对方', key: 'counterparty' },
+      { title: '签订日期', key: 'signDate' },
+      { title: '履约开始', key: 'performStartDate' },
+      { title: '倒签天数', key: 'backSignDays' },
+      { title: '金额(万元)', key: 'amountWan' },
+      { title: '状态', render: (r: ContractAudit) => CONTRACT_STATUS_MAP[r.status] },
+      { title: '经办人', key: 'reviewer' },
+      { title: '预审意见', key: 'opinion' }
+    ],
+    filtered.value
+  );
+  toastOk(`已按当前筛选导出 ${filtered.value.length} 条合同（CSV）`);
+}
+
 const contractColumns = [
+  { type: 'selection' as const, width: 42 },
   { title: '编号', key: 'code', width: 120, render: (r: ContractAudit) => h('span', { class: 'mono' }, r.code) },
   {
     title: '合同名称 / 对方',
@@ -201,11 +367,25 @@ const contractColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 130,
+    width: 210,
+    fixed: 'right' as const,
     render: (r: ContractAudit) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
-        h(NButton, { text: true, type: 'warning', size: 'tiny', onClick: () => openOpinion(r) }, () => '预审')
+        h(NButton, { text: true, type: 'warning', size: 'tiny', onClick: () => openOpinion(r) }, () => '预审'),
+        r.status !== 'PASSED'
+          ? h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑')
+          : null,
+        r.status !== 'PASSED'
+          ? h(
+              NPopconfirm,
+              { onPositiveClick: () => removeRow(r) },
+              {
+                trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+                default: () => `确认删除合同 ${r.code}？仅作用于演示内存态。`
+              }
+            )
+          : null
       ])
   }
 ];
@@ -213,6 +393,7 @@ const contractColumns = [
 
 <template>
   <AuditPage title="合同采购审计" desc="合同事前预审、风险分级与倒签事项识别核查">
+    <PageAiAdvice page-key="special/contract" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -255,6 +436,16 @@ const contractColumns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportCsv">导出 CSV</NButton>
+      <NPopconfirm @positive-click="batchRemoveRows">
+        <template #trigger>
+          <NButton size="small" type="error" ghost :disabled="!checkedCount" :loading="batchDeleting">
+            批量删除{{ checkedCount ? `（${checkedCount}）` : '' }}
+          </NButton>
+        </template>
+        确认删除选中的 {{ checkedCount }} 条合同？已预审通过的合同会被业务规则拦截，此操作仅作用于演示内存态。
+      </NPopconfirm>
+      <NButton size="small" type="primary" @click="openCreate">新增合同</NButton>
     </template>
 
     <div class="kpi-row">
@@ -288,9 +479,13 @@ const contractColumns = [
           size="small"
           :pagination="false"
           :row-key="(r: ContractAudit) => r.id"
+          :checked-row-keys="checkedRowKeys"
+          @update:checked-row-keys="onCheckedChange"
         >
           <template #empty>
-            <NEmpty description="暂无合同台账" size="small" />
+            <NEmpty description="暂无合同台账，可新增合同采购审计记录" size="small">
+              <NButton size="small" type="primary" @click="openCreate">新增合同</NButton>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -358,8 +553,122 @@ const contractColumns = [
           <label>预审意见</label>
           <p>{{ detail.item.opinion || '暂未出具预审意见' }}</p>
         </div>
+        <div class="d-block">
+          <label>操作轨迹（演示内存态）</label>
+          <ul class="trace-list">
+            <li v-for="(t, i) in trails.map[detail.item.id] || []" :key="i">
+              <span class="trace-time">{{ t.time }}</span>
+              <span class="trace-action">{{ t.action }}</span>
+              <span class="trace-meta">
+                {{ t.operator }}
+                <template v-if="t.note">· {{ t.note }}</template>
+              </span>
+            </li>
+            <li v-if="!(trails.map[detail.item.id] || []).length" class="trace-empty">暂无写操作轨迹</li>
+          </ul>
+        </div>
+        <template #footer>
+          <div class="drawer-foot">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton size="small" type="warning" @click="openOpinion(detail.item!)">预审意见</NButton>
+            <NButton v-if="detail.item.status !== 'PASSED'" size="small" type="primary" @click="openEdit(detail.item!)">
+              编辑
+            </NButton>
+            <NPopconfirm
+              v-if="detail.item.status !== 'PASSED'"
+              :positive-button-props="{ type: 'error' }"
+              @positive-click="removeRow(detail.item!)"
+            >
+              <template #trigger>
+                <NButton size="small" type="error" ghost>删除</NButton>
+              </template>
+              确认删除该合同？仅作用于演示内存态。
+            </NPopconfirm>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
+
+    <NModal
+      v-model:show="formModal.show"
+      preset="card"
+      :title="formModal.editingId ? '编辑合同台账' : '新增合同'"
+      style="width: 680px"
+    >
+      <div class="form-grid">
+        <div class="f-row">
+          <label>合同编号</label>
+          <NInput v-model:value="formModal.form.code" size="small" placeholder="留空自动生成" />
+        </div>
+        <div class="f-row">
+          <label>经办人</label>
+          <NInput v-model:value="formModal.form.reviewer" size="small" />
+        </div>
+        <div class="f-row span2">
+          <label>
+            合同名称
+            <i>*</i>
+          </label>
+          <NInput v-model:value="formModal.form.name" size="small" />
+        </div>
+        <div class="f-row span2">
+          <label>
+            相对方
+            <i>*</i>
+          </label>
+          <NInput v-model:value="formModal.form.counterparty" size="small" />
+        </div>
+        <div class="f-row">
+          <label>合同类型</label>
+          <NSelect v-model:value="formModal.form.type" size="small" :options="CONTRACT_TYPE_OPTIONS" />
+        </div>
+        <div class="f-row">
+          <label>风险等级</label>
+          <NSelect v-model:value="formModal.form.riskLevel" size="small" :options="RISK_LEVEL_OPTIONS" />
+        </div>
+        <div class="f-row">
+          <label>
+            签订日期
+            <i>*</i>
+          </label>
+          <NDatePicker
+            v-model:formatted-value="formModal.form.signDate"
+            type="date"
+            value-format="yyyy-MM-dd"
+            size="small"
+            style="width: 100%"
+          />
+        </div>
+        <div class="f-row">
+          <label>履约开始</label>
+          <NDatePicker
+            v-model:formatted-value="formModal.form.performStartDate"
+            type="date"
+            value-format="yyyy-MM-dd"
+            size="small"
+            style="width: 100%"
+          />
+        </div>
+        <div class="f-row">
+          <label>金额(万元)</label>
+          <NInputNumber v-model:value="formModal.form.amountWan" size="small" :min="0" style="width: 100%" />
+        </div>
+        <div class="f-row">
+          <label>倒签天数</label>
+          <NInputNumber v-model:value="formModal.form.backSignDays" size="small" :min="0" style="width: 100%" />
+        </div>
+        <div class="f-row span2">
+          <label>合同摘要</label>
+          <NInput v-model:value="formModal.form.summary" type="textarea" size="small" :rows="2" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="formModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="formModal.saving" @click="submitForm">保存</NButton>
+        </div>
+      </template>
+    </NModal>
 
     <NModal v-model:show="opinionModal.show" preset="card" :style="{ width: '520px' }" title="合同预审意见">
       <div class="form-grid">
@@ -389,6 +698,7 @@ const contractColumns = [
         </div>
       </template>
     </NModal>
+    <SpecialMethodPanel type-key="special/contract" />
   </AuditPage>
 </template>
 
@@ -430,14 +740,6 @@ const contractColumns = [
   border-radius: var(--pv-radius);
   padding: 12px 16px 16px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -592,5 +894,40 @@ const contractColumns = [
   display: flex;
   justify-content: flex-end;
   gap: 12px;
+}
+.drawer-foot {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.trace-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.trace-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--pv-muted);
+  padding: 6px 8px;
+  background: var(--pv-fill);
+  border-radius: var(--pv-radius-sm);
+}
+.trace-time {
+  font-variant-numeric: tabular-nums;
+  color: var(--pv-text-2);
+}
+.trace-action {
+  color: var(--pv-text);
+  font-weight: 600;
+}
+.trace-empty {
+  justify-content: center;
 }
 </style>

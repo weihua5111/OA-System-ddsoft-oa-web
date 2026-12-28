@@ -5,8 +5,12 @@ import { computed, defineOptions, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { NButton, NEmpty, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import AuditGlyph from '../components/AuditGlyph.vue';
+import AiAdvice from '../components/AiAdvice.vue';
+import GapBReadonlyBadge from '../components/gap/gapB-ReadonlyBadge.vue';
 import { projectApi } from '../api/project-ext-api';
-import { errText } from '../feedback';
+import { errText, toastOk } from '../feedback';
+import { c04Advice, downloadMarkdown } from '../demo/ext/depth-C04';
 import { PROJECT_STAGES, PROJECT_STATUS_MAP, PROJECT_TYPE_MAP } from '../demo/ext/project-ext';
 import type { AuditProject, Milestone, ProjectTask, SampleRecord, SchemeVersion } from '../demo/ext/project-ext';
 
@@ -163,12 +167,44 @@ function go(path: string): void {
 function tagType(level: string): 'error' | 'warning' | 'info' {
   return level as 'error' | 'warning' | 'info';
 }
+
+function exportOverview(): void {
+  const p = project.value;
+  if (!p) return;
+  const md = [
+    `# 审计项目概览 · ${p.name}`,
+    '',
+    `- 项目编号：${p.code}`,
+    `- 状态 / 阶段：${PROJECT_STATUS_MAP[p.status]} / ${p.stage}`,
+    `- 类型：${PROJECT_TYPE_MAP[p.type]}`,
+    `- 被审计单位：${p.auditedUnit}`,
+    `- 负责人：${p.owner}`,
+    `- 计划周期：${p.planStart} ~ ${p.planEnd}`,
+    `- 当前进度：${p.progress}%`,
+    `- 团队成员：${members.value} 人`,
+    '',
+    '## 待办与提醒',
+    ...(todoList.value.length
+      ? todoList.value.map(t => `- [${t.level}] ${t.title}（${t.meta}）`)
+      : ['- 当前暂无待办事项']),
+    '',
+    '## 项目说明',
+    p.remark || '-'
+  ].join('\n');
+  downloadMarkdown(`审计项目概览_${p.code}.md`, md);
+  toastOk('项目概览已导出（Markdown）');
+}
 </script>
 
 <template>
   <AuditPage title="项目工作台" desc="项目作业主入口：概览、阶段进度、作业入口、待办提醒与关联底稿/发现/报告">
+    <AiAdvice :advice="c04Advice('project/home')" page-key="project/home" />
     <template #actions>
+      <GapBReadonlyBadge
+        reason="项目工作台为概览、待办与作业导航视图，本页仅提供刷新、导出概览与页面跳转，不涉及提交、关闭、作废等状态变更操作，因此无二次确认场景；具体办理请进入对应作业子页。"
+      />
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" :disabled="!project" @click="exportOverview">导出概览</NButton>
       <NButton size="small" @click="go('/audit/project/list')">返回项目列表</NButton>
     </template>
 
@@ -227,7 +263,10 @@ function tagType(level: string): 'error' | 'warning' | 'info' {
               class="stage-step"
               :class="{ active: i === stageIndex, done: i < stageIndex }"
             >
-              <span class="stage-dot">{{ i < stageIndex ? '✓' : i + 1 }}</span>
+              <span class="stage-dot">
+                <AuditGlyph v-if="i < stageIndex" name="check" :size="13" />
+                <span v-else>{{ i + 1 }}</span>
+              </span>
               <span class="stage-label">{{ s }}</span>
             </div>
           </div>
@@ -383,6 +422,17 @@ function tagType(level: string): 'error' | 'warning' | 'info' {
   border-radius: var(--pv-radius-sm);
   font-size: 12px;
   color: var(--pv-muted);
+}
+/* 20261227-chenweihua：步骤之间加“>”形箭头，明确先后顺序（最后一步不显示） */
+.stage-step:not(:last-child)::after {
+  content: '';
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  margin-left: 2px;
+  border-top: 1.5px solid var(--pv-faint);
+  border-right: 1.5px solid var(--pv-faint);
+  transform: rotate(45deg);
 }
 .stage-step .stage-dot {
   display: inline-flex;

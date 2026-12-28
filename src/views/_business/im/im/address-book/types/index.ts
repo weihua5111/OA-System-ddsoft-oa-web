@@ -203,6 +203,8 @@ export interface UserEditForm {
   currentAddress?: string;
   /** 家庭地址 */
   homeAddress?: string;
+  /** 联系地址（编辑弹窗 address 字段，与详情接口回传的 address 对齐） */
+  address?: string;
   /** 入职日期 */
   entryDate?: string;
   /** 转正日期 */

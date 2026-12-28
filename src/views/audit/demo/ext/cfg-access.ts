@@ -5,6 +5,7 @@
  * 返回形状与契约一致（分页 { rows, total, pageNum, pageSize }）。
  */
 import { reactive } from 'vue';
+import dayjs from 'dayjs';
 import type { PageData } from '../../types';
 
 // ---------------- 类型定义 ----------------
@@ -718,9 +719,35 @@ export function roleUserDepts(): string[] {
 export function roleUserRevoke(userId: string): void {
   const u = cfgAccessState.roleUsers.find(x => x.id === userId);
   if (!u) throw new Error('AUD-CFG-404 授权记录不存在');
+  if (u.status === 'REVOKED') throw new Error('AUD-CFG-409 该授权已撤销，请勿重复操作');
   u.status = 'REVOKED';
   const role = cfgAccessState.roles.find(r => r.id === u.roleId);
   if (role) role.memberCount = Math.max(0, role.memberCount - 1);
+}
+
+export function roleUserGrant(roleId: string, cmd: { userName: string; account: string; dept: string }): string {
+  const role = cfgAccessState.roles.find(r => r.id === roleId);
+  if (!role) throw new Error('AUD-CFG-404 角色不存在');
+  const userName = cmd.userName.trim();
+  const account = cmd.account.trim();
+  const dept = cmd.dept.trim();
+  if (!userName) throw new Error('AUD-CFG-400 请填写用户姓名');
+  if (!/^[A-Za-z0-9._-]{2,32}$/.test(account)) throw new Error('AUD-CFG-400 账号需为 2-32 位字母/数字/._-');
+  if (!dept) throw new Error('AUD-CFG-400 请填写所属部门');
+  const dup = cfgAccessState.roleUsers.find(u => u.roleId === roleId && u.account === account && u.status === 'ACTIVE');
+  if (dup) throw new Error('AUD-CFG-409 该账号已拥有此角色的有效授权');
+  const id = `RU-${Date.now().toString(36).toUpperCase()}`;
+  cfgAccessState.roleUsers.unshift({
+    id,
+    roleId,
+    userName,
+    account,
+    dept,
+    status: 'ACTIVE',
+    joinedAt: dayjs().format('YYYY-MM-DD HH:mm')
+  });
+  role.memberCount += 1;
+  return id;
 }
 
 // ---------------- 隔离策略 ----------------
@@ -733,7 +760,34 @@ export function policyToggle(id: string): void {
   const p = cfgAccessState.policies.find(x => x.id === id);
   if (!p) throw new Error('AUD-CFG-404 隔离策略不存在');
   p.enabled = !p.enabled;
-  p.updatedAt = '2026-12-25 10:00';
+  p.updatedAt = dayjs().format('YYYY-MM-DD HH:mm');
+}
+
+export function policyCreate(cmd: {
+  name: string;
+  code: string;
+  ruleType: ScopePolicy['ruleType'];
+  description: string;
+  ownerName: string;
+}): string {
+  const name = cmd.name.trim();
+  const code = cmd.code.trim().toUpperCase();
+  if (!name) throw new Error('AUD-CFG-400 策略名称不能为空');
+  if (!/^[A-Z][A-Z0-9_]{1,31}$/.test(code))
+    throw new Error('AUD-CFG-400 策略编码需为大写字母开头，2-32 位大写字母/数字/下划线');
+  if (cfgAccessState.policies.some(p => p.code === code)) throw new Error('AUD-CFG-409 策略编码已存在');
+  const id = `POL-${Date.now().toString(36).toUpperCase()}`;
+  cfgAccessState.policies.unshift({
+    id,
+    code,
+    name,
+    ruleType: cmd.ruleType,
+    enabled: true,
+    description: cmd.description.trim(),
+    ownerName: cmd.ownerName.trim() || '内控管理员',
+    updatedAt: dayjs().format('YYYY-MM-DD HH:mm')
+  });
+  return id;
 }
 
 export function policyUpdate(id: string, cmd: { name: string; description: string }): void {
@@ -743,7 +797,13 @@ export function policyUpdate(id: string, cmd: { name: string; description: strin
   if (!name) throw new Error('AUD-CFG-400 策略名称不能为空');
   p.name = name;
   p.description = cmd.description || '';
-  p.updatedAt = '2026-12-25 10:00';
+  p.updatedAt = dayjs().format('YYYY-MM-DD HH:mm');
+}
+
+export function policyRemove(id: string): void {
+  const idx = cfgAccessState.policies.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-CFG-404 隔离策略不存在');
+  cfgAccessState.policies.splice(idx, 1);
 }
 
 // ---------------- 外部账号 ----------------
@@ -763,11 +823,44 @@ export function extAccountPage(params: {
   return paginate(list, params.pageNum, params.pageSize);
 }
 
+export function extAccountCreate(cmd: {
+  account: string;
+  unit: string;
+  contact: string;
+  source: string;
+  expireAt: string;
+}): string {
+  const account = cmd.account.trim();
+  const unit = cmd.unit.trim();
+  if (!account) throw new Error('AUD-CFG-400 请填写外部账号');
+  if (!unit) throw new Error('AUD-CFG-400 请填写所属单位');
+  if (!cmd.expireAt) throw new Error('AUD-CFG-400 请选择到期日期');
+  if (cfgAccessState.extAccounts.some(a => a.account === account)) throw new Error('AUD-CFG-409 该外部账号已存在');
+  const id = `EXT-${Date.now().toString(36).toUpperCase()}`;
+  cfgAccessState.extAccounts.unshift({
+    id,
+    account,
+    unit,
+    contact: cmd.contact.trim(),
+    source: cmd.source.trim() || '外部协作',
+    expireAt: cmd.expireAt,
+    status: 'ACTIVE',
+    createdAt: dayjs().format('YYYY-MM-DD')
+  });
+  return id;
+}
+
 export function extAccountToggle(id: string): void {
   const a = cfgAccessState.extAccounts.find(x => x.id === id);
   if (!a) throw new Error('AUD-CFG-404 外部账号不存在');
   if (a.status === 'EXPIRED') throw new Error('AUD-CFG-409 账号已过期，须先延期再启用');
   a.status = a.status === 'ACTIVE' ? 'DISABLED' : 'ACTIVE';
+}
+
+export function extAccountRemove(id: string): void {
+  const idx = cfgAccessState.extAccounts.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-CFG-404 外部账号不存在');
+  cfgAccessState.extAccounts.splice(idx, 1);
 }
 
 export function extAccountExtend(id: string, months: number): void {

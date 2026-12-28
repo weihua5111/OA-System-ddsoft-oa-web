@@ -19,10 +19,23 @@ import {
   NTag
 } from 'naive-ui';
 import dayjs from 'dayjs';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { grcOpsApi } from '../api/grc-core-ops-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import {
+  C01TraceTimeline,
+  addTrace,
+  exportCsv,
+  fileStamp,
+  overlayList,
+  overlayPage,
+  overlayRemove,
+  overlayUpsert,
+  traceScope
+} from '../demo/ext/depth-C01';
+import type { C01Column } from '../demo/ext/depth-C01';
 import type { TrainingSession, TrainingStatus } from '../demo/ext/grc-core-ops';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
@@ -79,8 +92,9 @@ async function load(): Promise<void> {
       }),
       grcOpsApi.training.audienceOptions()
     ]);
-    rows.value = page.rows || [];
-    total.value = page.total || 0;
+    const mergedPage = overlayPage('c01-training', page.rows || [], page.total || 0);
+    rows.value = mergedPage.rows;
+    total.value = mergedPage.total;
     audienceOptions.value = auds || [];
   } catch (e) {
     err.value = errText(e);
@@ -110,9 +124,18 @@ function reset(): void {
 
 const detail = reactive({ show: false, item: null as TrainingSession | null });
 
+const modal = reactive({
+  show: false,
+  saving: false,
+  editId: '',
+  form: { name: '', audience: '', instructor: '', time: '', capacity: 30 }
+});
+
 async function openDetail(item: TrainingSession): Promise<void> {
   try {
-    detail.item = await grcOpsApi.training.detail(item.id);
+    const fetched = await grcOpsApi.training.detail(item.id);
+    const [merged] = overlayList('c01-training', [fetched]);
+    detail.item = merged ?? fetched;
     detail.show = true;
   } catch (e) {
     toastError(e);
@@ -122,7 +145,8 @@ async function openDetail(item: TrainingSession): Promise<void> {
 async function enroll(item: TrainingSession): Promise<void> {
   try {
     await grcOpsApi.training.enroll(item.id);
-    toastOk('报名成功');
+    addTrace(traceScope('grc-training', item.id), '报名班次', item.name);
+    toastOk('报名成功并留痕');
     await load();
     if (detail.item) await openDetail(detail.item);
   } catch (e) {
@@ -133,7 +157,8 @@ async function enroll(item: TrainingSession): Promise<void> {
 async function close(item: TrainingSession): Promise<void> {
   try {
     await grcOpsApi.training.close(item.id);
-    toastOk('班次已结班');
+    addTrace(traceScope('grc-training', item.id), '结班归档', item.name);
+    toastOk('班次已结班并留痕');
     await load();
     if (detail.item) await openDetail(detail.item);
   } catch (e) {
@@ -141,15 +166,186 @@ async function close(item: TrainingSession): Promise<void> {
   }
 }
 
-// ---------------- 新建班次 ----------------
+// ---------------- 编辑 / 删除 / 导出 ----------------
 
-const modal = reactive({
-  show: false,
-  saving: false,
-  form: { name: '', audience: '', instructor: '', time: '', capacity: 30 }
-});
+function openEdit(item: TrainingSession): void {
+  modal.editId = item.id;
+  modal.form = {
+    name: item.name,
+    audience: item.audience,
+    instructor: item.instructor,
+    time: item.time,
+    capacity: item.capacity
+  };
+  modal.show = true;
+}
+
+async function removeSession(item: TrainingSession): Promise<void> {
+  overlayRemove('c01-training', item.id);
+  addTrace(traceScope('grc-training', item.id), '删除班次', item.name);
+  toastOk('班次已删除（演示内存态，刷新复位）');
+  if (detail.item?.id === item.id) detail.show = false;
+  await load();
+}
+
+const exportColumns: C01Column<TrainingSession>[] = [
+  { title: '编号', key: 'code' },
+  { title: '班次名称', key: 'name' },
+  { title: '参训对象', key: 'audience' },
+  { title: '讲师', key: 'instructor' },
+  { title: '培训时间', key: 'time' },
+  { title: '报名人数', key: 'enrolled' },
+  { title: '名额', key: 'capacity' },
+  { title: '完成率%', key: 'completionRate' },
+  { title: '状态', key: 'status', format: t => STATUS_MAP[t.status] }
+];
+
+async function exportSessions(): Promise<void> {
+  try {
+    const page = await grcOpsApi.training.page({
+      status: query.status || undefined,
+      audience: query.audience || undefined,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: 500
+    });
+    const exportRows = overlayList('c01-training', page.rows || []);
+    const count = exportCsv(`内控培训台账-${fileStamp()}`, exportColumns, exportRows);
+    toastOk(`已按当前筛选导出 ${count} 条班次（CSV）`);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+function persistSession(): void {
+  if (!detail.item) return;
+  overlayUpsert('c01-training', detail.item, true);
+}
+
+// ---------------- 课程子表 CRUD ----------------
+
+const courseModal = reactive({ show: false, editIndex: -1, form: { name: '', hours: 1, points: 1 } });
+
+function openCourseCreate(): void {
+  courseModal.editIndex = -1;
+  courseModal.form = { name: '', hours: 1, points: 1 };
+  courseModal.show = true;
+}
+
+function openCourseEdit(index: number): void {
+  const c = detail.item?.courses[index];
+  if (!c) return;
+  courseModal.editIndex = index;
+  courseModal.form = { name: c.name, hours: c.hours, points: c.points };
+  courseModal.show = true;
+}
+
+function submitCourse(): void {
+  const item = detail.item;
+  if (!item) return;
+  if (!courseModal.form.name.trim()) {
+    toastError('请填写课程名称');
+    return;
+  }
+  if (!Number.isFinite(courseModal.form.hours) || courseModal.form.hours <= 0) {
+    toastError('课时须为大于 0 的数字');
+    return;
+  }
+  if (!Number.isFinite(courseModal.form.points) || courseModal.form.points < 0) {
+    toastError('学分须为不小于 0 的数字');
+    return;
+  }
+  const course: CourseRow = {
+    name: courseModal.form.name.trim(),
+    hours: Number(courseModal.form.hours),
+    points: Number(courseModal.form.points)
+  };
+  if (courseModal.editIndex >= 0) {
+    item.courses[courseModal.editIndex] = course;
+    addTrace(traceScope('grc-training', item.id), '编辑课程', course.name);
+  } else {
+    item.courses.push(course);
+    addTrace(traceScope('grc-training', item.id), '新增课程', course.name);
+  }
+  persistSession();
+  courseModal.show = false;
+  toastOk('课程已保存并留痕');
+}
+
+function removeCourse(index: number): void {
+  const item = detail.item;
+  if (!item) return;
+  const [removed] = item.courses.splice(index, 1);
+  persistSession();
+  addTrace(traceScope('grc-training', item.id), '删除课程', removed?.name ?? '');
+  toastOk('课程已删除');
+}
+
+// ---------------- 学员子表 CRUD ----------------
+
+const studentModal = reactive({ show: false, editIndex: -1, form: { name: '', dept: '', score: 0 } });
+
+function openStudentCreate(): void {
+  studentModal.editIndex = -1;
+  studentModal.form = { name: '', dept: '', score: 0 };
+  studentModal.show = true;
+}
+
+function openStudentEdit(index: number): void {
+  const s = detail.item?.students[index];
+  if (!s) return;
+  studentModal.editIndex = index;
+  studentModal.form = { name: s.name, dept: s.dept, score: s.score };
+  studentModal.show = true;
+}
+
+function submitStudent(): void {
+  const item = detail.item;
+  if (!item) return;
+  if (!studentModal.form.name.trim()) {
+    toastError('请填写学员姓名');
+    return;
+  }
+  if (!studentModal.form.dept.trim()) {
+    toastError('请填写学员部门');
+    return;
+  }
+  if (!Number.isFinite(studentModal.form.score) || studentModal.form.score < 0 || studentModal.form.score > 100) {
+    toastError('成绩须为 0-100 的数字');
+    return;
+  }
+  const student: StudentRow = {
+    name: studentModal.form.name.trim(),
+    dept: studentModal.form.dept.trim(),
+    score: Number(studentModal.form.score)
+  };
+  if (studentModal.editIndex >= 0) {
+    item.students[studentModal.editIndex] = student;
+    addTrace(traceScope('grc-training', item.id), '编辑学员成绩', `${student.name} ${student.score}分`);
+  } else {
+    item.students.push(student);
+    item.enrolled = item.students.length;
+    addTrace(traceScope('grc-training', item.id), '新增学员', `${student.name}（${student.dept}）`);
+  }
+  persistSession();
+  studentModal.show = false;
+  toastOk('学员名册已保存并留痕');
+}
+
+function removeStudent(index: number): void {
+  const item = detail.item;
+  if (!item) return;
+  const [removed] = item.students.splice(index, 1);
+  item.enrolled = item.students.length;
+  persistSession();
+  addTrace(traceScope('grc-training', item.id), '移除学员', removed?.name ?? '');
+  toastOk('学员已移除，报名人数同步重算');
+}
+
+// ---------------- 新建 / 编辑班次 ----------------
 
 function openCreate(): void {
+  modal.editId = '';
   modal.form = {
     name: '',
     audience: '',
@@ -176,8 +372,26 @@ async function submitCreate(): Promise<void> {
   }
   modal.saving = true;
   try {
-    await grcOpsApi.training.create({ ...f, capacity: f.capacity });
-    toastOk('班次已创建');
+    if (modal.editId) {
+      const origin = rows.value.find(t => t.id === modal.editId) ?? detail.item;
+      if (!origin) throw new Error('班次不存在或已被删除');
+      const updated: TrainingSession = {
+        ...origin,
+        name: f.name.trim(),
+        audience: f.audience.trim(),
+        instructor: f.instructor.trim(),
+        time: f.time,
+        capacity: f.capacity
+      };
+      overlayUpsert('c01-training', updated, true);
+      addTrace(traceScope('grc-training', updated.id), '编辑班次', updated.name);
+      toastOk('班次已更新（演示内存态，刷新复位）');
+      if (detail.item?.id === updated.id) detail.item = updated;
+    } else {
+      await grcOpsApi.training.create({ ...f, capacity: f.capacity });
+      addTrace(traceScope('grc-training', '*'), '新建班次', f.name.trim());
+      toastOk('班次已创建');
+    }
     modal.show = false;
     await load();
   } catch (e) {
@@ -233,10 +447,12 @@ const sessionColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 170,
+    width: 246,
+    fixed: 'right' as const,
     render: (t: TrainingSession) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(t) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(t) }, () => '编辑'),
         h(
           NPopconfirm,
           { onPositiveClick: () => enroll(t) },
@@ -254,26 +470,69 @@ const sessionColumns = [
               h(NButton, { text: true, type: 'warning', size: 'tiny', disabled: t.status === 'ENDED' }, () => '结班'),
             default: () => '确认结束该班次并完成成绩归档？'
           }
+        ),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeSession(t) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除班次「${t.name}」？删除仅在当前演示会话生效。`
+          }
         )
       ])
   }
 ];
 
 const courseColumns = [
-  { title: '课程名称', key: 'name', minWidth: 160 },
-  { title: '课时', key: 'hours', width: 80, render: (c: CourseRow) => h('span', { class: 'num' }, String(c.hours)) },
-  { title: '学分', key: 'points', width: 70, render: (c: CourseRow) => h('span', { class: 'num' }, String(c.points)) }
+  { title: '课程名称', key: 'name', minWidth: 140 },
+  { title: '课时', key: 'hours', width: 70, render: (c: CourseRow) => h('span', { class: 'num' }, String(c.hours)) },
+  { title: '学分', key: 'points', width: 60, render: (c: CourseRow) => h('span', { class: 'num' }, String(c.points)) },
+  {
+    title: '操作',
+    key: 'ops',
+    width: 100,
+    render: (_c: CourseRow, index: number) =>
+      h('div', { class: 'ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openCourseEdit(index) }, () => '编辑'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeCourse(index) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => '确认删除该课程？'
+          }
+        )
+      ])
+  }
 ];
 
 const studentColumns = [
-  { title: '姓名', key: 'name', width: 100 },
-  { title: '部门', key: 'dept', minWidth: 140 },
-  { title: '成绩', key: 'score', width: 90, render: (s: StudentRow) => h('span', { class: 'num' }, String(s.score)) }
+  { title: '姓名', key: 'name', width: 90 },
+  { title: '部门', key: 'dept', minWidth: 120 },
+  { title: '成绩', key: 'score', width: 70, render: (s: StudentRow) => h('span', { class: 'num' }, String(s.score)) },
+  {
+    title: '操作',
+    key: 'ops',
+    width: 100,
+    render: (_s: StudentRow, index: number) =>
+      h('div', { class: 'ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openStudentEdit(index) }, () => '编辑'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeStudent(index) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '移除'),
+            default: () => '确认将该学员移出名册？报名人数将同步重算。'
+          }
+        )
+      ])
+  }
 ];
 </script>
 
 <template>
   <AuditPage title="内控培训" desc="内控合规培训班次：课程安排、参训对象、报名进度与考试成绩跟踪">
+    <PageAiAdvice page-key="grc/training" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -307,6 +566,7 @@ const studentColumns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportSessions">导出 CSV</NButton>
       <NButton size="small" type="primary" @click="openCreate">新建班次</NButton>
     </template>
 
@@ -325,7 +585,9 @@ const studentColumns = [
           :row-key="(r: TrainingSession) => r.id"
         >
           <template #empty>
-            <NEmpty description="暂无培训班次" size="small" />
+            <NEmpty description="暂无符合条件的培训班次" size="small">
+              <NButton size="tiny" type="primary" @click="openCreate">新建班次</NButton>
+            </NEmpty>
           </template>
         </NDataTable>
         <div class="pager">
@@ -367,7 +629,10 @@ const studentColumns = [
           </div>
         </div>
         <div class="d-block">
-          <label>课程（{{ detail.item.courses.length }}）</label>
+          <div class="d-label-row">
+            <label>课程（{{ detail.item.courses.length }}）</label>
+            <NButton size="tiny" type="primary" ghost @click="openCourseCreate">新增课程</NButton>
+          </div>
           <NDataTable
             class="dt inner-dt"
             :columns="courseColumns"
@@ -375,16 +640,21 @@ const studentColumns = [
             :bordered="false"
             size="small"
             :pagination="false"
-            :scroll-x="320"
+            :scroll-x="420"
             :row-key="(r: CourseRow) => r.name"
           >
             <template #empty>
-              <NEmpty description="暂无课程安排" size="small" />
+              <NEmpty description="暂无课程安排，可点击右上角新增" size="small">
+                <NButton size="tiny" type="primary" @click="openCourseCreate">新增课程</NButton>
+              </NEmpty>
             </template>
           </NDataTable>
         </div>
         <div class="d-block">
-          <label>学员成绩（{{ detail.item.students.length }}）</label>
+          <div class="d-label-row">
+            <label>学员成绩（{{ detail.item.students.length }}）</label>
+            <NButton size="tiny" type="primary" ghost @click="openStudentCreate">新增学员</NButton>
+          </div>
           <NDataTable
             class="dt inner-dt"
             :columns="studentColumns"
@@ -392,19 +662,49 @@ const studentColumns = [
             :bordered="false"
             size="small"
             :pagination="false"
-            :scroll-x="320"
+            :scroll-x="420"
             :row-key="(r: StudentRow) => r.name"
           >
             <template #empty>
-              <NEmpty description="暂无学员成绩" size="small" />
+              <NEmpty description="暂无学员成绩，可点击右上角新增" size="small">
+                <NButton size="tiny" type="primary" @click="openStudentCreate">新增学员</NButton>
+              </NEmpty>
             </template>
           </NDataTable>
         </div>
+        <div class="d-block">
+          <label>本会话操作留痕</label>
+          <C01TraceTimeline :id="detail.item.id" entity="grc-training" />
+        </div>
+        <template #footer>
+          <div class="drawer-foot">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton size="small" @click="exportSessions">导出 CSV</NButton>
+            <NButton size="small" @click="openEdit(detail.item)">编辑班次</NButton>
+            <NPopconfirm @positive-click="enroll(detail.item)">
+              <template #trigger>
+                <NButton size="small" type="primary" :disabled="detail.item.status === 'ENDED'">报名</NButton>
+              </template>
+              确认报名参加该班次？
+            </NPopconfirm>
+            <NPopconfirm @positive-click="close(detail.item)">
+              <template #trigger>
+                <NButton size="small" type="warning" :disabled="detail.item.status === 'ENDED'">结班</NButton>
+              </template>
+              确认结束该班次并完成成绩归档？
+            </NPopconfirm>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
 
-    <!-- 新建班次 -->
-    <NModal v-model:show="modal.show" preset="card" title="新建培训班次" style="width: 640px">
+    <!-- 新建 / 编辑班次 -->
+    <NModal
+      v-model:show="modal.show"
+      preset="card"
+      :title="modal.editId ? '编辑培训班次' : '新建培训班次'"
+      style="width: 640px"
+    >
       <div class="form-grid">
         <div class="f-row span2">
           <label>
@@ -435,13 +735,83 @@ const studentColumns = [
         </div>
         <div class="f-row">
           <label>名额</label>
-          <NInputNumber v-model:value="modal.form.capacity" size="small" :min="1" :max="100000" :show-button="false" style="width: 100%" />
+          <NInputNumber
+            v-model:value="modal.form.capacity"
+            size="small"
+            :min="1"
+            :max="100000"
+            :show-button="false"
+            style="width: 100%"
+          />
         </div>
       </div>
       <template #footer>
         <div class="m-foot">
           <NButton size="small" @click="modal.show = false">取消</NButton>
-          <NButton size="small" type="primary" :loading="modal.saving" @click="submitCreate">保存</NButton>
+          <NButton size="small" type="primary" :loading="modal.saving" @click="submitCreate">
+            {{ modal.editId ? '保存' : '创建' }}
+          </NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <!-- 课程新增 / 编辑 -->
+    <NModal
+      v-model:show="courseModal.show"
+      preset="card"
+      :title="courseModal.editIndex >= 0 ? '编辑课程' : '新增课程'"
+      style="width: 440px"
+    >
+      <div class="modal-form">
+        <label>
+          课程名称
+          <i>*</i>
+        </label>
+        <NInput v-model:value="courseModal.form.name" size="small" maxlength="80" />
+        <label>
+          课时（小时）
+          <i>*</i>
+        </label>
+        <NInputNumber v-model:value="courseModal.form.hours" size="small" :min="0.5" :step="0.5" style="width: 100%" />
+        <label>学分</label>
+        <NInputNumber v-model:value="courseModal.form.points" size="small" :min="0" :step="0.5" style="width: 100%" />
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="courseModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" @click="submitCourse">保存</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <!-- 学员新增 / 编辑 -->
+    <NModal
+      v-model:show="studentModal.show"
+      preset="card"
+      :title="studentModal.editIndex >= 0 ? '编辑学员' : '新增学员'"
+      style="width: 440px"
+    >
+      <div class="modal-form">
+        <label>
+          姓名
+          <i>*</i>
+        </label>
+        <NInput v-model:value="studentModal.form.name" size="small" maxlength="30" />
+        <label>
+          部门
+          <i>*</i>
+        </label>
+        <NInput v-model:value="studentModal.form.dept" size="small" maxlength="60" />
+        <label>
+          考试成绩（0-100）
+          <i>*</i>
+        </label>
+        <NInputNumber v-model:value="studentModal.form.score" size="small" :min="0" :max="100" style="width: 100%" />
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="studentModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" @click="submitStudent">保存</NButton>
         </div>
       </template>
     </NModal>
@@ -655,14 +1025,6 @@ const studentColumns = [
   justify-content: flex-end;
   gap: 12px;
 }
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
-}
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
   font-size: 12px;
@@ -678,5 +1040,36 @@ const studentColumns = [
   align-items: center;
   gap: 8px;
   white-space: nowrap;
+}
+.d-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.d-label-row label {
+  margin: 0;
+}
+.drawer-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.modal-form label {
+  font-size: 12px;
+  color: var(--pv-text-2);
+}
+.modal-form label i {
+  color: var(--pv-error);
+  font-style: normal;
+  margin-left: 2px;
 }
 </style>

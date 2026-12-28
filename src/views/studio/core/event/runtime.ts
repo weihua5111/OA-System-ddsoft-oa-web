@@ -11,7 +11,7 @@ import type { EventTransition, EventTrigger, StudioEvent, VariableDef } from '..
 import type { BuiltinSnapshot } from './builtin';
 import { emptyBuiltinSnapshot } from './builtin';
 import type { EventBus } from './bus';
-import { type ActionHooks, type NodeRuntimeOverride, runActions } from './actions';
+import { type ActionHooks, type ActionRunOptions, type NodeRuntimeOverride, runActions } from './actions';
 
 const HISTORY_CAP = 50;
 const OVERLAY_CAP = 5;
@@ -181,6 +181,8 @@ export async function dispatchNodeTrigger(
   state?: EventRuntimeState,
   options?: {
     lowcode?: boolean;
+    /** STUDIO-FE-08：低代码动作结构化执行器（uniform preview/publish runtime） */
+    lowcodeExecutor?: ActionRunOptions['lowcodeExecutor'];
     triggerParam?: number | string;
     bus?: EventBus;
     onGeometryChange?: (nodeId: string, kind: 'move' | 'resize' | 'rotate') => void;
@@ -200,12 +202,14 @@ export async function dispatchNodeTrigger(
           evalContext: { variables: state.variables, builtins: state.builtins },
           bus: options?.bus,
           lowcode: options?.lowcode === true,
+          lowcodeExecutor: options?.lowcodeExecutor,
           onGeometryChange: options?.onGeometryChange,
           onVisibilityChange: options?.onVisibilityChange
         }
       : {
           bus: options?.bus,
           ...(options?.lowcode ? { lowcode: true } : {}),
+          ...(options?.lowcodeExecutor ? { lowcodeExecutor: options.lowcodeExecutor } : {}),
           onGeometryChange: options?.onGeometryChange,
           onVisibilityChange: options?.onVisibilityChange
         }

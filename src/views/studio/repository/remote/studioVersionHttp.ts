@@ -15,9 +15,9 @@
  */
 
 import { request } from '@/service/request';
+import { studioWriteHeaders } from './studioWriteHeaders';
 
 const BASE = '/studio/version';
-const WRITE_HEADERS = { repeatSubmit: false, 'Cache-Control': 'no-cache' } as const;
 
 /** 后端 R 包装由 request 拦截器解开，此处只解 { data, error } 扁平结果 */
 async function unwrap<T>(result: Promise<{ data: T | null; error: unknown }>): Promise<T> {
@@ -66,7 +66,7 @@ export const studioVersionHttp = {
       request({
         url: BASE,
         method: 'post',
-        headers: WRITE_HEADERS,
+        headers: studioWriteHeaders(),
         data: payload
       })
     );

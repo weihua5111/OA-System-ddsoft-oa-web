@@ -12,7 +12,7 @@
  */
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fail, mountRsv, ok, resetRouter, routeState } from './reservation-harness';
+import { fail, mountRsv, ok, pageOk, resetRouter, routeState } from './reservation-harness';
 
 vi.mock('naive-ui', async () => (await import('./reservation-harness')).naiveStubs);
 vi.mock('@/service/api/reservation', async () => (await import('./reservation-harness')).autoSpyReservationApi());
@@ -272,6 +272,52 @@ describe('bi-screen 大屏', () => {
     // panel 为 null → `panel.value?.trend` 走短路分支，`?? []` 兜底
     expect((wrapper.vm as unknown as { maxTrend: number }).maxTrend).toBe(1);
 
+    wrapper.unmount();
+  });
+
+  it('形态占比按订单 bizForm 聚合计数与百分比', async () => {
+    const fetch = await fetchMock();
+    fetch.mockResolvedValue(ok(panelFixture()) as never);
+    const rsv = await import('@/service/api/reservation');
+    const orderPage = vi.mocked(rsv.fetchOrderPage);
+    orderPage.mockReset();
+    orderPage.mockResolvedValue(
+      pageOk([
+        { id: '1', bizForm: 'booking' },
+        { id: '2', bizForm: 'booking' },
+        { id: '3', bizForm: 'repair' },
+        { id: '4', bizForm: 'onsite' }
+      ]) as never
+    );
+
+    const wrapper = await mountPage();
+    await settle();
+
+    expect(orderPage).toHaveBeenCalledWith({ pageNum: 1, pageSize: 200 });
+    const forms = wrapper.findAll('.bi__form-row');
+    expect(forms).toHaveLength(5);
+    expect(forms[0].find('.bi__form-name').text()).toBe('预约');
+    expect(forms[0].find('.bi__form-val').text()).toBe('2 · 50%');
+    expect(forms[0].find('.bi__form-bar i').attributes('style')).toContain('50%');
+    expect(forms[1].find('.bi__form-val').text()).toBe('0 · 0%');
+    expect(forms[3].find('.bi__form-val').text()).toBe('1 · 25%');
+
+    wrapper.unmount();
+  });
+
+  it('形态占比接口空数据时展示占位文本', async () => {
+    const fetch = await fetchMock();
+    fetch.mockResolvedValue(ok(panelFixture()) as never);
+    const rsv = await import('@/service/api/reservation');
+    const orderPage = vi.mocked(rsv.fetchOrderPage);
+    orderPage.mockReset();
+    orderPage.mockResolvedValue(pageOk([]) as never);
+
+    const wrapper = await mountPage();
+    await settle();
+
+    expect(wrapper.findAll('.bi__form-row')).toHaveLength(0);
+    expect(wrapper.find('.bi__cell--forms').text()).toContain('暂无形态数据');
     wrapper.unmount();
   });
 });

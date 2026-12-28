@@ -73,6 +73,21 @@ export const remediationApi = {
       via(
         () => demo.issueClose(id),
         () => http({ url: `${BASE}/issues/${id}/close`, method: 'post' })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.issueRemove(id),
+        () => http({ url: `${BASE}/issues/${id}/delete`, method: 'post' })
+      ),
+    progress: (id: string, progress: number, note: string) =>
+      via(
+        () => demo.issueProgress(id, progress, note),
+        () => http({ url: `${BASE}/issues/${id}/progress`, method: 'post', data: { progress, note } })
+      ),
+    evidenceRemove: (issueId: string, fileName: string) =>
+      via(
+        () => demo.evidenceRemove(issueId, fileName),
+        () => http({ url: `${BASE}/remediation/${issueId}/evidence/remove`, method: 'post', data: { fileName } })
       )
   },
 
@@ -82,10 +97,21 @@ export const remediationApi = {
         () => demo.measureList(issueId),
         () => http<Measure[]>({ url: `${BASE}/remediation/${issueId}/measures`, method: 'get' })
       ),
+    create: (issueId: string, measureText: string) =>
+      via(
+        () => demo.measureCreate(issueId, measureText),
+        () =>
+          http<string>({ url: `${BASE}/remediation/${issueId}/measure/create`, method: 'post', data: { measureText } })
+      ),
     update: (id: string, cmd: { measureText: string; progressNote: string }) =>
       via(
         () => demo.measureUpdate(id, cmd),
         () => http({ url: `${BASE}/remediation/measure/${id}/update`, method: 'post', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.measureRemove(id),
+        () => http({ url: `${BASE}/remediation/measure/${id}/delete`, method: 'post' })
       ),
     evidenceAdd: (issueId: string, name: string) =>
       via(
@@ -159,6 +185,16 @@ export const remediationApi = {
       via(
         () => demo.escalationClose(id),
         () => http({ url: `${BASE}/remediation/escalation/${id}/close`, method: 'post' })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.escalationRemove(id),
+        () => http({ url: `${BASE}/remediation/escalation/${id}/delete`, method: 'post' })
+      ),
+    update: (id: string, cmd: demo.EscalationUpdateCmd) =>
+      via(
+        () => demo.escalationUpdate(id, cmd),
+        () => http({ url: `${BASE}/remediation/escalation/${id}/update`, method: 'post', data: cmd })
       )
   },
 
@@ -200,6 +236,21 @@ export const remediationApi = {
       via(
         () => demo.accountabilityAppeal(id),
         () => http({ url: `${BASE}/accountability/${id}/appeal`, method: 'post' })
+      ),
+    update: (id: string, cmd: demo.AccountabilityUpdateCmd) =>
+      via(
+        () => demo.accountabilityUpdate(id, cmd),
+        () => http({ url: `${BASE}/accountability/${id}/update`, method: 'post', data: cmd })
+      ),
+    close: (id: string) =>
+      via(
+        () => demo.accountabilityClose(id),
+        () => http({ url: `${BASE}/accountability/${id}/close`, method: 'post' })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.accountabilityRemove(id),
+        () => http({ url: `${BASE}/accountability/${id}/delete`, method: 'post' })
       )
   },
 
@@ -238,6 +289,26 @@ export const remediationApi = {
       via(
         () => demo.clueToCase(id),
         () => http({ url: `${BASE}/clues/${id}/to-case`, method: 'post' })
+      ),
+    update: (id: string, cmd: demo.ClueUpdateCmd) =>
+      via(
+        () => demo.clueUpdate(id, cmd),
+        () => http({ url: `${BASE}/clues/${id}/update`, method: 'post', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.clueRemove(id),
+        () => http({ url: `${BASE}/clues/${id}/delete`, method: 'post' })
+      ),
+    startVerify: (id: string, handler?: string, handlerDept?: string) =>
+      via(
+        () => demo.clueStartVerify(id, handler, handlerDept),
+        () =>
+          http({
+            url: `${BASE}/clues/${id}/start-verify`,
+            method: 'post',
+            data: { handler, handlerDept }
+          })
       )
   }
 };

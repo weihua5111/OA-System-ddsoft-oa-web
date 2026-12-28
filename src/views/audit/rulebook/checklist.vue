@@ -4,14 +4,18 @@
 // 数据出口：rulebookApi.checklist。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { NButton, NCheckbox, NDataTable, NEmpty, NInput, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { rulebookApi } from '../api/rulebook-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { type C11ExportColumn, applyOverlay, exportRowsCsv, overlayRemove } from '../demo/ext/depth-C11';
 import type { CheckMethod, ChecklistItem, CsaQuestionnaire, Level, RulebookDomain } from '../demo/ext/rulebook-ext';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditRulebookChecklist' });
+
+const OV_KEY = 'c11-rb-checklist';
 
 const METHOD_MAP: Record<CheckMethod, string> = {
   INQUIRE: '询问',
@@ -69,7 +73,7 @@ async function load(): Promise<void> {
       rulebookApi.domain.page({ pageSize: 500 }),
       rulebookApi.checklist.questionnaires()
     ]);
-    rows.value = page.rows || [];
+    rows.value = applyOverlay(OV_KEY, page.rows || []);
     total.value = page.total || 0;
     domains.value = d.rows || [];
     questionnaires.value = q;
@@ -233,6 +237,41 @@ async function submitQuestionnaire(): Promise<void> {
   }
 }
 
+async function removeRow(row: ChecklistItem): Promise<void> {
+  overlayRemove(OV_KEY, row.id, { action: '删除检查表题', detail: row.code });
+  toastOk('已删除（演示内存态，刷新还原）');
+  selected.value = selected.value.filter(id => id !== row.id);
+  await load();
+}
+
+async function exportCsv(): Promise<void> {
+  try {
+    const page = await rulebookApi.checklist.page({
+      domainId: query.domainId || undefined,
+      method: query.method || undefined,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: 5000
+    });
+    const data = applyOverlay(OV_KEY, page.rows || []);
+    const columns: C11ExportColumn<ChecklistItem>[] = [
+      { title: '编号', key: 'code' },
+      { title: '领域', key: 'domainName' },
+      { title: '检查项描述', key: 'description' },
+      { title: '方法', format: r => METHOD_MAP[r.method] },
+      { title: '抽样建议', key: 'sampleAdvice' },
+      { title: '关联控制', key: 'controlRef' },
+      { title: '难度', format: r => LEVEL_MAP[r.difficulty].label },
+      { title: '重要程度', format: r => LEVEL_MAP[r.importance].label },
+      { title: '状态', format: r => (r.status === 'ENABLE' ? '启用' : '停用') }
+    ];
+    exportRowsCsv({ fileBase: '内控检查表题库', title: '内控检查表题库（当前筛选全量）', columns, rows: data });
+    toastOk(`已导出 ${data.length} 道检查题（CSV）`);
+  } catch (e) {
+    toastError(e, '导出失败');
+  }
+}
+
 onMounted(load);
 
 const columns = [
@@ -310,7 +349,7 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 130,
+    width: 180,
     render: (c: ChecklistItem) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(c) }, () => '编辑'),
@@ -324,6 +363,14 @@ const columns = [
               ),
             default: () => `确认${c.status === 'ENABLE' ? '停用' : '启用'}检查项「${c.description || c.code}」？`
           }
+        ),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeRow(c) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除检查题「${c.code}」？演示态刷新后还原。`
+          }
         )
       ])
   }
@@ -335,6 +382,7 @@ const columns = [
     title="内控检查表题库"
     desc="按领域维护检查项、检查方法、抽样建议、关联控制与难度重要程度；勾选题目可批量生成 CSA 自评估问卷"
   >
+    <PageAiAdvice page-key="rulebook/checklist" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -368,6 +416,7 @@ const columns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :disabled="!selected.length" @click="openQuestionnaire">批量生成 CSA 问卷</NButton>
+      <NButton size="small" @click="exportCsv">导出 CSV</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增题目</NButton>
     </template>
 
@@ -509,14 +558,6 @@ const columns = [
   align-items: center;
   gap: 12px;
   margin-bottom: 12px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

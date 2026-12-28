@@ -2,19 +2,40 @@
 // 20261225-chenweihua：FE-I07 问责管理台账。
 // 统计卡 + 状态 / 问责方式 / 关键词筛选；分页台账；发起问责、审批、执行、申诉标记；详情抽屉。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NInputNumber, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import AiAdvice from '../components/AiAdvice.vue';
 import { remediationApi } from '../api/remediation-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { ACC_METHOD_MAP, ACC_STATUS_MAP } from '../demo/ext/remediation-ext';
 import type { AccMethod, AccStatus, Accountability } from '../demo/ext/remediation-ext';
+import { batchRemoveByIds, c05Advice, downloadCsv, fileStamp } from '../demo/ext/depth-C05';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditAccountabilityList' });
 
+const aiAdvice = c05Advice('accountability/list');
+
 const loading = ref(false);
+const exporting = ref(false);
 const err = ref('');
 const rows = ref<Accountability[]>([]);
+const checkedKeys = ref<string[]>([]);
+const batchDeleting = ref(false);
 const total = ref(0);
 const stats = reactive({ total: 0, draft: 0, approved: 0, executed: 0, appealed: 0, closed: 0 });
 
@@ -79,11 +100,14 @@ function reset(): void {
   load();
 }
 
+const detail = reactive({ show: false, item: null as Accountability | null });
+
 // ---------------- 发起问责 ----------------
 
 const createModal = reactive({
   show: false,
   saving: false,
+  editingId: '' as string,
   form: {
     refNo: '',
     person: '',
@@ -97,6 +121,7 @@ const createModal = reactive({
 });
 
 function openCreate(): void {
+  createModal.editingId = '';
   createModal.form = {
     refNo: '',
     person: '',
@@ -119,14 +144,19 @@ async function submitCreate(): Promise<void> {
     toastError('请填写问责事由');
     return;
   }
-  if (Number.isNaN(Number(createModal.form.amount))) {
+  if (createModal.form.amount === null || Number.isNaN(createModal.form.amount) || createModal.form.amount < 0) {
     toastError('涉及金额必须为不小于 0 的数字（万元）');
     return;
   }
   createModal.saving = true;
   try {
-    await remediationApi.accountability.create(createModal.form);
-    toastOk('问责记录已发起');
+    if (createModal.editingId) {
+      await remediationApi.accountability.update(createModal.editingId, createModal.form);
+      toastOk('问责记录已更新');
+    } else {
+      await remediationApi.accountability.create(createModal.form);
+      toastOk('问责记录已发起');
+    }
     createModal.show = false;
     await load();
   } catch (e) {
@@ -136,9 +166,119 @@ async function submitCreate(): Promise<void> {
   }
 }
 
-// ---------------- 审批 / 执行 / 申诉 ----------------
+function openEdit(item: Accountability): void {
+  createModal.editingId = item.id;
+  createModal.form = {
+    refNo: item.refNo,
+    person: item.person,
+    position: item.position,
+    unit: item.unit,
+    reason: item.reason,
+    basis: item.basis,
+    method: item.method,
+    amount: item.amount
+  };
+  createModal.show = true;
+}
 
-const detail = reactive({ show: false, item: null as Accountability | null });
+async function removeRow(item: Accountability): Promise<void> {
+  try {
+    await remediationApi.accountability.remove(item.id);
+    toastOk(`问责记录 ${item.id} 已删除`);
+    checkedKeys.value = checkedKeys.value.filter(k => k !== item.id);
+    if (detail.item?.id === item.id) detail.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+// 批量删除：仅拟问责草稿（DRAFT）可删，审批后记录须保留留痕
+async function batchRemove(): Promise<void> {
+  const ids = [...checkedKeys.value];
+  if (!ids.length) return;
+  batchDeleting.value = true;
+  try {
+    const result = await batchRemoveByIds(ids, id => remediationApi.accountability.remove(id), errText);
+    checkedKeys.value = [];
+    await load();
+    if (result.failed.length) {
+      toastError(
+        `成功删除 ${result.ok} 条；${result.failed.length} 条被守卫拦截：${result.failed.map(f => `${f.id}（${f.message}）`).join('；')}`
+      );
+    } else {
+      toastOk(`已批量删除 ${result.ok} 条问责草稿`);
+    }
+  } finally {
+    batchDeleting.value = false;
+  }
+}
+
+async function closeRow(item: Accountability): Promise<void> {
+  try {
+    await remediationApi.accountability.close(item.id);
+    toastOk(`问责记录 ${item.id} 已结案`);
+    await load();
+    syncDetail(item.id);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+function syncDetail(id: string): void {
+  const latest = rows.value.find(r => r.id === id);
+  if (detail.item?.id === id && latest) detail.item = latest;
+}
+
+async function exportCsv(): Promise<void> {
+  exporting.value = true;
+  try {
+    const page = await remediationApi.accountability.page({ ...query, pageNum: 1, pageSize: AUDIT_EXPORT_PAGE_SIZE });
+    const list = page.rows || [];
+    if (!list.length) {
+      toastError('当前筛选条件下没有可导出的问责记录');
+      return;
+    }
+    downloadCsv(
+      `问责管理台账-${fileStamp()}.csv`,
+      [
+        '问责编号',
+        '关联编号',
+        '被问责人',
+        '职务',
+        '单位',
+        '问责事由',
+        '问责依据',
+        '问责方式',
+        '决定日期',
+        '金额(万元)',
+        '状态',
+        '审批意见'
+      ],
+      list.map(a => [
+        a.id,
+        a.refNo,
+        a.person,
+        a.position,
+        a.unit,
+        a.reason,
+        a.basis,
+        ACC_METHOD_MAP[a.method],
+        a.decisionDate,
+        a.amount.toFixed(2),
+        ACC_STATUS_MAP[a.status],
+        a.approveOpinion || ''
+      ])
+    );
+    toastOk(`已导出当前筛选全量 ${list.length} 条问责记录（CSV）`);
+  } catch (e) {
+    toastError(e, '导出失败');
+  } finally {
+    exporting.value = false;
+  }
+}
+
+// ---------------- 审批 / 执行 / 申诉 ----------------
 
 function openDetail(item: Accountability): void {
   detail.item = item;
@@ -164,6 +304,7 @@ async function submitApprove(): Promise<void> {
     toastOk('问责记录已审批');
     approveModal.show = false;
     await load();
+    syncDetail(approveModal.id);
   } catch (e) {
     toastError(e);
   } finally {
@@ -176,6 +317,7 @@ async function execute(item: Accountability): Promise<void> {
     await remediationApi.accountability.execute(item.id);
     toastOk('问责决定已执行');
     await load();
+    syncDetail(item.id);
   } catch (e) {
     toastError(e);
   }
@@ -186,14 +328,21 @@ async function appeal(item: Accountability): Promise<void> {
     await remediationApi.accountability.appeal(item.id);
     toastOk('已标记申诉');
     await load();
+    syncDetail(item.id);
   } catch (e) {
     toastError(e);
   }
 }
 
 const columns = [
+  { type: 'selection' as const },
   { title: '问责编号', key: 'id', width: 110, render: (item: Accountability) => h('span', { class: 'mono' }, item.id) },
-  { title: '关联编号', key: 'refNo', width: 110, render: (item: Accountability) => h('span', { class: 'mono' }, item.refNo) },
+  {
+    title: '关联编号',
+    key: 'refNo',
+    width: 110,
+    render: (item: Accountability) => h('span', { class: 'mono' }, item.refNo)
+  },
   {
     title: '被问责人 / 职务',
     key: 'person',
@@ -203,8 +352,18 @@ const columns = [
   { title: '单位', key: 'unit', width: 120, ellipsis: { tooltip: true } },
   { title: '问责事由', key: 'reason', minWidth: 180, ellipsis: { tooltip: true } },
   { title: '问责方式', key: 'method', width: 110, render: (item: Accountability) => ACC_METHOD_MAP[item.method] },
-  { title: '决定日期', key: 'decisionDate', width: 110, render: (item: Accountability) => h('span', { class: 'mono' }, item.decisionDate) },
-  { title: '金额(万元)', key: 'amount', width: 100, render: (item: Accountability) => h('span', { class: 'num' }, item.amount.toFixed(1)) },
+  {
+    title: '决定日期',
+    key: 'decisionDate',
+    width: 110,
+    render: (item: Accountability) => h('span', { class: 'mono' }, item.decisionDate)
+  },
+  {
+    title: '金额(万元)',
+    key: 'amount',
+    width: 100,
+    render: (item: Accountability) => h('span', { class: 'num' }, item.amount.toFixed(1))
+  },
   {
     title: '状态',
     key: 'status',
@@ -215,40 +374,75 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 170,
-    render: (item: Accountability) =>
-      h('div', { class: 'ops' }, [
-        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(item) }, () => '详情'),
-        item.status === 'DRAFT'
-          ? h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openApprove(item) }, () => '审批')
-          : null,
-        item.status === 'APPROVED'
-          ? h(
-              NPopconfirm,
-              { onPositiveClick: () => execute(item) },
-              {
-                trigger: () => h(NButton, { text: true, type: 'success', size: 'tiny' }, () => '执行'),
-                default: () => `确认执行「${item.id}」问责决定？执行后状态更新为已执行并留痕。`
-              }
-            )
-          : null,
-        item.status !== 'CLOSED' && item.status !== 'APPEALED'
-          ? h(
-              NPopconfirm,
-              { onPositiveClick: () => appeal(item) },
-              {
-                trigger: () => h(NButton, { text: true, type: 'warning', size: 'tiny' }, () => '申诉'),
-                default: () => '确认标记该问责记录为申诉状态？'
-              }
-            )
-          : null
-      ])
+    width: 300,
+    fixed: 'right' as const,
+    render: (item: Accountability) => {
+      const btns = [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(item) }, () => '详情')
+      ];
+      if (item.status === 'DRAFT') {
+        btns.push(
+          h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(item) }, () => '编辑')
+        );
+        btns.push(
+          h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openApprove(item) }, () => '审批')
+        );
+        btns.push(
+          h(
+            NPopconfirm,
+            { onPositiveClick: () => removeRow(item) },
+            {
+              trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+              default: () => `确认删除拟问责记录「${item.id}」？仅拟稿状态可删除，删除后演示数据不可恢复。`
+            }
+          )
+        );
+      }
+      if (item.status === 'APPROVED') {
+        btns.push(
+          h(
+            NPopconfirm,
+            { onPositiveClick: () => execute(item) },
+            {
+              trigger: () => h(NButton, { text: true, type: 'success', size: 'tiny' }, () => '执行'),
+              default: () => `确认执行「${item.id}」问责决定？执行后状态更新为已执行并留痕。`
+            }
+          )
+        );
+      }
+      if (item.status !== 'CLOSED' && item.status !== 'APPEALED') {
+        btns.push(
+          h(
+            NPopconfirm,
+            { onPositiveClick: () => appeal(item) },
+            {
+              trigger: () => h(NButton, { text: true, type: 'warning', size: 'tiny' }, () => '申诉'),
+              default: () => '确认标记该问责记录为申诉状态？'
+            }
+          )
+        );
+      }
+      if (item.status !== 'CLOSED' && item.status !== 'DRAFT') {
+        btns.push(
+          h(
+            NPopconfirm,
+            { onPositiveClick: () => closeRow(item) },
+            {
+              trigger: () => h(NButton, { text: true, type: 'success', size: 'tiny' }, () => '结案'),
+              default: () => `确认结案「${item.id}」？结案后记录只读，不可再变更状态。`
+            }
+          )
+        );
+      }
+      return h('div', { class: 'ops' }, btns);
+    }
   }
 ];
 </script>
 
 <template>
   <AuditPage title="问责管理台账" desc="问题与案件关联人员的问责发起、审批、执行、申诉与结案跟踪">
+    <AiAdvice v-if="aiAdvice" :advice="aiAdvice" page-key="accountability/list" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -281,7 +475,16 @@ const columns = [
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
+      <NButton size="small" :loading="exporting" @click="exportCsv">导出 CSV</NButton>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NPopconfirm :disabled="!checkedKeys.length" @positive-click="batchRemove">
+        <template #trigger>
+          <NButton size="small" type="error" :loading="batchDeleting" :disabled="!checkedKeys.length">
+            批量删除{{ checkedKeys.length ? `（${checkedKeys.length}）` : '' }}
+          </NButton>
+        </template>
+        确认删除选中的 {{ checkedKeys.length }} 条问责记录？仅拟问责草稿（DRAFT）可删，审批后记录须留痕不可删。
+      </NPopconfirm>
       <NButton size="small" type="primary" @click="openCreate">发起问责</NButton>
     </template>
 
@@ -312,7 +515,10 @@ const columns = [
       </div>
     </div>
 
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
+    <div v-if="err" class="err">
+      加载失败：{{ err }}
+      <NButton size="tiny" type="primary" text @click="load">重试</NButton>
+    </div>
 
     <div class="card">
       <NSpin :show="loading">
@@ -324,9 +530,16 @@ const columns = [
           size="small"
           :pagination="false"
           :row-key="(item: Accountability) => item.id"
+          :checked-row-keys="checkedKeys"
+          @update:checked-row-keys="(keys: Array<string | number>) => (checkedKeys = keys.map(String))"
         >
           <template #empty>
-            <NEmpty description="暂无问责记录" size="small" />
+            <NEmpty description="暂无符合条件的问责记录" size="small">
+              <template #extra>
+                <NButton size="small" type="primary" @click="openCreate">发起问责</NButton>
+                <NButton size="small" @click="reset">清空筛选</NButton>
+              </template>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -341,8 +554,13 @@ const columns = [
       </div>
     </div>
 
-    <!-- 发起问责 -->
-    <NModal v-model:show="createModal.show" preset="card" title="发起问责" :style="{ width: '680px' }">
+    <!-- 发起 / 编辑问责 -->
+    <NModal
+      v-model:show="createModal.show"
+      preset="card"
+      :title="createModal.editingId ? '编辑拟问责记录' : '发起问责'"
+      :style="{ width: '680px' }"
+    >
       <div class="form-grid">
         <div class="f-row">
           <label>关联编号</label>
@@ -480,6 +698,44 @@ const columns = [
           </ol>
           <NEmpty v-else description="暂无处理轨迹" size="small" />
         </div>
+        <template #footer>
+          <div class="m-foot detail-foot">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton v-if="detail.item.status === 'DRAFT'" size="small" type="primary" @click="openEdit(detail.item)">
+              编辑
+            </NButton>
+            <NButton
+              v-if="detail.item.status === 'DRAFT'"
+              size="small"
+              type="primary"
+              @click="openApprove(detail.item)"
+            >
+              审批
+            </NButton>
+            <NButton v-if="detail.item.status === 'APPROVED'" size="small" type="success" @click="execute(detail.item)">
+              执行
+            </NButton>
+            <NButton
+              v-if="detail.item.status !== 'CLOSED' && detail.item.status !== 'APPEALED'"
+              size="small"
+              type="warning"
+              @click="appeal(detail.item)"
+            >
+              申诉
+            </NButton>
+            <NButton
+              v-if="detail.item.status !== 'CLOSED' && detail.item.status !== 'DRAFT'"
+              size="small"
+              type="success"
+              @click="closeRow(detail.item)"
+            >
+              结案
+            </NButton>
+            <NButton v-if="detail.item.status === 'DRAFT'" size="small" type="error" @click="removeRow(detail.item)">
+              删除
+            </NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
   </AuditPage>
@@ -528,14 +784,6 @@ const columns = [
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 11px;
   color: var(--pv-muted);
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -620,6 +868,9 @@ const columns = [
   display: flex;
   justify-content: flex-end;
   gap: 12px;
+}
+.detail-foot {
+  flex-wrap: wrap;
 }
 .d-head {
   margin-bottom: 12px;

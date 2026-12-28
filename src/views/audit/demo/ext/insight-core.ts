@@ -1053,6 +1053,9 @@ function seedBiCards(): BiCard[] {
   ];
 }
 
+// BI 模板 id 单调序列（种子 TPL-01~06），reset 时复位
+let biTemplateSeq = 6;
+
 export function resetInsightCoreDemo(): void {
   state.reportMeta = seedReportMeta();
   state.members = seedMembers();
@@ -1065,6 +1068,7 @@ export function resetInsightCoreDemo(): void {
   state.subs = seedSubs();
   state.biCards = seedBiCards();
   state.biTemplates = seedBiTemplates();
+  biTemplateSeq = 6;
   state.biLastSavedAt = null;
   // 章节默认数据块依赖 statRows / biCards / dashboard 数据，必须在上述播种完成后填充
   seedDefaultChapterBlocks();
@@ -1831,4 +1835,159 @@ export function biLastSaved(): string | null {
 export function biPublish(): { cardCount: number; publishedAt: string } {
   if (!state.biCards.length) throw new Error('AUD-INS-409 画布为空，无法发布');
   return { cardCount: state.biCards.length, publishedAt: nowDateTime() };
+}
+
+// ---------------- C07 深度补齐：画像标签 / 评分维护 ----------------
+
+export interface ProfileUpdateCmd {
+  riskTags?: string[];
+  score?: Partial<ProfileScore>;
+}
+
+export function profileUpdate(id: string, cmd: ProfileUpdateCmd): UnitProfile {
+  const p = state.profiles.find(x => x.id === id);
+  if (!p) throw new Error('AUD-INS-404 画像对象不存在');
+  if (Array.isArray(cmd.riskTags)) {
+    p.riskTags = cmd.riskTags.map(t => t.trim()).filter(Boolean);
+  }
+  if (cmd.score) {
+    (Object.keys(p.score) as Array<keyof ProfileScore>).forEach(k => {
+      const v = cmd.score?.[k];
+      if (typeof v === 'number' && Number.isFinite(v)) {
+        p.score[k] = Math.max(0, Math.min(100, Math.round(v)));
+      }
+    });
+  }
+  return clone(p);
+}
+
+export function profileIssueAdd(id: string, issue: { code: string; title: string; date: string; level: string }): void {
+  const p = state.profiles.find(x => x.id === id);
+  if (!p) throw new Error('AUD-INS-404 画像对象不存在');
+  if (!issue.title.trim()) throw new Error('AUD-INS-400 问题标题不能为空');
+  p.recent.unshift({
+    code: issue.code.trim() || `ISS-${Date.now().toString(36).toUpperCase()}`,
+    title: issue.title.trim(),
+    date: issue.date || todayDate(),
+    level: issue.level || '一般'
+  });
+  p.issueCount += 1;
+}
+
+export function profileIssueRemove(id: string, code: string): void {
+  const p = state.profiles.find(x => x.id === id);
+  if (!p) throw new Error('AUD-INS-404 画像对象不存在');
+  const idx = p.recent.findIndex(i => i.code === code);
+  if (idx < 0) throw new Error('AUD-INS-404 关联问题不存在');
+  p.recent.splice(idx, 1);
+  p.issueCount = Math.max(0, p.issueCount - 1);
+}
+
+// ---------------- C07 深度补齐：专报编辑 / 删除 / 进度 / 批示删除 ----------------
+
+export function briefingUpdate(id: string, cmd: BriefingCmd): void {
+  const b = state.briefings.find(x => x.id === id);
+  if (!b) throw new Error('AUD-INS-404 专报不存在');
+  if (b.status !== 'DRAFT') throw new Error('AUD-INS-409 仅草稿状态专报可编辑，已签发内容请通过批示跟踪');
+  const title = (cmd.title || '').trim();
+  if (!title) throw new Error('AUD-INS-400 专报标题不能为空');
+  b.title = title;
+  b.dept = cmd.dept || b.dept;
+  b.author = cmd.author || b.author;
+  b.body = cmd.body || '';
+  b.logs.push({
+    id: `${b.id}-LOG-${b.logs.length + 1}`,
+    time: nowDateTime(),
+    operator: b.author,
+    action: 'CREATE',
+    detail: '草稿内容已更新'
+  });
+}
+
+export function briefingRemove(id: string): void {
+  const idx = state.briefings.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-INS-404 专报不存在');
+  if (state.briefings[idx].status !== 'DRAFT') throw new Error('AUD-INS-409 仅草稿专报可删除，已流转专报请办结归档');
+  state.briefings.splice(idx, 1);
+}
+
+export function briefingUpdateProgress(id: string, cmd: { progress: number; note?: string; operator?: string }): void {
+  const b = state.briefings.find(x => x.id === id);
+  if (!b) throw new Error('AUD-INS-404 专报不存在');
+  if (b.status === 'DRAFT' || b.status === 'CLOSED') throw new Error('AUD-INS-409 草稿或已办结专报不可更新落实进度');
+  const value = Math.max(0, Math.min(100, Math.round(Number(cmd.progress) || 0)));
+  b.progress = value;
+  // 上方守卫已排除 DRAFT / CLOSED，此处剩余 PENDING_SIGN / SIGNED / IMPLEMENTING；进度满 100% 进入落实中
+  if (value >= 100) b.status = 'IMPLEMENTING';
+  b.logs.push({
+    id: `${b.id}-LOG-${b.logs.length + 1}`,
+    time: nowDateTime(),
+    operator: cmd.operator?.trim() || '审计与风控部',
+    action: 'REMARK',
+    detail: `落实进度更新为 ${value}%${cmd.note?.trim() ? `：${cmd.note.trim()}` : ''}`
+  });
+}
+
+export function briefingRemoveRemark(id: string, remarkId: string): void {
+  const b = state.briefings.find(x => x.id === id);
+  if (!b) throw new Error('AUD-INS-404 专报不存在');
+  const idx = b.remarks.findIndex(r => r.id === remarkId);
+  if (idx < 0) throw new Error('AUD-INS-404 批示不存在');
+  b.remarks.splice(idx, 1);
+  b.logs.push({
+    id: `${b.id}-LOG-${b.logs.length + 1}`,
+    time: nowDateTime(),
+    operator: '审计与风控部',
+    action: 'REMARK',
+    detail: '删除一条领导批示登记'
+  });
+}
+
+// ---------------- C07 深度补齐：订阅删除 ----------------
+
+export function subRemove(id: string): void {
+  const idx = state.subs.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-INS-404 订阅记录不存在');
+  state.subs.splice(idx, 1);
+}
+
+// ---------------- C07 深度补齐：BI 卡片重命名 / 模板维护 ----------------
+
+export function biRenameCard(id: string, title: string): void {
+  const card = state.biCards.find(x => x.id === id);
+  if (!card) throw new Error('AUD-INS-404 看板卡片不存在');
+  const name = title.trim();
+  if (!name) throw new Error('AUD-INS-400 卡片标题不能为空');
+  card.title = name;
+}
+
+export interface BiTemplateCmd {
+  name: string;
+  chartType: BiChartType;
+  desc: string;
+}
+
+// 单调序列：删除模板后不复用其 id（已入画布卡片可能仍引用 templateId），避免撞号
+function nextBiTemplateId(): string {
+  const maxSeed = state.biTemplates.reduce((max, t) => {
+    const matched = /^TPL-(\d+)$/.exec(t.id);
+    const n = matched ? Number(matched[1]) : 0;
+    return Number.isFinite(n) ? Math.max(max, n) : max;
+  }, 0);
+  biTemplateSeq = Math.max(biTemplateSeq, maxSeed);
+  biTemplateSeq += 1;
+  return `TPL-${String(biTemplateSeq).padStart(2, '0')}`;
+}
+
+export function biTemplateCreate(cmd: BiTemplateCmd): string {
+  if (!cmd.name.trim()) throw new Error('AUD-INS-400 模板名称不能为空');
+  const id = nextBiTemplateId();
+  state.biTemplates.push({ id, name: cmd.name.trim(), chartType: cmd.chartType, desc: cmd.desc.trim() });
+  return id;
+}
+
+export function biTemplateRemove(id: string): void {
+  const idx = state.biTemplates.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-INS-404 模板不存在');
+  state.biTemplates.splice(idx, 1);
 }

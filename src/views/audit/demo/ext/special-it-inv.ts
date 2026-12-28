@@ -1173,3 +1173,424 @@ export function inspectionDetail(id: string): InspectionTask {
   if (!item) throw new Error('AUD-INSP-404 检查任务不存在');
   return clone(item);
 }
+
+// ================= 20261227-C10 深度补齐：台账 / 子表 / 状态流转（演示内存态，刷新复位） =================
+
+let c10Seq = 100;
+function c10Id(prefix: string): string {
+  c10Seq += 1;
+  return `${prefix}-c10-${c10Seq}`;
+}
+
+// ---------- IT 审计 ----------
+
+export interface ItSystemCmd {
+  code?: string;
+  name: string;
+  level?: string;
+  dept?: string;
+  onlineYear?: number;
+  status?: ItSysStatus;
+  owner?: string;
+  note?: string;
+}
+
+export function itSystemCreate(cmd: ItSystemCmd): string {
+  if (!cmd.name.trim()) throw new Error('AUD-ITS-400 系统名称不能为空');
+  const id = c10Id('ITS');
+  const item: ItSystem = {
+    id,
+    code: cmd.code?.trim() || id,
+    name: cmd.name.trim(),
+    level: cmd.level?.trim() || '等保三级',
+    dept: cmd.dept?.trim() || '信息技术部',
+    onlineYear: Number(cmd.onlineYear) || new Date().getFullYear(),
+    status: cmd.status || 'RUNNING',
+    owner: cmd.owner?.trim() || 'IT 审计组',
+    note: cmd.note?.trim() || ''
+  };
+  specialItInvState.itSystems.unshift(item);
+  return id;
+}
+
+export function itSystemUpdate(id: string, cmd: Partial<ItSystemCmd>): void {
+  const item = specialItInvState.itSystems.find(i => i.id === id);
+  if (!item) throw new Error('AUD-ITS-404 系统不存在');
+  if (cmd.name !== undefined && !cmd.name.trim()) throw new Error('AUD-ITS-400 系统名称不能为空');
+  Object.assign(item, {
+    code: cmd.code?.trim() || item.code,
+    name: cmd.name?.trim() ?? item.name,
+    level: cmd.level ?? item.level,
+    dept: cmd.dept?.trim() || item.dept,
+    onlineYear: cmd.onlineYear ?? item.onlineYear,
+    status: cmd.status ?? item.status,
+    owner: cmd.owner?.trim() || item.owner,
+    note: cmd.note ?? item.note
+  });
+}
+
+export function itSystemRemove(id: string): void {
+  const idx = specialItInvState.itSystems.findIndex(i => i.id === id);
+  if (idx < 0) throw new Error('AUD-ITS-404 系统不存在');
+  specialItInvState.itSystems.splice(idx, 1);
+}
+
+export interface ItTestCmd {
+  item: string;
+  controlType: ControlType;
+  conclusion?: ItConclusion;
+  systemId: string;
+  owner?: string;
+  note?: string;
+}
+
+export function itTestCreate(cmd: ItTestCmd): string {
+  if (!cmd.item.trim()) throw new Error('AUD-ITT-400 测试项不能为空');
+  if (!cmd.systemId) throw new Error('AUD-ITT-400 请选择关联系统');
+  const id = c10Id('ITT');
+  specialItInvState.itTests.unshift({
+    id,
+    item: cmd.item.trim(),
+    controlType: cmd.controlType,
+    conclusion: cmd.conclusion || 'NA',
+    systemId: cmd.systemId,
+    owner: cmd.owner?.trim() || 'IT 审计组',
+    testedAt: now(),
+    note: cmd.note?.trim() || ''
+  });
+  return id;
+}
+
+export function itTestUpdate(id: string, cmd: Partial<ItTestCmd>): void {
+  const item = specialItInvState.itTests.find(t => t.id === id);
+  if (!item) throw new Error('AUD-ITT-404 测试项不存在');
+  if (cmd.item !== undefined && !cmd.item.trim()) throw new Error('AUD-ITT-400 测试项不能为空');
+  Object.assign(item, {
+    item: cmd.item?.trim() ?? item.item,
+    controlType: cmd.controlType ?? item.controlType,
+    conclusion: cmd.conclusion ?? item.conclusion,
+    systemId: cmd.systemId ?? item.systemId,
+    owner: cmd.owner?.trim() || item.owner,
+    note: cmd.note ?? item.note,
+    testedAt: now()
+  });
+}
+
+export function itTestRemove(id: string): void {
+  const idx = specialItInvState.itTests.findIndex(t => t.id === id);
+  if (idx < 0) throw new Error('AUD-ITT-404 测试项不存在');
+  specialItInvState.itTests.splice(idx, 1);
+}
+
+export function snapshotRemove(id: string): void {
+  const idx = specialItInvState.snapshots.findIndex(s => s.id === id);
+  if (idx < 0) throw new Error('AUD-SNAP-404 快照不存在');
+  specialItInvState.snapshots.splice(idx, 1);
+}
+
+export function snapshotDiffAdd(id: string, diff: AccountDiff): void {
+  const snap = specialItInvState.snapshots.find(s => s.id === id);
+  if (!snap) throw new Error('AUD-SNAP-404 快照不存在');
+  if (!diff.account.trim() || !diff.detail.trim()) throw new Error('AUD-SNAP-400 账号与差异说明不能为空');
+  snap.details.push({ ...diff, account: diff.account.trim(), detail: diff.detail.trim() });
+  if (diff.type === 'ADDED') snap.added += 1;
+  if (diff.type === 'REMOVED') snap.removed += 1;
+  if (diff.type === 'CHANGED') snap.changed += 1;
+}
+
+export function snapshotDiffRemove(id: string, index: number): void {
+  const snap = specialItInvState.snapshots.find(s => s.id === id);
+  if (!snap) throw new Error('AUD-SNAP-404 快照不存在');
+  if (index < 0 || index >= snap.details.length) throw new Error('AUD-SNAP-404 差异明细不存在');
+  const [removed] = snap.details.splice(index, 1);
+  if (removed.type === 'ADDED') snap.added = Math.max(0, snap.added - 1);
+  if (removed.type === 'REMOVED') snap.removed = Math.max(0, snap.removed - 1);
+  if (removed.type === 'CHANGED') snap.changed = Math.max(0, snap.changed - 1);
+}
+
+// ---------- 投资后评价 ----------
+
+export type InvStatus = InvProject['status'];
+
+export interface InvCmd {
+  code?: string;
+  name: string;
+  location?: string;
+  investWan?: number;
+  postYear?: number;
+  owner?: string;
+}
+
+export function invProjectCreate(cmd: InvCmd): string {
+  if (!cmd.name.trim()) throw new Error('AUD-INV-400 项目名称不能为空');
+  const id = c10Id('INV');
+  specialItInvState.invProjects.unshift({
+    id,
+    code: cmd.code?.trim() || id,
+    name: cmd.name.trim(),
+    location: cmd.location?.trim() || '待补充',
+    investWan: Number(cmd.investWan) || 0,
+    postYear: Number(cmd.postYear) || new Date().getFullYear(),
+    status: 'ONGOING',
+    indicators: [],
+    findings: 0,
+    owner: cmd.owner?.trim() || '投资审计组',
+    updatedAt: now()
+  });
+  return id;
+}
+
+export function invProjectUpdate(id: string, cmd: Partial<InvCmd>): void {
+  const item = specialItInvState.invProjects.find(i => i.id === id);
+  if (!item) throw new Error('AUD-INV-404 投资项目不存在');
+  if (item.status === 'CLOSED') throw new Error('AUD-INV-422 已归档项目为只读');
+  if (cmd.name !== undefined && !cmd.name.trim()) throw new Error('AUD-INV-400 项目名称不能为空');
+  Object.assign(item, {
+    code: cmd.code?.trim() || item.code,
+    name: cmd.name?.trim() ?? item.name,
+    location: cmd.location?.trim() || item.location,
+    investWan: cmd.investWan ?? item.investWan,
+    postYear: cmd.postYear ?? item.postYear,
+    owner: cmd.owner?.trim() || item.owner
+  });
+  item.updatedAt = now();
+}
+
+export function invProjectRemove(id: string): void {
+  const idx = specialItInvState.invProjects.findIndex(i => i.id === id);
+  if (idx < 0) throw new Error('AUD-INV-404 投资项目不存在');
+  if (specialItInvState.invProjects[idx].status === 'CLOSED') throw new Error('AUD-INV-422 已归档项目不能删除');
+  specialItInvState.invProjects.splice(idx, 1);
+}
+
+const INV_NEXT: Record<InvStatus, InvStatus[]> = {
+  ONGOING: ['EVALUATED'],
+  EVALUATED: ['CLOSED', 'ONGOING'],
+  CLOSED: []
+};
+
+export function invProjectStatus(id: string, status: InvStatus): void {
+  const item = specialItInvState.invProjects.find(i => i.id === id);
+  if (!item) throw new Error('AUD-INV-404 投资项目不存在');
+  if (!INV_NEXT[item.status].includes(status)) {
+    throw new Error(`AUD-INV-422 非法状态流转：${item.status} → ${status}`);
+  }
+  item.status = status;
+  item.updatedAt = now();
+}
+
+export function invIndicatorSave(id: string, indicator: InvIndicator): void {
+  const item = specialItInvState.invProjects.find(i => i.id === id);
+  if (!item) throw new Error('AUD-INV-404 投资项目不存在');
+  if (item.status === 'CLOSED') throw new Error('AUD-INV-422 已归档项目不能维护指标');
+  if (!indicator.name.trim()) throw new Error('AUD-INV-400 指标名称不能为空');
+  if (!Number.isFinite(indicator.target) || indicator.target === 0) throw new Error('AUD-INV-400 目标值须为非零数字');
+  const idx = item.indicators.findIndex(x => x.key === indicator.key);
+  const deviationPct = Number((((indicator.actual - indicator.target) / Math.abs(indicator.target)) * 100).toFixed(1));
+  const saved = { ...indicator, name: indicator.name.trim(), deviationPct };
+  if (idx >= 0) item.indicators[idx] = saved;
+  else item.indicators.push({ ...saved, key: indicator.key || c10Id('KPI') });
+  item.updatedAt = now();
+}
+
+export function invIndicatorRemove(id: string, key: string): void {
+  const item = specialItInvState.invProjects.find(i => i.id === id);
+  if (!item) throw new Error('AUD-INV-404 投资项目不存在');
+  const idx = item.indicators.findIndex(x => x.key === key);
+  if (idx < 0) throw new Error('AUD-INV-404 指标不存在');
+  item.indicators.splice(idx, 1);
+}
+
+// ---------- 境外审计 ----------
+
+export interface OvsCmd {
+  code?: string;
+  country: string;
+  orgName: string;
+  bizType?: string;
+  owner?: string;
+  note?: string;
+}
+
+export function overseasCreate(cmd: OvsCmd): string {
+  if (!cmd.country.trim() || !cmd.orgName.trim()) throw new Error('AUD-OVS-400 国家/地区与机构名称不能为空');
+  const id = c10Id('OVS');
+  specialItInvState.overseas.unshift({
+    id,
+    code: cmd.code?.trim() || id,
+    country: cmd.country.trim(),
+    orgName: cmd.orgName.trim(),
+    bizType: cmd.bizType?.trim() || '境外经营',
+    status: 'NOT_STARTED',
+    submitRate: 0,
+    issueCount: 0,
+    issues: [],
+    owner: cmd.owner?.trim() || '境外审计组',
+    updatedAt: now(),
+    note: cmd.note?.trim() || ''
+  });
+  return id;
+}
+
+export function overseasUpdate(id: string, cmd: Partial<OvsCmd>): void {
+  const item = specialItInvState.overseas.find(i => i.id === id);
+  if (!item) throw new Error('AUD-OVS-404 境外机构不存在');
+  if (item.status === 'CLOSED') throw new Error('AUD-OVS-422 已完成项目为只读');
+  Object.assign(item, {
+    code: cmd.code?.trim() || item.code,
+    country: cmd.country?.trim() ?? item.country,
+    orgName: cmd.orgName?.trim() ?? item.orgName,
+    bizType: cmd.bizType?.trim() || item.bizType,
+    owner: cmd.owner?.trim() || item.owner,
+    note: cmd.note ?? item.note
+  });
+  item.updatedAt = now();
+}
+
+export function overseasRemove(id: string): void {
+  const idx = specialItInvState.overseas.findIndex(i => i.id === id);
+  if (idx < 0) throw new Error('AUD-OVS-404 境外机构不存在');
+  if (specialItInvState.overseas[idx].status === 'CLOSED') throw new Error('AUD-OVS-422 已完成项目不能删除');
+  specialItInvState.overseas.splice(idx, 1);
+}
+
+const OVS_NEXT: Record<OvsStatus, OvsStatus[]> = {
+  NOT_STARTED: ['COLLECTING'],
+  COLLECTING: ['REVIEWING'],
+  REVIEWING: ['CLOSED', 'COLLECTING'],
+  CLOSED: []
+};
+
+export function overseasStatus(id: string, status: OvsStatus): void {
+  const item = specialItInvState.overseas.find(i => i.id === id);
+  if (!item) throw new Error('AUD-OVS-404 境外机构不存在');
+  if (!OVS_NEXT[item.status].includes(status)) {
+    throw new Error(`AUD-OVS-422 非法状态流转：${item.status} → ${status}`);
+  }
+  item.status = status;
+  item.updatedAt = now();
+}
+
+export function ovsIssueSave(id: string, issue: OvsIssue): void {
+  const item = specialItInvState.overseas.find(i => i.id === id);
+  if (!item) throw new Error('AUD-OVS-404 境外机构不存在');
+  if (item.status === 'CLOSED') throw new Error('AUD-OVS-422 已完成项目不能维护问题');
+  if (!issue.title.trim()) throw new Error('AUD-OVS-400 问题标题不能为空');
+  const idx = item.issues.findIndex(x => x.id === issue.id);
+  const saved = { ...issue, title: issue.title.trim() };
+  if (idx >= 0) item.issues[idx] = saved;
+  else item.issues.unshift({ ...saved, id: issue.id || c10Id('OVI') });
+  item.issueCount = item.issues.length;
+  item.updatedAt = now();
+}
+
+export function ovsIssueRemove(id: string, issueId: string): void {
+  const item = specialItInvState.overseas.find(i => i.id === id);
+  if (!item) throw new Error('AUD-OVS-404 境外机构不存在');
+  const idx = item.issues.findIndex(x => x.id === issueId);
+  if (idx < 0) throw new Error('AUD-OVS-404 问题不存在');
+  item.issues.splice(idx, 1);
+  item.issueCount = item.issues.length;
+}
+
+// ---------- 迎检管理 ----------
+
+export interface InspCmd {
+  code?: string;
+  inspector: InspInspector;
+  theme: string;
+  startDate: string;
+  endDate: string;
+  owner?: string;
+  note?: string;
+}
+
+export function inspectionCreate(cmd: InspCmd): string {
+  if (!cmd.theme.trim()) throw new Error('AUD-INSP-400 检查主题不能为空');
+  if (!cmd.startDate || !cmd.endDate) throw new Error('AUD-INSP-400 检查起止日期不能为空');
+  if (cmd.endDate < cmd.startDate) throw new Error('AUD-INSP-400 结束日期不能早于开始日期');
+  const id = c10Id('INSP');
+  specialItInvState.inspections.unshift({
+    id,
+    code: cmd.code?.trim() || id,
+    inspector: cmd.inspector,
+    theme: cmd.theme.trim(),
+    startDate: cmd.startDate,
+    endDate: cmd.endDate,
+    status: 'NOT_STARTED',
+    docs: [],
+    issueCount: 0,
+    remediationProgress: 0,
+    owner: cmd.owner?.trim() || '迎检联络组',
+    note: cmd.note?.trim() || ''
+  });
+  return id;
+}
+
+export function inspectionUpdate(id: string, cmd: Partial<InspCmd>): void {
+  const item = specialItInvState.inspections.find(i => i.id === id);
+  if (!item) throw new Error('AUD-INSP-404 检查任务不存在');
+  if (item.status === 'CLOSED') throw new Error('AUD-INSP-422 已结束任务为只读');
+  Object.assign(item, {
+    code: cmd.code?.trim() || item.code,
+    inspector: cmd.inspector ?? item.inspector,
+    theme: cmd.theme?.trim() ?? item.theme,
+    startDate: cmd.startDate ?? item.startDate,
+    endDate: cmd.endDate ?? item.endDate,
+    owner: cmd.owner?.trim() || item.owner,
+    note: cmd.note ?? item.note
+  });
+}
+
+export function inspectionRemove(id: string): void {
+  const idx = specialItInvState.inspections.findIndex(i => i.id === id);
+  if (idx < 0) throw new Error('AUD-INSP-404 检查任务不存在');
+  if (specialItInvState.inspections[idx].status === 'CLOSED') throw new Error('AUD-INSP-422 已结束任务不能删除');
+  specialItInvState.inspections.splice(idx, 1);
+}
+
+const INSP_NEXT: Record<InspStatus, InspStatus[]> = {
+  NOT_STARTED: ['PREPARING'],
+  PREPARING: ['ONGOING'],
+  ONGOING: ['CLOSED'],
+  CLOSED: []
+};
+
+export function inspectionStatus(id: string, status: InspStatus): void {
+  const item = specialItInvState.inspections.find(i => i.id === id);
+  if (!item) throw new Error('AUD-INSP-404 检查任务不存在');
+  if (!INSP_NEXT[item.status].includes(status)) {
+    throw new Error(`AUD-INSP-422 非法状态流转：${item.status} → ${status}`);
+  }
+  item.status = status;
+}
+
+export function inspDocAdd(id: string, doc: InspDoc): void {
+  const item = specialItInvState.inspections.find(i => i.id === id);
+  if (!item) throw new Error('AUD-INSP-404 检查任务不存在');
+  if (!doc.name.trim()) throw new Error('AUD-INSP-400 资料名称不能为空');
+  item.docs.push({ ...doc, name: doc.name.trim() });
+}
+
+export function inspDocUpdate(id: string, index: number, patch: Partial<InspDoc>): void {
+  const item = specialItInvState.inspections.find(i => i.id === id);
+  const doc = item?.docs[index];
+  if (!item || !doc) throw new Error('AUD-INSP-404 资料不存在');
+  Object.assign(doc, patch);
+}
+
+export function inspDocRemove(id: string, index: number): void {
+  const item = specialItInvState.inspections.find(i => i.id === id);
+  if (!item) throw new Error('AUD-INSP-404 检查任务不存在');
+  if (index < 0 || index >= item.docs.length) throw new Error('AUD-INSP-404 资料不存在');
+  item.docs.splice(index, 1);
+}
+
+export function inspectionProgress(id: string, progress: number, issueCount?: number): void {
+  const item = specialItInvState.inspections.find(i => i.id === id);
+  if (!item) throw new Error('AUD-INSP-404 检查任务不存在');
+  if (!Number.isFinite(progress) || progress < 0 || progress > 100) throw new Error('AUD-INSP-400 整改进度须为 0-100');
+  item.remediationProgress = Math.round(progress);
+  if (issueCount !== undefined && Number.isFinite(issueCount) && issueCount >= 0)
+    item.issueCount = Math.round(issueCount);
+}

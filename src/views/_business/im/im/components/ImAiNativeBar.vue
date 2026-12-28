@@ -266,7 +266,8 @@ async function applyDraft(res: ImAiDraftResult) {
 function showAgentResult(res: ImAiAgentRunResult): LineItem[] {
   const items: LineItem[] = [];
   const model = res.model || {};
-  const label = res.modelLive ? '智能体 · 实时模型' : '智能体 · 降级';
+  const label = res.degraded ? '智能体 · 降级'
+    : res.modelLive ? '智能体 · 实时模型' : '智能体 · 转人工';
   items.push({
     label,
     text: `${String(model.model || 'unknown')} · 工具调用 ${res.toolCalls} 次 · 置信度 ${res.confidence}`

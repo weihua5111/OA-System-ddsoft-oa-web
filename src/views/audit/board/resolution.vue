@@ -18,13 +18,21 @@ import {
 } from 'naive-ui';
 import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import GapBCrudHost from '../components/gap/gapB-CrudHost.vue';
+import GapBConfirmButton from '../components/gap/gapB-ConfirmButton.vue';
+import { type GapBField } from '../components/gap/gapB-kit';
 import { boardCoreApi } from '../api/board-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { RESOLUTION_STATUS_MAP, RESOLUTION_STATUS_OPTIONS } from '../demo/ext/board-core';
 import type { Resolution, ResolutionStatus } from '../demo/ext/board-core';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditBoardResolution' });
+
+// B 批：决议台账内存态新增/编辑/删除宿主（列 render 先于下方逻辑定义，ref 提前声明）
+const gapBHost = ref<InstanceType<typeof GapBCrudHost> | null>(null);
 
 const query = reactive({
   status: null as ResolutionStatus | null,
@@ -58,7 +66,7 @@ async function exportCsv(): Promise<void> {
       ownerDept: query.ownerDept,
       keyword: query.keyword.trim() || undefined,
       pageNum: 1,
-      pageSize: 9999
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
     });
     if (!p.rows.length) {
       toastError('当前筛选无决议可导出');
@@ -185,7 +193,7 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 140,
+    width: 218,
     render: (r: Resolution) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
@@ -199,10 +207,39 @@ const columns = [
             onClick: () => openProgress(r)
           },
           () => '更新进度'
-        )
+        ),
+        h(
+          NButton,
+          { text: true, type: 'primary', size: 'tiny', onClick: () => gapBHost.value?.openEdit(r) },
+          () => '编辑'
+        ),
+        h(GapBConfirmButton, {
+          text: '删除',
+          type: 'error',
+          size: 'tiny',
+          title: `确认删除决议「${r.no}」？仅删除当前页面内存态记录，刷新后复位。`,
+          onConfirm: () => gapBHost.value?.remove(r)
+        })
       ])
   }
 ];
+
+// B 批：内存态新增/编辑字段（删除走 GapBConfirmButton 二次确认）
+const gapBFields: GapBField[] = [
+  { key: 'no', label: '决议编号', required: true },
+  { key: 'matter', label: '决议事项', required: true, span: 2 },
+  { key: 'ownerDept', label: '责任部门', type: 'select', required: true, options: DEPT_OPTIONS },
+  { key: 'deadline', label: '完成期限', required: true, placeholder: 'YYYY-MM-DD' },
+  { key: 'progress', label: '进度(%)', type: 'number', min: 0, max: 100 },
+  { key: 'status', label: '状态', type: 'select', options: RESOLUTION_STATUS_OPTIONS },
+  { key: 'sourceMeeting', label: '来源会议' },
+  { key: 'remark', label: '决议说明', type: 'textarea', span: 2 }
+];
+
+function gapBOnCreated(row: Record<string, unknown>): void {
+  // 详情抽屉与 Word 导出依赖 updates 数组，内存态新建行补空轨迹
+  row.updates = [];
+}
 
 async function load(): Promise<void> {
   loading.value = true;
@@ -325,6 +362,7 @@ async function doSubmitProgress(): Promise<boolean> {
 
 <template>
   <AuditPage title="决议跟踪" desc="董事会审议通过决议事项的责任分解、完成期限、进度与闭环状态跟踪">
+    <PageAiAdvice page-key="board/resolution" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -357,6 +395,7 @@ async function doSubmitProgress(): Promise<boolean> {
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
+      <NButton size="small" type="primary" @click="gapBHost?.openCreate()">新增决议</NButton>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" @click="exportCsv">导出决议台账（CSV）</NButton>
     </template>
@@ -440,6 +479,17 @@ async function doSubmitProgress(): Promise<boolean> {
           </div>
           <div v-else><NEmpty description="暂无进度更新记录" size="small" /></div>
         </div>
+        <template #footer>
+          <div class="drawer-foot">
+            <template v-if="detail.item">
+              <NButton size="small" secondary @click="exportResolutionWord(detail.item)">
+                导出决议跟踪单（Word）
+              </NButton>
+              <NButton size="small" type="primary" @click="openProgress(detail.item)">更新进度</NButton>
+            </template>
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
 
@@ -491,6 +541,19 @@ async function doSubmitProgress(): Promise<boolean> {
         </div>
       </template>
     </NModal>
+
+    <!-- B 批：新增 / 编辑 / 删除决议（内存态，刷新复位） -->
+    <GapBCrudHost
+      ref="gapBHost"
+      v-model:rows="rows"
+      v-model:total="total"
+      :fields="gapBFields"
+      id-prefix="RES"
+      title="董事会决议"
+      create-title="新增决议（演示）"
+      edit-title="编辑决议（演示）"
+      @created="gapBOnCreated"
+    />
   </AuditPage>
 </template>
 
@@ -507,14 +570,6 @@ async function doSubmitProgress(): Promise<boolean> {
   border-radius: var(--pv-radius);
   padding: 12px 16px 16px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -644,6 +699,12 @@ async function doSubmitProgress(): Promise<boolean> {
 }
 .d-actions {
   margin-top: 10px;
+}
+.drawer-foot {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 .c-body {
   font-size: 13px;

@@ -6,32 +6,56 @@ import { computed, h, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { NButton, NDataTable, NEmpty, NSpin, NTag } from 'naive-ui';
 import AuditPage from './components/AuditPage.vue';
+import AuditActionInbox from './components/AuditActionInbox.vue';
+import DefenseLineTag from './components/DefenseLineTag.vue';
 import HeatmapMatrix from './components/HeatmapMatrix.vue';
 import { auditApi } from './api';
-import { errText } from './feedback';
+import { remediationApi } from './api/remediation-ext-api';
+import { errText, toastError, toastOk } from './feedback';
+import { downloadCsv, downloadWord, escapeHtml, fileStamp } from './demo/ext/depth-C06';
 import {
   CONTROL_MODE_MAP,
   DIMENSION_MAP,
   EFFECTIVENESS_MAP,
   LOG_MODULE_MAP,
   RISK_LEVEL_MAP,
+  calcLevel,
   fmtTime,
   levelTagType
 } from './constants';
-import type { DashboardOverview, NameValue } from './types';
+import type { DashboardOverview, NameValue, Risk } from './types';
+import type { Issue } from './demo/ext/remediation-ext';
 import PageAiAdvice from './components/PageAiAdvice.vue';
+import GapBReadonlyBadge from './components/gap/gapB-ReadonlyBadge.vue';
 
 const router = useRouter();
 const loading = ref(true);
 const err = ref('');
 const data = ref<DashboardOverview | null>(null);
 const activeCell = ref<{ likelihood: number; impact: number } | null>(null);
+const actionRisks = ref<Risk[]>([]);
+const actionIssues = ref<Issue[]>([]);
+const actionError = ref('');
+
+// 行动收件箱与主看板解耦加载：待办源不可用时只标红收件箱，不遮掉只读概览。
+async function loadActionSources(): Promise<void> {
+  actionError.value = '';
+  const [r, i] = await Promise.allSettled([
+    auditApi.risk.page({ pageNum: 1, pageSize: 500 }),
+    remediationApi.issue.page({ pageNum: 1, pageSize: 500 })
+  ]);
+  actionRisks.value = r.status === 'fulfilled' ? r.value.rows || [] : [];
+  actionIssues.value = i.status === 'fulfilled' ? i.value.rows || [] : [];
+  const failed = [r, i].filter(x => x.status === 'rejected') as PromiseRejectedResult[];
+  actionError.value = failed.map(x => errText(x.reason)).join('；');
+}
 
 async function load(): Promise<void> {
   loading.value = true;
   err.value = '';
   try {
     data.value = await auditApi.dashboard.overview();
+    loadActionSources();
   } catch (e) {
     err.value = errText(e);
   } finally {
@@ -92,6 +116,73 @@ function onCell(l: number, i: number): void {
 
 const topRisks = computed(() => data.value?.topRisks || []);
 
+// 偏好判定只表达剩余分与容忍区间的关系，和风险等级分档分属两套口径。
+function appetiteCode(score: number): 'WITHIN' | 'NEAR' | 'BREACH' {
+  const level = calcLevel(score);
+  if (level === 'CRITICAL' || level === 'HIGH') return 'BREACH';
+  if (level === 'MEDIUM') return 'NEAR';
+  return 'WITHIN';
+}
+
+// C06：驾驶舱快照真实导出（基于当前已加载全量 overview，不改变 ./api 与 C03 store）
+function exportSnapshotWord(): void {
+  const d = data.value;
+  if (!d) {
+    toastError('驾驶舱数据尚未加载完成');
+    return;
+  }
+  const levelRows = levelBars.value.map(b => `<tr><td>${escapeHtml(b.label)}</td><td>${b.value}</td></tr>`).join('');
+  const dimRows = dimBars.value.map(b => `<tr><td>${escapeHtml(b.label)}</td><td>${b.value}</td></tr>`).join('');
+  const topRows = topRisks.value
+    .map(
+      (r, i) =>
+        `<tr><td>${i + 1}</td><td>${escapeHtml(r.name)}</td><td>${escapeHtml(r.code)}</td><td>${escapeHtml(
+          r.ownerName || '-'
+        )}</td><td>${r.inherentScore}→${r.residualScore}</td><td>${escapeHtml(RISK_LEVEL_MAP[r.riskLevel] || r.riskLevel)}</td></tr>`
+    )
+    .join('');
+  const body = `
+    <h2>内控审计驾驶舱快照</h2>
+    <p>导出时间：${new Date().toLocaleString('zh-CN', { hour12: false })}；数据来源：当前驾驶舱接口/演示数据（只读快照）。</p>
+    <h3>一、核心指标</h3>
+    <p>风险总数 <b>${d.riskTotal}</b>（关键 ${d.keyRiskTotal} / 重大 ${d.criticalRiskCount} / 较大 ${d.highRiskCount}）；
+    风险评估 ${d.assessCount}（生效 ${d.activeRiskCount} / 草稿 ${d.draftRiskCount}）。</p>
+    <p>控制总数 <b>${d.controlTotal}</b>（关键 ${d.keyControlTotal} / 已测试 ${d.controlTested}）；控制测试率 ${d.controlTestRate}%；控制有效率 ${d.controlEffectiveRate}%（有效 ${d.controlEffective} 项）。</p>
+    <p>RCM 覆盖率 ${d.coverageRate}%（关键风险 ${d.keyCoverageRate}%）；RCM 共 ${d.rcmTotal} 套，已发布 ${d.publishedRcmCount} 套。</p>
+    <h3>二、风险等级分布</h3>
+    <table border="1" cellspacing="0" cellpadding="4"><thead><tr><th>等级</th><th>数量</th></tr></thead><tbody>${levelRows}</tbody></table>
+    <h3>三、风险维度分布</h3>
+    <table border="1" cellspacing="0" cellpadding="4"><thead><tr><th>维度</th><th>数量</th></tr></thead><tbody>${dimRows}</tbody></table>
+    <h3>四、高风险 TOP 8</h3>
+    <table border="1" cellspacing="0" cellpadding="4"><thead><tr><th>排名</th><th>风险</th><th>编码</th><th>责任人</th><th>固有→剩余</th><th>等级</th></tr></thead><tbody>${topRows}</tbody></table>
+  `;
+  downloadWord(`内控驾驶舱快照-${fileStamp()}.doc`, '内控审计驾驶舱快照', body);
+  toastOk('驾驶舱快照 Word 已导出（当前加载数据）');
+}
+
+function exportTopRisksCsv(): void {
+  if (!topRisks.value.length) {
+    toastError('当前无高风险 TOP 数据可导出');
+    return;
+  }
+  downloadCsv(
+    `驾驶舱高风险TOP-${fileStamp()}.csv`,
+    ['排名', '风险编码', '风险名称', '维度', '责任人', '固有分值', '剩余分值', '等级', '是否关键'],
+    topRisks.value.map((r, i) => [
+      i + 1,
+      r.code,
+      r.name,
+      DIMENSION_MAP[r.dimension] || r.dimension,
+      r.ownerName || '',
+      r.inherentScore,
+      r.residualScore,
+      RISK_LEVEL_MAP[r.riskLevel] || r.riskLevel,
+      r.isKey ? '是' : '否'
+    ])
+  );
+  toastOk(`已导出高风险 TOP ${topRisks.value.length} 条（CSV）`);
+}
+
 const topRiskColumns = [
   {
     title: '排名',
@@ -104,7 +195,10 @@ const topRiskColumns = [
     key: 'name',
     minWidth: 200,
     render: (r: NonNullable<DashboardOverview['topRisks']>[number]) =>
-      h('div', [h('div', { class: 'cell-main' }, r.name), h('div', { class: 'cell-sub' }, `${r.code} · ${r.ownerName || '-'}`)])
+      h('div', [
+        h('div', { class: 'cell-main' }, r.name),
+        h('div', { class: 'cell-sub' }, `${r.code} · ${r.ownerName || '-'}`)
+      ])
   },
   {
     title: '维度',
@@ -127,6 +221,13 @@ const topRiskColumns = [
       h(NTag, { size: 'small', bordered: false, type: levelTagType(r.riskLevel) }, () => RISK_LEVEL_MAP[r.riskLevel])
   },
   {
+    title: '偏好判定',
+    key: 'appetite',
+    width: 96,
+    render: (r: NonNullable<DashboardOverview['topRisks']>[number]) =>
+      h(DefenseLineTag, { kind: 'RISK_APPETITE', code: appetiteCode(r.residualScore) })
+  },
+  {
     title: '关键',
     key: 'isKey',
     width: 64,
@@ -139,6 +240,11 @@ const topRiskColumns = [
   <AuditPage title="内控驾驶舱" desc="风险、控制、RCM 矩阵一屏总览：口径排除已取消风险与已失效控制">
     <PageAiAdvice page-key="dashboard" />
     <template #actions>
+      <GapBReadonlyBadge
+        reason="内控驾驶舱为只读分析看板，KPI、热力图与 TOP 风险均来自既有监测口径，本页仅支持查询刷新与导出，不提供新增、编辑、删除等写入操作；维护请前往风险、控制、RCM 等业务台账页。"
+      />
+      <NButton size="small" @click="exportTopRisksCsv">导出 TOP 风险（CSV）</NButton>
+      <NButton size="small" type="primary" secondary @click="exportSnapshotWord">导出驾驶舱快照（Word）</NButton>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
@@ -146,206 +252,218 @@ const topRiskColumns = [
 
     <NSpin :show="loading && !data">
       <div v-if="data" class="dash">
-        <!-- KPI 行 -->
-        <section class="kpi-row">
-          <div class="kpi kpi-link" @click="goRisk()">
-            <div class="kpi-label">风险总数</div>
-            <div class="kpi-value">{{ data.riskTotal }}</div>
-            <div class="kpi-sub">
-              关键风险 {{ data.keyRiskTotal }} · 重大
-              <b class="c-critical">{{ data.criticalRiskCount }}</b>
-              · 较大
-              <b class="c-high">{{ data.highRiskCount }}</b>
-            </div>
-          </div>
-          <div class="kpi">
-            <div class="kpi-label">风险评估</div>
-            <div class="kpi-value">{{ data.assessCount }}</div>
-            <div class="kpi-sub">生效 {{ data.activeRiskCount }} · 草稿 {{ data.draftRiskCount }}</div>
-          </div>
-          <div class="kpi kpi-link" @click="router.push('/audit/control/list')">
-            <div class="kpi-label">控制总数</div>
-            <div class="kpi-value">{{ data.controlTotal }}</div>
-            <div class="kpi-sub">关键控制 {{ data.keyControlTotal }} · 已测试 {{ data.controlTested }}</div>
-          </div>
-          <div class="kpi">
-            <div class="kpi-label">控制测试率</div>
-            <div class="kpi-value">
-              {{ data.controlTestRate }}
-              <small>%</small>
-            </div>
-            <div class="kpi-sub">已测试 / 生效控制</div>
-          </div>
-          <div class="kpi">
-            <div class="kpi-label">控制有效率</div>
-            <div class="kpi-value">
-              {{ data.controlEffectiveRate }}
-              <small>%</small>
-            </div>
-            <div class="kpi-sub">运行有效 {{ data.controlEffective }} 项</div>
-          </div>
-          <div class="kpi kpi-link" @click="data.latestRcmId && router.push(`/audit/rcm/${data.latestRcmId}`)">
-            <div class="kpi-label">RCM 风险覆盖率</div>
-            <div class="kpi-value">
-              {{ data.coverageRate }}
-              <small>%</small>
-            </div>
-            <div class="kpi-sub">
-              关键风险覆盖 {{ data.keyCoverageRate }}%
-              <template v-if="data.latestRcmName">· {{ data.latestRcmYear }} V{{ data.latestRcmVersion }}</template>
-            </div>
-          </div>
-        </section>
-
-        <!-- 分布 + 热力图 -->
-        <section class="grid-3">
-          <div class="panel">
-            <div class="panel-head">
-              <span class="panel-title">风险等级分布</span>
-              <span class="panel-hint">按剩余风险分值：≥20 重大 / ≥12 较大 / ≥6 一般</span>
-            </div>
-            <div v-if="levelTotal > 0" class="stack-bar">
-              <div
-                v-for="b in levelBars"
-                :key="b.code"
-                class="stack-seg"
-                :class="'seg-' + b.code.toLowerCase()"
-                :style="{ width: (b.value / levelTotal) * 100 + '%' }"
-                :title="`${b.label}：${b.value} 项`"
-              />
-            </div>
-            <div class="legend">
-              <button v-for="b in levelBars" :key="b.code" class="legend-item" @click="goRisk(b.code)">
-                <i class="dot" :class="'seg-' + b.code.toLowerCase()" />
-                <span>{{ b.label }}</span>
-                <b>{{ b.value }}</b>
-              </button>
-            </div>
-
-            <div class="panel-head mt">
-              <span class="panel-title">风险维度分布</span>
-              <span class="panel-hint">七大类风险域</span>
-            </div>
-            <div class="hbar-list">
-              <div v-for="b in dimBars" :key="b.code" class="hbar-row">
-                <span class="hbar-label">{{ b.label }}</span>
-                <div class="hbar-track"><div class="hbar-fill" :style="{ width: b.pct + '%' }" /></div>
-                <span class="hbar-val">{{ b.value }}</span>
+        <div class="top-layout">
+          <div class="main-col">
+            <!-- KPI 行 -->
+            <section class="kpi-row">
+              <div class="kpi kpi-link" @click="goRisk()">
+                <div class="kpi-label">风险总数</div>
+                <div class="kpi-value">{{ data.riskTotal }}</div>
+                <div class="kpi-sub">
+                  关键风险 {{ data.keyRiskTotal }} · 重大
+                  <b class="c-critical">{{ data.criticalRiskCount }}</b>
+                  · 较大
+                  <b class="c-high">{{ data.highRiskCount }}</b>
+                </div>
               </div>
-            </div>
-          </div>
+              <div class="kpi kpi-link" @click="router.push('/audit/risk/list')">
+                <div class="kpi-label">风险评估</div>
+                <div class="kpi-value">{{ data.assessCount }}</div>
+                <div class="kpi-sub">生效 {{ data.activeRiskCount }} · 草稿 {{ data.draftRiskCount }}</div>
+              </div>
+              <div class="kpi kpi-link" @click="router.push('/audit/control/list')">
+                <div class="kpi-label">控制总数</div>
+                <div class="kpi-value">{{ data.controlTotal }}</div>
+                <div class="kpi-sub">关键控制 {{ data.keyControlTotal }} · 已测试 {{ data.controlTested }}</div>
+              </div>
+              <div class="kpi kpi-link" @click="router.push('/audit/control/list?untested=1')">
+                <div class="kpi-label">控制测试率</div>
+                <div class="kpi-value">
+                  {{ data.controlTestRate }}
+                  <small>%</small>
+                </div>
+                <div class="kpi-sub">已测试 / 生效控制</div>
+              </div>
+              <div class="kpi kpi-link" @click="router.push('/audit/control/list?effect=EFFECTIVE')">
+                <div class="kpi-label">控制有效率</div>
+                <div class="kpi-value">
+                  {{ data.controlEffectiveRate }}
+                  <small>%</small>
+                </div>
+                <div class="kpi-sub">运行有效 {{ data.controlEffective }} 项</div>
+              </div>
+              <div class="kpi kpi-link" @click="data.latestRcmId && router.push(`/audit/rcm/${data.latestRcmId}`)">
+                <div class="kpi-label">RCM 风险覆盖率</div>
+                <div class="kpi-value">
+                  {{ data.coverageRate }}
+                  <small>%</small>
+                </div>
+                <div class="kpi-sub">
+                  关键风险覆盖 {{ data.keyCoverageRate }}%
+                  <template v-if="data.latestRcmName">· {{ data.latestRcmYear }} V{{ data.latestRcmVersion }}</template>
+                </div>
+              </div>
+            </section>
 
-          <div class="panel">
-            <div class="panel-head">
-              <span class="panel-title">风险热力图（可能性 × 影响）</span>
-              <span class="panel-hint">按剩余风险落格，点格查看</span>
-            </div>
-            <HeatmapMatrix :cells="data.heatmap" :active="activeCell" @cell="onCell" />
-            <div class="hm-tip">
-              <template v-if="activeCell">
-                已选：可能性 {{ activeCell.likelihood }} × 影响 {{ activeCell.impact }} =
-                {{ activeCell.likelihood * activeCell.impact }} 分
-                <NButton
-                  text
-                  type="primary"
-                  size="tiny"
-                  @click="
-                    router.push({
-                      path: '/audit/risk/heatmap',
-                      query: { l: activeCell.likelihood, i: activeCell.impact }
-                    })
-                  "
+            <!-- 分布 + 热力图 -->
+            <section class="grid-3">
+              <div class="panel">
+                <div class="panel-head">
+                  <span class="panel-title">风险等级分布</span>
+                  <span class="panel-hint">按剩余风险分值：≥20 重大 / ≥12 较大 / ≥6 一般</span>
+                </div>
+                <div v-if="levelTotal > 0" class="stack-bar">
+                  <div
+                    v-for="b in levelBars"
+                    :key="b.code"
+                    class="stack-seg"
+                    :class="'seg-' + b.code.toLowerCase()"
+                    :style="{ width: (b.value / levelTotal) * 100 + '%' }"
+                    :title="`${b.label}：${b.value} 项`"
+                  />
+                </div>
+                <div class="legend">
+                  <button v-for="b in levelBars" :key="b.code" class="legend-item" @click="goRisk(b.code)">
+                    <i class="dot" :class="'seg-' + b.code.toLowerCase()" />
+                    <span>{{ b.label }}</span>
+                    <b>{{ b.value }}</b>
+                  </button>
+                </div>
+
+                <div class="panel-head mt">
+                  <span class="panel-title">风险维度分布</span>
+                  <span class="panel-hint">十类风险域</span>
+                </div>
+                <div class="hbar-list">
+                  <div v-for="b in dimBars" :key="b.code" class="hbar-row">
+                    <span class="hbar-label">{{ b.label }}</span>
+                    <div class="hbar-track"><div class="hbar-fill" :style="{ width: b.pct + '%' }" /></div>
+                    <span class="hbar-val">{{ b.value }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-head">
+                  <span class="panel-title">风险热力图（可能性 × 影响）</span>
+                  <span class="panel-hint">按剩余风险落格，点格查看</span>
+                </div>
+                <HeatmapMatrix :cells="data.heatmap" :active="activeCell" @cell="onCell" />
+                <div class="hm-tip">
+                  <template v-if="activeCell">
+                    已选：可能性 {{ activeCell.likelihood }} × 影响 {{ activeCell.impact }} =
+                    {{ activeCell.likelihood * activeCell.impact }} 分
+                    <NButton
+                      text
+                      type="primary"
+                      size="tiny"
+                      @click="
+                        router.push({
+                          path: '/audit/risk/heatmap',
+                          query: { l: activeCell.likelihood, i: activeCell.impact }
+                        })
+                      "
+                    >
+                      查看落格明细 →
+                    </NButton>
+                  </template>
+                  <template v-else>共 {{ data.riskTotal }} 项风险参与落格（不含已取消）</template>
+                </div>
+
+                <div class="panel-head mt">
+                  <span class="panel-title">RCM 矩阵状态</span>
+                  <span class="panel-hint">共 {{ data.rcmTotal }} 套 · 已发布 {{ data.publishedRcmCount }} 套</span>
+                </div>
+                <div class="legend">
+                  <div v-for="s in data.rcmStatusDist" :key="s.code" class="legend-item static">
+                    <span>{{ s.label }}</span>
+                    <b>{{ s.value }}</b>
+                  </div>
+                </div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-head">
+                  <span class="panel-title">控制执行方式</span>
+                  <span class="panel-hint">人工 / 自动 / 混合</span>
+                </div>
+                <div class="hbar-list">
+                  <div v-for="b in modeBars" :key="b.code" class="hbar-row">
+                    <span class="hbar-label">{{ b.label }}</span>
+                    <div class="hbar-track"><div class="hbar-fill" :style="{ width: b.pct + '%' }" /></div>
+                    <span class="hbar-val">{{ b.value }}</span>
+                  </div>
+                </div>
+
+                <div class="panel-head mt">
+                  <span class="panel-title">控制运行有效性</span>
+                  <span class="panel-hint">最近一次测试结论</span>
+                </div>
+                <div class="hbar-list">
+                  <div v-for="b in effBars" :key="b.code" class="hbar-row">
+                    <span class="hbar-label">{{ b.label }}</span>
+                    <div class="hbar-track">
+                      <div class="hbar-fill" :class="'eff-' + b.code.toLowerCase()" :style="{ width: b.pct + '%' }" />
+                    </div>
+                    <span class="hbar-val">{{ b.value }}</span>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- 高风险 TOP + 动态 -->
+            <section class="grid-2">
+              <div class="panel">
+                <div class="panel-head">
+                  <span class="panel-title">高风险 TOP 8（按剩余风险分值）</span>
+                  <NButton text type="primary" size="tiny" @click="goRisk()">进入风险库 →</NButton>
+                </div>
+                <NDataTable
+                  class="dt"
+                  :columns="topRiskColumns"
+                  :data="topRisks"
+                  :bordered="false"
+                  size="small"
+                  :pagination="false"
+                  :row-key="(r: NonNullable<DashboardOverview['topRisks']>[number]) => r.id"
                 >
-                  查看落格明细 →
-                </NButton>
-              </template>
-              <template v-else>共 {{ data.riskTotal }} 项风险参与落格（不含已取消）</template>
-            </div>
-
-            <div class="panel-head mt">
-              <span class="panel-title">RCM 矩阵状态</span>
-              <span class="panel-hint">共 {{ data.rcmTotal }} 套 · 已发布 {{ data.publishedRcmCount }} 套</span>
-            </div>
-            <div class="legend">
-              <div v-for="s in data.rcmStatusDist" :key="s.code" class="legend-item static">
-                <span>{{ s.label }}</span>
-                <b>{{ s.value }}</b>
+                  <template #empty>
+                    <NEmpty description="暂无风险" size="small" />
+                  </template>
+                </NDataTable>
               </div>
-            </div>
-          </div>
 
-          <div class="panel">
-            <div class="panel-head">
-              <span class="panel-title">控制执行方式</span>
-              <span class="panel-hint">人工 / 自动 / 混合</span>
-            </div>
-            <div class="hbar-list">
-              <div v-for="b in modeBars" :key="b.code" class="hbar-row">
-                <span class="hbar-label">{{ b.label }}</span>
-                <div class="hbar-track"><div class="hbar-fill" :style="{ width: b.pct + '%' }" /></div>
-                <span class="hbar-val">{{ b.value }}</span>
-              </div>
-            </div>
-
-            <div class="panel-head mt">
-              <span class="panel-title">控制运行有效性</span>
-              <span class="panel-hint">最近一次测试结论</span>
-            </div>
-            <div class="hbar-list">
-              <div v-for="b in effBars" :key="b.code" class="hbar-row">
-                <span class="hbar-label">{{ b.label }}</span>
-                <div class="hbar-track">
-                  <div class="hbar-fill" :class="'eff-' + b.code.toLowerCase()" :style="{ width: b.pct + '%' }" />
+              <div class="panel feed-panel">
+                <div class="panel-head">
+                  <span class="panel-title">最近评估动态</span>
+                  <NButton text type="primary" size="tiny" @click="router.push('/audit/risk/list')">查看全部 →</NButton>
                 </div>
-                <span class="hbar-val">{{ b.value }}</span>
+                <ul class="feed">
+                  <li v-for="log in data.recentLogs || []" :key="log.id">
+                    <span class="feed-mod" :class="'m-' + String(log.module || '').toLowerCase()">
+                      {{ LOG_MODULE_MAP[log.module] || log.module }}
+                    </span>
+                    <div class="feed-body">
+                      <div class="feed-text">{{ log.summary }}</div>
+                      <div class="feed-meta">{{ log.operatorName || log.operator }} · {{ fmtTime(log.createdAt) }}</div>
+                    </div>
+                  </li>
+                  <li v-if="!(data.recentLogs || []).length" class="feed-empty">
+                    <NEmpty description="暂无动态" size="small" />
+                  </li>
+                </ul>
               </div>
-            </div>
+            </section>
           </div>
-        </section>
-
-        <!-- 高风险 TOP + 动态 -->
-        <section class="grid-2">
-          <div class="panel">
-            <div class="panel-head">
-              <span class="panel-title">高风险 TOP 8（按剩余风险分值）</span>
-              <NButton text type="primary" size="tiny" @click="goRisk()">进入风险库 →</NButton>
-            </div>
-            <NDataTable
-              class="dt"
-              :columns="topRiskColumns"
-              :data="topRisks"
-              :bordered="false"
-              size="small"
-              :pagination="false"
-              :row-key="(r: NonNullable<DashboardOverview['topRisks']>[number]) => r.id"
-            >
-              <template #empty>
-                <NEmpty description="暂无风险" size="small" />
-              </template>
-            </NDataTable>
-          </div>
-
-          <div class="panel feed-panel">
-            <div class="panel-head">
-              <span class="panel-title">最近评估动态</span>
-              <NButton text type="primary" size="tiny" @click="router.push('/audit/risk/list')">查看全部 →</NButton>
-            </div>
-            <ul class="feed">
-              <li v-for="log in data.recentLogs || []" :key="log.id">
-                <span class="feed-mod" :class="'m-' + String(log.module || '').toLowerCase()">
-                  {{ LOG_MODULE_MAP[log.module] || log.module }}
-                </span>
-                <div class="feed-body">
-                  <div class="feed-text">{{ log.summary }}</div>
-                  <div class="feed-meta">{{ log.operatorName || log.operator }} · {{ fmtTime(log.createdAt) }}</div>
-                </div>
-              </li>
-              <li v-if="!(data.recentLogs || []).length" class="feed-empty">
-                <NEmpty description="暂无动态" size="small" />
-              </li>
-            </ul>
-          </div>
-        </section>
+          <aside class="side-col">
+            <AuditActionInbox
+              :overview="data"
+              :risks="actionRisks"
+              :issues="actionIssues"
+              :source-error="actionError"
+            />
+          </aside>
+        </div>
       </div>
     </NSpin>
   </AuditPage>
@@ -358,10 +476,36 @@ const topRiskColumns = [
   gap: 16px;
   min-width: 0;
 }
+/* 首屏左分析右行动，避免待办被挤到下层页签 */
+.top-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(320px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.main-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.side-col {
+  min-width: 0;
+  position: sticky;
+  top: 12px;
+}
 .kpi-row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 16px;
+}
+@media (max-width: 1280px) {
+  .top-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .side-col {
+    position: static;
+  }
 }
 .kpi {
   padding: 16px 20px;
@@ -560,14 +704,6 @@ const topRiskColumns = [
   margin-top: 12px;
   font-size: 12px;
   color: var(--pv-muted);
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

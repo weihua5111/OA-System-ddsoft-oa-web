@@ -1263,3 +1263,286 @@ export function investigationAdvance(id: string): void {
   if (idx >= STAGE_ORDER.length - 1) throw new Error('AUD-FRD-409 调查项目已办结，不可继续推进');
   i.stage = STAGE_ORDER[idx + 1];
 }
+
+// ---------------- C07 深度补齐：风险库维护 ----------------
+
+export type RiskStatus = FraudRisk['status'];
+
+export type RiskUpdateCmd = RiskCreateCmd;
+
+export function riskUpdate(id: string, cmd: RiskUpdateCmd): void {
+  const r = state.risks.find(x => x.id === id);
+  if (!r) throw new Error('AUD-FRD-404 舞弊风险记录不存在');
+  const typeNode = FRAUD_RISK_TYPES.flatMap(t => t.children).find(c => c.id === cmd.typeId);
+  if (!typeNode) throw new Error('AUD-FRD-400 舞弊类型取值非法');
+  if (!cmd.description.trim()) throw new Error('AUD-FRD-400 风险描述不能为空');
+  r.typeId = typeNode.id;
+  r.typeName = typeNode.name;
+  r.description = cmd.description.trim();
+  r.hotSpot = cmd.hotSpot.trim();
+  r.indicator = cmd.indicator.trim();
+  r.level = cmd.level;
+  r.unit = cmd.unit.trim() || r.unit;
+  r.owner = cmd.owner.trim() || r.owner;
+}
+
+export function riskRemove(id: string): void {
+  const idx = state.risks.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-FRD-404 舞弊风险记录不存在');
+  state.risks.splice(idx, 1);
+}
+
+export function riskSetStatus(id: string, status: RiskStatus): void {
+  const r = state.risks.find(x => x.id === id);
+  if (!r) throw new Error('AUD-FRD-404 舞弊风险记录不存在');
+  if (r.status === status) throw new Error('AUD-FRD-409 风险状态未发生变化');
+  r.status = status;
+}
+
+// ---------------- C07 深度补齐：案例维护 ----------------
+
+export interface CaseCreateCmd {
+  title: string;
+  industry: string;
+  year: number;
+  secrecy: CaseSecrecy;
+  summary: string;
+  modus: string;
+  result: string;
+  lesson: string;
+}
+
+function nextCaseSeq(): number {
+  let max = 0;
+  state.cases.forEach(c => {
+    const m = c.id.match(/^case-(\d+)$/);
+    if (m) max = Math.max(max, Number(m[1]));
+  });
+  return max + 1;
+}
+
+export function caseCreate(cmd: CaseCreateCmd): string {
+  if (!cmd.title.trim()) throw new Error('AUD-FRD-400 案例标题不能为空');
+  if (!cmd.summary.trim()) throw new Error('AUD-FRD-400 案情摘要不能为空');
+  const seq = nextCaseSeq();
+  const item: FraudCase = {
+    id: `case-${seq}`,
+    code: `CASE-2026-${String(seq).padStart(2, '0')}`,
+    title: cmd.title.trim(),
+    industry: cmd.industry.trim() || '综合',
+    year: Number(cmd.year) || new Date().getFullYear(),
+    secrecy: cmd.secrecy || 'INTERNAL',
+    summary: cmd.summary.trim(),
+    modus: cmd.modus.trim(),
+    result: cmd.result.trim(),
+    lesson: cmd.lesson.trim(),
+    learnedCount: 0,
+    passRate: 0,
+    learned: false
+  };
+  state.cases.unshift(item);
+  return item.id;
+}
+
+export function caseUpdate(id: string, cmd: CaseCreateCmd): void {
+  const c = state.cases.find(x => x.id === id);
+  if (!c) throw new Error('AUD-FRD-404 案例记录不存在');
+  if (!cmd.title.trim()) throw new Error('AUD-FRD-400 案例标题不能为空');
+  if (!cmd.summary.trim()) throw new Error('AUD-FRD-400 案情摘要不能为空');
+  c.title = cmd.title.trim();
+  c.industry = cmd.industry.trim() || c.industry;
+  c.year = Number(cmd.year) || c.year;
+  c.secrecy = cmd.secrecy;
+  c.summary = cmd.summary.trim();
+  c.modus = cmd.modus.trim();
+  c.result = cmd.result.trim();
+  c.lesson = cmd.lesson.trim();
+}
+
+export function caseRemove(id: string): void {
+  const idx = state.cases.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-FRD-404 案例记录不存在');
+  state.cases.splice(idx, 1);
+}
+
+// ---------------- C07 深度补齐：工单编辑 / 阶段流转 / 子表 ----------------
+
+export interface TicketUpdateCmd {
+  category?: string;
+  targetName?: string;
+  targetUnit?: string;
+  matter?: string;
+  urgency?: TicketUrgency;
+  deadline?: string;
+  handler?: string;
+  dept?: string;
+}
+
+export function ticketUpdate(id: string, cmd: TicketUpdateCmd): void {
+  const t = state.tickets.find(x => x.id === id || x.code === id);
+  if (!t) throw new Error('AUD-FRD-404 举报记录不存在');
+  if (t.status === 'CLOSED' || t.status === 'REJECTED') throw new Error('AUD-FRD-409 已办结 / 已退回工单不可编辑');
+  if (cmd.category !== undefined) t.category = cmd.category.trim() || t.category;
+  if (cmd.targetName !== undefined) t.targetName = cmd.targetName.trim() || t.targetName;
+  if (cmd.targetUnit !== undefined) t.targetUnit = cmd.targetUnit.trim() || t.targetUnit;
+  if (cmd.matter !== undefined) t.matter = cmd.matter.trim() || t.matter;
+  if (cmd.urgency) t.urgency = cmd.urgency;
+  if (cmd.deadline) t.deadline = cmd.deadline;
+  if (cmd.handler !== undefined) t.handler = cmd.handler.trim() || t.handler;
+  if (cmd.dept !== undefined) t.dept = cmd.dept.trim() || t.dept;
+}
+
+/** 工单主流程合法推进表：受理走 ticketAccept，结论反馈走 ticketConclude，其余阶段在此顺序推进 */
+const TICKET_NEXT_STAGE: Partial<Record<TicketStatus, { to: TicketStatus; stage: string; note: string }>> = {
+  ACCEPTED: { to: 'INITIAL', stage: '初核中', note: '承办人已启动初步核实。' },
+  INITIAL: { to: 'FILED', stage: '已立案', note: '初核发现可查事实，按程序立案调查。' },
+  FILED: { to: 'INVESTIGATING', stage: '调查中', note: '立案后组建调查组开展调查取证。' },
+  INVESTIGATING: { to: 'FEEDBACK', stage: '已反馈', note: '调查结论与处理意见已反馈举报人。' },
+  FEEDBACK: { to: 'CLOSED', stage: '已办结', note: '反馈完成，工单办结归档。' }
+};
+
+export function ticketAdvance(id: string, note?: string, operator?: string): TicketStatus {
+  const t = state.tickets.find(x => x.id === id || x.code === id);
+  if (!t) throw new Error('AUD-FRD-404 举报记录不存在');
+  if (t.status === 'PENDING') throw new Error('AUD-FRD-409 待受理工单请先执行受理分派');
+  if (t.status === 'REJECTED' || t.status === 'CLOSED') throw new Error('AUD-FRD-409 当前工单已终态，不可继续流转');
+  const next = TICKET_NEXT_STAGE[t.status];
+  if (!next) throw new Error('AUD-FRD-409 当前状态没有可推进的下一环节');
+  if (next.to === 'FEEDBACK' && !t.conclusion.trim())
+    throw new Error('AUD-FRD-400 推进到「已反馈」前必须先登记调查结论与反馈意见');
+  t.status = next.to;
+  if (next.to === 'CLOSED') t.overdue = false;
+  t.timeline.push({
+    stage: next.stage,
+    at: demoNow(),
+    by: operator?.trim() || t.handler || '纪检监察部',
+    note: note?.trim() || next.note
+  });
+  return t.status;
+}
+
+export function ticketInterviewAdd(id: string, cmd: { person: string; date: string; summary: string }): string {
+  const t = state.tickets.find(x => x.id === id || x.code === id);
+  if (!t) throw new Error('AUD-FRD-404 举报记录不存在');
+  if (!cmd.person.trim()) throw new Error('AUD-FRD-400 访谈对象不能为空');
+  if (!cmd.summary.trim()) throw new Error('AUD-FRD-400 访谈摘要不能为空');
+  const item: TicketInterview = {
+    id: `iv-${Date.now().toString(36)}-${t.interviews.length + 1}`,
+    person: cmd.person.trim(),
+    date: cmd.date || demoToday(),
+    summary: cmd.summary.trim()
+  };
+  t.interviews.push(item);
+  t.timeline.push({ stage: '调查记录', at: demoNow(), by: t.handler, note: `新增访谈记录：${item.person}` });
+  return item.id;
+}
+
+export function ticketInterviewRemove(id: string, interviewId: string): void {
+  const t = state.tickets.find(x => x.id === id || x.code === id);
+  if (!t) throw new Error('AUD-FRD-404 举报记录不存在');
+  const idx = t.interviews.findIndex(x => x.id === interviewId);
+  if (idx < 0) throw new Error('AUD-FRD-404 访谈记录不存在');
+  const [removed] = t.interviews.splice(idx, 1);
+  t.timeline.push({ stage: '调查记录', at: demoNow(), by: t.handler, note: `删除访谈记录：${removed.person}` });
+}
+
+export function ticketEvidenceAdd(id: string, cmd: { name: string; type: string; date: string }): string {
+  const t = state.tickets.find(x => x.id === id || x.code === id);
+  if (!t) throw new Error('AUD-FRD-404 举报记录不存在');
+  if (!cmd.name.trim()) throw new Error('AUD-FRD-400 证据名称不能为空');
+  const item: TicketEvidence = {
+    id: `ev-${Date.now().toString(36)}-${t.evidence.length + 1}`,
+    name: cmd.name.trim(),
+    type: cmd.type.trim() || '书证',
+    date: cmd.date || demoToday()
+  };
+  t.evidence.push(item);
+  t.timeline.push({ stage: '证据材料', at: demoNow(), by: t.handler, note: `登记证据材料：${item.name}` });
+  return item.id;
+}
+
+export function ticketEvidenceRemove(id: string, evidenceId: string): void {
+  const t = state.tickets.find(x => x.id === id || x.code === id);
+  if (!t) throw new Error('AUD-FRD-404 举报记录不存在');
+  const idx = t.evidence.findIndex(x => x.id === evidenceId);
+  if (idx < 0) throw new Error('AUD-FRD-404 证据材料不存在');
+  const [removed] = t.evidence.splice(idx, 1);
+  t.timeline.push({ stage: '证据材料', at: demoNow(), by: t.handler, note: `移除证据材料：${removed.name}` });
+}
+
+export function ticketMemberAdd(id: string, cmd: { name: string; role: string }): void {
+  const t = state.tickets.find(x => x.id === id || x.code === id);
+  if (!t) throw new Error('AUD-FRD-404 举报记录不存在');
+  if (!cmd.name.trim()) throw new Error('AUD-FRD-400 成员姓名不能为空');
+  if (t.members.some(m => m.name === cmd.name.trim())) throw new Error('AUD-FRD-409 该成员已在核查组中');
+  t.members.push({ name: cmd.name.trim(), role: cmd.role.trim() || '核查成员' });
+  t.timeline.push({
+    stage: '核查组',
+    at: demoNow(),
+    by: t.handler,
+    note: `核查组成员新增：${cmd.name.trim()}（${cmd.role.trim() || '核查成员'}）`
+  });
+}
+
+export function ticketMemberRemove(id: string, name: string): void {
+  const t = state.tickets.find(x => x.id === id || x.code === id);
+  if (!t) throw new Error('AUD-FRD-404 举报记录不存在');
+  const idx = t.members.findIndex(m => m.name === name);
+  if (idx < 0) throw new Error('AUD-FRD-404 成员不存在');
+  t.members.splice(idx, 1);
+  t.timeline.push({ stage: '核查组', at: demoNow(), by: t.handler, note: `核查组成员移除：${name}` });
+}
+
+// ---------------- C07 深度补齐：调查项目维护 ----------------
+
+export interface InvestigationUpdateCmd {
+  name?: string;
+  leader?: string;
+  members?: string[];
+  ticketCode?: string;
+  deadline?: string;
+  report?: string;
+  conclusion?: string;
+  evidenceCount?: number;
+}
+
+export function investigationUpdate(id: string, cmd: InvestigationUpdateCmd): void {
+  const i = state.investigations.find(x => x.id === id || x.code === id);
+  if (!i) throw new Error('AUD-FRD-404 调查项目不存在');
+  if (cmd.name !== undefined) i.name = cmd.name.trim() || i.name;
+  if (cmd.leader !== undefined) i.leader = cmd.leader.trim() || i.leader;
+  if (Array.isArray(cmd.members)) i.members = cmd.members.map(m => m.trim()).filter(Boolean);
+  if (cmd.ticketCode !== undefined) i.ticketCode = cmd.ticketCode.trim() || '—';
+  if (cmd.deadline) i.deadline = cmd.deadline;
+  if (cmd.report !== undefined) i.report = cmd.report;
+  if (cmd.conclusion !== undefined) i.conclusion = cmd.conclusion;
+  if (cmd.evidenceCount !== undefined) i.evidenceCount = Math.max(0, Math.floor(Number(cmd.evidenceCount) || 0));
+}
+
+export function investigationRemove(id: string): void {
+  const idx = state.investigations.findIndex(x => x.id === id || x.code === id);
+  if (idx < 0) throw new Error('AUD-FRD-404 调查项目不存在');
+  state.investigations.splice(idx, 1);
+}
+
+export function investigationSetEvidence(id: string, count: number): void {
+  const i = state.investigations.find(x => x.id === id || x.code === id);
+  if (!i) throw new Error('AUD-FRD-404 调查项目不存在');
+  i.evidenceCount = Math.max(0, Math.floor(Number(count) || 0));
+}
+
+export function investigationAddTemplate(id: string, tpl: string): void {
+  const i = state.investigations.find(x => x.id === id || x.code === id);
+  if (!i) throw new Error('AUD-FRD-404 调查项目不存在');
+  const name = tpl.trim();
+  if (!name) throw new Error('AUD-FRD-400 模板名称不能为空');
+  if (i.templates.includes(name)) throw new Error('AUD-FRD-409 该模板已存在');
+  i.templates.push(name);
+}
+
+export function investigationRemoveTemplate(id: string, index: number): void {
+  const i = state.investigations.find(x => x.id === id || x.code === id);
+  if (!i) throw new Error('AUD-FRD-404 调查项目不存在');
+  if (index < 0 || index >= i.templates.length) throw new Error('AUD-FRD-404 模板不存在');
+  i.templates.splice(index, 1);
+}

@@ -49,6 +49,26 @@ export const frmApi = {
       () => demo.updatePrinciple(id, cmd),
       () => http({ url: `${BASE}/frm/principle/${id}/update`, method: 'post', data: cmd })
     ),
+  principleSave: (cmd: demo.PrincipleCmd) =>
+    via(
+      () => demo.principleSave(cmd),
+      () => http<string>({ url: `${BASE}/frm/principle/save`, method: 'post', data: cmd })
+    ),
+  principleRemove: (id: string) =>
+    via(
+      () => demo.principleRemove(id),
+      () => http({ url: `${BASE}/frm/principle/${id}`, method: 'delete' })
+    ),
+  componentSave: (cmd: demo.ComponentCmd) =>
+    via(
+      () => demo.componentSave(cmd),
+      () => http<string>({ url: `${BASE}/frm/component/save`, method: 'post', data: cmd })
+    ),
+  componentRemove: (code: string) =>
+    via(
+      () => demo.componentRemove(code),
+      () => http({ url: `${BASE}/frm/component/${code}`, method: 'delete' })
+    ),
   summary: (frameworkCode: string) =>
     via(
       () => demo.summaryOf(frameworkCode),

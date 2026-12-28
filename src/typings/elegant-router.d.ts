@@ -109,6 +109,7 @@ declare module "@elegant-router/types" {
     "portal_carousel": "/portal/carousel";
     "portal_carousel_blank": "/portal/carousel/blank";
     "project-detail-v2": "/project-detail-v2";
+    "project": "/project";
     "project_bythenews": "/project/bythenews";
     "project_bythenewstwo": "/project/bythenewstwo";
     "project_missionprofile": "/project/missionprofile";
@@ -678,6 +679,7 @@ declare module "@elegant-router/types" {
     "reservation": "/reservation";
     "reservation_access-verify": "/reservation/access-verify";
     "reservation_admin": "/reservation/admin";
+    "reservation_admin_asset": "/reservation/admin/asset";
     "reservation_admin_bi-panel": "/reservation/admin/bi-panel";
     "reservation_admin_catalog": "/reservation/admin/catalog";
     "reservation_admin_dispatch-rule": "/reservation/admin/dispatch-rule";
@@ -920,6 +922,7 @@ declare module "@elegant-router/types" {
     | "portal_carousel"
     | "portal_carousel_blank"
     | "project-detail-v2"
+    | "project"
     | "project_bythenews"
     | "project_bythenewstwo"
     | "project_missionprofile"
@@ -1193,6 +1196,7 @@ declare module "@elegant-router/types" {
     | "platform-management"
     | "platform"
     | "project-detail-v2"
+    | "project"
     | "route"
     | "service-management"
     | "service"
@@ -1314,6 +1318,7 @@ declare module "@elegant-router/types" {
     | "portal_rsvp"
     | "question_question"
     | "reservation_access-verify"
+    | "reservation_admin_asset"
     | "reservation_admin_bi-panel"
     | "reservation_admin_catalog"
     | "reservation_admin_dispatch-rule"

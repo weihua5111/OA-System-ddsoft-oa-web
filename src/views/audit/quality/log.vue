@@ -5,9 +5,12 @@
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
 import dayjs from 'dayjs';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import AuditPage from '../components/AuditPage.vue';
+import GapBReadonlyBadge from '../components/gap/gapB-ReadonlyBadge.vue';
 import { qaCoreApi } from '../api/qa-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { type C11ExportColumn, exportRowsCsv } from '../demo/ext/depth-C11';
 import type { AuditLog } from '../demo/ext/qa-core';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
@@ -109,6 +112,53 @@ function resultType(r: 'SUCCESS' | 'FAIL'): 'success' | 'error' {
   return r === 'SUCCESS' ? 'success' : 'error';
 }
 
+async function exportCsv(): Promise<void> {
+  try {
+    const page = await qaCoreApi.log.page({
+      operator: query.operator || undefined,
+      action: query.action || undefined,
+      objectType: query.objectType || undefined,
+      result: query.result,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: 5000
+    });
+    const data = page.rows || [];
+    const columns: C11ExportColumn<AuditLog>[] = [
+      { title: '时间', key: 'time' },
+      { title: '操作人', key: 'operator' },
+      { title: '操作人姓名', key: 'operatorName' },
+      { title: '动作', key: 'action' },
+      { title: '对象类型', key: 'objectType' },
+      { title: '对象编号', key: 'objectCode' },
+      { title: 'IP', key: 'ip' },
+      { title: '结果', format: r => (r.result === 'SUCCESS' ? '成功' : '失败') },
+      { title: '操作详情', key: 'detail' },
+      { title: '链哈希', key: 'hash' }
+    ];
+    exportRowsCsv({ fileBase: '审计操作日志', title: '审计操作日志（当前筛选全量）', columns, rows: data });
+    toastOk(`已导出 ${data.length} 条日志（CSV）`);
+  } catch (e) {
+    toastError(e, '导出失败');
+  }
+}
+
+function exportDetail(): void {
+  if (!detail.value) return;
+  exportRowsCsv({
+    fileBase: `操作日志-${detail.value.objectCode}`,
+    title: '日志详情',
+    columns: [
+      { title: '时间', key: 'time' },
+      { title: '操作人', key: 'operator' },
+      { title: '动作', key: 'action' },
+      { title: '详情', key: 'detail' },
+      { title: '哈希', key: 'hash' }
+    ],
+    rows: [detail.value]
+  });
+}
+
 const columns = [
   { title: '时间', key: 'time', width: 150, render: (l: AuditLog) => h('span', { class: 'num' }, l.time) },
   { title: '操作人', key: 'operator', width: 110 },
@@ -149,7 +199,11 @@ onMounted(load);
 
 <template>
   <AuditPage title="操作日志检索" desc="审计系统操作留痕检索、结果追踪与日志链完整性校验">
+    <PageAiAdvice page-key="quality/log" />
     <template #actions>
+      <GapBReadonlyBadge
+        reason="操作日志属于系统留痕与哈希链校验数据，本页仅支持检索、链校验与导出，不提供新增、编辑、删除等写入操作。"
+      />
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
         <NInput
@@ -198,6 +252,7 @@ onMounted(load);
         <NButton size="small" type="primary" @click="search">查询</NButton>
       </AuditFilterBar>
       <NButton size="small" type="primary" @click="runVerify">链校验</NButton>
+      <NButton size="small" @click="exportCsv">导出 CSV</NButton>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
@@ -272,6 +327,12 @@ onMounted(load);
             <span class="mono hash">{{ detail.hash }}</span>
           </div>
         </div>
+        <template #footer>
+          <div style="display: flex; justify-content: flex-end; gap: 8px">
+            <NButton size="small" @click="detailDrawer = false">关闭</NButton>
+            <NButton size="small" @click="exportDetail">导出本条</NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
 
@@ -309,14 +370,6 @@ onMounted(load);
   background: var(--pv-surface);
   border: 1px solid var(--pv-border-soft);
   border-radius: var(--pv-radius);
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

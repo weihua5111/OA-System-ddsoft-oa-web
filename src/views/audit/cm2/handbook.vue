@@ -4,6 +4,7 @@
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import {
   NButton,
+  NCheckbox,
   NDataTable,
   NDrawer,
   NDrawerContent,
@@ -19,12 +20,25 @@ import {
 } from 'naive-ui';
 import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import '../demo/ext/depth-advice-C02';
 import PanelCard from '../components/PanelCard.vue';
 import LightTag from '../components/LightTag.vue';
 import { cm2CoreApi } from '../api/cm2-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import { unsignedUrge } from '../demo/ext/cm2-core';
+import { cm2State, unsignedUrge } from '../demo/ext/cm2-core';
 import type { Declaration, HandbookClause, PostNode, UnsignedUnit } from '../demo/ext/cm2-core';
+import {
+  DepthEditModal,
+  type DepthField,
+  type DepthTrace,
+  TraceDrawer,
+  addTrace,
+  genId,
+  removeRow,
+  traceKey,
+  tracesOf
+} from '../demo/ext/depth-C02';
 
 defineOptions({ name: 'Cm2Handbook' });
 
@@ -107,10 +121,184 @@ async function confirmRead(): Promise<void> {
   try {
     await cm2CoreApi.handbook.confirm(activeClause.value.id);
     activeClause.value.confirmed = true;
+    addTrace(traceKey('cm2-clause', activeClause.value.id), '阅读确认', activeClause.value.title);
     toastOk('已记录阅读确认');
   } catch (e) {
     toastError(e);
   }
+}
+
+// ---------------- C02 深度：条款 / 申报 / 未签单位 / 岗位矩阵维护 ----------------
+
+const traceShow = ref(false);
+const traceRows = ref<DepthTrace[]>([]);
+
+function openTrace(entity: string, id: string): void {
+  traceRows.value = tracesOf(traceKey(entity, id));
+  traceShow.value = true;
+}
+
+const clauseModalShow = ref(false);
+const clauseEditing = ref<HandbookClause | null>(null);
+
+const clauseFields = computed<DepthField[]>(() => [
+  {
+    key: 'section',
+    label: '所属板块',
+    type: 'select',
+    options: sections.value.map(s => ({ label: s.name, value: s.name }))
+  },
+  { key: 'code', label: '条款编号', required: true },
+  { key: 'title', label: '条款标题', required: true, full: true },
+  {
+    key: 'reqType',
+    label: '要求类型',
+    type: 'select',
+    options: [
+      { label: '禁止', value: '禁止' },
+      { label: '程序', value: '程序' },
+      { label: '倡导', value: '倡导' }
+    ]
+  },
+  { key: 'audience', label: '适用对象' },
+  { key: 'linkedObligation', label: '关联义务' },
+  { key: 'linkedSystem', label: '关联制度' },
+  { key: 'linkedControl', label: '关联控制' },
+  { key: 'tagsText', label: '标签（逗号分隔）', full: true },
+  { key: 'violation', label: '违规后果', full: true },
+  { key: 'text', label: '条款正文', type: 'textarea', required: true, full: true }
+]);
+
+function openClauseCreate(): void {
+  clauseEditing.value = null;
+  clauseModalShow.value = true;
+}
+
+function openClauseEdit(c: HandbookClause): void {
+  clauseEditing.value = c;
+  clauseModalShow.value = true;
+}
+
+function clauseFormRow(): Record<string, unknown> | null {
+  if (!clauseEditing.value) return null;
+  return { ...clauseEditing.value, tagsText: clauseEditing.value.tags.join('，') };
+}
+
+async function refreshClauses(selectId?: string): Promise<void> {
+  await load();
+  if (selectId) {
+    activeClause.value = clauses.value.find(c => c.id === selectId) || filteredClauses.value[0] || null;
+  }
+}
+
+function buildClause(form: Record<string, unknown>, id: string): HandbookClause {
+  return {
+    id,
+    section: String(form.section || activeSection.value || sections.value[0]?.name || '综合合规'),
+    code: String(form.code || id),
+    title: String(form.title || ''),
+    tags: String(form.tagsText || '')
+      .split(/[,，、]/)
+      .map(s => s.trim())
+      .filter(Boolean),
+    text: String(form.text || ''),
+    audience: String(form.audience || '全体员工'),
+    reqType: (form.reqType as HandbookClause['reqType']) || '程序',
+    linkedObligation: String(form.linkedObligation || ''),
+    linkedSystem: String(form.linkedSystem || ''),
+    linkedControl: String(form.linkedControl || ''),
+    violation: String(form.violation || ''),
+    confirmed: clauseEditing.value?.confirmed || false
+  };
+}
+
+function saveClause(form: Record<string, unknown>): void {
+  const isEdit = Boolean(clauseEditing.value);
+  const id = clauseEditing.value?.id || genId('CM2-CL');
+  const row = buildClause(form, id);
+  const idx = cm2State.clauses.findIndex(x => x.id === id);
+  if (idx >= 0) cm2State.clauses[idx] = row;
+  else cm2State.clauses.unshift(row);
+  addTrace(traceKey('cm2-clause', id), isEdit ? '编辑手册条款' : '新增手册条款', `${row.code} ${row.title}`);
+  toastOk(isEdit ? '条款已更新（演示内存态）' : '条款已新增（演示内存态）');
+  clauseModalShow.value = false;
+  refreshClauses(id);
+}
+
+function deleteClause(c: HandbookClause): void {
+  removeRow(cm2State.clauses, c.id);
+  addTrace(traceKey('cm2-clause', c.id), '删除手册条款', `${c.code} ${c.title}`);
+  toastOk('条款已删除（演示内存态）');
+  refreshClauses();
+}
+
+function deleteDeclaration(d: Declaration): void {
+  removeRow(cm2State.declarations, d.id);
+  declarations.value = declarations.value.filter(x => x.id !== d.id);
+  addTrace(traceKey('cm2-decl', d.id), '删除申报记录', `${d.kind} · ${d.counterparty}`);
+  toastOk('申报记录已删除（演示内存态）');
+}
+
+function auditDeclaration(d: Declaration, status: Declaration['status']): void {
+  d.status = status;
+  const stored = cm2State.declarations.find(x => x.id === d.id);
+  if (stored) stored.status = status;
+  addTrace(traceKey('cm2-decl', d.id), '申报审核', `${d.counterparty} → ${status}`);
+  toastOk(`已审核：${d.counterparty} 标记为「${status}」（演示内存态）`);
+}
+
+function deleteUnsigned(u: UnsignedUnit): void {
+  removeRow(cm2State.unsigned, u.id);
+  unsigned.value = unsigned.value.filter(x => x.id !== u.id);
+  addTrace(traceKey('cm2-unsigned', u.id), '移除未签单位', u.unit);
+  toastOk('已从签署跟踪名单移除（演示内存态）');
+}
+
+const selectedPost = ref('');
+const postModalShow = ref(false);
+const postName = ref('');
+const postModalStyle = { width: '440px' };
+
+function openPostCreate(): void {
+  postName.value = '';
+  postModalShow.value = true;
+}
+
+function savePost(): void {
+  const name = postName.value.trim();
+  if (!name) {
+    toastError('请输入岗位名称');
+    return;
+  }
+  const post: PostNode = { id: genId('CM2-POST'), name, requiredClauseIds: [] };
+  cm2State.posts.push(post);
+  posts.value = [...cm2State.posts];
+  selectedPost.value = post.id;
+  addTrace(traceKey('cm2-post', post.id), '新增岗位矩阵', name);
+  toastOk('岗位已新增（演示内存态），可在下方勾选必学条款');
+  postModalShow.value = false;
+}
+
+function deletePost(p: PostNode): void {
+  removeRow(cm2State.posts, p.id);
+  posts.value = posts.value.filter(x => x.id !== p.id);
+  if (selectedPost.value === p.id) selectedPost.value = '';
+  addTrace(traceKey('cm2-post', p.id), '删除岗位', p.name);
+  toastOk('岗位已删除（演示内存态）');
+}
+
+function togglePostClause(p: PostNode, clauseId: string, checked: boolean): void {
+  const set = new Set(p.requiredClauseIds);
+  if (checked) set.add(clauseId);
+  else set.delete(clauseId);
+  p.requiredClauseIds = Array.from(set);
+  const stored = cm2State.posts.find(x => x.id === p.id);
+  if (stored) stored.requiredClauseIds = [...p.requiredClauseIds];
+  addTrace(
+    traceKey('cm2-post', p.id),
+    checked ? '关联必学条款' : '解除必学条款',
+    clauses.value.find(c => c.id === clauseId)?.title || clauseId
+  );
 }
 
 /** 承诺签署催办：演示态更新内存库并刷新列表，留痕催办次数与时间 */
@@ -119,6 +307,7 @@ async function urgeUnit(u: UnsignedUnit): Promise<void> {
     const updated = unsignedUrge(u.id);
     const idx = unsigned.value.findIndex(x => x.id === u.id);
     if (idx >= 0) unsigned.value[idx] = { ...updated };
+    addTrace(traceKey('cm2-unsigned', u.id), '签署催办', `第 ${updated.urgeCount} 次催办（${updated.lastUrgedAt}）`);
     toastOk(`已向「${u.unit}」发出第 ${updated.urgeCount} 次催办（${updated.lastUrgedAt}）`);
   } catch (e) {
     toastError(e);
@@ -159,13 +348,6 @@ ${body}
 }
 
 // ---------------- 岗位矩阵 ----------------
-
-const selectedPost = ref('');
-const postClauses = computed(() => {
-  const p = posts.value.find(x => x.id === selectedPost.value);
-  if (!p) return [];
-  return clauses.value.filter(c => p.requiredClauseIds.includes(c.id));
-});
 
 // ---------------- 申报 ----------------
 
@@ -248,25 +430,42 @@ const unsignedColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 110,
+    width: 200,
+    fixed: 'right' as const,
     render: (u: UnsignedUnit) =>
-      h(
-        NPopconfirm,
-        { onPositiveClick: () => urgeUnit(u) },
-        {
-          trigger: () =>
-            h(NButton, { text: true, type: 'warning', size: 'tiny' }, () =>
-              u.urgeCount ? `再次催办(${u.urgeCount})` : '催办'
-            ),
-          default: () => `确认向「${u.unit}」发送签署催办？催办记录将留痕。`
-        }
-      )
+      h('div', { class: 'ops' }, [
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => urgeUnit(u) },
+          {
+            trigger: () =>
+              h(NButton, { text: true, type: 'warning', size: 'tiny' }, () =>
+                u.urgeCount ? `再次催办(${u.urgeCount})` : '催办'
+              ),
+            default: () => `确认向「${u.unit}」发送签署催办？催办记录将留痕。`
+          }
+        ),
+        h(
+          NButton,
+          { text: true, type: 'primary', size: 'tiny', onClick: () => openTrace('cm2-unsigned', u.id) },
+          () => '轨迹'
+        ),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => deleteUnsigned(u) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '移除'),
+            default: () => `确认将「${u.unit}」移出未签跟踪名单？仅影响演示内存数据。`
+          }
+        )
+      ])
   }
 ];
 </script>
 
 <template>
   <AuditPage title="合规手册与承诺申报" desc="手册条款阅读确认、岗位适用矩阵、承诺签署与利益冲突 / 礼品礼金申报">
+    <PageAiAdvice page-key="cm2/handbook" />
     <div v-if="err" class="err">加载失败：{{ err }}</div>
 
     <NSpin :show="loading">
@@ -290,6 +489,9 @@ const unsignedColumns = [
 
         <!-- 中：条款阅读 -->
         <PanelCard title="条款阅读" class="read-col">
+          <template #extra>
+            <NButton size="tiny" type="primary" @click="openClauseCreate">新增条款</NButton>
+          </template>
           <div v-if="activeClause" class="clause">
             <div class="clause-head">
               <span class="clause-code">{{ activeClause.code }}</span>
@@ -321,26 +523,70 @@ const unsignedColumns = [
                 确认已完整阅读本条款并知悉合规要求？确认后将记录阅读时间。
               </NPopconfirm>
               <NButton v-else size="small" disabled>我已阅读并确认（已记录）</NButton>
+              <NButton size="small" @click="openClauseEdit(activeClause)">编辑条款</NButton>
+              <NButton size="small" @click="openTrace('cm2-clause', activeClause.id)">操作轨迹</NButton>
+              <NPopconfirm @positive-click="deleteClause(activeClause)">
+                <template #trigger>
+                  <NButton size="small" type="error">删除条款</NButton>
+                </template>
+                确认删除该手册条款？仅影响演示内存数据。
+              </NPopconfirm>
             </div>
           </div>
-          <div v-else class="empty">请选择条款</div>
+          <NEmpty v-else description="请选择左侧条款，或新增手册条款" size="small">
+            <template #extra>
+              <NButton size="small" type="primary" @click="openClauseCreate">新增条款</NButton>
+            </template>
+          </NEmpty>
         </PanelCard>
 
         <!-- 右：页签 -->
         <PanelCard title="配套信息" class="side-col">
           <NTabs type="line">
             <NTabPane name="post" tab="岗位矩阵">
-              <div class="form-row">
+              <div class="form-row post-select-row">
                 <NSelect
                   v-model:value="selectedPost"
                   size="small"
                   placeholder="选择岗位"
                   :options="posts.map(p => ({ label: p.name, value: p.id }))"
                 />
+                <NButton size="small" type="primary" @click="openPostCreate">新增岗位</NButton>
+                <NPopconfirm
+                  v-if="selectedPost"
+                  @positive-click="
+                    () => {
+                      const p = posts.find(x => x.id === selectedPost);
+                      if (p) deletePost(p);
+                    }
+                  "
+                >
+                  <template #trigger>
+                    <NButton size="small" type="error">删除岗位</NButton>
+                  </template>
+                  确认删除该岗位及其必学条款关联？
+                </NPopconfirm>
               </div>
-              <ul class="post-list">
-                <li v-for="c in postClauses" :key="c.id">{{ c.code }} {{ c.title }}</li>
-                <li v-if="selectedPost && !postClauses.length" class="empty">暂无必学条款</li>
+              <div v-if="selectedPost" class="post-clause-edit">
+                <div class="post-edit-title">勾选该岗位必学条款（自动保存并留痕）</div>
+                <ul class="post-check-list">
+                  <li v-for="c in clauses" :key="c.id">
+                    <NCheckbox
+                      :checked="posts.find(p => p.id === selectedPost)?.requiredClauseIds.includes(c.id) || false"
+                      @update:checked="
+                        checked => {
+                          const p = posts.find(x => x.id === selectedPost);
+                          if (p) togglePostClause(p, c.id, checked);
+                        }
+                      "
+                    >
+                      <span class="post-check-text">{{ c.code }} {{ c.title }}</span>
+                    </NCheckbox>
+                  </li>
+                </ul>
+              </div>
+              <ul v-else class="post-list">
+                <li class="empty">请先选择或新增岗位</li>
               </ul>
             </NTabPane>
 
@@ -362,7 +608,7 @@ const unsignedColumns = [
 
             <NTabPane name="promise" tab="承诺签署">
               <NDataTable
-                class="dt"
+                class="dt cm2-th-compact"
                 :columns="unsignedColumns"
                 :data="unsigned"
                 :bordered="false"
@@ -384,7 +630,7 @@ const unsignedColumns = [
                 <li v-for="d in declarations" :key="d.id">
                   <div class="dc-head">
                     <NTag size="tiny" :bordered="false">{{ d.kind }}</NTag>
-                    <span>{{ d.counterparty }}</span>
+                    <span class="dc-party">{{ d.counterparty }}</span>
                     <!-- 状态映射沿用历史取值（含 warning），LightTag 未声明该 tone；仅编译期断言，运行时 class 与现状一致。 -->
                     <LightTag
                       :tone="declStatusMap[d.status] as unknown as 'info' | 'red' | 'neutral' | 'yellow' | 'green'"
@@ -395,9 +641,34 @@ const unsignedColumns = [
                   <div class="dc-meta">
                     {{ d.relation }} · {{ d.amount ? `${d.amount} 元` : '无金额' }} · {{ d.submitAt }}
                   </div>
+                  <div class="dc-ops">
+                    <NPopconfirm v-if="d.status === '审核中'" @positive-click="auditDeclaration(d, '无需回避')">
+                      <template #trigger>
+                        <NButton size="tiny" text type="success">审核：无需回避</NButton>
+                      </template>
+                      确认该申报无需回避？审核结论将留痕。
+                    </NPopconfirm>
+                    <NPopconfirm v-if="d.status !== '需回避'" @positive-click="auditDeclaration(d, '需回避')">
+                      <template #trigger>
+                        <NButton size="tiny" text type="error">标记需回避</NButton>
+                      </template>
+                      确认标记为「需回避」并启动回避程序？
+                    </NPopconfirm>
+                    <NButton size="tiny" text type="primary" @click="openTrace('cm2-decl', d.id)">轨迹</NButton>
+                    <NPopconfirm @positive-click="deleteDeclaration(d)">
+                      <template #trigger>
+                        <NButton size="tiny" text type="error">删除</NButton>
+                      </template>
+                      确认删除该申报记录？仅影响演示内存数据。
+                    </NPopconfirm>
+                  </div>
                 </li>
               </ul>
-              <NEmpty v-else description="暂无申报记录" size="small" />
+              <NEmpty v-else description="暂无申报记录，可登记利益冲突或礼品礼金申报" size="small">
+                <template #extra>
+                  <NButton size="small" type="primary" @click="openDeclare">新建申报</NButton>
+                </template>
+              </NEmpty>
             </NTabPane>
           </NTabs>
         </PanelCard>
@@ -444,10 +715,87 @@ const unsignedColumns = [
         </template>
       </NDrawerContent>
     </NDrawer>
+
+    <DepthEditModal
+      v-model:show="clauseModalShow"
+      :title="clauseEditing ? '编辑手册条款' : '新增手册条款'"
+      :fields="clauseFields"
+      :row="clauseFormRow()"
+      :width="780"
+      @save="saveClause"
+    />
+
+    <NModal v-model:show="postModalShow" preset="card" title="新增岗位" :style="postModalStyle">
+      <NInput
+        v-model:value="postName"
+        size="small"
+        placeholder="岗位名称，如：境外业务合规岗"
+        maxlength="40"
+        @keyup.enter="savePost"
+      />
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="postModalShow = false">取消</NButton>
+          <NButton size="small" type="primary" @click="savePost">保存</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <TraceDrawer v-model:show="traceShow" :traces="traceRows" title="手册与申报操作轨迹" />
   </AuditPage>
 </template>
 
 <style scoped>
+.ops {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.post-select-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.post-select-row .n-select {
+  flex: 1;
+}
+.post-clause-edit {
+  margin-top: 10px;
+}
+.post-edit-title {
+  font-size: 12px;
+  color: var(--pv-muted);
+  margin-bottom: 8px;
+}
+.post-check-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 260px;
+  overflow: auto;
+}
+.post-check-text {
+  font-size: 12px;
+  color: var(--pv-text-2);
+}
+.dc-party {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dc-ops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
 .three-col {
   display: grid;
   grid-template-columns: 220px minmax(0, 1fr) 360px;
@@ -578,14 +926,6 @@ const unsignedColumns = [
   font-size: 11px;
   line-height: 1.7;
   color: var(--pv-muted);
-}
-.dt :deep(.n-data-table-th) {
-  padding: 8px 6px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 8px 6px;

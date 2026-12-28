@@ -56,6 +56,99 @@ describe('core/data/expression', () => {
   });
 });
 
+describe('core/data/expression 安全限制（STUDIO-FE-08）', () => {
+  const roots = {
+    demo: { title: 'Hello', list: [1, 2, 3], nested: { ok: true } },
+    score: 10
+  };
+
+  it('危险标识 / 原型链 / 宿主全局 / 代码执行一律失败且不抛', () => {
+    const cases = [
+      'constructor',
+      '__proto__',
+      'prototype',
+      'demo.constructor',
+      'demo.__proto__',
+      'demo.list.constructor',
+      'demo["__proto__"]',
+      'demo["constructor"]',
+      'demo.constructor.constructor("return 1")',
+      'window.location',
+      'globalThis.fetch',
+      'document.cookie',
+      'fetch("https://evil.example")',
+      'XMLHttpRequest',
+      'eval("1")',
+      'Function("return 1")()',
+      'import("x")',
+      'require("fs")'
+    ];
+    for (const src of cases) {
+      let result: ReturnType<typeof evalDataExpression> | undefined;
+      expect(() => {
+        result = evalDataExpression(src, roots);
+      }, src).not.toThrow();
+      expect(result!.ok, src).toBe(false);
+    }
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+    // 正常字段不受影响
+    expect(evalDataExpression('demo.nested.ok', roots)).toEqual({ ok: true, value: true });
+  });
+
+  it('脚本 / 模板注入串解析失败', () => {
+    const cases = ['<script>alert(1)</script>', "'); alert(1);//", ['$', '{{7*7}}'].join(''), '{{demo.__proto__}}'];
+    for (const src of cases) {
+      expect(evalDataExpression(src, roots).ok, src).toBe(false);
+      expect(evalDataBool(src, roots), src).toBe(false);
+    }
+  });
+
+  it('仅读自有属性、数组越界安全、函数调用标量安全', () => {
+    expect(evalDataExpression('demo.list[0]', roots)).toEqual({ ok: true, value: 1 });
+    expect(evalDataExpression('demo.list[9]', roots)).toEqual({ ok: true, value: undefined });
+    expect(evalDataExpression('demo.list[-1]', roots).ok).toBe(false);
+    expect(evalDataExpression('demo.toString', roots)).toEqual({ ok: true, value: undefined });
+    expect(evalDataExpression('demo["toString"]', roots)).toEqual({ ok: true, value: undefined });
+    expect(evalDataExpression('toString', {})).toEqual({ ok: true, value: undefined });
+    // 非标量传入字符串函数不触发原型方法
+    expect(evalDataExpression('upper(demo)', roots)).toEqual({ ok: true, value: '' });
+    expect(evalDataExpression('lower(demo.list)', roots)).toEqual({ ok: true, value: '' });
+    expect(evalDataExpression('date(demo)', roots)).toEqual({ ok: true, value: null });
+    expect(evalDataExpression('concat(demo, 1, "a")', roots)).toEqual({ ok: true, value: '1a' });
+    expect(evalDataExpression('len(demo.list)', roots)).toEqual({ ok: true, value: 3 });
+  });
+
+  it('超长 / 深嵌套 / 连续取非 / 超宽平衡树触发上限失败不抛', () => {
+    expect(evalDataExpression(`${'a.'.repeat(300)}a`, roots).ok).toBe(false);
+    const deepParen = `${'('.repeat(30)}1${')'.repeat(30)}`;
+    expect(evalDataExpression(deepParen, roots).ok).toBe(false);
+    const deepNot = `${'!'.repeat(40)}true`;
+    expect(evalDataExpression(deepNot, roots).ok).toBe(false);
+
+    const build = (n: number): string => (n === 1 ? '1' : `(${build(n / 2)}+${build(n / 2)})`);
+    const wide = build(64);
+    expect(wide.length).toBeLessThanOrEqual(500);
+    const r = evalDataExpression(wide, roots);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.reason).toContain('步数');
+  });
+
+  it('toDisplayScalar：忽略原型链/危险键/循环引用与 toJSON，输出安全 JSON', () => {
+    const protoJson = JSON.parse('{"__proto__":{"polluted":true},"ok":1}') as unknown;
+    expect(toDisplayScalar(protoJson)).toBe('{"ok":1}');
+    expect(toDisplayScalar({ toJSON: () => 'HACK', ok: 1 })).toBe('{"ok":1}');
+    const cyclic: Record<string, unknown> = { a: 1 };
+    cyclic.self = cyclic;
+    expect(toDisplayScalar(cyclic)).toBe('{"a":1}');
+    expect(toDisplayScalar(null)).toBe('');
+    expect(toDisplayScalar(undefined)).toBe('');
+    expect(toDisplayScalar(12)).toBe('12');
+    expect(toDisplayScalar('文本')).toBe('文本');
+    expect(toDisplayScalar(() => 1)).toBe('');
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+  });
+});
+
 describe('core/data/buildContext + resolveBinding', () => {
   it('编辑态用 mock；绑定写 text 覆写；条件隐藏', () => {
     const sources: DataSource[] = [

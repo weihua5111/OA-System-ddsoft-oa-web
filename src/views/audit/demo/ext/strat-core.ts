@@ -1252,3 +1252,280 @@ export function valueRecognize(id: string, status: ValueStatus): void {
   item.status = status;
   item.recognizedAt = status === 'PENDING' ? null : demoToday();
 }
+
+// ============================================================================
+// 20261227-C10 深度补齐：战略目标 / 举措 / 绩效 / 管理审计项目与缺陷 / 价值记录的增改删与流转。
+// 仅改写前端演示内存库，刷新后由 resetStratCoreDemo 复位；新增 ID 使用 c10- 前缀，不动既有种子 ID。
+// ============================================================================
+
+function c10Id(prefix: string): string {
+  return `${prefix}-c10-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e4).toString(36)}`;
+}
+
+function recalcAttainment(target: number, actual: number): { attainment: number; deviation: number } {
+  const t = Number(target);
+  const a = Number(actual);
+  if (!Number.isFinite(t) || !Number.isFinite(a) || t <= 0) return { attainment: 0, deviation: 0 };
+  return {
+    attainment: Math.round((a / t) * 1000) / 10,
+    deviation: Math.round((Math.abs(a - t) / t) * 1000) / 10
+  };
+}
+
+// ---- 战略目标 ----
+
+export interface GoalCmd {
+  name: string;
+  target: number;
+  actual: number;
+  note: string;
+}
+
+export function goalCreate(cmd: GoalCmd): string {
+  if (!cmd.name.trim()) throw new Error('请填写目标名称');
+  const id = c10Id('goal');
+  const calc = recalcAttainment(cmd.target, cmd.actual);
+  stratCoreState.goals.push({
+    id,
+    code: `STR-GOAL-C10-${String(stratCoreState.goals.length + 1).padStart(2, '0')}`,
+    name: cmd.name.trim(),
+    target: Number(cmd.target) || 0,
+    actual: Number(cmd.actual) || 0,
+    attainment: calc.attainment,
+    note: cmd.note.trim()
+  });
+  return id;
+}
+
+export function goalUpdate(id: string, cmd: GoalCmd): void {
+  const g = stratCoreState.goals.find(x => x.id === id);
+  if (!g) throw new Error('战略目标不存在');
+  const calc = recalcAttainment(cmd.target, cmd.actual);
+  Object.assign(g, {
+    name: cmd.name.trim() || g.name,
+    target: Number(cmd.target) || 0,
+    actual: Number(cmd.actual) || 0,
+    attainment: calc.attainment,
+    note: cmd.note.trim()
+  });
+}
+
+export function goalRemove(id: string): void {
+  const idx = stratCoreState.goals.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('战略目标不存在');
+  stratCoreState.goals.splice(idx, 1);
+}
+
+// ---- 战略举措 ----
+
+export interface ActionUpdateCmd {
+  name: string;
+  ownerDept: string;
+  ownerName: string;
+  year: number;
+  milestone: string;
+  targetDesc: string;
+  dueAt: string;
+  riskLevel: RiskLevel;
+  riskNote: string;
+  progress: number;
+  status: ActionStatus;
+}
+
+export function actionUpdate(id: string, cmd: ActionUpdateCmd): void {
+  const a = stratCoreState.actions.find(x => x.id === id);
+  if (!a) throw new Error('战略举措不存在');
+  if (!cmd.name.trim()) throw new Error('举措名称不能为空');
+  const progress = Math.min(100, Math.max(0, Number(cmd.progress) || 0));
+  Object.assign(a, {
+    name: cmd.name.trim(),
+    ownerDept: cmd.ownerDept.trim() || a.ownerDept,
+    ownerName: cmd.ownerName.trim() || a.ownerName,
+    year: Number(cmd.year) || a.year,
+    milestone: cmd.milestone.trim() || a.milestone,
+    targetDesc: cmd.targetDesc.trim(),
+    dueAt: cmd.dueAt || a.dueAt,
+    riskLevel: cmd.riskLevel,
+    riskNote: cmd.riskNote.trim(),
+    progress,
+    status: progress >= 100 ? 'DONE' : cmd.status
+  });
+}
+
+export function actionRemove(id: string): void {
+  const idx = stratCoreState.actions.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('战略举措不存在');
+  stratCoreState.actions.splice(idx, 1);
+}
+
+export function actionProgress(id: string, progress: number, status?: ActionStatus): void {
+  const a = stratCoreState.actions.find(x => x.id === id);
+  if (!a) throw new Error('战略举措不存在');
+  const p = Math.min(100, Math.max(0, Number(progress) || 0));
+  a.progress = p;
+  if (p >= 100) a.status = 'DONE';
+  else if (status) a.status = status;
+  else if (a.status === 'DONE') a.status = 'ONGOING';
+}
+
+// ---- 经营绩效指标 ----
+
+export interface PerfUpdateCmd {
+  unit: string;
+  year: number;
+  indicator: string;
+  unitLabel: string;
+  target: number;
+  actual: number;
+  note: string;
+}
+
+export function perfUpdate(id: string, cmd: PerfUpdateCmd): void {
+  const p = stratCoreState.perfIndicators.find(x => x.id === id);
+  if (!p) throw new Error('绩效指标不存在');
+  if (!cmd.unit.trim() || !cmd.indicator.trim()) throw new Error('单位与指标名称不能为空');
+  const calc = recalcAttainment(cmd.target, cmd.actual);
+  Object.assign(p, {
+    unit: cmd.unit.trim(),
+    year: Number(cmd.year) || p.year,
+    indicator: cmd.indicator.trim(),
+    unitLabel: cmd.unitLabel.trim() || p.unitLabel,
+    target: Number(cmd.target) || 0,
+    actual: Number(cmd.actual) || 0,
+    attainment: calc.attainment,
+    deviation: calc.deviation,
+    note: cmd.note.trim()
+  });
+}
+
+export function perfRemove(id: string): void {
+  const idx = stratCoreState.perfIndicators.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('绩效指标不存在');
+  stratCoreState.perfIndicators.splice(idx, 1);
+}
+
+// ---- 管理审计项目 ----
+
+export interface MgmtProjectUpdateCmd {
+  name: string;
+  targetUnit: string;
+  scope: string;
+  ownerName: string;
+  startAt: string;
+  endAt: string;
+  phase: MgmtPhase;
+  status: MgmtStatus;
+  conclusion: string;
+}
+
+export function mgmtProjectUpdate(id: string, cmd: MgmtProjectUpdateCmd): void {
+  const p = stratCoreState.mgmtProjects.find(x => x.id === id);
+  if (!p) throw new Error('管理审计项目不存在');
+  if (!cmd.name.trim()) throw new Error('项目名称不能为空');
+  Object.assign(p, {
+    name: cmd.name.trim(),
+    targetUnit: cmd.targetUnit.trim() || p.targetUnit,
+    scope: cmd.scope.trim(),
+    ownerName: cmd.ownerName.trim() || p.ownerName,
+    startAt: cmd.startAt || p.startAt,
+    endAt: cmd.endAt || p.endAt,
+    phase: cmd.phase,
+    status: cmd.status,
+    conclusion: cmd.conclusion.trim()
+  });
+}
+
+export function mgmtProjectRemove(id: string): void {
+  const idx = stratCoreState.mgmtProjects.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('管理审计项目不存在');
+  stratCoreState.mgmtProjects.splice(idx, 1);
+  stratCoreState.defects = stratCoreState.defects.filter(d => d.projectId !== id);
+}
+
+// ---- 管理缺陷 ----
+
+export interface DefectUpdateCmd {
+  projectId: string;
+  title: string;
+  unit: string;
+  rootCause: string;
+  suggestion: string;
+  priority: DefectPriority;
+  status: DefectStatus;
+}
+
+export function defectUpdate(id: string, cmd: DefectUpdateCmd): void {
+  const d = stratCoreState.defects.find(x => x.id === id);
+  if (!d) throw new Error('管理缺陷不存在');
+  const project = stratCoreState.mgmtProjects.find(p => p.id === cmd.projectId);
+  if (!project) throw new Error('关联审计项目不存在');
+  if (!cmd.title.trim()) throw new Error('缺陷事项不能为空');
+  Object.assign(d, {
+    projectId: project.id,
+    projectName: project.name,
+    unit: cmd.unit.trim() || project.targetUnit,
+    title: cmd.title.trim(),
+    rootCause: cmd.rootCause.trim(),
+    suggestion: cmd.suggestion.trim(),
+    priority: cmd.priority,
+    status: cmd.status
+  });
+}
+
+export function defectRemove(id: string): void {
+  const idx = stratCoreState.defects.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('管理缺陷不存在');
+  stratCoreState.defects.splice(idx, 1);
+}
+
+// ---- 价值贡献 ----
+
+export interface ValueCmd {
+  projectName: string;
+  type: ValueType;
+  contribution: number;
+  dept: string;
+  ownerName: string;
+  year: number;
+  note: string;
+}
+
+export function valueCreate(cmd: ValueCmd): string {
+  if (!cmd.projectName.trim()) throw new Error('请填写价值项目名称');
+  const id = c10Id('val');
+  stratCoreState.valueItems.unshift({
+    id,
+    code: `VAL-C10-${String(stratCoreState.valueItems.length + 1).padStart(2, '0')}`,
+    projectName: cmd.projectName.trim(),
+    type: cmd.type,
+    contribution: Number(cmd.contribution) || 0,
+    status: 'PENDING',
+    dept: cmd.dept.trim() || '审计部',
+    ownerName: cmd.ownerName.trim() || '未指定',
+    year: Number(cmd.year) || 2026,
+    note: cmd.note.trim(),
+    recognizedAt: null
+  });
+  return id;
+}
+
+export function valueUpdate(id: string, cmd: ValueCmd): void {
+  const v = stratCoreState.valueItems.find(x => x.id === id);
+  if (!v) throw new Error('价值贡献记录不存在');
+  if (v.status === 'CONFIRMED') throw new Error('已认定记录为只读，如需调整请先驳回');
+  Object.assign(v, {
+    projectName: cmd.projectName.trim() || v.projectName,
+    type: cmd.type,
+    contribution: Number(cmd.contribution) || 0,
+    dept: cmd.dept.trim() || v.dept,
+    ownerName: cmd.ownerName.trim() || v.ownerName,
+    year: Number(cmd.year) || v.year,
+    note: cmd.note.trim()
+  });
+}
+
+export function valueRemove(id: string): void {
+  const idx = stratCoreState.valueItems.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('价值贡献记录不存在');
+  stratCoreState.valueItems.splice(idx, 1);
+}

@@ -12,6 +12,7 @@ export {}
 /* prettier-ignore */
 declare module 'vue' {
   export interface GlobalComponents {
+    AiAssistantPanel: typeof import('./../components/AiFloatingAssistant/AiAssistantPanel.vue')['default']
     AiFloatingAssistant: typeof import('./../components/AiFloatingAssistant/index.vue')['default']
     AiTechIcon: typeof import('./../components/AiTechIcon/index.vue')['default']
     AppLauncher: typeof import('./../components/business/app-launcher/app-launcher.vue')['default']
@@ -277,6 +278,7 @@ declare module 'vue' {
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
     SelectorDemo: typeof import('./../components/selector/SelectorDemo.vue')['default']
+    SidebarCollapseToggle: typeof import('./../components/common/sidebar-collapse-toggle.vue')['default']
     Skeleton: typeof import('./../components/Skeleton/skeleton.vue')['default']
     SkeletonPage: typeof import('./../components/Skeleton/SkeletonPage.vue')['default']
     SmartIcon: typeof import('./../components/business/smart-icon/SmartIcon.vue')['default']
@@ -304,6 +306,7 @@ declare module 'vue' {
 
 // For TSX support
 declare global {
+  const AiAssistantPanel: typeof import('./../components/AiFloatingAssistant/AiAssistantPanel.vue')['default']
   const AiFloatingAssistant: typeof import('./../components/AiFloatingAssistant/index.vue')['default']
   const AiTechIcon: typeof import('./../components/AiTechIcon/index.vue')['default']
   const AppLauncher: typeof import('./../components/business/app-launcher/app-launcher.vue')['default']
@@ -569,6 +572,7 @@ declare global {
   const RouterLink: typeof import('vue-router')['RouterLink']
   const RouterView: typeof import('vue-router')['RouterView']
   const SelectorDemo: typeof import('./../components/selector/SelectorDemo.vue')['default']
+  const SidebarCollapseToggle: typeof import('./../components/common/sidebar-collapse-toggle.vue')['default']
   const Skeleton: typeof import('./../components/Skeleton/skeleton.vue')['default']
   const SkeletonPage: typeof import('./../components/Skeleton/SkeletonPage.vue')['default']
   const SmartIcon: typeof import('./../components/business/smart-icon/SmartIcon.vue')['default']

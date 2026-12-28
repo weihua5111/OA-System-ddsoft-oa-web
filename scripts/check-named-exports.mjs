@@ -71,16 +71,114 @@ const UNIT = '\u0001'; // 掩码占位符
 
 /** 判断 `/` 是正则字面量起点还是除号：看前一个有效字符 */
 const REGEX_OK_PREV = /[=(,:[!&|?{};+\-*~^%<>]$/;
+/**
+ * 20261227：这些关键字（或语句位置关键字）后面出现的 `/` 一定是正则字面量起点。
+ * 旧实现只看前一个非空白字符（`return` 的 `n` 不在 REGEX_OK_PREV 里），
+ * 导致 `return /["'\r\n]/.test(v)` 被当成除号，后半文件掩码整体错位、误报大批 MISSING_EXPORT。
+ */
+const REGEX_OK_KEYWORDS = new Set(['return', 'typeof', 'case', 'in', 'of', 'new', 'delete', 'void', 'throw', 'yield', 'await', 'instanceof', 'do', 'else']);
 
 function maskCode(src) {
   const out = src.split('');
   const n = src.length;
   let i = 0;
   let prevSig = '';
+  let lastWord = '';
+  const isIdentChar = ch => /[A-Za-z0-9_$]/.test(ch);
   /** 把 [from,to) 的内容字符变 UNIT（保留换行） */
   const blank = (from, to, ch) => {
     for (let k = from; k < to; k++) if (out[k] !== '\n') out[k] = ch;
   };
+  /** 跳过引号字符串（j 指向开引号），返回闭引号之后的索引；未闭合返回 n */
+  function skipQuoted(j, q) {
+    j++;
+    while (j < n) {
+      if (src[j] === '\\') { j += 2; continue; }
+      if (src[j] === q) return j + 1;
+      j++;
+    }
+    return n;
+  }
+  /** 跳过正则字面量（j 指向起始 `/`），返回结束 `/` 之后的索引；遇换行视为非正则返回 -1 */
+  function skipRegex(j) {
+    let k = j + 1;
+    let inClass = false;
+    while (k < n) {
+      const d = src[k];
+      if (d === '\\') { k += 2; continue; }
+      if (d === '[') inClass = true;
+      else if (d === ']') inClass = false;
+      else if (d === '/' && !inClass) return k + 1;
+      else if (d === '\n') return -1;
+      k++;
+    }
+    return -1;
+  }
+  function skipLineComment(j) {
+    while (j < n && src[j] !== '\n') j++;
+    return j;
+  }
+  function skipBlockComment(j) {
+    j += 2;
+    while (j < n && !(src[j] === '*' && src[j + 1] === '/')) j++;
+    return Math.min(j + 2, n);
+  }
+  /** 当前位置能否开始正则字面量：前一个有效字符或前一个关键字 */
+  function regexAllowed(p, word) {
+    return REGEX_OK_PREV.test(p) || REGEX_OK_KEYWORDS.has(word);
+  }
+  /**
+   * 扫模板字符串（start 指向开反引号），返回闭反引号索引（未闭合返回 n）。
+   * 20261227：必须识别 `${ ... }` 表达式内的嵌套模板字符串 / 字符串 / 正则 / 注释 / 花括号，
+   * 旧实现遇下一个未转义反引号即结束，嵌套模板会让掩码在字符串中途收尾，后续代码整体错位。
+   */
+  function scanTemplate(start) {
+    let j = start + 1;
+    while (j < n) {
+      const d = src[j];
+      if (d === '\\') { j += 2; continue; }
+      if (d === '`') return j;
+      if (d === '$' && src[j + 1] === '{') { j = scanTemplateExpr(j + 2); continue; }
+      j++;
+    }
+    return n;
+  }
+  /** 扫 `${ ... }` 内表达式（j 指向 `${` 之后），返回与之匹配的 `}` 之后的索引 */
+  function scanTemplateExpr(j) {
+    let depth = 1;
+    let p = '('; // 表达式开头保守视为可接正则
+    let word = '';
+    while (j < n) {
+      const d = src[j];
+      if (d === '/' && src[j + 1] === '/') { j = skipLineComment(j); continue; }
+      if (d === '/' && src[j + 1] === '*') { j = skipBlockComment(j); continue; }
+      if (d === '/') {
+        if (regexAllowed(p, word)) {
+          const e = skipRegex(j);
+          if (e > 0) { j = e; p = '/'; word = ''; continue; }
+        }
+        p = '/'; word = ''; j++; continue;
+      }
+      if (d === '"' || d === "'") { j = skipQuoted(j, d); p = d; word = ''; continue; }
+      if (d === '`') { j = Math.min(scanTemplate(j) + 1, n); p = '`'; word = ''; continue; }
+      if (isIdentChar(d)) {
+        let k = j;
+        while (k < n && isIdentChar(src[k])) k++;
+        word = src.slice(j, k);
+        p = src[k - 1];
+        j = k;
+        continue;
+      }
+      if (d === '{') depth++;
+      else if (d === '}') {
+        depth--;
+        if (depth === 0) return j + 1;
+      }
+      if (!/\s/.test(d)) { p = d; word = ''; }
+      j++;
+    }
+    return n;
+  }
   while (i < n) {
     const c = src[i];
     const nx = src[i + 1];
@@ -105,40 +203,47 @@ function maskCode(src) {
       i = j + 2;
       continue;
     }
-    if (c === '"' || c === "'" || c === '`') {
-      let j = i + 1;
-      while (j < n) {
-        if (src[j] === '\\') { j += 2; continue; }
-        if (src[j] === c) break;
-        j++;
-      }
-      blank(i + 1, Math.min(j, n), UNIT);
+    if (c === '`') {
+      // 20261227：模板字符串整体掩码（含 ${} 内表达式），由 scanTemplate 正确定位闭反引号
+      const end = scanTemplate(i);
+      blank(i + 1, Math.min(end, n), UNIT);
+      prevSig = '`';
+      lastWord = '';
+      i = Math.min(end + 1, n);
+      continue;
+    }
+    if (c === '"' || c === "'") {
+      const after = skipQuoted(i, c);
+      const closeIdx = after <= n && src[after - 1] === c && after - 1 > i ? after - 1 : n;
+      blank(i + 1, Math.min(closeIdx, n), UNIT);
       prevSig = c;
-      i = Math.min(j + 1, n);
+      lastWord = '';
+      i = after;
       continue;
     }
     // 正则字面量：只在"这里不可能是除号"时按正则处理，避免 `a / b` 被误判
-    if (c === '/' && REGEX_OK_PREV.test(prevSig)) {
-      let j = i + 1;
-      let inClass = false;
-      let ok = false;
-      while (j < n) {
-        const d = src[j];
-        if (d === '\\') { j += 2; continue; }
-        if (d === '[') inClass = true;
-        else if (d === ']') inClass = false;
-        else if (d === '/' && !inClass) { ok = true; break; }
-        else if (d === '\n') break;
-        j++;
-      }
-      if (ok) {
-        blank(i + 1, j, UNIT);
+    if (c === '/' && regexAllowed(prevSig, lastWord)) {
+      const after = skipRegex(i);
+      if (after > 0) {
+        blank(i + 1, after - 1, UNIT);
         prevSig = '/';
-        i = j + 1;
+        lastWord = '';
+        i = after;
         continue;
       }
     }
-    if (!/\s/.test(c)) prevSig = c;
+    if (isIdentChar(c)) {
+      let k = i;
+      while (k < n && isIdentChar(src[k])) k++;
+      lastWord = src.slice(i, k);
+      prevSig = src[k - 1];
+      i = k;
+      continue;
+    }
+    if (!/\s/.test(c)) {
+      prevSig = c;
+      lastWord = '';
+    }
     i++;
   }
   return out.join('');

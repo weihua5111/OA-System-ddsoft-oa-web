@@ -29,6 +29,15 @@ export interface EconReport {
   findings: number;
 }
 
+export interface EconFinding {
+  id: string;
+  title: string;
+  severity: Severity;
+  status: 'OPEN' | 'RECTIFYING' | 'CLOSED';
+  owner: string;
+  dueDate: string;
+}
+
 export interface EconResp {
   id: string;
   code: string;
@@ -44,6 +53,7 @@ export interface EconResp {
   findings: number;
   owner: string;
   updatedAt: string;
+  findingList?: EconFinding[];
 }
 
 export const ECON_STATUS_MAP: Record<EconStatus, string> = {
@@ -1440,4 +1450,403 @@ export function reconcileRetry(id: string): ReconcileBatch {
   item.checkedAt = now();
   item.note = '重新对账任务已发起，差异将在归集后更新';
   return clone(item);
+}
+
+// ================= 20261227-C10 深度补齐：台账 / 子表 / 状态流转维护（演示内存态，刷新复位） =================
+
+function touch(item: { updatedAt?: string }): void {
+  item.updatedAt = now();
+}
+
+// ---------- 经济责任 ----------
+
+export interface EconUpdateCmd {
+  leaderName?: string;
+  orgName?: string;
+  position?: string;
+  tenureStart?: string;
+  tenureEnd?: string;
+  auditYear?: number;
+  owner?: string;
+}
+
+function validateEconCmd(cmd: EconUpdateCmd): void {
+  if (cmd.leaderName !== undefined && !cmd.leaderName.trim()) throw new Error('AUD-ERP-400 领导人员姓名不能为空');
+  if (cmd.orgName !== undefined && !cmd.orgName.trim()) throw new Error('AUD-ERP-400 被审计单位不能为空');
+  if (cmd.tenureStart && cmd.tenureEnd && cmd.tenureEnd < cmd.tenureStart) {
+    throw new Error('AUD-ERP-400 任期结束日期不能早于开始日期');
+  }
+}
+
+function textOr(v: string | undefined, oldValue: string): string {
+  if (v === undefined) return oldValue;
+  return v.trim() || oldValue;
+}
+
+export function econRespUpdate(id: string, cmd: EconUpdateCmd): void {
+  const item = specialCoreState.econResp.find(i => i.id === id);
+  if (!item) throw new Error('AUD-ERP-404 任期台账不存在');
+  if (item.status === 'CLOSED') throw new Error('AUD-ERP-422 已归档台账为只读，不能编辑');
+  validateEconCmd(cmd);
+  Object.assign(item, {
+    leaderName: textOr(cmd.leaderName, item.leaderName),
+    orgName: textOr(cmd.orgName, item.orgName),
+    position: textOr(cmd.position, item.position),
+    tenureStart: cmd.tenureStart ?? item.tenureStart,
+    tenureEnd: cmd.tenureEnd ?? item.tenureEnd,
+    auditYear: cmd.auditYear ?? item.auditYear,
+    owner: textOr(cmd.owner, item.owner)
+  });
+  touch(item);
+}
+
+export function econRespRemove(id: string): void {
+  const idx = specialCoreState.econResp.findIndex(i => i.id === id);
+  if (idx < 0) throw new Error('AUD-ERP-404 任期台账不存在');
+  if (specialCoreState.econResp[idx].status === 'CLOSED') throw new Error('AUD-ERP-422 已归档台账不能删除');
+  specialCoreState.econResp.splice(idx, 1);
+}
+
+const ECON_NEXT: Record<EconStatus, EconStatus[]> = {
+  DRAFT: ['ONGOING'],
+  ONGOING: ['REPORTED', 'CLOSED'],
+  REPORTED: ['CLOSED'],
+  CLOSED: []
+};
+
+export function econRespStatus(id: string, status: EconStatus): void {
+  const item = specialCoreState.econResp.find(i => i.id === id);
+  if (!item) throw new Error('AUD-ERP-404 任期台账不存在');
+  if (!ECON_NEXT[item.status].includes(status)) {
+    throw new Error(`AUD-ERP-422 非法状态流转：${ECON_STATUS_MAP[item.status]} → ${ECON_STATUS_MAP[status]}`);
+  }
+  item.status = status;
+  touch(item);
+}
+
+export interface EconScoreCmd {
+  dimension: string;
+  score: number;
+  note: string;
+}
+
+export function econScoreSave(id: string, cmd: EconScoreCmd): void {
+  const item = specialCoreState.econResp.find(i => i.id === id);
+  if (!item) throw new Error('AUD-ERP-404 任期台账不存在');
+  if (item.status === 'CLOSED') throw new Error('AUD-ERP-422 已归档台账不能修改评分');
+  const target = item.scores.find(s => s.dimension === cmd.dimension);
+  if (!target) throw new Error('AUD-ERP-404 评分维度不存在');
+  if (!Number.isFinite(cmd.score) || cmd.score < 0 || cmd.score > target.fullMark) {
+    throw new Error(`AUD-ERP-400 评分须在 0-${target.fullMark} 之间`);
+  }
+  target.score = Math.round(cmd.score);
+  target.note = cmd.note.trim();
+  touch(item);
+}
+
+export function econFindingAdd(id: string, cmd: Omit<EconFinding, 'id'>): string {
+  const item = specialCoreState.econResp.find(i => i.id === id);
+  if (!item) throw new Error('AUD-ERP-404 任期台账不存在');
+  if (item.status === 'CLOSED') throw new Error('AUD-ERP-422 已归档台账不能新增发现');
+  if (!cmd.title.trim()) throw new Error('AUD-ERP-400 问题标题不能为空');
+  const finding: EconFinding = { ...cmd, title: cmd.title.trim(), id: nextId('ERF') };
+  if (!item.findingList) item.findingList = [];
+  item.findingList.unshift(finding);
+  item.findings = item.findingList.length;
+  touch(item);
+  return finding.id;
+}
+
+export function econFindingUpdate(id: string, findingId: string, patch: Partial<Omit<EconFinding, 'id'>>): void {
+  const item = specialCoreState.econResp.find(i => i.id === id);
+  const finding = item?.findingList?.find(f => f.id === findingId);
+  if (!item || !finding) throw new Error('AUD-ERP-404 审计发现不存在');
+  if (item.status === 'CLOSED') throw new Error('AUD-ERP-422 已归档台账不能修改发现');
+  Object.assign(finding, patch);
+  item.findings = item.findingList?.length ?? item.findings;
+  touch(item);
+}
+
+export function econFindingRemove(id: string, findingId: string): void {
+  const item = specialCoreState.econResp.find(i => i.id === id);
+  if (!item?.findingList) throw new Error('AUD-ERP-404 审计发现不存在');
+  const idx = item.findingList.findIndex(f => f.id === findingId);
+  if (idx < 0) throw new Error('AUD-ERP-404 审计发现不存在');
+  item.findingList.splice(idx, 1);
+  item.findings = item.findingList.length;
+  touch(item);
+}
+
+// ---------- 工程审计 ----------
+
+export interface EngCmd {
+  code?: string;
+  name: string;
+  location?: string;
+  investWan?: number;
+  budgetWan?: number;
+  owner?: string;
+  startedAt?: string;
+}
+
+export function engProjectCreate(cmd: EngCmd): string {
+  if (!cmd.name.trim()) throw new Error('AUD-ENG-400 项目名称不能为空');
+  const id = nextId('ENG');
+  const item: EngProject = {
+    id,
+    code: cmd.code?.trim() || id,
+    name: cmd.name.trim(),
+    location: cmd.location?.trim() || '待补充',
+    investWan: Number(cmd.investWan) || 0,
+    progress: 0,
+    status: 'ONGOING',
+    budgetWan: Number(cmd.budgetWan) || Number(cmd.investWan) || 0,
+    actualWan: 0,
+    overPct: 0,
+    nodes: [{ name: '立项审批', status: 'DONE', date: cmd.startedAt || now().slice(0, 10) }],
+    reviewers: [],
+    owner: cmd.owner?.trim() || '工程审计组',
+    startedAt: cmd.startedAt || now().slice(0, 10)
+  };
+  specialCoreState.engProjects.unshift(item);
+  return id;
+}
+
+export function engProjectUpdate(id: string, cmd: Partial<EngCmd>): void {
+  const item = specialCoreState.engProjects.find(i => i.id === id);
+  if (!item) throw new Error('AUD-ENG-404 工程项目不存在');
+  if (item.status === 'FINALED') throw new Error('AUD-ENG-422 已决算项目为只读');
+  if (cmd.name !== undefined && !cmd.name.trim()) throw new Error('AUD-ENG-400 项目名称不能为空');
+  Object.assign(item, {
+    code: cmd.code?.trim() || item.code,
+    name: cmd.name?.trim() ?? item.name,
+    location: cmd.location?.trim() ?? item.location,
+    investWan: cmd.investWan ?? item.investWan,
+    budgetWan: cmd.budgetWan ?? item.budgetWan,
+    owner: cmd.owner?.trim() || item.owner,
+    startedAt: cmd.startedAt || item.startedAt
+  });
+  if (item.budgetWan > 0) item.overPct = Math.round(((item.actualWan - item.budgetWan) / item.budgetWan) * 1000) / 10;
+}
+
+export function engProjectRemove(id: string): void {
+  const idx = specialCoreState.engProjects.findIndex(i => i.id === id);
+  if (idx < 0) throw new Error('AUD-ENG-404 工程项目不存在');
+  if (specialCoreState.engProjects[idx].status === 'FINALED') throw new Error('AUD-ENG-422 已决算项目不能删除');
+  specialCoreState.engProjects.splice(idx, 1);
+}
+
+const ENG_NEXT: Record<EngStatus, EngStatus[]> = {
+  ONGOING: ['SETTLED', 'SUSPENDED'],
+  SETTLED: ['FINALED', 'ONGOING'],
+  FINALED: [],
+  SUSPENDED: ['ONGOING']
+};
+
+export function engProjectStatus(id: string, status: EngStatus): void {
+  const item = specialCoreState.engProjects.find(i => i.id === id);
+  if (!item) throw new Error('AUD-ENG-404 工程项目不存在');
+  if (!ENG_NEXT[item.status].includes(status)) {
+    throw new Error(`AUD-ENG-422 非法状态流转：${ENG_STATUS_MAP[item.status]} → ${ENG_STATUS_MAP[status]}`);
+  }
+  item.status = status;
+}
+
+export function engNodeAdd(id: string, node: EngNode): void {
+  const item = specialCoreState.engProjects.find(i => i.id === id);
+  if (!item) throw new Error('AUD-ENG-404 工程项目不存在');
+  if (!node.name.trim()) throw new Error('AUD-ENG-400 节点名称不能为空');
+  item.nodes.push({ ...node, name: node.name.trim() });
+}
+
+export function engNodeRemove(id: string, index: number): void {
+  const item = specialCoreState.engProjects.find(i => i.id === id);
+  if (!item) throw new Error('AUD-ENG-404 工程项目不存在');
+  if (index < 0 || index >= item.nodes.length) throw new Error('AUD-ENG-404 节点不存在');
+  item.nodes.splice(index, 1);
+}
+
+export function engReviewerAdd(id: string, reviewer: EngReviewer): void {
+  const item = specialCoreState.engProjects.find(i => i.id === id);
+  if (!item) throw new Error('AUD-ENG-404 工程项目不存在');
+  if (!reviewer.org.trim()) throw new Error('AUD-ENG-400 审计/评审单位不能为空');
+  item.reviewers.push({ ...reviewer, org: reviewer.org.trim() });
+}
+
+export function engReviewerRemove(id: string, index: number): void {
+  const item = specialCoreState.engProjects.find(i => i.id === id);
+  if (!item) throw new Error('AUD-ENG-404 工程项目不存在');
+  if (index < 0 || index >= item.reviewers.length) throw new Error('AUD-ENG-404 评审记录不存在');
+  item.reviewers.splice(index, 1);
+}
+
+// ---------- 合同采购 ----------
+
+export interface ContractCmd {
+  code?: string;
+  name: string;
+  type: ContractType;
+  riskLevel: RiskLevel;
+  signDate: string;
+  performStartDate?: string;
+  backSignDays?: number;
+  amountWan?: number;
+  counterparty: string;
+  reviewer?: string;
+  summary?: string;
+}
+
+export function contractCreate(cmd: ContractCmd): string {
+  if (!cmd.name.trim()) throw new Error('AUD-HT-400 合同名称不能为空');
+  if (!cmd.counterparty.trim()) throw new Error('AUD-HT-400 相对方不能为空');
+  if (!cmd.signDate) throw new Error('AUD-HT-400 签订日期不能为空');
+  const id = nextId('HT');
+  const item: ContractAudit = {
+    id,
+    code: cmd.code?.trim() || id,
+    name: cmd.name.trim(),
+    type: cmd.type,
+    riskLevel: cmd.riskLevel,
+    signDate: cmd.signDate,
+    performStartDate: cmd.performStartDate || cmd.signDate,
+    backSignDays: Number(cmd.backSignDays) || 0,
+    amountWan: Number(cmd.amountWan) || 0,
+    counterparty: cmd.counterparty.trim(),
+    status: 'PRECHECK',
+    reviewer: cmd.reviewer?.trim() || '合同审计组',
+    summary: cmd.summary?.trim() || '',
+    opinion: ''
+  };
+  specialCoreState.contracts.unshift(item);
+  return id;
+}
+
+export function contractUpdate(id: string, cmd: Partial<ContractCmd>): void {
+  const item = specialCoreState.contracts.find(i => i.id === id);
+  if (!item) throw new Error('AUD-HT-404 合同台账不存在');
+  if (item.status === 'PASSED') throw new Error('AUD-HT-422 已预审通过合同不能直接编辑，请走复审');
+  if (cmd.name !== undefined && !cmd.name.trim()) throw new Error('AUD-HT-400 合同名称不能为空');
+  Object.assign(item, {
+    code: cmd.code?.trim() || item.code,
+    name: cmd.name?.trim() ?? item.name,
+    type: cmd.type ?? item.type,
+    riskLevel: cmd.riskLevel ?? item.riskLevel,
+    signDate: cmd.signDate ?? item.signDate,
+    performStartDate: cmd.performStartDate ?? item.performStartDate,
+    backSignDays: cmd.backSignDays ?? item.backSignDays,
+    amountWan: cmd.amountWan ?? item.amountWan,
+    counterparty: cmd.counterparty?.trim() ?? item.counterparty,
+    reviewer: cmd.reviewer?.trim() || item.reviewer,
+    summary: cmd.summary ?? item.summary
+  });
+}
+
+export function contractRemove(id: string): void {
+  const idx = specialCoreState.contracts.findIndex(i => i.id === id);
+  if (idx < 0) throw new Error('AUD-HT-404 合同台账不存在');
+  if (specialCoreState.contracts[idx].status === 'PASSED') throw new Error('AUD-HT-422 已通过预审的合同不能删除');
+  specialCoreState.contracts.splice(idx, 1);
+}
+
+// ---------- 费用资金 ----------
+
+export interface ExpenseRuleCmd {
+  code?: string;
+  name: string;
+  severity: Severity;
+  ruleText: string;
+  owner?: string;
+}
+
+export function expenseRuleCreate(cmd: ExpenseRuleCmd): string {
+  if (!cmd.name.trim()) throw new Error('AUD-FEE-400 规则名称不能为空');
+  if (!cmd.ruleText.trim()) throw new Error('AUD-FEE-400 规则口径不能为空');
+  const id = nextId('FEE');
+  const item: ExpenseRule = {
+    id,
+    code: cmd.code?.trim() || id,
+    name: cmd.name.trim(),
+    hitCount: 0,
+    amountWan: 0,
+    severity: cmd.severity,
+    ruleText: cmd.ruleText.trim(),
+    hits: [],
+    owner: cmd.owner?.trim() || '费用审计组',
+    updatedAt: now()
+  };
+  specialCoreState.expenseRules.unshift(item);
+  return id;
+}
+
+export function expenseRuleUpdate(id: string, cmd: Partial<ExpenseRuleCmd>): void {
+  const item = specialCoreState.expenseRules.find(i => i.id === id);
+  if (!item) throw new Error('AUD-FEE-404 费用规则不存在');
+  if (cmd.name !== undefined && !cmd.name.trim()) throw new Error('AUD-FEE-400 规则名称不能为空');
+  if (cmd.ruleText !== undefined && !cmd.ruleText.trim()) throw new Error('AUD-FEE-400 规则口径不能为空');
+  Object.assign(item, {
+    code: cmd.code?.trim() || item.code,
+    name: cmd.name?.trim() ?? item.name,
+    severity: cmd.severity ?? item.severity,
+    ruleText: cmd.ruleText?.trim() ?? item.ruleText,
+    owner: cmd.owner?.trim() || item.owner
+  });
+  touch(item);
+}
+
+export function expenseRuleRemove(id: string): void {
+  const idx = specialCoreState.expenseRules.findIndex(i => i.id === id);
+  if (idx < 0) throw new Error('AUD-FEE-404 费用规则不存在');
+  specialCoreState.expenseRules.splice(idx, 1);
+}
+
+export function expenseHitAdd(ruleId: string, hit: ExpenseHit): void {
+  const rule = specialCoreState.expenseRules.find(i => i.id === ruleId);
+  if (!rule) throw new Error('AUD-FEE-404 费用规则不存在');
+  if (!hit.voucherNo.trim() || !hit.summary.trim()) throw new Error('AUD-FEE-400 凭证号与摘要不能为空');
+  rule.hits.unshift({ ...hit, voucherNo: hit.voucherNo.trim(), summary: hit.summary.trim() });
+  rule.hitCount = rule.hits.length;
+  rule.amountWan = Math.round(rule.hits.reduce((s, h) => s + (Number(h.amountWan) || 0), 0) * 100) / 100;
+  touch(rule);
+}
+
+export function expenseHitRemove(ruleId: string, index: number): void {
+  const rule = specialCoreState.expenseRules.find(i => i.id === ruleId);
+  if (!rule) throw new Error('AUD-FEE-404 费用规则不存在');
+  if (index < 0 || index >= rule.hits.length) throw new Error('AUD-FEE-404 命中记录不存在');
+  rule.hits.splice(index, 1);
+  rule.hitCount = rule.hits.length;
+  rule.amountWan = Math.round(rule.hits.reduce((s, h) => s + (Number(h.amountWan) || 0), 0) * 100) / 100;
+  touch(rule);
+}
+
+export function bankAccountStatus(id: string, status: BankAccount['status']): void {
+  const account = specialCoreState.bankAccounts.find(i => i.id === id);
+  if (!account) throw new Error('AUD-BANK-404 银行账户不存在');
+  if (account.status === 'CLOSED' && status !== 'CLOSED') throw new Error('AUD-BANK-422 已销户账户不能恢复');
+  account.status = status;
+}
+
+export function reconcileCreate(cmd: { period: string; owner?: string; note?: string }): string {
+  if (!cmd.period.trim()) throw new Error('AUD-REC-400 对账期间不能为空');
+  const id = nextId('REC');
+  const batch: ReconcileBatch = {
+    id,
+    code: id,
+    period: cmd.period.trim(),
+    diffCount: 0,
+    diffAmountWan: 0,
+    status: 'RUNNING',
+    owner: cmd.owner?.trim() || '资金审计组',
+    checkedAt: now(),
+    note: cmd.note?.trim() || '对账任务已发起，等待银行流水归集'
+  };
+  specialCoreState.reconcileBatches.unshift(batch);
+  return id;
+}
+
+export function reconcileRemove(id: string): void {
+  const idx = specialCoreState.reconcileBatches.findIndex(i => i.id === id);
+  if (idx < 0) throw new Error('AUD-REC-404 对账批次不存在');
+  if (specialCoreState.reconcileBatches[idx].status === 'RUNNING') throw new Error('AUD-REC-422 对账进行中不能删除');
+  specialCoreState.reconcileBatches.splice(idx, 1);
 }

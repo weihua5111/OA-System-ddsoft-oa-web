@@ -2,8 +2,8 @@
  * D5 八张任务卡的能力投影入口：只做「意图 → 已注册 Action / 经典路由」的确定性映射，
  * 不承载业务规则、状态机与授权决策；所有 Schema 仍经 adaptBackendSchema + validateShellSchema 校验。
  */
-import { adaptBackendSchema, derivePolicyDecisions } from './adapter';
 import type { ActionManifestItem } from '@/service/api/ai-action';
+import { adaptBackendSchema, derivePolicyDecisions } from './adapter';
 import {
   type DualTrackProjection,
   type HandoffContext,
@@ -422,12 +422,15 @@ export function buildD5RawSchema(card: D5TaskCard): Record<string, unknown> {
       {
         component: 'form',
         title: '意图动作',
-        children: card.actions.map(a => ({
-          component: 'button',
-          label: a.label,
-          action: a.action,
-          payload: { riskLevel: a.riskLevel, fallbackRoute: card.fallback.classicRoute }
-        }))
+        children: [
+          { component: 'input', name: 'intent', label: '业务意图', value: card.intent },
+          ...card.actions.map(a => ({
+            component: 'button',
+            label: a.label,
+            action: a.action,
+            payload: { riskLevel: a.riskLevel, fallbackRoute: card.fallback.classicRoute }
+          }))
+        ]
       }
     ]
   };
@@ -455,6 +458,8 @@ export function projectD5Capability(
   };
 }
 
+// 既有公开签名（D5CapabilityEntry.vue 与 d5Projection.spec.ts 调用点依赖 4 参形状），本次仅保留原语义
+// eslint-disable-next-line max-params
 export function resolveD5Handoff(
   cardId: string,
   reason: string,

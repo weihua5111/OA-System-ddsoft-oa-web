@@ -12,25 +12,37 @@ import {
   NDrawerContent,
   NEmpty,
   NInput,
+  NModal,
+  NPopconfirm,
   NSelect,
   NSpin,
   NTag
 } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
-import { stratCoreApi } from '../api/strat-core-ext-api';
+import { c10StratCoreApi, stratCoreApi } from '../api/strat-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { C10TraceList, createPageTrail, exportTableCsv, fileStamp, requireFields } from '../demo/ext/depth-C10';
 import {
   ACTION_STATUS_MAP,
   ACTION_STATUS_OPTIONS,
   type ActionStatus,
+  type ActionUpdateCmd,
+  type GoalCmd,
   RISK_LEVEL_MAP,
+  type RiskLevel,
   type StrategyAction,
   type StrategyGoal
 } from '../demo/ext/strat-core';
 import PageAiAdvice from '../components/PageAiAdvice.vue';
+import SpecialMethodPanel from '../special/parts/SpecialMethodPanel.vue';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
+const riskOptions = (Object.keys(RISK_LEVEL_MAP) as RiskLevel[]).map(k => ({ label: RISK_LEVEL_MAP[k], value: k }));
+
 defineOptions({ name: 'AuditStrategyAudit' });
+
+const pageTrail = createPageTrail();
 
 function pad2(n: number): string {
   return String(n).padStart(2, '0');
@@ -148,6 +160,7 @@ function openDetail(item: StrategyAction): void {
 const modal = reactive({
   show: false,
   saving: false,
+  editingId: '',
   form: {
     name: '',
     ownerDept: '',
@@ -156,12 +169,15 @@ const modal = reactive({
     milestone: '',
     targetDesc: '',
     dueAt: todayStr(),
-    riskNote: ''
+    riskNote: '',
+    riskLevel: 'LOW' as RiskLevel,
+    progress: 0,
+    status: 'NOT_STARTED' as ActionStatus
   }
 });
 
-function openCreate(): void {
-  modal.form = {
+function emptyForm() {
+  return {
     name: '',
     ownerDept: '',
     ownerName: '',
@@ -169,19 +185,45 @@ function openCreate(): void {
     milestone: '',
     targetDesc: '',
     dueAt: todayStr(),
-    riskNote: ''
+    riskNote: '',
+    riskLevel: 'LOW' as RiskLevel,
+    progress: 0,
+    status: 'NOT_STARTED' as ActionStatus
+  };
+}
+
+function openCreate(): void {
+  modal.editingId = '';
+  modal.form = emptyForm();
+  modal.show = true;
+}
+
+function openEdit(a: StrategyAction): void {
+  modal.editingId = a.id;
+  modal.form = {
+    name: a.name,
+    ownerDept: a.ownerDept,
+    ownerName: a.ownerName,
+    year: a.year,
+    milestone: a.milestone,
+    targetDesc: a.targetDesc,
+    dueAt: a.dueAt,
+    riskNote: a.riskNote,
+    riskLevel: a.riskLevel,
+    progress: a.progress,
+    status: a.status
   };
   modal.show = true;
 }
 
 async function submit(): Promise<void> {
   const f = modal.form;
-  if (!f.name.trim()) {
-    toastError('请填写举措名称');
-    return;
-  }
-  if (!f.ownerDept.trim()) {
-    toastError('请填写责任部门');
+  const msg = requireFields([
+    { label: '举措名称', value: f.name },
+    { label: '责任部门', value: f.ownerDept }
+  ]);
+  if (msg) {
+    toastError(msg);
     return;
   }
   if (!f.dueAt) {
@@ -190,14 +232,177 @@ async function submit(): Promise<void> {
   }
   modal.saving = true;
   try {
-    await stratCoreApi.action.create(f);
-    toastOk('战略审计事项已发起');
+    if (modal.editingId) {
+      const cmd: ActionUpdateCmd = {
+        name: f.name,
+        ownerDept: f.ownerDept,
+        ownerName: f.ownerName,
+        year: f.year,
+        milestone: f.milestone,
+        targetDesc: f.targetDesc,
+        dueAt: f.dueAt,
+        riskLevel: f.riskLevel,
+        riskNote: f.riskNote,
+        progress: Number(f.progress) || 0,
+        status: f.status
+      };
+      await c10StratCoreApi.action.update(modal.editingId, cmd);
+      pageTrail.push('编辑战略举措', f.name);
+      toastOk('战略举措已更新');
+    } else {
+      await stratCoreApi.action.create({
+        name: f.name,
+        ownerDept: f.ownerDept,
+        ownerName: f.ownerName,
+        year: f.year,
+        milestone: f.milestone,
+        targetDesc: f.targetDesc,
+        dueAt: f.dueAt,
+        riskNote: f.riskNote
+      });
+      pageTrail.push('发起战略审计事项', f.name);
+      toastOk('战略审计事项已发起');
+    }
     modal.show = false;
     await load();
+    if (detail.item && detail.item.id === modal.editingId) {
+      const fresh = rows.value.find(r => r.id === modal.editingId);
+      if (fresh) detail.item = fresh;
+    }
   } catch (e) {
     toastError(e);
   } finally {
     modal.saving = false;
+  }
+}
+
+async function removeAction(a: StrategyAction): Promise<void> {
+  try {
+    await c10StratCoreApi.action.remove(a.id);
+    pageTrail.push('删除战略举措', a.code);
+    toastOk(`举措 ${a.code} 已删除`);
+    if (detail.item?.id === a.id) detail.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+const progressModal = reactive({ show: false, saving: false, id: '', progress: 0 });
+
+function openProgress(a: StrategyAction): void {
+  progressModal.id = a.id;
+  progressModal.progress = a.progress;
+  progressModal.show = true;
+}
+
+async function submitProgress(): Promise<void> {
+  try {
+    await c10StratCoreApi.action.progress(progressModal.id, Number(progressModal.progress) || 0);
+    pageTrail.push('更新举措进度', `进度 ${progressModal.progress}%`);
+    toastOk('推进进度已更新，达 100% 自动标记完成');
+    progressModal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+// ---------------- 战略目标维护 ----------------
+
+const goalModal = reactive({ show: false, saving: false, editingId: '', form: emptyGoal() });
+
+function emptyGoal(): GoalCmd {
+  return { name: '', target: 0, actual: 0, note: '' };
+}
+
+function openGoalCreate(): void {
+  goalModal.editingId = '';
+  goalModal.form = emptyGoal();
+  goalModal.show = true;
+}
+
+function openGoalEdit(g: StrategyGoal): void {
+  goalModal.editingId = g.id;
+  goalModal.form = { name: g.name, target: g.target, actual: g.actual, note: g.note };
+  goalModal.show = true;
+}
+
+async function submitGoal(): Promise<void> {
+  const f = goalModal.form;
+  if (!f.name.trim()) {
+    toastError('请填写目标名称');
+    return;
+  }
+  if (Number(f.target) <= 0) {
+    toastError('目标值必须为正数');
+    return;
+  }
+  goalModal.saving = true;
+  try {
+    if (goalModal.editingId) {
+      await c10StratCoreApi.goal.update(goalModal.editingId, f);
+      pageTrail.push('编辑战略目标', f.name);
+      toastOk('战略目标已更新，达成率已重算');
+    } else {
+      await c10StratCoreApi.goal.create(f);
+      pageTrail.push('新增战略目标', f.name);
+      toastOk('战略目标已新增');
+    }
+    goalModal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    goalModal.saving = false;
+  }
+}
+
+async function removeGoal(g: StrategyGoal): Promise<void> {
+  try {
+    await c10StratCoreApi.goal.remove(g.id);
+    pageTrail.push('删除战略目标', g.code);
+    toastOk(`目标 ${g.code} 已删除`);
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function exportCsv(): Promise<void> {
+  try {
+    const page = await stratCoreApi.action.page({
+      status: query.status || undefined,
+      year: query.year || undefined,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
+    });
+    if (!page.rows.length) {
+      toastError('当前筛选结果为空，无可导出数据');
+      return;
+    }
+    exportTableCsv(
+      `战略举措台账-${fileStamp()}.csv`,
+      [
+        { title: '编号', key: 'code' },
+        { title: '举措名称', key: 'name' },
+        { title: '责任部门', key: 'ownerDept' },
+        { title: '责任人', key: 'ownerName' },
+        { title: '年度', key: 'year' },
+        { title: '里程碑', key: 'milestone' },
+        { title: '目标描述', key: 'targetDesc' },
+        { title: '计划完成', key: 'dueAt' },
+        { title: '进度(%)', key: 'progress' },
+        { title: '状态', render: (r: StrategyAction) => ACTION_STATUS_MAP[r.status] },
+        { title: '风险', render: (r: StrategyAction) => RISK_LEVEL_MAP[r.riskLevel] },
+        { title: '风险说明', key: 'riskNote' }
+      ],
+      page.rows
+    );
+    toastOk(`已按当前筛选导出 ${page.rows.length} 条举措（CSV）`);
+  } catch (e) {
+    toastError(e, '导出失败');
   }
 }
 
@@ -247,10 +452,20 @@ const actionColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 96,
+    width: 220,
     render: (a: StrategyAction) =>
       h('div', { class: 'ops' }, [
-        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(a) }, () => '详情')
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(a) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(a) }, () => '编辑'),
+        h(NButton, { text: true, type: 'info', size: 'tiny', onClick: () => openProgress(a) }, () => '进度'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeAction(a) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除战略举措 ${a.code}？仅作用于演示内存态。`
+          }
+        )
       ])
   }
 ];
@@ -292,6 +507,7 @@ const actionColumns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportCsv">导出 CSV</NButton>
       <NButton size="small" type="primary" @click="openCreate">发起战略审计</NButton>
     </template>
 
@@ -299,14 +515,26 @@ const actionColumns = [
       <div v-for="g in goals" :key="g.id" class="goal-card">
         <div class="goal-head">
           <span class="goal-name" :title="g.name">{{ g.name }}</span>
-          <span class="goal-val">{{ g.attainment }}%</span>
+          <span class="goal-head-right">
+            <span class="goal-val">{{ g.attainment }}%</span>
+            <NButton size="tiny" text type="primary" @click="openGoalEdit(g)">维护</NButton>
+            <NPopconfirm @positive-click="removeGoal(g)">
+              <template #trigger>
+                <NButton size="tiny" text type="error">删除</NButton>
+              </template>
+              确认删除该战略目标？
+            </NPopconfirm>
+          </span>
         </div>
         <div class="goal-track">
           <i class="goal-fill" :class="{ lag: g.attainment < 90 }" :style="{ width: `${g.attainment}%` }" />
         </div>
         <div class="goal-meta">目标 {{ g.target }} · 实际 {{ g.actual }}（{{ g.note }}）</div>
       </div>
-      <NEmpty v-if="!goals.length" description="暂无战略目标" size="small" />
+      <div class="goal-card goal-add" @click="openGoalCreate">
+        <NButton size="small" type="primary" dashed>新增战略目标</NButton>
+      </div>
+      <NEmpty v-if="!goals.length" description="暂无战略目标，可新增" size="small" />
     </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
@@ -337,7 +565,9 @@ const actionColumns = [
           :row-key="(r: StrategyAction) => r.id"
         >
           <template #empty>
-            <NEmpty description="暂无战略举措数据" size="small" />
+            <NEmpty description="暂无战略举措数据，可发起战略审计事项" size="small">
+              <NButton size="small" type="primary" @click="openCreate">发起战略审计</NButton>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -405,12 +635,29 @@ const actionColumns = [
           <label>战略风险提示</label>
           <p>{{ detail.item.riskNote || '-' }}</p>
         </div>
+        <div class="d-block">
+          <label>操作轨迹（演示内存态，刷新复位）</label>
+          <C10TraceList :items="pageTrail.items" />
+        </div>
+        <template #footer>
+          <div class="drawer-foot">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton size="small" type="primary" @click="openEdit(detail.item!)">编辑</NButton>
+            <NButton size="small" type="info" @click="openProgress(detail.item!)">更新进度</NButton>
+            <NPopconfirm :positive-button-props="{ type: 'error' }" @positive-click="removeAction(detail.item!)">
+              <template #trigger>
+                <NButton size="small" type="error" ghost>删除</NButton>
+              </template>
+              确认删除该战略举措？仅作用于演示内存态。
+            </NPopconfirm>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
 
-    <!-- 发起战略审计 -->
+    <!-- 发起 / 编辑战略审计 -->
     <NDrawer v-model:show="modal.show" :width="640" placement="right">
-      <NDrawerContent title="发起战略审计" closable>
+      <NDrawerContent :title="modal.editingId ? '编辑战略举措' : '发起战略审计'" closable>
         <div class="form-grid">
           <div class="f-row span2">
             <label>
@@ -463,21 +710,108 @@ const actionColumns = [
             <label>风险提示</label>
             <NInput v-model:value="modal.form.riskNote" type="textarea" size="small" :rows="2" />
           </div>
+          <template v-if="modal.editingId">
+            <div class="f-row">
+              <label>风险等级</label>
+              <NSelect v-model:value="modal.form.riskLevel" size="small" :options="riskOptions" />
+            </div>
+            <div class="f-row">
+              <label>状态</label>
+              <NSelect v-model:value="modal.form.status" size="small" :options="ACTION_STATUS_OPTIONS" />
+            </div>
+            <div class="f-row span2">
+              <label>推进进度(%)</label>
+              <NInput v-model:number="modal.form.progress" size="small" />
+            </div>
+          </template>
         </div>
         <template #footer>
           <div class="m-foot">
             <NButton size="small" @click="modal.show = false">取消</NButton>
-            <NButton size="small" type="primary" :loading="modal.saving" @click="submit">发起</NButton>
+            <NButton size="small" type="primary" :loading="modal.saving" @click="submit">
+              {{ modal.editingId ? '保存' : '发起' }}
+            </NButton>
           </div>
         </template>
       </NDrawerContent>
     </NDrawer>
+
+    <NModal v-model:show="progressModal.show" preset="card" title="更新推进进度" style="width: 420px">
+      <div class="f-row">
+        <label>进度(%)</label>
+        <NInput v-model:number="progressModal.progress" size="small" />
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="progressModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="progressModal.saving" @click="submitProgress">保存</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <NModal
+      v-model:show="goalModal.show"
+      preset="card"
+      :title="goalModal.editingId ? '编辑战略目标' : '新增战略目标'"
+      style="width: 520px"
+    >
+      <div class="form-grid">
+        <div class="f-row span2">
+          <label>
+            目标名称
+            <i>*</i>
+          </label>
+          <NInput v-model:value="goalModal.form.name" size="small" />
+        </div>
+        <div class="f-row">
+          <label>
+            目标值
+            <i>*</i>
+          </label>
+          <NInput v-model:number="goalModal.form.target" size="small" />
+        </div>
+        <div class="f-row">
+          <label>实际值</label>
+          <NInput v-model:number="goalModal.form.actual" size="small" />
+        </div>
+        <div class="f-row span2">
+          <label>说明</label>
+          <NInput v-model:value="goalModal.form.note" size="small" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="goalModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="goalModal.saving" @click="submitGoal">保存</NButton>
+        </div>
+      </template>
+    </NModal>
+    <SpecialMethodPanel type-key="strategy/audit" />
   </AuditPage>
 </template>
 
 <style scoped>
 .w-full {
   width: 100%;
+}
+.goal-head-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.goal-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed var(--pv-border);
+  cursor: pointer;
+  min-height: 110px;
+}
+.drawer-foot {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 .goals {
   display: grid;
@@ -588,14 +922,6 @@ const actionColumns = [
   border-radius: var(--pv-radius);
   padding: 12px 16px 16px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

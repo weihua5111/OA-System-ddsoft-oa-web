@@ -5,9 +5,22 @@
 // 登记证据（弹窗模拟附件名）、编辑、退回、筛选分页、详情抽屉；点编号跳证据详情。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
+import AiAdvice from '../components/AiAdvice.vue';
 import { workpaperApi } from '../api/workpaper-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import {
@@ -17,7 +30,11 @@ import {
   EVIDENCE_TYPE_MAP,
   EVIDENCE_TYPE_OPTIONS
 } from '../demo/ext/workpaper-ext';
+import { c04Advice } from '../demo/ext/depth-C04';
 import type { Evidence, EvidenceLevel, EvidenceType, Workpaper } from '../demo/ext/workpaper-ext';
+import GapAToolbar from '../components/gap/GapAToolbar.vue';
+import { useGapAForm } from '../components/gap/gapA-kit';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditEvidenceList' });
@@ -216,6 +233,46 @@ async function confirmStore(e: Evidence): Promise<void> {
   }
 }
 
+// ---------------- 编辑证据说明（归档后锁定） ----------------
+
+const editModal = reactive({
+  show: false,
+  saving: false,
+  id: '',
+  form: { description: '', matter: '', sourceMethod: '' }
+});
+
+function openEdit(e: Evidence): void {
+  editModal.id = e.id;
+  editModal.form = {
+    description: e.description || '',
+    matter: e.matter || '',
+    sourceMethod: e.sourceMethod || ''
+  };
+  editModal.show = true;
+}
+
+async function submitEdit(): Promise<void> {
+  if (!editModal.form.matter.trim()) {
+    toastError('请填写证明事项');
+    return;
+  }
+  editModal.saving = true;
+  try {
+    await workpaperApi.evidence.update(editModal.id, { ...editModal.form });
+    toastOk('证据信息已更新');
+    editModal.show = false;
+    await load();
+    if (detail.item?.id === editModal.id) {
+      detail.item = await workpaperApi.evidence.get(editModal.id);
+    }
+  } catch (e) {
+    toastError(e);
+  } finally {
+    editModal.saving = false;
+  }
+}
+
 // ---------------- 导出证据台账 CSV ----------------
 
 const exporting = ref(false);
@@ -232,14 +289,25 @@ async function exportCsv(): Promise<void> {
       ...query,
       projectId: query.projectId ?? undefined,
       pageNum: 1,
-      pageSize: 9999
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
     });
     const list = page.rows || [];
     if (!list.length) {
       toastError('当前筛选条件下没有可导出的证据');
       return;
     }
-    const header = ['证据编号', '证据名称', '类型', '所属项目', '关联底稿', '来源单位', '收集人', '收集日期', '证明力', '状态'];
+    const header = [
+      '证据编号',
+      '证据名称',
+      '类型',
+      '所属项目',
+      '关联底稿',
+      '来源单位',
+      '收集人',
+      '收集日期',
+      '证明力',
+      '状态'
+    ];
     const lines = [
       header.join(','),
       ...list.map(e =>
@@ -339,10 +407,13 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 190,
+    width: 230,
     render: (e: Evidence) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(e) }, () => '详情'),
+        e.status !== 'ARCHIVED'
+          ? h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(e) }, () => '编辑')
+          : null,
         e.status === 'PENDING'
           ? h(
               NPopconfirm,
@@ -359,10 +430,22 @@ const columns = [
       ])
   }
 ];
+// 20261227 L2-A：审计证据删除入口（演示内存态；既有登记/编辑/归还流程不变）
+const {
+  selectedId: gapASelectedId,
+  rowOptions: gapAOptions,
+  removeSelected: removeGapA
+} = useGapAForm<Evidence>(rows, {
+  label: '审计证据',
+  idPrefix: 'EV-LIST',
+  fields: [],
+  optionLabel: row => `${row.code} ${row.name}`
+});
 </script>
 
 <template>
   <AuditPage title="审计证据库" desc="审计证据台账：类型、来源、证明力、入库与归档状态">
+    <AiAdvice :advice="c04Advice('evidence/list')" page-key="evidence/list" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -437,7 +520,10 @@ const columns = [
       </div>
     </div>
 
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
+    <div v-if="err" class="err">
+      <span>加载失败：{{ err }}</span>
+      <NButton size="tiny" @click="load">重试</NButton>
+    </div>
 
     <PanelCard title="证据清单" :extra="`共 ${total} 份证据`">
       <NSpin :show="loading">
@@ -483,8 +569,16 @@ const columns = [
             <NSelect v-model:value="modal.form.type" size="small" :options="EVIDENCE_TYPE_OPTIONS" />
           </div>
           <div class="f-row">
-            <label>所属项目<i>*</i></label>
-            <NSelect v-model:value="modal.form.projectId" size="small" :options="projectOptions" placeholder="请选择项目" />
+            <label>
+              所属项目
+              <i>*</i>
+            </label>
+            <NSelect
+              v-model:value="modal.form.projectId"
+              size="small"
+              :options="projectOptions"
+              placeholder="请选择项目"
+            />
           </div>
           <div class="f-row">
             <label>关联底稿</label>
@@ -500,11 +594,17 @@ const columns = [
             <NSelect v-model:value="modal.form.level" size="small" :options="levelOptions" />
           </div>
           <div class="f-row">
-            <label>来源单位<i>*</i></label>
+            <label>
+              来源单位
+              <i>*</i>
+            </label>
             <NInput v-model:value="modal.form.sourceUnit" size="small" placeholder="如：财务部" />
           </div>
           <div class="f-row">
-            <label>收集人<i>*</i></label>
+            <label>
+              收集人
+              <i>*</i>
+            </label>
             <NInput v-model:value="modal.form.collector" size="small" />
           </div>
           <div class="f-row span2">
@@ -575,6 +675,9 @@ const columns = [
         <template #footer>
           <div class="m-foot">
             <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton v-if="detail.item.status !== 'ARCHIVED'" size="small" @click="openEdit(detail.item)">
+              编辑说明
+            </NButton>
             <NButton size="small" type="primary" @click="router.push(`/audit/evidence/detail/${detail.item.id}`)">
               查看完整详情
             </NButton>
@@ -608,6 +711,58 @@ const columns = [
         </template>
       </NDrawerContent>
     </NDrawer>
+
+    <!-- 编辑证据说明 -->
+    <NModal v-model:show="editModal.show" preset="card" title="编辑证据说明" style="width: 560px">
+      <div class="form-grid">
+        <div class="f-row span2">
+          <label>
+            证明事项
+            <i>*</i>
+          </label>
+          <NInput
+            v-model:value="editModal.form.matter"
+            type="textarea"
+            :rows="2"
+            placeholder="该证据用于证明的审计事项"
+          />
+        </div>
+        <div class="f-row span2">
+          <label>证据描述</label>
+          <NInput
+            v-model:value="editModal.form.description"
+            type="textarea"
+            :rows="3"
+            placeholder="证据内容、获取方式与关键信息"
+          />
+        </div>
+        <div class="f-row span2">
+          <label>收集方式</label>
+          <NInput
+            v-model:value="editModal.form.sourceMethod"
+            size="small"
+            placeholder="如：现场收集 / 部门提供 / 系统导出"
+          />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="editModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="editModal.saving" @click="submitEdit">保存</NButton>
+        </div>
+      </template>
+    </NModal>
+    <!-- 20261227 L2-A：证据删除（演示内存态，刷新复位） -->
+    <GapAToolbar
+      v-model:selected-id="gapASelectedId"
+      label="审计证据"
+      :options="gapAOptions"
+      :show-create="false"
+      :show-edit="false"
+      delete-text="删除证据"
+      confirm-text="确认删除选中的审计证据？删除后仅在当前页面内存移除，刷新页面后复位，不影响既有证据登记、编辑与归还记录。"
+      @delete="removeGapA"
+    />
   </AuditPage>
 </template>
 
@@ -642,14 +797,6 @@ const columns = [
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -721,6 +868,10 @@ const columns = [
   color: var(--pv-text-2);
 }
 .err {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   padding: 12px 16px;
   border: 1px solid var(--pv-error);
   border-radius: var(--pv-radius);

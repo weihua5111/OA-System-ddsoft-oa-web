@@ -2,7 +2,7 @@
 // 20261225-chenweihua：FE-W10-02 审计质量评分。
 // 项目 / 部门 / 人员质量分 Tab + 五维雷达 + 排名表 + 评分细则抽屉；年度与单位筛选。
 // 数据出口：qaCoreApi.score。
-import { computed, defineOptions, h, onMounted, ref } from 'vue';
+import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import {
   NButton,
   NDataTable,
@@ -10,19 +10,47 @@ import {
   NDrawerContent,
   NEmpty,
   NInput,
+  NPopconfirm,
   NSelect,
   NSpin,
   NTabPane,
   NTabs,
   NTag
 } from 'naive-ui';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import AuditPage from '../components/AuditPage.vue';
 import { qaCoreApi } from '../api/qa-core-ext-api';
-import { errText } from '../feedback';
+import { errText, toastError, toastOk } from '../feedback';
+import {
+  type C11ExportColumn,
+  type C11Field,
+  C11FormModal,
+  type C11Trace,
+  C11TraceList,
+  exportRowsCsv,
+  nextId,
+  nowText
+} from '../demo/ext/depth-C11';
 import type { ScoreKind, ScoreRow } from '../demo/ext/qa-core';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditQualityScore' });
+
+const SCORE_FIELDS: C11Field[] = [
+  { key: 'name', label: '名称', required: true },
+  { key: 'org', label: '所属部门/机构', required: true },
+  { key: 'count', label: '参与项目数', type: 'number', min: 0 },
+  { key: 'plan', label: '计划分', type: 'number', min: 0, max: 100 },
+  { key: 'execute', label: '实施分', type: 'number', min: 0, max: 100 },
+  { key: 'workpaper', label: '底稿分', type: 'number', min: 0, max: 100 },
+  { key: 'report', label: '报告分', type: 'number', min: 0, max: 100 },
+  { key: 'rectify', label: '整改分', type: 'number', min: 0, max: 100 }
+];
+const traceMap = reactive<Record<string, C11Trace[]>>({});
+function pushTrace(id: string, action: string, detail: string): void {
+  if (!traceMap[id]) traceMap[id] = [];
+  traceMap[id].unshift({ id: nextId('TR'), at: nowText(), operator: '演示审计员', action, detail });
+}
 
 const loading = ref(false);
 const err = ref('');
@@ -71,6 +99,139 @@ function switchKind(kind: ScoreKind): void {
 function openDetail(r: ScoreRow): void {
   selected.value = r;
   DETAIL_DRAWER.value.show = true;
+}
+
+// ---------------- 评分录入 / 编辑 / 删除 / 导出（演示内存态） ----------------
+
+const modal = reactive({
+  show: false,
+  saving: false,
+  mode: 'create' as 'create' | 'edit',
+  id: '',
+  form: {} as Record<string, unknown>
+});
+
+function openCreate(): void {
+  modal.mode = 'create';
+  modal.id = '';
+  modal.form = { name: '', org: '', count: 0, plan: 80, execute: 80, workpaper: 80, report: 80, rectify: 80 };
+  modal.show = true;
+}
+function openEdit(r: ScoreRow): void {
+  modal.mode = 'edit';
+  modal.id = r.id;
+  modal.form = {
+    name: r.name,
+    org: r.org,
+    count: r.count,
+    plan: r.plan,
+    execute: r.execute,
+    workpaper: r.workpaper,
+    report: r.report,
+    rectify: r.rectify
+  };
+  modal.show = true;
+}
+async function submitForm(): Promise<void> {
+  const f = modal.form;
+  if (!String(f.name || '').trim() || !String(f.org || '').trim()) {
+    toastError('名称与所属必填');
+    return;
+  }
+  modal.saving = true;
+  try {
+    const dims = ['plan', 'execute', 'workpaper', 'report', 'rectify'] as const;
+    const total = Math.round(dims.reduce((s, k) => s + (Number(f[k]) || 0), 0) / dims.length);
+    if (modal.mode === 'create') {
+      const row: ScoreRow = {
+        id: nextId('SCORE'),
+        name: String(f.name).trim(),
+        org: String(f.org).trim(),
+        count: Number(f.count) || 0,
+        plan: Number(f.plan),
+        execute: Number(f.execute),
+        workpaper: Number(f.workpaper),
+        report: Number(f.report),
+        rectify: Number(f.rectify),
+        total,
+        year: year.value
+      };
+      rows.value = [...rows.value, row];
+      pushTrace(row.id, '新增质量评分', `${row.name} 综合 ${total} 分`);
+      toastOk('评分对象已新增（演示内存态，刷新还原）');
+    } else {
+      const idx = rows.value.findIndex(r => r.id === modal.id);
+      if (idx >= 0) {
+        const old = rows.value[idx];
+        const updated: ScoreRow = {
+          ...old,
+          name: String(f.name).trim(),
+          org: String(f.org).trim(),
+          count: Number(f.count) || 0,
+          plan: Number(f.plan),
+          execute: Number(f.execute),
+          workpaper: Number(f.workpaper),
+          report: Number(f.report),
+          rectify: Number(f.rectify),
+          total
+        };
+        rows.value[idx] = updated;
+        if (selected.value?.id === updated.id) selected.value = updated;
+        pushTrace(updated.id, '调整五维评分', `${old.total} → ${total} 分`);
+      }
+      toastOk('评分已保存（演示内存态）');
+    }
+    modal.show = false;
+  } catch (e) {
+    toastError(e);
+  } finally {
+    modal.saving = false;
+  }
+}
+function removeRow(r: ScoreRow): void {
+  rows.value = rows.value.filter(x => x.id !== r.id);
+  traceMap[r.id] = [];
+  if (selected.value?.id === r.id) DETAIL_DRAWER.value.show = false;
+  toastOk('已删除（演示内存态）');
+}
+function exportCsv(): void {
+  const data = filtered.value;
+  const columns: C11ExportColumn<ScoreRow>[] = [
+    { title: '名称', key: 'name' },
+    { title: '所属', key: 'org' },
+    { title: '年度', key: 'year' },
+    { title: '计划', key: 'plan' },
+    { title: '实施', key: 'execute' },
+    { title: '底稿', key: 'workpaper' },
+    { title: '报告', key: 'report' },
+    { title: '整改', key: 'rectify' },
+    { title: '综合', key: 'total' },
+    { title: '项目数', key: 'count' }
+  ];
+  exportRowsCsv({
+    fileBase: `审计质量评分-${activeKind.value}`,
+    title: '审计质量评分（当前筛选全量）',
+    columns,
+    rows: data
+  });
+  toastOk(`已导出 ${data.length} 条评分（CSV）`);
+}
+function exportDetail(): void {
+  if (!selected.value) return;
+  exportRowsCsv({
+    fileBase: `质量评分-${selected.value.name}`,
+    title: `质量评分 ${selected.value.name}`,
+    columns: [
+      { title: '名称', key: 'name' },
+      { title: '综合', key: 'total' },
+      { title: '计划', key: 'plan' },
+      { title: '实施', key: 'execute' },
+      { title: '底稿', key: 'workpaper' },
+      { title: '报告', key: 'report' },
+      { title: '整改', key: 'rectify' }
+    ],
+    rows: [selected.value]
+  });
 }
 
 // ---------------- 雷达图 ----------------
@@ -132,7 +293,24 @@ const scoreColumns = [
     width: 80,
     render: (r: ScoreRow) => h(NTag, { size: 'tiny', bordered: false, type: totalType(r.total) }, () => String(r.total))
   },
-  { title: '项目数', key: 'count', width: 90, render: (r: ScoreRow) => h('span', { class: 'num' }, String(r.count)) }
+  { title: '项目数', key: 'count', width: 90, render: (r: ScoreRow) => h('span', { class: 'num' }, String(r.count)) },
+  {
+    title: '操作',
+    key: 'ops',
+    width: 120,
+    render: (r: ScoreRow) =>
+      h('div', { class: 'ops', onClick: (e: Event) => e.stopPropagation() }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '评分'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeRow(r) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除「${r.name}」评分记录？演示态刷新后还原。`
+          }
+        )
+      ])
+  }
 ];
 
 const RULES = [
@@ -148,6 +326,7 @@ onMounted(load);
 
 <template>
   <AuditPage title="审计质量评分" desc="项目、部门与人员质量五维评分、排名对比与评分细则">
+    <PageAiAdvice page-key="quality/score" />
     <template #actions>
       <AuditFilterBar>
         <NInput
@@ -161,6 +340,8 @@ onMounted(load);
         <NSelect v-model:value="year" size="small" :options="YEAR_OPTIONS" style="width: 130px" @update:value="load" />
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportCsv">导出 CSV</NButton>
+      <NButton size="small" type="primary" @click="openCreate">新增评分</NButton>
     </template>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
@@ -284,8 +465,28 @@ onMounted(load);
             <span class="rule-text">{{ rule.rule }}</span>
           </div>
         </div>
+        <div class="d-block">
+          <label>评分调整轨迹（{{ traceMap[selected.id]?.length || 0 }}）</label>
+          <C11TraceList :traces="traceMap[selected.id] || []" />
+        </div>
+        <template #footer>
+          <div style="display: flex; justify-content: flex-end; gap: 8px">
+            <NButton size="small" @click="DETAIL_DRAWER.show = false">关闭</NButton>
+            <NButton size="small" @click="exportDetail">导出本条</NButton>
+            <NButton size="small" type="primary" @click="openEdit(selected!)">调整评分</NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
+
+    <C11FormModal
+      v-model:show="modal.show"
+      :title="modal.mode === 'create' ? '新增质量评分对象' : '调整质量评分'"
+      :fields="SCORE_FIELDS"
+      :model="modal.form"
+      :saving="modal.saving"
+      @save="submitForm"
+    />
   </AuditPage>
 </template>
 
@@ -377,14 +578,6 @@ onMounted(load);
   background: var(--pv-primary);
   border-radius: 2px;
 }
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
-}
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
   font-size: 12px;
@@ -439,6 +632,12 @@ onMounted(load);
   border-radius: var(--pv-radius);
   color: var(--pv-error);
   font-size: 12px;
+}
+.dt :deep(.ops) {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  white-space: nowrap;
 }
 @media (max-width: 1280px) {
   .grid-2 {

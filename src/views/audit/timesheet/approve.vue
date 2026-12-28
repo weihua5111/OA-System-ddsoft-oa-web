@@ -2,11 +2,26 @@
 // 20261225-chenweihua：FE-W08-04 工时审批。
 // 统计卡（待审批条数 / 待审批工时 / 已通过）；人员 / 状态 / 周次 + 关键词筛选；多选批量通过 / 批量驳回（弹窗填意见）；详情抽屉。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NCheckbox, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NCheckbox,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import AiAdvice from '../components/AiAdvice.vue';
+import GapBReadonlyBadge from '../components/gap/gapB-ReadonlyBadge.vue';
 import { resTimesheetApi } from '../api/res-timesheet-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { c04Advice, downloadCsv } from '../demo/ext/depth-C04';
 import type { TimesheetRecord } from '../demo/ext/res-timesheet';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditTimesheetApprove' });
@@ -73,6 +88,50 @@ async function load(): Promise<void> {
 }
 
 onMounted(load);
+
+async function exportCsv(): Promise<void> {
+  try {
+    const page = await resTimesheetApi.page({ ...query, pageNum: 1, pageSize: AUDIT_EXPORT_PAGE_SIZE });
+    if (!page.rows.length) {
+      toastError('当前筛选下没有可导出的工时记录');
+      return;
+    }
+    downloadCsv(
+      '工时审批台账导出.csv',
+      [
+        '单号',
+        '人员',
+        '部门',
+        '周次',
+        '周起始',
+        '项目',
+        '任务',
+        ...dayLabels,
+        '周合计',
+        '状态',
+        '审批意见',
+        '提交时间'
+      ],
+      page.rows.map(r => [
+        r.code,
+        r.staffName,
+        r.dept,
+        r.weekLabel,
+        r.weekStart,
+        r.projectName,
+        r.task,
+        ...r.daily.map(dh => Number(dh) || 0),
+        r.totalHours,
+        statusOf(r.status).label,
+        r.opinion,
+        r.appliedAt
+      ])
+    );
+    toastOk(`已导出 ${page.rows.length} 条工时记录（CSV）`);
+  } catch (e) {
+    toastError(e, '导出失败，请稍后重试');
+  }
+}
 
 function search(): void {
   query.pageNum = 1;
@@ -150,6 +209,7 @@ async function submitApprove(): Promise<void> {
     }
     toastOk(approveModal.pass ? '已通过所选工时' : '已驳回所选工时');
     approveModal.show = false;
+    detail.show = false;
     checked.value = new Set();
     await load();
   } catch (e) {
@@ -182,8 +242,18 @@ const columns = [
     render: (r: TimesheetRecord) =>
       h('div', [h('div', { class: 'staff-name' }, r.projectName), h('div', { class: 'sub-text' }, r.task)])
   },
-  { title: '周次', key: 'weekLabel', width: 120, render: (r: TimesheetRecord) => h('span', { class: 'sub-text' }, r.weekLabel) },
-  { title: '合计工时', key: 'totalHours', width: 90, render: (r: TimesheetRecord) => h('span', { class: 'row-total' }, `${r.totalHours} h`) },
+  {
+    title: '周次',
+    key: 'weekLabel',
+    width: 120,
+    render: (r: TimesheetRecord) => h('span', { class: 'sub-text' }, r.weekLabel)
+  },
+  {
+    title: '合计工时',
+    key: 'totalHours',
+    width: 90,
+    render: (r: TimesheetRecord) => h('span', { class: 'row-total' }, `${r.totalHours} h`)
+  },
   {
     title: '状态',
     key: 'status',
@@ -199,10 +269,18 @@ const columns = [
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
         r.status === 'SUBMITTED'
-          ? h(NButton, { text: true, type: 'success', size: 'tiny', onClick: () => openOneApprove(r, true) }, () => '通过')
+          ? h(
+              NButton,
+              { text: true, type: 'success', size: 'tiny', onClick: () => openOneApprove(r, true) },
+              () => '通过'
+            )
           : null,
         r.status === 'SUBMITTED'
-          ? h(NButton, { text: true, type: 'error', size: 'tiny', onClick: () => openOneApprove(r, false) }, () => '驳回')
+          ? h(
+              NButton,
+              { text: true, type: 'error', size: 'tiny', onClick: () => openOneApprove(r, false) },
+              () => '驳回'
+            )
           : null
       ])
   }
@@ -211,7 +289,11 @@ const columns = [
 
 <template>
   <AuditPage title="工时审批" desc="审批各审计人员周填报工时，通过 / 驳回均需填写意见并留痕">
+    <AiAdvice :advice="c04Advice('timesheet/approve')" page-key="timesheet/approve" />
     <template #actions>
+      <GapBReadonlyBadge
+        reason="工时记录由审计人员按周填报，本页为审批工作台而非台账维护页：仅支持筛选、导出与单条/批量通过、驳回（弹窗必填审批意见并留痕），不提供手工新增、编辑、删除，避免绕过填报与审批口径。"
+      />
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
         <NSelect
@@ -254,6 +336,7 @@ const columns = [
         <NButton size="small" :disabled="!checked.size" @click="openBatch(false)">批量驳回</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportCsv">导出 CSV</NButton>
     </template>
 
     <div class="stats">
@@ -271,7 +354,10 @@ const columns = [
       </div>
     </div>
 
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
+    <div v-if="err" class="err">
+      <span>加载失败：{{ err }}</span>
+      <NButton size="tiny" @click="load">重试</NButton>
+    </div>
 
     <div class="card">
       <NSpin :show="loading">
@@ -337,6 +423,15 @@ const columns = [
           <label>审批意见</label>
           <p>{{ detail.item.opinion || '暂无意见' }}</p>
         </div>
+        <template #footer>
+          <div class="m-foot">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <template v-if="detail.item.status === 'SUBMITTED'">
+              <NButton size="small" type="error" @click="openOneApprove(detail.item, false)">驳回</NButton>
+              <NButton size="small" type="success" @click="openOneApprove(detail.item, true)">通过</NButton>
+            </template>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
 
@@ -414,14 +509,6 @@ const columns = [
   padding: 12px 16px 16px;
   min-width: 0;
 }
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
-}
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
   font-size: 12px;
@@ -487,6 +574,10 @@ const columns = [
   margin-right: auto;
 }
 .err {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   padding: 12px 16px;
   border: 1px solid var(--pv-error);
   border-radius: var(--pv-radius);

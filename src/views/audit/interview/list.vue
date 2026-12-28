@@ -4,13 +4,29 @@
 // 访谈编号 / 主题 / 所属项目 / 被访谈人职务单位 / 访谈人 / 日期 / 方式 / 时长 / 要点 / 确认状态；
 // 新建访谈、编辑要点、登记被访谈人确认 / 异议、详情抽屉（要点列表与确认记录）、筛选分页。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NInputNumber, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NInputNumber,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
+import AiAdvice from '../components/AiAdvice.vue';
+import GapBConfirmButton from '../components/gap/gapB-ConfirmButton.vue';
+import { gapBToast } from '../components/gap/gapB-kit';
 import { workpaperApi } from '../api/workpaper-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { INTERVIEW_CONFIRM_MAP, INTERVIEW_CONFIRM_OPTIONS, INTERVIEW_METHOD_MAP } from '../demo/ext/workpaper-ext';
+import { c04Advice, downloadCsv } from '../demo/ext/depth-C04';
 import type { Interview, InterviewMethod } from '../demo/ext/workpaper-ext';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditInterviewList' });
@@ -28,6 +44,14 @@ const loading = ref(false);
 const err = ref('');
 const rows = ref<Interview[]>([]);
 const total = ref(0);
+
+// B 批：访谈记录内存态删除（刷新复位，不调后端）
+function gapBDeleteInterview(i: Interview): void {
+  const idx = rows.value.findIndex(r => r.id === i.id);
+  if (idx >= 0) rows.value.splice(idx, 1);
+  total.value = Math.max(0, total.value - 1);
+  gapBToast('删除访谈记录', '仅作用于当前页面内存态，刷新复位');
+}
 
 const query = reactive({
   method: null as string | null,
@@ -81,6 +105,57 @@ async function load(): Promise<void> {
 }
 
 onMounted(load);
+
+async function exportCsv(): Promise<void> {
+  try {
+    const page = await workpaperApi.interview.page({
+      ...query,
+      projectId: query.projectId as string | undefined,
+      pageNum: 1,
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
+    });
+    if (!page.rows.length) {
+      toastError('当前筛选下没有可导出的访谈记录');
+      return;
+    }
+    downloadCsv(
+      '审计访谈记录导出.csv',
+      [
+        '访谈编号',
+        '主题',
+        '所属项目',
+        '被访谈人',
+        '职务',
+        '单位',
+        '访谈人',
+        '访谈日期',
+        '方式',
+        '时长(分钟)',
+        '访谈要点',
+        '确认状态',
+        '确认意见'
+      ],
+      page.rows.map(i => [
+        i.code,
+        i.topic,
+        i.projectName,
+        i.interviewee,
+        i.title,
+        i.unit,
+        i.interviewer,
+        i.date,
+        INTERVIEW_METHOD_MAP[i.method],
+        i.durationMin,
+        (i.points || []).join('；'),
+        INTERVIEW_CONFIRM_MAP[i.confirmStatus],
+        i.confirmNote
+      ])
+    );
+    toastOk(`已导出 ${page.rows.length} 条访谈记录（CSV）`);
+  } catch (e) {
+    toastError(e, '导出失败，请稍后重试');
+  }
+}
 
 function search(): void {
   query.pageNum = 1;
@@ -216,6 +291,7 @@ async function submitEdit(): Promise<void> {
     await workpaperApi.interview.updatePoints(editModal.id, points, editModal.topic.trim());
     toastOk('访谈要点已更新并留痕');
     editModal.show = false;
+    detail.show = false;
     await load();
   } catch (e) {
     toastError(e);
@@ -226,7 +302,13 @@ async function submitEdit(): Promise<void> {
 
 // ---------------- 确认 / 异议 ----------------
 
-const confirmModal = reactive({ show: false, saving: false, id: '', mode: 'confirm' as 'confirm' | 'object', note: '' });
+const confirmModal = reactive({
+  show: false,
+  saving: false,
+  id: '',
+  mode: 'confirm' as 'confirm' | 'object',
+  note: ''
+});
 
 function openConfirm(i: Interview, mode: 'confirm' | 'object'): void {
   confirmModal.id = i.id;
@@ -250,6 +332,7 @@ async function submitConfirm(): Promise<void> {
       toastOk('已登记异议，异议说明已留痕');
     }
     confirmModal.show = false;
+    detail.show = false;
     await load();
   } catch (e) {
     toastError(e);
@@ -271,42 +354,66 @@ const columns = [
     title: '访谈主题',
     key: 'topic',
     minWidth: 180,
-    render: (i: Interview) => h('button', { class: 'link', type: 'button', onClick: () => openDetail(i) }, () => i.topic)
+    render: (i: Interview) =>
+      h('button', { class: 'link', type: 'button', onClick: () => openDetail(i) }, () => i.topic)
   },
   {
     title: '被访谈人 / 单位',
     key: 'interviewee',
     minWidth: 150,
-    render: (i: Interview) =>
-      h('div', [i.interviewee, h('div', { class: 'sub' }, `${i.title} · ${i.unit}`)])
+    render: (i: Interview) => h('div', [i.interviewee, h('div', { class: 'sub' }, `${i.title} · ${i.unit}`)])
   },
   { title: '访谈人', key: 'interviewer', width: 90 },
   { title: '访谈日期', key: 'date', width: 100, render: (i: Interview) => h('span', { class: 'mono' }, i.date) },
   { title: '方式', key: 'method', width: 80, render: (i: Interview) => INTERVIEW_METHOD_MAP[i.method] },
-  { title: '时长(分)', key: 'durationMin', width: 70, render: (i: Interview) => h('span', { class: 'num' }, i.durationMin) },
+  {
+    title: '时长(分)',
+    key: 'durationMin',
+    width: 70,
+    render: (i: Interview) => h('span', { class: 'num' }, i.durationMin)
+  },
   {
     title: '确认状态',
     key: 'confirmStatus',
     width: 110,
     render: (i: Interview) =>
-      h(NTag, { size: 'small', bordered: false, type: statusTagType(i.confirmStatus) }, () => INTERVIEW_CONFIRM_MAP[i.confirmStatus])
+      h(
+        NTag,
+        { size: 'small', bordered: false, type: statusTagType(i.confirmStatus) },
+        () => INTERVIEW_CONFIRM_MAP[i.confirmStatus]
+      )
   },
   {
     title: '操作',
     key: 'ops',
-    width: 200,
+    width: 252,
     render: (i: Interview) =>
-      h('div', { class: 'ops' }, [
+      h('div', { class: 'gapb-ops-cell' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(i) }, () => '详情'),
         i.confirmStatus !== 'ARCHIVED'
           ? h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(i) }, () => '编辑要点')
           : null,
         i.confirmStatus === 'PENDING' || i.confirmStatus === 'OBJECTED'
-          ? h(NButton, { text: true, type: 'success', size: 'tiny', onClick: () => openConfirm(i, 'confirm') }, () => '确认')
+          ? h(
+              NButton,
+              { text: true, type: 'success', size: 'tiny', onClick: () => openConfirm(i, 'confirm') },
+              () => '确认'
+            )
           : null,
         i.confirmStatus === 'PENDING' || i.confirmStatus === 'OBJECTED'
-          ? h(NButton, { text: true, type: 'warning', size: 'tiny', onClick: () => openConfirm(i, 'object') }, () => '异议')
-          : null
+          ? h(
+              NButton,
+              { text: true, type: 'warning', size: 'tiny', onClick: () => openConfirm(i, 'object') },
+              () => '异议'
+            )
+          : null,
+        h(GapBConfirmButton, {
+          text: '删除',
+          type: 'error',
+          size: 'tiny',
+          title: `确认删除访谈记录「${i.topic ?? i.id}」？仅删除前端内存态，刷新后恢复。`,
+          onConfirm: () => gapBDeleteInterview(i)
+        })
       ])
   }
 ];
@@ -314,6 +421,7 @@ const columns = [
 
 <template>
   <AuditPage title="审计访谈与会议记录" desc="访谈主题、被访谈人、访谈要点与确认状态留痕">
+    <AiAdvice :advice="c04Advice('interview/list')" page-key="interview/list" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -356,6 +464,7 @@ const columns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" :disabled="!total" @click="exportCsv">导出 CSV</NButton>
       <NButton size="small" type="primary" @click="openCreate">新建访谈</NButton>
     </template>
 
@@ -378,7 +487,10 @@ const columns = [
       </div>
     </div>
 
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
+    <div v-if="err" class="err">
+      <span>加载失败：{{ err }}</span>
+      <NButton size="tiny" @click="load">重试</NButton>
+    </div>
 
     <PanelCard title="访谈清单" :extra="`共 ${total} 条`">
       <NSpin :show="loading">
@@ -423,16 +535,19 @@ const columns = [
               所属项目
               <i>*</i>
             </label>
-            <NSelect v-model:value="modal.form.projectId" size="small" :options="projectOptions" placeholder="请选择项目" />
+            <NSelect
+              v-model:value="modal.form.projectId"
+              size="small"
+              :options="projectOptions"
+              placeholder="请选择项目"
+            />
           </div>
           <div class="f-row">
             <label>访谈方式</label>
             <NSelect v-model:value="modal.form.method" size="small" :options="methodOptions" />
           </div>
           <div class="f-row">
-            <label>
-              访谈日期
-            </label>
+            <label>访谈日期</label>
             <input class="date-native" type="date" :value="TODAY" disabled />
           </div>
           <div class="f-row">
@@ -465,7 +580,14 @@ const columns = [
               时长(分钟)
               <i>*</i>
             </label>
-            <NInputNumber v-model:value="modal.form.durationMin" size="small" :min="1" :max="600" :show-button="false" style="width: 100%" />
+            <NInputNumber
+              v-model:value="modal.form.durationMin"
+              size="small"
+              :min="1"
+              :max="600"
+              :show-button="false"
+              style="width: 100%"
+            />
           </div>
           <div class="f-row span2">
             <label>访谈要点</label>
@@ -550,6 +672,16 @@ const columns = [
           </div>
           <p v-if="detail.item.confirmNote" class="confirm-note">{{ detail.item.confirmNote }}</p>
         </div>
+        <template #footer>
+          <div class="m-foot">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton size="small" @click="openEdit(detail.item)">编辑要点</NButton>
+            <template v-if="detail.item.confirmStatus === 'PENDING'">
+              <NButton size="small" type="warning" @click="openConfirm(detail.item, 'object')">登记异议</NButton>
+              <NButton size="small" type="success" @click="openConfirm(detail.item, 'confirm')">登记确认</NButton>
+            </template>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
 
@@ -635,14 +767,6 @@ const columns = [
   font-size: 11px;
   color: var(--pv-muted);
 }
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
-}
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
   font-size: 12px;
@@ -715,6 +839,10 @@ const columns = [
   color: var(--pv-text-2);
 }
 .err {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   padding: 12px 16px;
   border: 1px solid var(--pv-error);
   border-radius: var(--pv-radius);
@@ -817,7 +945,7 @@ const columns = [
 }
 .tl-item {
   padding-left: 12px;
-  border-left: 2px solid var(--pv-border-soft);
+  border-left: 1px solid var(--pv-border-soft);
 }
 .tl-head {
   display: flex;
@@ -845,5 +973,11 @@ const columns = [
   margin-top: 8px;
   font-size: 12px;
   color: var(--pv-text-2);
+}
+.gapb-ops-cell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
 }
 </style>

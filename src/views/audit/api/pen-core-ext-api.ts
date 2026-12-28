@@ -88,6 +88,31 @@ export const penCoreApi = {
       via(
         () => demo.modelCreate(cmd),
         () => http<string>({ url: `${BASE}/penetration/model/create`, method: 'post', data: cmd })
+      ),
+    update: (id: string, cmd: Partial<PenModelCmd>) =>
+      via(
+        () => demo.modelUpdate(id, cmd),
+        () => http({ url: `${BASE}/penetration/model/${id}/update`, method: 'post', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.modelRemove(id),
+        () => http({ url: `${BASE}/penetration/model/${id}/delete`, method: 'post' })
+      ),
+    hitCreate: (modelId: string, hit: Omit<PenModel['hits'][number], 'id'>) =>
+      via(
+        () => demo.modelHitCreate(modelId, hit),
+        () => http<string>({ url: `${BASE}/penetration/model/${modelId}/hit/create`, method: 'post', data: hit })
+      ),
+    hitUpdate: (modelId: string, hitId: string, patch: Partial<Omit<PenModel['hits'][number], 'id'>>) =>
+      via(
+        () => demo.modelHitUpdate(modelId, hitId, patch),
+        () => http({ url: `${BASE}/penetration/model/${modelId}/hit/${hitId}/update`, method: 'post', data: patch })
+      ),
+    hitRemove: (modelId: string, hitId: string) =>
+      via(
+        () => demo.modelHitRemove(modelId, hitId),
+        () => http({ url: `${BASE}/penetration/model/${modelId}/hit/${hitId}/delete`, method: 'post' })
       )
   },
 

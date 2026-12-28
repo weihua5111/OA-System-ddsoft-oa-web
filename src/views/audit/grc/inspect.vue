@@ -18,10 +18,23 @@ import {
   NTag
 } from 'naive-ui';
 import dayjs from 'dayjs';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { grcOpsApi } from '../api/grc-core-ops-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import {
+  C01TraceTimeline,
+  addTrace,
+  exportCsv,
+  fileStamp,
+  overlayList,
+  overlayPage,
+  overlayRemove,
+  overlayUpsert,
+  traceScope
+} from '../demo/ext/depth-C01';
+import type { C01Column } from '../demo/ext/depth-C01';
 import type { InspectIssue, InspectStatus, InspectTask, IssueLevel, IssueStatus } from '../demo/ext/grc-core-ops';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
@@ -104,10 +117,14 @@ async function load(): Promise<void> {
       pageNum: query.pageNum,
       pageSize: query.pageSize
     });
-    rows.value = page.rows || [];
-    total.value = page.total || 0;
+    const mergedPage = overlayPage('c01-inspect', page.rows || [], page.total || 0);
+    rows.value = mergedPage.rows;
+    total.value = mergedPage.total;
     if (!selected.value && rows.value.length) selected.value = rows.value[0];
-    if (selected.value && !rows.value.some(t => t.id === selected.value!.id)) selected.value = rows.value[0] || null;
+    if (selected.value) {
+      const current = rows.value.find(t => t.id === selected.value!.id);
+      selected.value = current ?? rows.value[0] ?? null;
+    }
   } catch (e) {
     err.value = errText(e);
     rows.value = [];
@@ -143,10 +160,69 @@ function pick(item: InspectTask): void {
 
 const detail = reactive({ show: false, item: null as InspectTask | null });
 
+const taskModal = reactive({
+  show: false,
+  saving: false,
+  editId: '',
+  form: { name: '', target: '', team: '', time: '' }
+});
+
 async function openDetail(item: InspectTask): Promise<void> {
   try {
-    detail.item = await grcOpsApi.inspect.detail(item.id);
+    const fetched = await grcOpsApi.inspect.detail(item.id);
+    const [merged] = overlayList('c01-inspect', [fetched]);
+    detail.item = merged ?? fetched;
     detail.show = true;
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+function persistTask(task: InspectTask): void {
+  overlayUpsert('c01-inspect', task, true);
+  if (selected.value?.id === task.id) selected.value = task;
+  if (detail.item?.id === task.id) detail.item = task;
+}
+
+// ---------------- 任务编辑 / 删除 / 导出 ----------------
+
+function openTaskEdit(item: InspectTask): void {
+  taskModal.editId = item.id;
+  taskModal.form = { name: item.name, target: item.target, team: item.team, time: item.time };
+  taskModal.show = true;
+}
+
+async function removeTask(item: InspectTask): Promise<void> {
+  overlayRemove('c01-inspect', item.id);
+  addTrace(traceScope('grc-inspect', item.id), '删除检查任务', item.name);
+  toastOk('检查任务已删除（演示内存态，刷新复位）');
+  if (detail.item?.id === item.id) detail.show = false;
+  if (selected.value?.id === item.id) selected.value = null;
+  await load();
+}
+
+const exportColumns: C01Column<InspectTask>[] = [
+  { title: '编号', key: 'code' },
+  { title: '任务名称', key: 'name' },
+  { title: '检查对象', key: 'target' },
+  { title: '检查组', key: 'team' },
+  { title: '检查时间', key: 'time' },
+  { title: '问题数', key: 'issues', format: t => String(t.issues.length) },
+  { title: '状态', key: 'status', format: t => STATUS_MAP[t.status] }
+];
+
+async function exportTasks(): Promise<void> {
+  try {
+    const page = await grcOpsApi.inspect.page({
+      status: query.status || undefined,
+      year: query.year || undefined,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: 500
+    });
+    const exportRows = overlayList('c01-inspect', page.rows || []);
+    const count = exportCsv(`内控检查任务台账-${fileStamp()}`, exportColumns, exportRows);
+    toastOk(`已按当前筛选导出 ${count} 条任务（CSV）`);
   } catch (e) {
     toastError(e);
   }
@@ -157,7 +233,8 @@ async function openDetail(item: InspectTask): Promise<void> {
 async function startTask(item: InspectTask): Promise<void> {
   try {
     await grcOpsApi.inspect.advance(item.id, 'ONGOING');
-    toastOk('检查任务已启动');
+    addTrace(traceScope('grc-inspect', item.id), '启动检查任务', item.name);
+    toastOk('检查任务已启动并留痕');
     await load();
     if (detail.item) await openDetail(detail.item);
   } catch (e) {
@@ -168,7 +245,8 @@ async function startTask(item: InspectTask): Promise<void> {
 async function finishTask(item: InspectTask): Promise<void> {
   try {
     await grcOpsApi.inspect.advance(item.id, 'DONE');
-    toastOk('检查任务已完成');
+    addTrace(traceScope('grc-inspect', item.id), '完成检查任务', item.name);
+    toastOk('检查任务已完成并留痕');
     await load();
     if (detail.item) await openDetail(detail.item);
   } catch (e) {
@@ -176,31 +254,39 @@ async function finishTask(item: InspectTask): Promise<void> {
   }
 }
 
-// ---------------- 问题流转 ----------------
+// ---------------- 问题流转 / 编辑 / 删除 ----------------
 
 async function advanceIssue(task: InspectTask, issue: InspectIssue, status: IssueStatus): Promise<void> {
   try {
     await grcOpsApi.inspect.issueAdvance(task.id, issue.id, status);
-    toastOk('问题状态已更新');
+    addTrace(traceScope('grc-inspect', task.id), '问题状态流转', `${issue.id} → ${ISSUE_STATUS_MAP[status]}`);
+    toastOk('问题状态已更新并留痕');
     await load();
     if (detail.item) await openDetail(detail.item);
   } catch (e) {
     toastError(e);
   }
 }
-
-// ---------------- 登记问题 ----------------
 
 const issueModal = reactive({
   show: false,
   saving: false,
   task: null as InspectTask | null,
+  editId: '',
   form: { problem: '', level: 'MEDIUM' as IssueLevel }
 });
 
 function openIssueModal(task: InspectTask): void {
+  issueModal.editId = '';
   issueModal.task = task;
   issueModal.form = { problem: '', level: 'MEDIUM' };
+  issueModal.show = true;
+}
+
+function openIssueEdit(task: InspectTask, issue: InspectIssue): void {
+  issueModal.editId = issue.id;
+  issueModal.task = task;
+  issueModal.form = { problem: issue.problem, level: issue.level };
   issueModal.show = true;
 }
 
@@ -213,10 +299,22 @@ async function submitIssue(): Promise<void> {
   }
   issueModal.saving = true;
   try {
-    await grcOpsApi.inspect.registerIssue(task.id, issueModal.form);
-    toastOk('问题已登记');
+    if (issueModal.editId) {
+      const target = task.issues.find(i => i.id === issueModal.editId);
+      if (!target) throw new Error('问题不存在或已被删除');
+      target.problem = issueModal.form.problem.trim();
+      target.level = issueModal.form.level;
+      persistTask(task);
+      addTrace(traceScope('grc-inspect', task.id), '编辑检查问题', target.id);
+      toastOk('问题已更新（演示内存态，刷新复位）');
+    } else {
+      await grcOpsApi.inspect.registerIssue(task.id, issueModal.form);
+      addTrace(traceScope('grc-inspect', task.id), '登记检查问题', issueModal.form.problem.trim());
+      toastOk('问题已登记并留痕');
+    }
     issueModal.show = false;
     await load();
+    if (detail.item?.id === task.id) await openDetail(task);
   } catch (e) {
     toastError(e);
   } finally {
@@ -224,19 +322,23 @@ async function submitIssue(): Promise<void> {
   }
 }
 
-// ---------------- 发起检查 ----------------
+function removeIssue(task: InspectTask, issue: InspectIssue): void {
+  const idx = task.issues.findIndex(i => i.id === issue.id);
+  if (idx < 0) return;
+  task.issues.splice(idx, 1);
+  persistTask(task);
+  addTrace(traceScope('grc-inspect', task.id), '删除检查问题', issue.problem.slice(0, 40));
+  toastOk('问题已删除（演示内存态，刷新复位）');
+  load();
+}
 
-const taskModal = reactive({
-  show: false,
-  saving: false,
-  form: { name: '', target: '', team: '', time: '' }
-});
+// ---------------- 发起 / 编辑检查 ----------------
 
 /** 表单 time 为「起 至 止」字符串，日期区间选择器通过该计算属性双向代理 */
 const taskTimeRange = computed<[string, string] | null>({
   get: () => {
     const m = /^(\d{4}-\d{2}-\d{2})\s*至\s*(\d{4}-\d{2}-\d{2})$/.exec(taskModal.form.time);
-    return m ? [m[1], m[2]] : null;
+    return m ? ([m[1], m[2]] as [string, string]) : null;
   },
   set: (v: [string, string] | null) => {
     taskModal.form.time = v && v.length === 2 && v[0] && v[1] ? `${v[0]} 至 ${v[1]}` : '';
@@ -244,6 +346,7 @@ const taskTimeRange = computed<[string, string] | null>({
 });
 
 function openTaskModal(): void {
+  taskModal.editId = '';
   taskModal.form = {
     name: '',
     target: '',
@@ -265,8 +368,24 @@ async function submitTask(): Promise<void> {
   }
   taskModal.saving = true;
   try {
-    await grcOpsApi.inspect.create(f);
-    toastOk('检查任务已发起');
+    if (taskModal.editId) {
+      const origin = rows.value.find(t => t.id === taskModal.editId) ?? detail.item;
+      if (!origin) throw new Error('检查任务不存在或已被删除');
+      const updated: InspectTask = {
+        ...origin,
+        name: f.name.trim(),
+        target: f.target.trim(),
+        team: f.team.trim(),
+        time: f.time.trim()
+      };
+      persistTask(updated);
+      addTrace(traceScope('grc-inspect', updated.id), '编辑检查任务', updated.name);
+      toastOk('任务已更新（演示内存态，刷新复位）');
+    } else {
+      await grcOpsApi.inspect.create(f);
+      addTrace(traceScope('grc-inspect', '*'), '发起检查任务', f.name.trim());
+      toastOk('检查任务已发起');
+    }
     taskModal.show = false;
     await load();
   } catch (e) {
@@ -336,16 +455,22 @@ const taskColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 180,
+    width: 252,
+    fixed: 'right' as const,
     render: (t: InspectTask) =>
       h('div', { class: 'ops', onClick: (e: Event) => e.stopPropagation() }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(t) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openTaskEdit(t) }, () => '编辑'),
         h(
           NPopconfirm,
           { onPositiveClick: () => startTask(t) },
           {
             trigger: () =>
-              h(NButton, { text: true, type: 'primary', size: 'tiny', disabled: t.status !== 'PLANNING' }, () => '启动'),
+              h(
+                NButton,
+                { text: true, type: 'primary', size: 'tiny', disabled: t.status !== 'PLANNING' },
+                () => '启动'
+              ),
             default: () => `确认启动检查任务「${t.name}」？`
           }
         ),
@@ -357,31 +482,66 @@ const taskColumns = [
               h(NButton, { text: true, type: 'success', size: 'tiny', disabled: t.status === 'DONE' }, () => '完成'),
             default: () => `确认将检查任务「${t.name}」标记为已完成？`
           }
+        ),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeTask(t) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除检查任务「${t.name}」？删除仅在当前演示会话生效。`
+          }
         )
       ])
   }
 ];
 
 const issueColumns = [
-  { title: '问题描述', key: 'problem', minWidth: 200 },
+  { title: '问题描述', key: 'problem', minWidth: 160 },
   {
     title: '等级',
     key: 'level',
-    width: 70,
+    width: 64,
     render: (issue: InspectIssue) =>
       h(NTag, { size: 'tiny', bordered: false, type: LEVEL_TAG[issue.level] }, () => LEVEL_MAP[issue.level])
   },
   {
     title: '整改状态',
     key: 'status',
-    width: 100,
+    width: 88,
     render: (issue: InspectIssue) => ISSUE_STATUS_MAP[issue.status]
+  },
+  {
+    title: '操作',
+    key: 'ops',
+    width: 96,
+    render: (issue: InspectIssue) =>
+      h('div', { class: 'ops' }, [
+        h(
+          NButton,
+          {
+            text: true,
+            type: 'primary',
+            size: 'tiny',
+            onClick: () => openIssueEdit(detail.item as InspectTask, issue)
+          },
+          () => '编辑'
+        ),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeIssue(detail.item as InspectTask, issue) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => '确认删除该检查问题？'
+          }
+        )
+      ])
   }
 ];
 </script>
 
 <template>
   <AuditPage title="内控检查" desc="内控专项检查：检查任务、问题发现与整改跟踪，支持任务发起与问题登记">
+    <PageAiAdvice page-key="grc/inspect" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -415,6 +575,7 @@ const issueColumns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportTasks">导出 CSV</NButton>
       <NButton size="small" type="primary" @click="openTaskModal">发起检查</NButton>
     </template>
 
@@ -436,7 +597,9 @@ const issueColumns = [
             :row-props="taskRowProps"
           >
             <template #empty>
-              <NEmpty description="暂无检查任务" size="small" />
+              <NEmpty description="暂无符合条件的检查任务" size="small">
+                <NButton size="tiny" type="primary" @click="openTaskModal">发起检查</NButton>
+              </NEmpty>
             </template>
           </NDataTable>
           <div class="pager">
@@ -475,6 +638,7 @@ const issueColumns = [
               </div>
               <div class="issue-problem">{{ issue.problem }}</div>
               <div class="issue-ops">
+                <NButton text type="primary" size="tiny" @click="openIssueEdit(selected, issue)">编辑</NButton>
                 <NPopconfirm @positive-click="advanceIssue(selected, issue, 'RECTIFYING')">
                   <template #trigger>
                     <NButton text type="warning" size="tiny" :disabled="issue.status === 'CLOSED'">转整改中</NButton>
@@ -486,6 +650,12 @@ const issueColumns = [
                     <NButton text type="success" size="tiny" :disabled="issue.status === 'CLOSED'">关闭</NButton>
                   </template>
                   确认关闭该问题？关闭后整改流程结束。
+                </NPopconfirm>
+                <NPopconfirm @positive-click="removeIssue(selected, issue)">
+                  <template #trigger>
+                    <NButton text type="error" size="tiny">删除</NButton>
+                  </template>
+                  确认删除该检查问题？
                 </NPopconfirm>
               </div>
             </div>
@@ -522,7 +692,18 @@ const issueColumns = [
           </div>
         </div>
         <div class="d-block">
-          <label>发现问题（{{ detail.item.issues.length }}）</label>
+          <div class="d-label-row">
+            <label>发现问题（{{ detail.item.issues.length }}）</label>
+            <NButton
+              size="tiny"
+              type="primary"
+              ghost
+              :disabled="detail.item.status === 'DONE'"
+              @click="openIssueModal(detail.item)"
+            >
+              登记问题
+            </NButton>
+          </div>
           <NDataTable
             class="dt inner-dt"
             :columns="issueColumns"
@@ -530,19 +711,56 @@ const issueColumns = [
             :bordered="false"
             size="small"
             :pagination="false"
-            :scroll-x="360"
+            :scroll-x="500"
             :row-key="(r: InspectIssue) => r.id"
           >
             <template #empty>
-              <NEmpty description="暂无问题" size="small" />
+              <NEmpty description="暂无问题，可点击右上角登记" size="small">
+                <NButton
+                  size="tiny"
+                  type="primary"
+                  :disabled="detail.item.status === 'DONE'"
+                  @click="openIssueModal(detail.item)"
+                >
+                  登记问题
+                </NButton>
+              </NEmpty>
             </template>
           </NDataTable>
         </div>
+        <div class="d-block">
+          <label>本会话操作留痕</label>
+          <C01TraceTimeline :id="detail.item.id" entity="grc-inspect" />
+        </div>
+        <template #footer>
+          <div class="drawer-foot">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton size="small" @click="exportTasks">导出 CSV</NButton>
+            <NButton size="small" @click="openTaskEdit(detail.item)">编辑任务</NButton>
+            <NPopconfirm v-if="detail.item.status === 'PLANNING'" @positive-click="startTask(detail.item)">
+              <template #trigger>
+                <NButton size="small" type="primary">启动</NButton>
+              </template>
+              确认启动该检查任务？
+            </NPopconfirm>
+            <NPopconfirm v-if="detail.item.status !== 'DONE'" @positive-click="finishTask(detail.item)">
+              <template #trigger>
+                <NButton size="small" type="success">完成</NButton>
+              </template>
+              确认将任务标记为已完成？
+            </NPopconfirm>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
 
-    <!-- 登记问题 -->
-    <NModal v-model:show="issueModal.show" preset="card" title="登记检查问题" style="width: 600px">
+    <!-- 登记 / 编辑问题 -->
+    <NModal
+      v-model:show="issueModal.show"
+      preset="card"
+      :title="issueModal.editId ? '编辑检查问题' : '登记检查问题'"
+      style="width: 600px"
+    >
       <div class="form-grid">
         <div class="f-row span2">
           <label>
@@ -559,13 +777,20 @@ const issueColumns = [
       <template #footer>
         <div class="m-foot">
           <NButton size="small" @click="issueModal.show = false">取消</NButton>
-          <NButton size="small" type="primary" :loading="issueModal.saving" @click="submitIssue">保存</NButton>
+          <NButton size="small" type="primary" :loading="issueModal.saving" @click="submitIssue">
+            {{ issueModal.editId ? '保存' : '登记' }}
+          </NButton>
         </div>
       </template>
     </NModal>
 
-    <!-- 发起检查 -->
-    <NModal v-model:show="taskModal.show" preset="card" title="发起检查任务" style="width: 640px">
+    <!-- 发起 / 编辑检查 -->
+    <NModal
+      v-model:show="taskModal.show"
+      preset="card"
+      :title="taskModal.editId ? '编辑检查任务' : '发起检查任务'"
+      style="width: 640px"
+    >
       <div class="form-grid">
         <div class="f-row span2">
           <label>
@@ -837,14 +1062,7 @@ const issueColumns = [
   justify-content: flex-end;
   gap: 12px;
 }
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
-}
+/* 20261227-chenweihua：--pv-fill / --pv-primary-softer 为半透明色，叠加到不透明卡片底色上，避免固定列横向滚动透出下层内容 */
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
   font-size: 12px;
@@ -863,5 +1081,22 @@ const issueColumns = [
 }
 .dt :deep(.n-data-table-tr.active-row .n-data-table-td) {
   background: var(--pv-primary-softer);
+}
+.d-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.d-label-row label {
+  margin: 0;
+}
+.drawer-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
 }
 </style>

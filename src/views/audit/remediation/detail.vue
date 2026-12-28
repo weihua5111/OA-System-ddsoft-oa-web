@@ -9,6 +9,7 @@ import {
   NDataTable,
   NEmpty,
   NInput,
+  NInputNumber,
   NModal,
   NPopconfirm,
   NRadio,
@@ -17,6 +18,7 @@ import {
   NTag
 } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import AiAdvice from '../components/AiAdvice.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { remediationApi } from '../api/remediation-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -29,8 +31,11 @@ import {
   issueStatusTagType
 } from '../demo/ext/remediation-ext';
 import type { Escalation, Issue, Measure } from '../demo/ext/remediation-ext';
+import { c05Advice, downloadWordDoc, fileStamp } from '../demo/ext/depth-C05';
 
 defineOptions({ name: 'AuditRemedyDetail' });
+
+const aiAdvice = c05Advice('remediation/detail');
 
 const route = useRoute();
 const router = useRouter();
@@ -82,8 +87,7 @@ const measureModal = reactive({
   progressNote: ''
 });
 
-function openMeasure(): void {
-  const m = measures.value[0];
+function openMeasure(m?: Measure): void {
   measureModal.measureId = m?.id || '';
   measureModal.measureText = m?.measureText || '';
   measureModal.progressNote = m?.progressNote || '';
@@ -91,21 +95,22 @@ function openMeasure(): void {
 }
 
 async function submitMeasure(): Promise<void> {
-  if (!measureModal.measureId) {
-    toastError('整改措施记录不存在');
-    return;
-  }
   if (!measureModal.measureText.trim()) {
     toastError('请填写整改措施内容');
     return;
   }
   measureModal.saving = true;
   try {
-    await remediationApi.measure.update(measureModal.measureId, {
-      measureText: measureModal.measureText,
-      progressNote: measureModal.progressNote
-    });
-    toastOk('整改措施已保存');
+    if (measureModal.measureId) {
+      await remediationApi.measure.update(measureModal.measureId, {
+        measureText: measureModal.measureText,
+        progressNote: measureModal.progressNote
+      });
+      toastOk('整改措施已保存');
+    } else {
+      await remediationApi.measure.create(remedyId, measureModal.measureText.trim());
+      toastOk('整改措施已新增');
+    }
     measureModal.show = false;
     await load();
   } catch (e) {
@@ -113,6 +118,99 @@ async function submitMeasure(): Promise<void> {
   } finally {
     measureModal.saving = false;
   }
+}
+
+async function removeMeasure(m: Measure): Promise<void> {
+  try {
+    await remediationApi.measure.remove(m.id);
+    toastOk('整改措施已删除');
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+// ---------------- 佐证移除 / 进度更新 / 导出 ----------------
+
+async function removeEvidence(name: string): Promise<void> {
+  try {
+    await remediationApi.issue.evidenceRemove(remedyId, name);
+    toastOk(`已移除佐证 ${name}`);
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+const progressModal = reactive({ show: false, saving: false, progress: 0, note: '' });
+
+function openProgress(): void {
+  progressModal.progress = issue.value?.progress || 0;
+  progressModal.note = '';
+  progressModal.show = true;
+}
+
+async function submitProgress(): Promise<void> {
+  if (progressModal.progress === null || progressModal.progress < 0 || progressModal.progress > 100) {
+    toastError('进度须为 0-100 的数字');
+    return;
+  }
+  if (!progressModal.note.trim()) {
+    toastError('请填写进展说明');
+    return;
+  }
+  progressModal.saving = true;
+  try {
+    await remediationApi.issue.progress(remedyId, progressModal.progress, progressModal.note.trim());
+    toastOk('进度已更新并留痕');
+    progressModal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    progressModal.saving = false;
+  }
+}
+
+function exportWord(): void {
+  if (!issue.value) return;
+  const i = issue.value;
+  downloadWordDoc(`整改跟踪-${i.id}-${fileStamp()}.doc`, `整改跟踪报告 ${i.id}`, {
+    header: ['板块', '内容'],
+    rows: [
+      ['问题标题', i.title],
+      ['状态 / 进度', `${ISSUE_STATUS_MAP[i.status]} / ${i.progress}%`],
+      ['单位 / 责任人', `${i.unit} / ${i.owner}（${i.dept}）`],
+      ['整改期限', i.deadline],
+      ['整改要求', i.requirement],
+      [
+        '整改措施',
+        measures.value
+          .map(
+            m =>
+              `· ${m.measureText}（${REMEDY_STATUS_MAP[m.status]}）${m.progressNote ? `；进展：${m.progressNote}` : ''}`
+          )
+          .join('\n') || '无'
+      ],
+      ['佐证材料', i.evidence.join('；') || '无'],
+      [
+        '验收记录',
+        i.acceptance
+          ? `${i.acceptance.result} ${i.acceptance.date} ${i.acceptance.reviewer}：${i.acceptance.opinion}`
+          : '未验收'
+      ],
+      [
+        '督办记录',
+        escalations.value
+          .map(
+            e => `${e.id} ${ESC_LEVEL_MAP[e.level]} ${ESC_STATUS_MAP[e.status]}${e.response ? `：${e.response}` : ''}`
+          )
+          .join('\n') || '无'
+      ],
+      ['处理轨迹', i.timeline.map(t => `[${t.date}] ${t.operator} ${t.action}`).join('\n')]
+    ]
+  });
+  toastOk('已导出整改跟踪报告（Word .doc）');
 }
 
 // ---------------- 新增佐证 ----------------
@@ -236,26 +334,19 @@ const escalationColumns = [
 
 <template>
   <AuditPage title="整改跟踪详情" desc="整改计划、措施、佐证材料、验收记录与督办记录的全过程跟踪">
+    <AiAdvice v-if="aiAdvice" :advice="aiAdvice" page-key="remediation/detail" />
     <template #actions>
       <NButton size="small" @click="router.push('/audit/issue/list')">返回问题清单</NButton>
       <NButton size="small" @click="goIssue">查看关联问题</NButton>
-      <NPopconfirm
-        v-if="canSubmit"
-        positive-text="确认提交"
-        negative-text="取消"
-        @positive-click="submitAcceptance"
-      >
+      <NButton size="small" :disabled="!canSubmit" @click="openProgress">更新进度</NButton>
+      <NButton size="small" @click="exportWord">导出 Word</NButton>
+      <NPopconfirm v-if="canSubmit" positive-text="确认提交" negative-text="取消" @positive-click="submitAcceptance">
         <template #trigger>
           <NButton size="small" type="primary">提交验收</NButton>
         </template>
         确认提交整改验收？提交后问题将进入「待验收」状态，验收通过前不可重复提交。
       </NPopconfirm>
-      <NPopconfirm
-        v-if="canClose"
-        positive-text="确认销号"
-        negative-text="取消"
-        @positive-click="closeIssue"
-      >
+      <NPopconfirm v-if="canClose" positive-text="确认销号" negative-text="取消" @positive-click="closeIssue">
         <template #trigger>
           <NButton size="small" type="success">销号归档</NButton>
         </template>
@@ -264,7 +355,10 @@ const escalationColumns = [
     </template>
 
     <NSpin :show="loading">
-      <div v-if="err && !notFound" class="err">加载失败：{{ err }}</div>
+      <div v-if="err && !notFound" class="err">
+        加载失败：{{ err }}
+        <NButton size="tiny" type="primary" text @click="load">重试</NButton>
+      </div>
       <div v-if="notFound && !loading" class="missing">
         <NEmpty description="未找到对应记录" size="small" />
         <div class="missing-actions">
@@ -317,21 +411,48 @@ const escalationColumns = [
               <div class="measure-head">
                 <NTag size="tiny" :bordered="false" type="info">{{ REMEDY_STATUS_MAP[m.status] }}</NTag>
                 <span class="mono">{{ m.updatedAt }}</span>
+                <span class="measure-ops">
+                  <NButton size="tiny" text type="primary" @click="openMeasure(m)">编辑</NButton>
+                  <NPopconfirm @positive-click="removeMeasure(m)">
+                    <template #trigger>
+                      <NButton size="tiny" text type="error">删除</NButton>
+                    </template>
+                    删除该条整改措施？删除后演示数据不可恢复。
+                  </NPopconfirm>
+                </span>
               </div>
               <p class="measure-text">{{ m.measureText || '暂未填写整改措施' }}</p>
               <p class="measure-note">{{ m.progressNote || '暂无进度说明' }}</p>
             </div>
-            <div v-if="!measures.length"><NEmpty description="暂无整改措施" size="small" /></div>
+            <div v-if="!measures.length">
+              <NEmpty description="暂无整改措施" size="small">
+                <template #extra>
+                  <NButton size="small" type="primary" @click="openMeasure()">新增措施</NButton>
+                </template>
+              </NEmpty>
+            </div>
             <div class="card-ops">
-              <NButton size="small" text type="primary" @click="openMeasure">编辑措施</NButton>
+              <NButton size="small" text type="primary" @click="openMeasure()">新增措施</NButton>
             </div>
           </PanelCard>
 
           <PanelCard title="佐证材料" :extra="`共 ${issue.evidence.length} 份`">
             <div v-if="issue.evidence.length" class="chips">
-              <NTag v-for="f in issue.evidence" :key="f" size="small" :bordered="false" type="info">{{ f }}</NTag>
+              <span v-for="f in issue.evidence" :key="f" class="chip-row">
+                <NTag size="small" :bordered="false" type="info">{{ f }}</NTag>
+                <NPopconfirm @positive-click="removeEvidence(f)">
+                  <template #trigger>
+                    <NButton size="tiny" text type="error">移除</NButton>
+                  </template>
+                  移除佐证材料「{{ f }}」？
+                </NPopconfirm>
+              </span>
             </div>
-            <NEmpty v-else description="暂未上传佐证材料" size="small" />
+            <NEmpty v-else description="暂未上传佐证材料" size="small">
+              <template #extra>
+                <NButton size="small" type="primary" @click="openEvidence">新增佐证</NButton>
+              </template>
+            </NEmpty>
             <div class="card-ops">
               <NButton size="small" text type="primary" @click="openEvidence">新增佐证</NButton>
             </div>
@@ -390,8 +511,13 @@ const escalationColumns = [
       </div>
     </NSpin>
 
-    <!-- 编辑措施 -->
-    <NModal v-model:show="measureModal.show" preset="card" title="编辑整改措施" :style="{ width: '600px' }">
+    <!-- 新增 / 编辑措施 -->
+    <NModal
+      v-model:show="measureModal.show"
+      preset="card"
+      :title="measureModal.measureId ? '编辑整改措施' : '新增整改措施'"
+      :style="{ width: '600px' }"
+    >
       <div class="form-grid">
         <div class="f-row span2">
           <label>整改措施</label>
@@ -449,6 +575,47 @@ const escalationColumns = [
         <div class="m-foot">
           <NButton size="small" @click="acceptModal.show = false">取消</NButton>
           <NButton size="small" type="primary" :loading="acceptModal.saving" @click="submitAccept">提交</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <!-- 更新进度 -->
+    <NModal v-model:show="progressModal.show" preset="card" title="更新整改进度" :style="{ width: '520px' }">
+      <div class="form-grid">
+        <div class="f-row span2">
+          <label>
+            当前进度(%)
+            <i>*</i>
+          </label>
+          <NInputNumber
+            v-model:value="progressModal.progress"
+            size="small"
+            :min="0"
+            :max="100"
+            :show-button="false"
+            style="width: 100%"
+          />
+        </div>
+        <div class="f-row span2">
+          <label>
+            进展说明
+            <i>*</i>
+          </label>
+          <NInput
+            v-model:value="progressModal.note"
+            type="textarea"
+            size="small"
+            :rows="3"
+            placeholder="说明本次进展、已完成事项与下一步计划"
+          />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="progressModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="progressModal.saving" @click="submitProgress">
+            保存并留痕
+          </NButton>
         </div>
       </template>
     </NModal>
@@ -560,6 +727,17 @@ const escalationColumns = [
   gap: 10px;
   margin-bottom: 6px;
 }
+.measure-ops {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.chip-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
 .mono {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 11px;
@@ -609,14 +787,6 @@ const escalationColumns = [
   font-size: 12px;
   color: var(--pv-text);
   line-height: 1.55;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

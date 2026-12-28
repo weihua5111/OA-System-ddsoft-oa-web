@@ -92,6 +92,8 @@ export interface PbcRequest {
   fillNote: string;
   returnReason: string;
   createdAt: string;
+  /** C05：PBC 需求处理轨迹（演示态内存留痕，旧种子缺省由页面按空数组兜底） */
+  timeline?: FindingTimeline[];
 }
 
 export interface PortalUnit {
@@ -1577,4 +1579,202 @@ export function archiveReturn(id: string, reason: string): void {
   if (a.status !== 'SUBMITTED') throw new Error('仅已提交案卷可退回');
   a.status = 'RETURNED';
   a.note = r;
+}
+
+// ============================================================================
+// C05 深度补齐（20261227）：仅增量追加，不改变既有函数签名与语义。
+// 覆盖 PBC 编辑/删除/轨迹、发现删除/证据维护、报告删除/元数据/发现关联、
+// 档案新建/编辑/删除；所有写操作均在前端演示内存态生效并追加轨迹。
+// ============================================================================
+
+// ---------------- PBC 编辑 / 删除 / 轨迹 ----------------
+
+export type PbcUpdateCmd = Partial<
+  Pick<PbcRequest, 'portalUnit' | 'dept' | 'contact' | 'name' | 'requiredDate' | 'note'>
+>;
+
+export function pbcUpdate(id: string, cmd: PbcUpdateCmd): void {
+  const p = frState.pbc.find(x => x.id === id);
+  if (!p) throw new Error('PBC 需求不存在');
+  if (p.status === 'CONFIRMED') throw new Error('已确认接收的资料需求不可编辑，如需变更请新建需求');
+  if (cmd.name !== undefined) {
+    const name = cmd.name.trim();
+    if (!name) throw new Error('资料名称不能为空');
+    p.name = name;
+  }
+  if (cmd.requiredDate !== undefined) {
+    if (!cmd.requiredDate) throw new Error('要求提交日期不能为空');
+    p.requiredDate = cmd.requiredDate;
+  }
+  if (cmd.portalUnit !== undefined) p.portalUnit = cmd.portalUnit.trim() || p.portalUnit;
+  if (cmd.dept !== undefined) p.dept = cmd.dept.trim() || p.dept;
+  if (cmd.contact !== undefined) p.contact = cmd.contact.trim() || p.contact;
+  if (cmd.note !== undefined) p.note = cmd.note;
+  p.timeline ||= [];
+  p.timeline.push({ time: now(), actor: '当前用户', action: '编辑 PBC 资料需求' });
+}
+
+export function pbcRemove(id: string): void {
+  const idx = frState.pbc.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('PBC 需求不存在');
+  const p = frState.pbc[idx];
+  if (p.status === 'SUBMITTED' || p.status === 'CONFIRMED') {
+    throw new Error('已提交或已确认的需求不可删除，可退回后作废处理');
+  }
+  frState.pbc.splice(idx, 1);
+}
+
+export function pbcAppendLog(id: string, action: string, actor = '当前用户'): void {
+  const p = frState.pbc.find(x => x.id === id);
+  if (!p) throw new Error('PBC 需求不存在');
+  const text = (action || '').trim();
+  if (!text) return;
+  p.timeline ||= [];
+  p.timeline.push({ time: now(), actor, action: text });
+}
+
+// ---------------- 审计发现：删除 / 证据维护 ----------------
+
+export function findingRemove(id: string): void {
+  const idx = frState.findings.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('审计发现不存在');
+  const f = frState.findings[idx];
+  if (f.status !== 'DRAFT') throw new Error('仅草稿状态的审计发现可删除，已确认发现请走作废/整改流程');
+  frState.findings.splice(idx, 1);
+}
+
+export function findingEvidenceAdd(id: string, evd: { evdNo: string; title: string; kind?: string }): void {
+  const f = frState.findings.find(x => x.id === id);
+  if (!f) throw new Error('审计发现不存在');
+  const title = (evd.title || '').trim();
+  if (!title) throw new Error('证据名称不能为空');
+  const evdNo = (evd.evdNo || '').trim() || `EVD-2026-${String(f.evidence.length + 1).padStart(2, '0')}`;
+  if (f.evidence.some(e => e.evdNo === evdNo)) throw new Error(`证据编号 ${evdNo} 已存在`);
+  f.evidence.push({ evdNo, title, kind: evd.kind?.trim() || '证据底稿' });
+  f.timeline.push({ time: now(), actor: '当前用户', action: `关联审计证据 ${evdNo}：${title}` });
+}
+
+export function findingEvidenceRemove(id: string, evdNo: string): void {
+  const f = frState.findings.find(x => x.id === id);
+  if (!f) throw new Error('审计发现不存在');
+  const idx = f.evidence.findIndex(e => e.evdNo === evdNo);
+  if (idx < 0) throw new Error('证据不存在或已解除关联');
+  const [removed] = f.evidence.splice(idx, 1);
+  f.timeline.push({ time: now(), actor: '当前用户', action: `解除证据关联 ${removed.evdNo}：${removed.title}` });
+}
+
+// ---------------- 审计报告：删除 / 元数据 / 发现关联 ----------------
+
+export type ReportUpdateCmd = Partial<Pick<AuditReport, 'title' | 'type' | 'orgName' | 'author'>>;
+
+export function reportUpdateMeta(id: string, cmd: ReportUpdateCmd): void {
+  const r = frState.reports.find(x => x.id === id);
+  if (!r) throw new Error('审计报告不存在');
+  if (r.status === 'ISSUED' || r.status === 'ARCHIVED') throw new Error('已签发或归档报告不可编辑，修订请重新发起复核');
+  if (cmd.title !== undefined) {
+    const title = cmd.title.trim();
+    if (!title) throw new Error('报告标题不能为空');
+    r.title = title;
+  }
+  if (cmd.type !== undefined) r.type = cmd.type;
+  if (cmd.orgName !== undefined) r.orgName = cmd.orgName.trim() || r.orgName;
+  if (cmd.author !== undefined) r.author = cmd.author.trim() || r.author;
+  r.updatedAt = now();
+}
+
+export function reportRemove(id: string): void {
+  const idx = frState.reports.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('审计报告不存在');
+  const r = frState.reports[idx];
+  if (r.status !== 'DRAFT') throw new Error('仅草稿状态报告可删除，已进入复核/签发流程的报告请作废处理');
+  frState.reports.splice(idx, 1);
+  const rIdx = frState.reviews.findIndex(x => x.reportId === id);
+  if (rIdx >= 0) frState.reviews.splice(rIdx, 1);
+}
+
+export function reportLinkFinding(id: string, findingId: string, linked: boolean): void {
+  const r = frState.reports.find(x => x.id === id);
+  if (!r) throw new Error('审计报告不存在');
+  if (r.status === 'ISSUED' || r.status === 'ARCHIVED') throw new Error('已签发或归档报告不可调整发现引用');
+  const f = frState.findings.find(x => x.id === findingId);
+  if (!f) throw new Error('审计发现不存在');
+  const has = r.findingRefs.includes(findingId);
+  if (linked && !has) {
+    r.findingRefs.push(findingId);
+  } else if (!linked && has) {
+    r.findingRefs = r.findingRefs.filter(x => x !== findingId);
+  }
+  r.updatedAt = now();
+}
+
+// ---------------- 审计档案：新建 / 编辑 / 删除 ----------------
+
+export interface ArchiveCmd {
+  projectId: string;
+  projectName: string;
+  year: number;
+  retention: string;
+  volumes: number;
+  fileCount: number;
+  archiver: string;
+  note?: string;
+}
+
+export function archiveCreate(cmd: ArchiveCmd): string {
+  const projectName = (cmd.projectName || '').trim();
+  if (!projectName) throw new Error('所属审计项目名称不能为空');
+  if (!cmd.year || cmd.year < 2000 || cmd.year > 2100) throw new Error('归档年度不合法');
+  const seq = frState.archives.length + 1;
+  const id = `ARC-2026-${String(seq).padStart(3, '0')}`;
+  frState.archives.unshift({
+    id,
+    projectId: cmd.projectId || 'PRJ-2026-01',
+    projectName,
+    year: Number(cmd.year),
+    retention: cmd.retention || '10 年',
+    volumes: Number(cmd.volumes) || 0,
+    fileCount: Number(cmd.fileCount) || 0,
+    status: 'PENDING',
+    archiver: cmd.archiver || '当前用户',
+    archiveDate: null,
+    qualityScore: 0,
+    note: cmd.note || ''
+  });
+  return id;
+}
+
+export type ArchiveUpdateCmd = Partial<
+  Pick<ArchiveRecord, 'projectName' | 'year' | 'retention' | 'volumes' | 'fileCount' | 'archiver' | 'note'>
+>;
+
+export function archiveUpdate(id: string, cmd: ArchiveUpdateCmd): void {
+  const a = frState.archives.find(x => x.id === id);
+  if (!a) throw new Error('档案记录不存在');
+  if (a.status === 'SUBMITTED' || a.status === 'ACCEPTED') {
+    throw new Error('已提交或已验收案卷不可编辑，退回后可重新整理');
+  }
+  if (cmd.projectName !== undefined) {
+    const v = cmd.projectName.trim();
+    if (!v) throw new Error('项目名称不能为空');
+    a.projectName = v;
+  }
+  if (cmd.year !== undefined) {
+    if (!cmd.year || cmd.year < 2000 || cmd.year > 2100) throw new Error('归档年度不合法');
+    a.year = Number(cmd.year);
+  }
+  if (cmd.retention !== undefined) a.retention = cmd.retention;
+  if (cmd.volumes !== undefined) a.volumes = Math.max(0, Number(cmd.volumes) || 0);
+  if (cmd.fileCount !== undefined) a.fileCount = Math.max(0, Number(cmd.fileCount) || 0);
+  if (cmd.archiver !== undefined) a.archiver = cmd.archiver.trim();
+  if (cmd.note !== undefined) a.note = cmd.note;
+}
+
+export function archiveRemove(id: string): void {
+  const idx = frState.archives.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('档案记录不存在');
+  const a = frState.archives[idx];
+  if (a.status !== 'PENDING' && a.status !== 'RETURNED') {
+    throw new Error('仅待归档或已退回案卷可删除，已提交/已验收案卷须按档案销毁程序处理');
+  }
+  frState.archives.splice(idx, 1);
 }

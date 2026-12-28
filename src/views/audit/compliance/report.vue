@@ -15,11 +15,31 @@ import {
   NTag
 } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import '../demo/ext/depth-advice-C02';
 import PanelCard from '../components/PanelCard.vue';
 import { complianceOpsApi } from '../api/compliance-ops-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import type { ComplianceReport, ReportQuery, ReportStatus, ReportType } from '../demo/ext/compliance-ops';
+import type {
+  ComplianceReport,
+  ReportKpi,
+  ReportQuery,
+  ReportSection,
+  ReportStatus,
+  ReportType
+} from '../demo/ext/compliance-ops';
+import {
+  DepthEditModal,
+  type DepthField,
+  TraceDrawer,
+  addTrace,
+  complianceOpsState,
+  traceKey,
+  useC02Depth
+} from '../demo/ext/depth-C02';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
+import AuditTraceableMetric from '../components/AuditTraceableMetric.vue';
 
 defineOptions({ name: 'ComplianceReport' });
 
@@ -169,6 +189,7 @@ async function openDetail(row: ComplianceReport): Promise<void> {
 async function submitReview(row: ComplianceReport): Promise<void> {
   try {
     await complianceOpsApi.report.submitReview(row.id);
+    addTrace(traceKey('compliance-report', row.id), '提交审核', row.name);
     toastOk('已提交审核');
     await Promise.all([load(), loadStats()]);
     if (detail.item && detail.item.id === row.id) await openDetail(row);
@@ -180,6 +201,7 @@ async function submitReview(row: ComplianceReport): Promise<void> {
 async function publish(row: ComplianceReport): Promise<void> {
   try {
     await complianceOpsApi.report.publish(row.id);
+    addTrace(traceKey('compliance-report', row.id), '发布报告', row.name);
     toastOk('报告已发布');
     await Promise.all([load(), loadStats()]);
     if (detail.item && detail.item.id === row.id) await openDetail(row);
@@ -191,6 +213,7 @@ async function publish(row: ComplianceReport): Promise<void> {
 async function archive(row: ComplianceReport): Promise<void> {
   try {
     await complianceOpsApi.report.archive(row.id);
+    addTrace(traceKey('compliance-report', row.id), '归档报告', row.name);
     toastOk('报告已归档');
     await Promise.all([load(), loadStats()]);
     if (detail.item && detail.item.id === row.id) await openDetail(row);
@@ -238,6 +261,163 @@ function trendClass(trend: string): string {
   return 'flat';
 }
 
+// ---------------- C02 深度：编辑/删除/批量导出/轨迹/KPI 与分节维护 ----------------
+
+const EXPORT_COLUMNS = [
+  { title: '编号', key: 'code' },
+  { title: '报告名称', key: 'name' },
+  { title: '报告期', key: 'period' },
+  { title: '类型', format: (r: ComplianceReport) => TYPE_MAP[r.type] },
+  { title: '编制部门', key: 'dept' },
+  { title: '状态', format: (r: ComplianceReport) => STATUS_MAP[r.status].label },
+  { title: '态势摘要', key: 'summary' }
+];
+
+async function reloadAll(): Promise<void> {
+  await Promise.all([load(), loadStats()]);
+}
+
+const {
+  traceShow,
+  traceRows,
+  openTraces,
+  remove: removeReport,
+  exportCsvAll,
+  exportWordAll,
+  modalShow,
+  editing,
+  openEdit
+} = useC02Depth<ComplianceReport>({
+  entity: 'compliance-report',
+  label: '合规报告',
+  stateList: complianceOpsState.reports,
+  baseName: '合规报告台账',
+  wordTitle: '合规报告台账',
+  columns: EXPORT_COLUMNS,
+  fetchAll: () =>
+    complianceOpsApi.report.page({
+      type: query.type,
+      status: query.status,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
+    }),
+  reload: reloadAll
+});
+
+const editFields: DepthField[] = [
+  { key: 'name', label: '报告名称', required: true, full: true },
+  { key: 'type', label: '报告类型', type: 'select', required: true, options: TYPE_OPTIONS },
+  { key: 'period', label: '报告期', required: true },
+  { key: 'dept', label: '编制部门' },
+  { key: 'summary', label: '态势摘要', type: 'textarea', full: true }
+];
+
+function saveReportEdit(form: Record<string, unknown>): void {
+  const row = editing.value;
+  if (!row) return;
+  row.name = String(form.name || row.name);
+  row.type = (form.type as ReportType) || row.type;
+  row.period = String(form.period || row.period);
+  row.dept = String(form.dept || '');
+  row.summary = String(form.summary || '');
+  addTrace(traceKey('compliance-report', row.id), '编辑报告信息', `更新「${row.name}」`);
+  toastOk('报告信息已更新（演示内存态）');
+  modalShow.value = false;
+  reloadAll();
+}
+
+function targetReport(): ComplianceReport | null {
+  if (!detail.item) return null;
+  return complianceOpsState.reports.find(r => r.id === detail.item?.id) || null;
+}
+
+function syncDetail(target: ComplianceReport): void {
+  if (detail.item) {
+    detail.item.kpis = target.kpis;
+    detail.item.sections = target.sections;
+  }
+}
+
+const newKpi = reactive({ label: '', value: '', trend: 'FLAT' as ReportKpi['trend'] });
+
+function addKpi(): void {
+  const target = targetReport();
+  if (!target) return;
+  if (!newKpi.label.trim() || !newKpi.value.trim()) {
+    toastError('请填写指标名称与数值');
+    return;
+  }
+  target.kpis.push({ label: newKpi.label.trim(), value: newKpi.value.trim(), trend: newKpi.trend });
+  syncDetail(target);
+  addTrace(traceKey('compliance-report', target.id), '新增报告指标', `${newKpi.label} = ${newKpi.value}`);
+  newKpi.label = '';
+  newKpi.value = '';
+  newKpi.trend = 'FLAT';
+  toastOk('指标已添加');
+}
+
+function removeKpi(idx: number): void {
+  const target = targetReport();
+  if (!target) return;
+  const [removed] = target.kpis.splice(idx, 1);
+  syncDetail(target);
+  addTrace(traceKey('compliance-report', target.id), '删除报告指标', removed?.label || String(idx));
+}
+
+const newSection = reactive({ title: '', points: '' });
+const newPointMap = reactive<Record<number, string>>({});
+
+function addSection(): void {
+  const target = targetReport();
+  if (!target) return;
+  if (!newSection.title.trim()) {
+    toastError('请填写分节标题');
+    return;
+  }
+  const section: ReportSection = {
+    title: newSection.title.trim(),
+    points: newSection.points
+      .split('\n')
+      .map(s => s.trim())
+      .filter(Boolean)
+  };
+  target.sections.push(section);
+  syncDetail(target);
+  addTrace(traceKey('compliance-report', target.id), '新增报告分节', section.title);
+  newSection.title = '';
+  newSection.points = '';
+  toastOk('分节已添加');
+}
+
+function removeSection(idx: number): void {
+  const target = targetReport();
+  if (!target) return;
+  const [removed] = target.sections.splice(idx, 1);
+  syncDetail(target);
+  addTrace(traceKey('compliance-report', target.id), '删除报告分节', removed?.title || String(idx));
+}
+
+function addPoint(si: number): void {
+  const target = targetReport();
+  if (!target) return;
+  const text = (newPointMap[si] || '').trim();
+  if (!text) {
+    toastError('请填写要点内容');
+    return;
+  }
+  target.sections[si].points.push(text);
+  syncDetail(target);
+  newPointMap[si] = '';
+}
+
+function removePoint(si: number, pi: number): void {
+  const target = targetReport();
+  if (!target) return;
+  target.sections[si].points.splice(pi, 1);
+  syncDetail(target);
+}
+
 const columns = [
   { title: '编号', key: 'code', width: 140, render: (r: ComplianceReport) => h('span', { class: 'mono' }, r.code) },
   {
@@ -273,10 +453,13 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 220,
+    width: 340,
+    fixed: 'right' as const,
     render: (r: ComplianceReport) => {
       const ops = [
-        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情')
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openTraces(r.id) }, () => '轨迹')
       ];
       if (r.status === 'DRAFT') {
         ops.push(
@@ -314,6 +497,16 @@ const columns = [
           )
         );
       }
+      ops.push(
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeReport(r.id, r.code) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除报告「${r.name}」？仅影响演示内存数据。`
+          }
+        )
+      );
       return h('div', { class: 'ops' }, ops);
     }
   }
@@ -325,6 +518,7 @@ const columns = [
     title="合规报告"
     desc="月度简报、季度 / 年度合规管理报告与专项报告的编制、审核、发布与归档台账，含态势摘要与关键指标"
   >
+    <PageAiAdvice page-key="compliance/report" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -358,26 +552,49 @@ const columns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportCsvAll">导出 CSV</NButton>
+      <NButton size="small" @click="exportWordAll">导出 Word 台账</NButton>
       <NButton size="small" type="primary" @click="openCreate">生成报告</NButton>
     </template>
 
+
     <div class="stats">
-      <div class="stat-card">
-        <span class="stat-num">{{ stats.total }}</span>
-        <span class="stat-label">报告总数</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-num">{{ stats.draft }}</span>
-        <span class="stat-label">草稿 / 审核中</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-num">{{ stats.published }}</span>
-        <span class="stat-label">已发布</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-num">{{ stats.archived }}</span>
-        <span class="stat-label">已归档</span>
-      </div>
+      <AuditTraceableMetric
+        label="报告总数"
+        :value="stats.total"
+        unit="份"
+        scope="当前演示态合规报告台账全量条目数，取自报告清单分页记录的 total 字段"
+        source-to="/audit/compliance/report"
+        owner="编制部门（dept 字段）"
+        note="源记录即本页报告清单，按 code 与 period 逐条核对"
+      />
+      <AuditTraceableMetric
+        label="草稿 / 审核中"
+        :value="stats.draft"
+        unit="份"
+        scope="合规报告台账中 status 为 DRAFT 或 REVIEWING 的报告数"
+        source-to="/audit/compliance/report"
+        owner="编制部门（dept 字段）"
+        note="状态映射见本页状态列，可在清单按状态筛选复核"
+      />
+      <AuditTraceableMetric
+        label="已发布"
+        :value="stats.published"
+        unit="份"
+        scope="合规报告台账中 status 为 PUBLISHED 的报告数"
+        source-to="/audit/compliance/report"
+        owner="编制部门（dept 字段）"
+        note="摘要与关键指标见各报告详情抽屉"
+      />
+      <AuditTraceableMetric
+        label="已归档"
+        :value="stats.archived"
+        unit="份"
+        scope="合规报告台账中 status 为 ARCHIVED 的报告数"
+        source-to="/audit/compliance/report"
+        owner="编制部门（dept 字段）"
+        note="按 status 字段归档标记统计，不含草稿与审核中报告"
+      />
     </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
@@ -393,7 +610,11 @@ const columns = [
           :row-key="(r: ComplianceReport) => r.id"
         >
           <template #empty>
-            <NEmpty description="暂无合规报告" size="small" />
+            <NEmpty description="暂无合规报告，可生成月度 / 季度 / 年度报告" size="small">
+              <template #extra>
+                <NButton size="small" type="primary" @click="openCreate">生成报告</NButton>
+              </template>
+            </NEmpty>
           </template>
         </NDataTable>
 
@@ -484,39 +705,154 @@ const columns = [
         </div>
 
         <div class="d-block">
-          <label>关键指标</label>
+          <label>关键指标（{{ detail.item.kpis.length }}）</label>
           <div v-if="detail.item.kpis.length" class="kpi-grid">
-            <div v-for="k in detail.item.kpis" :key="k.label" class="kpi-cell">
+            <div v-for="(k, ki) in detail.item.kpis" :key="`${k.label}-${ki}`" class="kpi-cell">
+              <NButton size="tiny" type="error" text class="kpi-del" @click="removeKpi(ki)">删除</NButton>
               <span class="kpi-value">{{ k.value }}</span>
               <span class="kpi-label">{{ k.label }}</span>
               <span class="kpi-trend" :class="trendClass(k.trend)">{{ TREND_MAP[k.trend] }}</span>
             </div>
           </div>
-          <NEmpty v-else description="暂无关键指标" size="small" />
+          <NEmpty v-else description="暂无关键指标，可在下方添加" size="small" />
+          <div class="inline-add">
+            <NInput v-model:value="newKpi.label" size="small" placeholder="指标名称" />
+            <NInput v-model:value="newKpi.value" size="small" placeholder="数值" />
+            <NSelect
+              v-model:value="newKpi.trend"
+              size="small"
+              style="width: 96px"
+              :options="[
+                { label: '上升', value: 'UP' },
+                { label: '下降', value: 'DOWN' },
+                { label: '持平', value: 'FLAT' }
+              ]"
+            />
+            <NButton size="small" type="primary" @click="addKpi">添加指标</NButton>
+          </div>
         </div>
 
         <div class="d-block">
           <label>分节要点（{{ detail.item.sections.length }}）</label>
           <div v-if="detail.item.sections.length">
-            <div v-for="s in detail.item.sections" :key="s.title" class="section">
-              <div class="section-title">{{ s.title }}</div>
+            <div v-for="(s, si) in detail.item.sections" :key="si" class="section">
+              <div class="section-head">
+                <div class="section-title">{{ s.title }}</div>
+                <NButton size="tiny" type="error" text @click="removeSection(si)">删除分节</NButton>
+              </div>
               <ul class="section-points">
-                <li v-for="(p, i) in s.points" :key="i">{{ p }}</li>
+                <li v-for="(p, pi) in s.points" :key="pi" class="point-row">
+                  <span>{{ p }}</span>
+                  <NButton size="tiny" type="error" text @click="removePoint(si, pi)">删除</NButton>
+                </li>
               </ul>
+              <div class="inline-add">
+                <NInput
+                  v-model:value="newPointMap[si]"
+                  size="tiny"
+                  placeholder="新增要点，回车提交"
+                  @keyup.enter="addPoint(si)"
+                />
+                <NButton size="tiny" type="primary" @click="addPoint(si)">添加</NButton>
+              </div>
             </div>
           </div>
-          <NEmpty v-else description="暂无分节要点" size="small" />
+          <NEmpty v-else description="暂无分节要点，可在下方新增" size="small" />
+          <div class="section-add">
+            <NInput v-model:value="newSection.title" size="small" placeholder="分节标题，如：合规风险态势" />
+            <NInput
+              v-model:value="newSection.points"
+              type="textarea"
+              size="small"
+              :rows="3"
+              placeholder="要点内容，每行一条（可留空后逐条添加）"
+            />
+            <NButton size="small" type="primary" block @click="addSection">新增分节</NButton>
+          </div>
         </div>
 
-        <div class="m-foot d-export-bar">
+        <div class="d-actions">
           <NButton size="small" type="primary" @click="exportReport(detail.item)">导出 Word 报告</NButton>
+          <NButton v-if="detail.item.status === 'DRAFT'" size="small" type="primary" @click="submitReview(detail.item)">
+            提交审核
+          </NButton>
+          <NButton v-if="detail.item.status === 'REVIEWING'" size="small" type="success" @click="publish(detail.item)">
+            发布
+          </NButton>
+          <NButton v-if="detail.item.status === 'PUBLISHED'" size="small" type="warning" @click="archive(detail.item)">
+            归档
+          </NButton>
+          <NButton size="small" @click="openEdit(detail.item)">编辑</NButton>
+          <NButton size="small" @click="openTraces(detail.item.id)">操作轨迹</NButton>
+          <NPopconfirm
+            @positive-click="
+              removeReport(detail.item.id, detail.item.code);
+              detail.show = false;
+            "
+          >
+            <template #trigger>
+              <NButton size="small" type="error">删除报告</NButton>
+            </template>
+            确认删除该报告？仅影响演示内存数据。
+          </NPopconfirm>
         </div>
       </NDrawerContent>
     </NDrawer>
+
+    <DepthEditModal
+      v-model:show="modalShow"
+      title="编辑报告信息"
+      :fields="editFields"
+      :row="editing"
+      @save="saveReportEdit"
+    />
+    <TraceDrawer v-model:show="traceShow" :traces="traceRows" title="合规报告操作轨迹" />
   </AuditPage>
 </template>
 
 <style scoped>
+.d-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--pv-border-soft);
+}
+.inline-add {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.section-add {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px dashed var(--pv-border-soft);
+  border-radius: var(--pv-radius);
+}
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.point-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.kpi-cell {
+  position: relative;
+}
+.kpi-del {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+}
 .err {
   padding: 12px 16px;
   border: 1px solid var(--pv-error);
@@ -529,40 +865,12 @@ const columns = [
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 16px;
 }
-.stat-card {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 16px 20px;
-  background: var(--pv-surface);
-  border: 1px solid var(--pv-border-soft);
-  border-radius: var(--pv-radius);
-  min-width: 0;
-}
-.stat-num {
-  font-size: 24px;
-  font-weight: 600;
-  color: var(--pv-text);
-  font-variant-numeric: tabular-nums;
-}
-.stat-label {
-  font-size: 12px;
-  color: var(--pv-muted);
-}
 .filters {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   margin-bottom: 12px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

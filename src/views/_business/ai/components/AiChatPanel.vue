@@ -210,6 +210,42 @@ function approvalTagType(status: string): 'success' | 'error' | 'warning' {
 function currentFeedback(item: StreamChatItem): string {
   return feedbackSeen.value[item.key] ?? item.feedback ?? '';
 }
+
+/** 20261228-chenweihua：气泡分段，识别 ```html 代码块并用沙箱 iframe 渲染为页面效果 */
+interface BubbleSegment {
+  type: 'text' | 'html' | 'pending';
+  text?: string;
+  html?: string;
+}
+const HTML_FENCE_RE = /```html[ \t]*\r?\n([\s\S]*?)```/gi;
+function bubbleSegments(content: string): BubbleSegment[] {
+  const segments: BubbleSegment[] = [];
+  let cursor = 0;
+  HTML_FENCE_RE.lastIndex = 0;
+  let match = HTML_FENCE_RE.exec(content);
+  while (match) {
+    const before = content.slice(cursor, match.index).trim();
+    if (before) segments.push({ type: 'text', text: before });
+    const html = match[1].trim();
+    if (html) segments.push({ type: 'html', html });
+    cursor = match.index + match[0].length;
+    match = HTML_FENCE_RE.exec(content);
+  }
+  const rest = content.slice(cursor).trim();
+  if (rest) {
+    // 流式输出中尚未闭合的 html 代码块：显示生成中占位，避免闪烁原始代码
+    const pendingMatch = /```html[ \t]*\r?\n/i.exec(rest);
+    if (pendingMatch) {
+      const beforePending = rest.slice(0, pendingMatch.index).trim();
+      if (beforePending) segments.push({ type: 'text', text: beforePending });
+      segments.push({ type: 'pending' });
+    } else {
+      segments.push({ type: 'text', text: rest });
+    }
+  }
+  if (!segments.length) segments.push({ type: 'text', text: content });
+  return segments;
+}
 </script>
 
 <template>
@@ -277,7 +313,19 @@ function currentFeedback(item: StreamChatItem): string {
               驳回原因：{{ item.approval.rejectReason }}
             </div>
           </div>
-          <div v-if="item.content" class="ai-bubble-text">{{ item.content }}</div>
+          <div v-if="item.content" class="ai-bubble-text">
+            <template v-for="(seg, segIdx) in bubbleSegments(item.content)" :key="segIdx">
+              <div v-if="seg.type === 'text'" class="ai-bubble-plain">{{ seg.text }}</div>
+              <div v-else-if="seg.type === 'html'" class="ai-html-preview">
+                <iframe
+                  :srcdoc="seg.html"
+                  sandbox="allow-scripts"
+                  title="AI 生成的页面预览"
+                />
+              </div>
+              <div v-else class="ai-html-pending">正在生成页面预览…</div>
+            </template>
+          </div>
           <div v-else-if="item.status === 'streaming'" class="ai-typing">正在思考…</div>
           <details v-if="item.citations?.length" class="ai-citations" open>
             <summary>参考来源（{{ item.citations.length }}）</summary>
@@ -485,6 +533,33 @@ function currentFeedback(item: StreamChatItem): string {
   word-break: break-word;
   line-height: 1.7;
   font-size: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+/* 20261228-chenweihua：AI 生成的 html 页面预览（沙箱 iframe，自适应宽度内部滚动） */
+.ai-bubble-plain {
+  white-space: pre-wrap;
+}
+.ai-html-preview {
+  overflow: hidden;
+  border: 1px solid rgba(128, 128, 128, 0.2);
+  border-radius: 8px;
+  background: #fff;
+}
+.ai-html-preview iframe {
+  display: block;
+  width: 100%;
+  height: min(60vh, 520px);
+  border: 0;
+  background: #fff;
+}
+.ai-html-pending {
+  padding: 10px 12px;
+  font-size: 13px;
+  color: rgba(128, 128, 128, 0.9);
+  border: 1px dashed rgba(128, 128, 128, 0.3);
+  border-radius: 8px;
 }
 .ai-reasoning {
   font-size: 12px;

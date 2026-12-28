@@ -4,15 +4,17 @@
 // 依赖：api-grc.ts（/strategy/eva、/objective、/invest/project、/budget/forecast、/forecast/calibrate）；
 // 被依赖：导航「战略与投资」。
 // 约束：蒙特卡洛结果必须带迭代次数、耗时与区间口径；阈值审批属配置变更，须人工点击；投资调整值由 NPV−风险损失 规则计算。
-import { computed, h, onMounted, ref } from 'vue';
-import { NButton, NDataTable, NEmpty, NSpin } from 'naive-ui';
+import { computed, h, onMounted, reactive, ref } from 'vue';
+import { NButton, NDataTable, NEmpty, NInput, NInputNumber, NModal, NPopconfirm, NSelect, NSpin } from 'naive-ui';
 import AuditPage from './components/AuditPage.vue';
 import PanelCard from './components/PanelCard.vue';
 import LightTag from './components/LightTag.vue';
 import RiskBar from './components/RiskBar.vue';
 import AiAdvice from './components/AiAdvice.vue';
 import { grcApi } from './api-grc';
-import { errText, toastOk } from './feedback';
+import { errText, toastError, toastOk } from './feedback';
+import { downloadCsv, fileStamp } from './demo/ext/depth-C06';
+import type { InvestCmd } from './demo/grc-store';
 import type { AiAdviceData, BudgetRow, EvaRun, InvestProject, StrategyTarget } from './types-grc';
 
 const loading = ref(false);
@@ -68,6 +70,7 @@ const stageTone: Record<InvestProject['stage'], 'info' | 'yellow' | 'green'> = {
 };
 
 const investCols = computed(() => [
+  { type: 'selection' as const },
   {
     title: '投资项目',
     key: 'name',
@@ -130,8 +133,236 @@ const investCols = computed(() => [
     key: 'delayDays',
     width: 84,
     render: (r: InvestProject) => h('span', { class: 'num' }, String(r.delayDays))
+  },
+  {
+    title: '操作',
+    key: 'ops',
+    width: 110,
+    fixed: 'right' as const,
+    render: (r: InvestProject) =>
+      h('div', { class: 'row-ops' }, [
+        h(
+          NButton,
+          { size: 'tiny', text: true, type: 'primary', onClick: () => openInvestEdit(r) },
+          { default: () => '编辑' }
+        ),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeInvest(r.id) },
+          {
+            default: () => `确认删除投资项目「${r.name}」？（演示内存态）`,
+            trigger: () => h(NButton, { size: 'tiny', text: true, type: 'error' }, { default: () => '删除' })
+          }
+        )
+      ])
   }
 ]);
+
+// ---------------- C06：投资项目 CRUD / EVA 阈值编辑 / 导出 ----------------
+
+const STAGE_OPTIONS = ['决策期', '建设期', '运营期'].map(v => ({ label: v, value: v }));
+const RISK_OPTIONS = ['低', '中', '高'].map(v => ({ label: v, value: v }));
+
+interface InvestForm {
+  name: string;
+  stage: InvestProject['stage'];
+  riskLevel: string;
+  totalInvest: number | null;
+  npv: number | null;
+  irr: number | null;
+  riskLoss: number | null;
+  delayDays: number | null;
+  progress: number | null;
+  planProgress: number | null;
+}
+
+function emptyInvestForm(): InvestForm {
+  return {
+    name: '',
+    stage: '决策期',
+    riskLevel: '中',
+    totalInvest: null,
+    npv: null,
+    irr: null,
+    riskLoss: 0,
+    delayDays: 0,
+    progress: 0,
+    planProgress: 0
+  };
+}
+
+const investModal = reactive({ show: false, saving: false, editId: null as string | null, form: emptyInvestForm() });
+
+function openInvestCreate(): void {
+  investModal.editId = null;
+  investModal.form = emptyInvestForm();
+  investModal.show = true;
+}
+
+function openInvestEdit(r: InvestProject): void {
+  investModal.editId = r.id;
+  investModal.form = {
+    name: r.name,
+    stage: r.stage,
+    riskLevel: r.riskLevel,
+    totalInvest: r.totalInvest,
+    npv: r.npv,
+    irr: r.irr,
+    riskLoss: r.riskLoss,
+    delayDays: r.delayDays,
+    progress: r.progress,
+    planProgress: r.planProgress
+  };
+  investModal.show = true;
+}
+
+async function submitInvest(): Promise<void> {
+  const f = investModal.form;
+  if (!f.name.trim()) {
+    toastError('项目名称必填');
+    return;
+  }
+  const nums: Array<[string, number | null, number, number]> = [
+    ['总投资', f.totalInvest, 0, Number.POSITIVE_INFINITY],
+    ['NPV', f.npv, Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY],
+    ['IRR', f.irr, -100, 1000],
+    ['风险损失', f.riskLoss, 0, Number.POSITIVE_INFINITY],
+    ['延误天数', f.delayDays, 0, 100000],
+    ['实际进度', f.progress, 0, 100],
+    ['计划进度', f.planProgress, 0, 100]
+  ];
+  for (const [label, v, min, max] of nums) {
+    if (v === null || !Number.isFinite(v) || v < min || v > max) {
+      toastError(`${label}取值不合法`);
+      return;
+    }
+  }
+  const npv = f.npv as number;
+  const riskLoss = f.riskLoss as number;
+  const cmd: InvestCmd = {
+    name: f.name.trim(),
+    stage: f.stage,
+    riskLevel: f.riskLevel,
+    totalInvest: f.totalInvest as number,
+    npv,
+    irr: f.irr as number,
+    riskLoss,
+    adjustedValue: Math.round((npv - riskLoss) * 100) / 100,
+    delayDays: f.delayDays as number,
+    progress: f.progress as number,
+    planProgress: f.planProgress as number
+  };
+  investModal.saving = true;
+  try {
+    if (investModal.editId) {
+      await grcApi.strategy.updateInvest(investModal.editId, cmd);
+      toastOk('投资项目已更新，风险调整价值按 NPV−风险损失 重算（演示内存态）');
+    } else {
+      await grcApi.strategy.createInvest(cmd);
+      toastOk('投资项目已新增（演示内存态）');
+    }
+    investModal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    investModal.saving = false;
+  }
+}
+
+async function removeInvest(id: string): Promise<void> {
+  try {
+    await grcApi.strategy.removeInvest(id);
+    toastOk('投资项目已删除（演示内存态）');
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+// r3：投资项目台账批量勾选删除（仅删选中行，删后清勾）
+const checkedInvestKeys = ref<string[]>([]);
+function onCheckedInvestKeys(keys: Array<string | number>): void {
+  checkedInvestKeys.value = keys.map(String);
+}
+async function batchRemoveInvest(): Promise<void> {
+  const ids = [...checkedInvestKeys.value];
+  if (!ids.length) return;
+  // 并发删除选中行；allSettled 保证单条失败不影响其余行
+  const results = await Promise.allSettled(ids.map(id => grcApi.strategy.removeInvest(id)));
+  const failedCount = results.filter(r => r.status === 'rejected').length;
+  checkedInvestKeys.value = [];
+  await load();
+  if (failedCount) toastError(`批量删除完成：成功 ${ids.length - failedCount}/${ids.length} 个，${failedCount} 个失败`);
+  else toastOk(`已批量删除 ${ids.length} 个投资项目（演示内存态）`);
+}
+
+const thresholdModal = reactive({ show: false, saving: false, name: '', value: null as number | null, suggestion: '' });
+
+function openThresholdEdit(t: EvaRun['thresholds'][number]): void {
+  thresholdModal.name = t.name;
+  thresholdModal.value = t.value;
+  thresholdModal.suggestion = t.suggestion;
+  thresholdModal.show = true;
+}
+
+async function submitThreshold(): Promise<void> {
+  if (thresholdModal.value === null || !Number.isFinite(thresholdModal.value)) {
+    toastError('阈值须为数字');
+    return;
+  }
+  thresholdModal.saving = true;
+  try {
+    await grcApi.strategy.updateThreshold(thresholdModal.name, {
+      value: thresholdModal.value,
+      suggestion: thresholdModal.suggestion
+    });
+    toastOk('阈值建议已保存（演示内存态），审批采纳仍需人工点击');
+    thresholdModal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    thresholdModal.saving = false;
+  }
+}
+
+function exportCsv(): void {
+  if (!invest.value.length) {
+    toastError('暂无投资项目可导出');
+    return;
+  }
+  downloadCsv(
+    `战略投资组合-${fileStamp()}.csv`,
+    [
+      '项目',
+      '阶段',
+      '风险等级',
+      '总投资(亿)',
+      'NPV(亿)',
+      'IRR(%)',
+      '风险损失(亿)',
+      '风险调整后价值(亿)',
+      '实际进度(%)',
+      '计划进度(%)',
+      '延误(天)'
+    ],
+    invest.value.map(p => [
+      p.name,
+      p.stage,
+      p.riskLevel,
+      p.totalInvest,
+      p.npv,
+      p.irr,
+      p.riskLoss,
+      p.adjustedValue,
+      p.progress,
+      p.planProgress,
+      p.delayDays
+    ])
+  );
+  toastOk(`已导出 ${invest.value.length} 个投资项目（CSV，当前全量）`);
+}
 
 function hitTone(hit: BudgetRow['hit']): 'red' | 'yellow' | 'green' {
   if (hit === '越界') return 'red';
@@ -239,6 +470,8 @@ function investmentNeedingDecision(): number {
     <!-- 20261227-chenweihua：AI 解读统一放在页面内容最上方，与其它审计页位置一致 -->
     <AiAdvice v-if="advice" :advice="advice" />
     <template #actions>
+      <NButton size="small" @click="exportCsv">导出投资组合（CSV）</NButton>
+      <NButton size="small" type="primary" @click="openInvestCreate">新增投资项目</NButton>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
@@ -288,6 +521,7 @@ function investmentNeedingDecision(): number {
                 </div>
                 <div class="th-sug">{{ t.suggestion }}</div>
                 <div class="th-foot">
+                  <NButton size="tiny" secondary @click="openThresholdEdit(t)">编辑阈值</NButton>
                   <NButton
                     v-if="!t.approved"
                     size="tiny"
@@ -297,6 +531,7 @@ function investmentNeedingDecision(): number {
                   >
                     审批采纳
                   </NButton>
+                  <LightTag v-else tone="green" text="已审批采纳" />
                 </div>
               </div>
             </div>
@@ -333,7 +568,20 @@ function investmentNeedingDecision(): number {
           </div>
         </PanelCard>
 
-        <PanelCard title="投资组合（风险调整价值）" :extra="`负价值项目 ${budgetPending} 个 · 调整值 = NPV − 风险损失`">
+        <PanelCard title="投资组合（风险调整价值）">
+          <template #extra>
+            <span class="pc-extra-text">负价值项目 {{ budgetPending }} 个 · 调整值 = NPV − 风险损失</span>
+            <NPopconfirm @positive-click="batchRemoveInvest">
+              <template #trigger>
+                <NButton size="tiny" type="error" ghost :disabled="!checkedInvestKeys.length">
+                  批量删除
+                  <template v-if="checkedInvestKeys.length">（{{ checkedInvestKeys.length }}）</template>
+                </NButton>
+              </template>
+              确认删除选中的 {{ checkedInvestKeys.length }} 个投资项目？仅删除勾选行，删除后不可恢复（演示内存态）。
+            </NPopconfirm>
+            <NButton size="tiny" type="primary" secondary @click="openInvestCreate">新增项目</NButton>
+          </template>
           <NDataTable
             :columns="investCols"
             :data="invest"
@@ -341,10 +589,16 @@ function investmentNeedingDecision(): number {
             size="small"
             :max-height="560"
             :row-key="(r: InvestProject) => r.id"
-            :scroll-x="1280"
+            :checked-row-keys="checkedInvestKeys"
+            :scroll-x="1400"
+            @update:checked-row-keys="onCheckedInvestKeys"
           >
             <template #empty>
-              <NEmpty description="暂无数据" size="small" />
+              <NEmpty description="暂无投资项目" size="small">
+                <template #extra>
+                  <NButton size="small" type="primary" @click="openInvestCreate">新增投资项目</NButton>
+                </template>
+              </NEmpty>
             </template>
           </NDataTable>
         </PanelCard>
@@ -391,6 +645,117 @@ function investmentNeedingDecision(): number {
         </PanelCard>
       </template>
     </NSpin>
+
+    <NModal
+      v-model:show="investModal.show"
+      preset="card"
+      :title="investModal.editId ? '编辑投资项目' : '新增投资项目'"
+      style="width: 720px"
+    >
+      <div class="c06-grid">
+        <div class="f-row span2">
+          <label>
+            项目名称
+            <i>*</i>
+          </label>
+          <NInput v-model:value="investModal.form.name" size="small" />
+        </div>
+        <div class="f-row">
+          <label>阶段</label>
+          <NSelect v-model:value="investModal.form.stage" size="small" :options="STAGE_OPTIONS" />
+        </div>
+        <div class="f-row">
+          <label>风险等级</label>
+          <NSelect v-model:value="investModal.form.riskLevel" size="small" :options="RISK_OPTIONS" />
+        </div>
+        <div class="f-row">
+          <label>总投资（亿元）</label>
+          <NInputNumber
+            v-model:value="investModal.form.totalInvest"
+            size="small"
+            :min="0"
+            :step="0.1"
+            style="width: 100%"
+          />
+        </div>
+        <div class="f-row">
+          <label>NPV（亿元）</label>
+          <NInputNumber v-model:value="investModal.form.npv" size="small" :step="0.1" style="width: 100%" />
+        </div>
+        <div class="f-row">
+          <label>IRR（%）</label>
+          <NInputNumber v-model:value="investModal.form.irr" size="small" :step="0.1" style="width: 100%" />
+        </div>
+        <div class="f-row">
+          <label>风险损失（亿元）</label>
+          <NInputNumber
+            v-model:value="investModal.form.riskLoss"
+            size="small"
+            :min="0"
+            :step="0.01"
+            style="width: 100%"
+          />
+        </div>
+        <div class="f-row">
+          <label>实际进度（%）</label>
+          <NInputNumber
+            v-model:value="investModal.form.progress"
+            size="small"
+            :min="0"
+            :max="100"
+            style="width: 100%"
+          />
+        </div>
+        <div class="f-row">
+          <label>计划进度（%）</label>
+          <NInputNumber
+            v-model:value="investModal.form.planProgress"
+            size="small"
+            :min="0"
+            :max="100"
+            style="width: 100%"
+          />
+        </div>
+        <div class="f-row">
+          <label>延误（天）</label>
+          <NInputNumber v-model:value="investModal.form.delayDays" size="small" :min="0" style="width: 100%" />
+        </div>
+      </div>
+      <div class="c06-tip">保存时风险调整后价值自动按 NPV − 风险损失 重算（演示内存态，刷新复位）。</div>
+      <template #footer>
+        <div class="c06-foot">
+          <NButton size="small" @click="investModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="investModal.saving" @click="submitInvest">保存</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <NModal v-model:show="thresholdModal.show" preset="card" title="编辑 EVA 阈值建议" style="width: 480px">
+      <div class="c06-form">
+        <div class="f-row">
+          <label>阈值名称</label>
+          <NInput :value="thresholdModal.name" size="small" disabled />
+        </div>
+        <div class="f-row">
+          <label>
+            阈值数值
+            <i>*</i>
+          </label>
+          <NInputNumber v-model:value="thresholdModal.value" size="small" style="width: 100%" />
+        </div>
+        <div class="f-row">
+          <label>建议说明</label>
+          <NInput v-model:value="thresholdModal.suggestion" type="textarea" size="small" :rows="3" />
+        </div>
+        <div class="c06-tip">保存仅更新建议值；采纳仍需在卡片上人工点击「审批采纳」并留痕。</div>
+      </div>
+      <template #footer>
+        <div class="c06-foot">
+          <NButton size="small" @click="thresholdModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="thresholdModal.saving" @click="submitThreshold">保存</NButton>
+        </div>
+      </template>
+    </NModal>
   </AuditPage>
 </template>
 
@@ -686,5 +1051,55 @@ function investmentNeedingDecision(): number {
   .layout3 {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+.row-ops {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.c06-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+}
+.c06-grid .f-row,
+.c06-form .f-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.c06-grid .f-row.span2 {
+  grid-column: span 2;
+}
+.c06-grid label,
+.c06-form label {
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.c06-grid label i,
+.c06-form label i {
+  color: rgb(var(--error-color));
+  font-style: normal;
+  margin-left: 2px;
+}
+.c06-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.c06-tip {
+  margin-top: 10px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--pv-muted);
+}
+.c06-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.pc-extra-text {
+  font-size: 12px;
+  color: var(--pv-muted);
 }
 </style>

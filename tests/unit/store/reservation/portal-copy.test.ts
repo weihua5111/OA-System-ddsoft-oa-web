@@ -82,6 +82,12 @@ describe('store/modules/reservation/portal-copy', () => {
       }
     });
 
+    it('受约人工作台动作键 provider_confirm 存在（缺失会在按钮上露出内部键名）', () => {
+      for (const form of BIZ_FORMS) {
+        expect(PORTAL_DEFAULT_COPY[form].action.provider_confirm, `${form}.action 缺 provider_confirm`).toBeTruthy();
+      }
+    });
+
     it('任何档位的任何文案都不允许为空串（空串会穿透到兜底链下一级）', () => {
       for (const form of BIZ_FORMS) {
         const bundle = PORTAL_DEFAULT_COPY[form];

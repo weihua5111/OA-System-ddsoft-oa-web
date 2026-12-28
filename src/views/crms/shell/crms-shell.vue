@@ -17,6 +17,7 @@ import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { type GlobalThemeOverrides, NConfigProvider } from 'naive-ui';
 import { useAppStore } from '@/store/modules/app';
+import { useSidebarCollapsed } from '@/composables/use-sidebar-collapsed';
 import { findCrmsTrail } from './nav';
 import CrmsSidebar from './CrmsSidebar.vue';
 import CrmsTopbar from './CrmsTopbar.vue';
@@ -34,6 +35,9 @@ const crmsThemeOverrides: GlobalThemeOverrides = {
 
 const route = useRoute();
 const appStore = useAppStore();
+
+/** 20261228-chenweihua：与侧栏/顶栏共享收起状态；收起后主内容左右不留白 */
+const sideCollapsed = useSidebarCollapsed('crms');
 
 const pageTitle = computed(() => (route.meta.title as string) || 'CRM');
 const trail = computed(() => findCrmsTrail(route.path));
@@ -57,7 +61,7 @@ function openTheme(): void {
 </script>
 
 <template>
-  <div class="crms-app">
+  <div class="crms-app" :class="{ 'crms-app--side-collapsed': sideCollapsed }">
     <CrmsSidebar />
 
     <div class="crms-main">
@@ -163,5 +167,14 @@ function openTheme(): void {
   /* 20261123-chenweihua：按需求去掉内容区底部 12px 留白（仅本元素，不影响全局） */
   padding-bottom: 0;
   background: rgb(var(--layout-bg-color));
+}
+
+/* 20261228-chenweihua：侧栏收起后主内容左右贴边、无左右留白；展开态保持原样（左侧有留白、右侧无留白） */
+/* 20261228-chenweihua：侧栏收起后保留外壳默认四周边距，使左右间距与上下间距一致；仅内容区去掉额外左右内边距 */
+.crms-app--side-collapsed .crms-content {
+  margin-left: 0;
+  margin-right: 0;
+  padding-left: 0;
+  padding-right: 0;
 }
 </style>

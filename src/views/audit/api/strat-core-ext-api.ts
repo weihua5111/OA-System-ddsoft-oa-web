@@ -207,3 +207,92 @@ export const stratCoreApi = {
 };
 
 export default stratCoreApi;
+
+// 20261227-C10 深度补齐：增改删 / 流转包装（演示内存态 + 后台契约双态）。
+export const c10StratCoreApi = {
+  goal: {
+    create: (cmd: demo.GoalCmd) =>
+      via(
+        () => demo.goalCreate(cmd),
+        () => http<string>({ url: `${BASE}/strat/goal/create`, method: 'post', data: cmd })
+      ),
+    update: (id: string, cmd: demo.GoalCmd) =>
+      via(
+        () => demo.goalUpdate(id, cmd),
+        () => http({ url: `${BASE}/strat/goal/${id}/update`, method: 'post', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.goalRemove(id),
+        () => http({ url: `${BASE}/strat/goal/${id}/remove`, method: 'post' })
+      )
+  },
+  action: {
+    update: (id: string, cmd: demo.ActionUpdateCmd) =>
+      via(
+        () => demo.actionUpdate(id, cmd),
+        () => http({ url: `${BASE}/strat/action/${id}/update`, method: 'post', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.actionRemove(id),
+        () => http({ url: `${BASE}/strat/action/${id}/remove`, method: 'post' })
+      ),
+    progress: (id: string, progress: number, status?: ActionStatus) =>
+      via(
+        () => demo.actionProgress(id, progress, status),
+        () => http({ url: `${BASE}/strat/action/${id}/progress`, method: 'post', data: { progress, status } })
+      )
+  },
+  perf: {
+    update: (id: string, cmd: demo.PerfUpdateCmd) =>
+      via(
+        () => demo.perfUpdate(id, cmd),
+        () => http({ url: `${BASE}/strat/perf/${id}/update`, method: 'post', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.perfRemove(id),
+        () => http({ url: `${BASE}/strat/perf/${id}/remove`, method: 'post' })
+      )
+  },
+  mgmt: {
+    projectUpdate: (id: string, cmd: demo.MgmtProjectUpdateCmd) =>
+      via(
+        () => demo.mgmtProjectUpdate(id, cmd),
+        () => http({ url: `${BASE}/strat/mgmt/project/${id}/update`, method: 'post', data: cmd })
+      ),
+    projectRemove: (id: string) =>
+      via(
+        () => demo.mgmtProjectRemove(id),
+        () => http({ url: `${BASE}/strat/mgmt/project/${id}/remove`, method: 'post' })
+      ),
+    defectUpdate: (id: string, cmd: demo.DefectUpdateCmd) =>
+      via(
+        () => demo.defectUpdate(id, cmd),
+        () => http({ url: `${BASE}/strat/mgmt/defect/${id}/update`, method: 'post', data: cmd })
+      ),
+    defectRemove: (id: string) =>
+      via(
+        () => demo.defectRemove(id),
+        () => http({ url: `${BASE}/strat/mgmt/defect/${id}/remove`, method: 'post' })
+      )
+  },
+  value: {
+    create: (cmd: demo.ValueCmd) =>
+      via(
+        () => demo.valueCreate(cmd),
+        () => http<string>({ url: `${BASE}/strat/value/create`, method: 'post', data: cmd })
+      ),
+    update: (id: string, cmd: demo.ValueCmd) =>
+      via(
+        () => demo.valueUpdate(id, cmd),
+        () => http({ url: `${BASE}/strat/value/${id}/update`, method: 'post', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.valueRemove(id),
+        () => http({ url: `${BASE}/strat/value/${id}/remove`, method: 'post' })
+      )
+  }
+};

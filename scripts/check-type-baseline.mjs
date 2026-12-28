@@ -16,14 +16,20 @@
  *
  * 用法：
  *   node scripts/check-type-baseline.mjs              # 比对，只拦新增
- *   node scripts/check-type-baseline.mjs --write      # 写回基线（存量消减后用）
+ *   node scripts/check-type-baseline.mjs --write      # 写回基线（存量消减/清零后用）
  *   node scripts/check-type-baseline.mjs --path=src/views/studio   # 只看某目录（调试用）
- *   node scripts/check-type-baseline.mjs --from-log=<文件># 直接读现成的 vue-tsc 输出，跳过重跑
+ *   node scripts/check-type-baseline.mjs --from-log=<文件> --from-log-exit=0  # 直接读现成的 vue-tsc 输出（调试用，须附退出码）
  *
  * `--from-log` 是给调试用的：全量跑一次要 6 分钟以上，调正则时反复重跑太慢。
  * 门禁本身不要用它 —— 读日志无法证明本次代码真的过了 tsc。
  *
- * 退出码 0 = 无新增错误，1 = 有新增错误，2 = 检查本身异常（OOM / 格式失配 / 基线缺失）。
+ * 0 条错误时的判定（20261227 修订）：
+ *   - 真实门禁路径（不带 --from-log）：以 vue-tsc 退出码为准 —— 退出码 0 且无错误行 = 类型干净，判定通过；
+ *     退出码非 0 / 内存溢出 / 输出格式异常仍按检查异常 exit 2 拦截（保留原有防呆）。
+ *   - --from-log 调试路径：读日志本身拿不到退出码，必须用 --from-log-exit=<码> 声明该次运行的真实退出码；
+ *     未声明退出码且解析到 0 条时仍 exit 2（不放行无法证实干净的日志）。
+ *
+ * 退出码 0 = 无新增错误，1 = 有新增错误，2 = 检查本身异常（OOM / 格式失配 / 基线缺失 / 无法证实干净）。
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -34,6 +40,9 @@ const argv = process.argv.slice(2);
 const WRITE = argv.includes('--write');
 const onlyPath = (argv.find(a => a.startsWith('--path=')) || '').slice(7);
 const fromLog = (argv.find(a => a.startsWith('--from-log=')) || '').slice(11);
+/** --from-log 伴随的真实退出码声明（调试模式必需，用来证明「0 条」是正常退出而非崩溃/提前退出） */
+const fromLogExitArg = (argv.find(a => a.startsWith('--from-log-exit=')) || '').slice(16);
+const fromLogExit = /^-?\d+$/.test(fromLogExitArg) ? Number(fromLogExitArg) : null;
 
 /**
  * 默认堆 4G 会在约 98 秒处 OOM（退出码 134，而输出 0 条错误 ——
@@ -99,13 +108,16 @@ function parseErrors(log) {
 function runTsc() {
   // 调试入口：复用现成日志，避免每次调正则都重跑 6 分钟。
   // 门禁路径不走这里 —— 读日志证明不了本次代码真的过了 tsc。
+  // 20261227：读日志拿不到退出码，须由 --from-log-exit 显式声明；未声明时 0 条无法证实干净，下方仍 exit 2。
   if (fromLog) {
     if (!fs.existsSync(fromLog)) {
       console.error(`[type-baseline] 日志不存在：${fromLog}`);
       process.exit(2);
     }
-    console.error('[type-baseline] ⚠ --from-log 调试模式，跳过实际类型检查（门禁勿用）');
-    return Promise.resolve(fs.readFileSync(fromLog, 'utf8'));
+    console.error(
+      `[type-baseline] ⚠ --from-log 调试模式，跳过实际类型检查（门禁勿用）；声明退出码=${fromLogExit ?? '未声明'}`
+    );
+    return Promise.resolve({ out: fs.readFileSync(fromLog, 'utf8'), code: fromLogExit });
   }
   console.log(`[type-baseline] 跑全量 vue-tsc（堆 ${HEAP}MB，约需 3~6 分钟）…`);
   return new Promise(resolve => {
@@ -130,32 +142,49 @@ function runTsc() {
         console.error('这不是「零错误」，是根本没跑完。');
         process.exit(2);
       }
-      if (/error TS/.test(out)) return resolve(out);
-      // 没有任何 TS 错误行：可能是启动失败，也可能是 SFC 语法错导致整体提前退出。
-      // 两种都不是「干净」，交给下面的 0 条检查统一拦住，这里先说明来源。
-      console.error('[type-baseline] vue-tsc 未产出任何类型错误行（退出码 ' + code + '）。');
-      console.error('先跑 node scripts/check-sfc-syntax.mjs 排除 SFC 语法错 —— 它会让 vue-tsc 整体提前退出。');
-      resolve(out);
+      if (!/error TS/.test(out)) {
+        if (code === 0) {
+          // 20261227：正常退出且没有任何错误行 = 真零错误（下方再与基线比对/写回）。
+          process.stdout.write('[type-baseline] vue-tsc 正常退出（退出码 0），无任何类型错误行。\n');
+        } else {
+          // 退出码非 0 却没有任何错误行：可能是启动失败，也可能是 SFC 语法错导致整体提前退出。
+          // 交给下面的 0 条检查统一拦住，这里先说明来源。
+          console.error(`[type-baseline] vue-tsc 退出码 ${code} 却未产出任何类型错误行。`);
+          console.error('先跑 node scripts/check-sfc-syntax.mjs 排除 SFC 语法错 —— 它会让 vue-tsc 整体提前退出。');
+        }
+      }
+      resolve({ out, code });
     });
   });
 }
 
-const log = await runTsc();
+const { out: log, code: tscExit } = await runTsc();
 const errors = parseErrors(log);
 const total = [...errors.values()].reduce((a, b) => a + b, 0);
+const hasAnyTsError = /error TS/.test(log);
 
-// 解析到 0 条时，绝不能读成「类型干净」而放行 —— 这是最危险的一种误判。
-// 两种成因都实测过：
-//   1. OOM 提前退出，日志里一条 error TS 都没有（2026-10-06 实测：退出码 134、0 条）
-//   2. vue-tsc 解析 SFC 语法错后整体提前退出，后续文件全部不再检查，同样是 0 条
-//   3. 本脚本正则与新版 vue-tsc 输出格式失配（--from-log 喂垃圾内容时复现）
-// 三者的共同特征都是「0 条」，且都不代表真的没有错误。
-// 因此这里不看日志内容，只看数量：0 条一律拒绝放行。
+// 0 条错误的判定（20261227 修订）：
+// 历史上 0 条确实可能是假干净（OOM、SFC 语法错提前退出、输出格式失配），所以不能一律放行；
+// 但全仓类型清零后 0 条就是正确结果，一律 exit 2 会把门禁锁死。故改为看「能否证实」：
+//   1. 真实门禁路径：vue-tsc 正常退出（退出码 0）→ 干净，放行；退出码非 0 / 未知 → 仍 exit 2。
+//   2. --from-log 调试路径：必须显式 --from-log-exit=0 证明正常退出，否则 exit 2。
+//   3. --path=dir 调试过滤后为 0 条但原始日志里有 error TS → 该目录干净，放行。
 if (total === 0) {
-  console.error('[type-baseline] 解析到 0 条类型错误 —— 不放行。');
-  console.error('0 条不等于干净，只可能是：内存溢出 / SFC 语法错导致整体提前退出 / 输出格式失配。');
-  console.error('先跑 node scripts/check-sfc-syntax.mjs 排除 SFC 语法错，再加大堆重试。');
-  process.exit(2);
+  if (/heap out of memory/i.test(log) || tscExit === 134) {
+    console.error('[type-baseline] 检测到内存溢出特征（退出码 134 / heap out of memory）—— 不放行。');
+    process.exit(2);
+  }
+  if (hasAnyTsError) {
+    process.stdout.write(`[type-baseline] --path=${onlyPath} 过滤后 0 条类型错误（原始日志含其他目录的 error TS，非全仓结论）。\n`);
+  } else if (tscExit === 0) {
+    process.stdout.write('[type-baseline] vue-tsc 退出码 0 且解析到 0 条类型错误 —— 类型干净（真零错误，经正常退出证实）。\n');
+  } else {
+    console.error(`[type-baseline] 解析到 0 条类型错误，但无法证实是「干净」（vue-tsc 退出码=${tscExit ?? '未声明（--from-log 缺 --from-log-exit）'}）—— 不放行。`);
+    console.error('0 条不等于干净，可能是：内存溢出 / SFC 语法错导致整体提前退出 / 输出格式失配 / 日志未附退出码。');
+    console.error('先跑 node scripts/check-sfc-syntax.mjs 排除 SFC 语法错；真实门禁请直接跑 node scripts/check-type-baseline.mjs（不带 --from-log）；');
+    console.error('用 --from-log 复现时请附 --from-log-exit=<该次 vue-tsc 真实退出码>。');
+    process.exit(2);
+  }
 }
 
 console.log(`[type-baseline] 本次解析到 ${total} 条（归并后 ${errors.size} 类）`);

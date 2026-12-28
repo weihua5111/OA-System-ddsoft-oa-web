@@ -6,8 +6,20 @@ import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { NButton, NDataTable, NEmpty, NInput, NInputNumber, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import AuditGlyph from '../components/AuditGlyph.vue';
 import { warnCoreApi } from '../api/warn-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import {
+  type C08SubRecord,
+  type C08Trace,
+  c08AppendTrace,
+  c08Now,
+  c08SubCreate,
+  c08SubRecords,
+  c08SubRemove,
+  c08Traces,
+  useC08Selection
+} from '../demo/ext/depth-C08';
 import {
   RULE_SEVERITY_MAP,
   RULE_SEVERITY_OPTIONS,
@@ -25,6 +37,7 @@ import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditWarnRule' });
 
+const STORE = 'warn.rule';
 const router = useRouter();
 const loading = ref(false);
 const err = ref('');
@@ -33,6 +46,12 @@ const indicators = ref<WarnIndicator[]>([]);
 const total = ref(0);
 const testingId = ref('');
 const togglingId = ref('');
+const removingId = ref('');
+const batchRemoving = ref(false);
+const { checkedKeys, onChecked, clear: clearChecked } = useC08Selection<WarnRule>();
+const runRecords = ref<C08SubRecord[]>([]);
+const drawerTraces = ref<C08Trace[]>([]);
+const testRuleId = ref('');
 
 const query = reactive({
   indicatorId: null as string | null,
@@ -243,11 +262,13 @@ async function submit(): Promise<void> {
   modal.saving = true;
   try {
     if (modal.mode === 'create') {
-      await warnCoreApi.rule.create({ ...f });
-      toastOk('规则已创建');
+      const id = await warnCoreApi.rule.create({ ...f });
+      c08AppendTrace(STORE, id, { action: '新增规则', note: `创建规则「${f.name.trim()}」` });
+      toastOk('规则已创建（演示内存态）');
     } else {
       await warnCoreApi.rule.update(modal.id, { ...f });
-      toastOk('规则已保存');
+      c08AppendTrace(STORE, modal.id, { action: '编辑规则', note: `更新规则「${f.name.trim()}」` });
+      toastOk('规则已保存（演示内存态）');
     }
     modal.show = false;
     await load();
@@ -258,19 +279,59 @@ async function submit(): Promise<void> {
   }
 }
 
-// ---------------- 启停 ----------------
+// ---------------- 启停 / 删除 / 批量 ----------------
 
 async function toggleStatus(rule: WarnRule): Promise<void> {
   const next: RuleStatus = rule.status === 'ENABLE' ? 'DISABLE' : 'ENABLE';
   togglingId.value = rule.id;
   try {
     await warnCoreApi.rule.status(rule.id, next);
+    c08AppendTrace(STORE, rule.id, {
+      action: next === 'ENABLE' ? '启用规则' : '停用规则',
+      note: `状态变更为${next === 'ENABLE' ? '启用' : '停用'}`
+    });
     toastOk(next === 'ENABLE' ? '规则已启用' : '规则已停用');
     await load();
   } catch (e) {
     toastError(e);
   } finally {
     togglingId.value = '';
+  }
+}
+
+async function removeOne(rule: WarnRule): Promise<void> {
+  removingId.value = rule.id;
+  try {
+    await warnCoreApi.rule.remove(rule.id);
+    toastOk(`规则「${rule.name}」已删除（演示内存态，刷新复位）`);
+    clearChecked();
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    removingId.value = '';
+  }
+}
+
+async function batchRemove(): Promise<void> {
+  const ids = checkedKeys.value;
+  if (!ids.length) {
+    toastError('请先勾选要删除的规则');
+    return;
+  }
+  batchRemoving.value = true;
+  const results = await Promise.allSettled(ids.map(id => warnCoreApi.rule.remove(id)));
+  const failed = results.filter((r): r is PromiseRejectedResult => r.status === 'rejected');
+  const ok = results.length - failed.length;
+  batchRemoving.value = false;
+  clearChecked();
+  await load();
+  if (failed.length) {
+    toastError(
+      `已删除 ${ok} 项，${failed.length} 项被拦截：${failed[0].reason instanceof Error ? failed[0].reason.message : '启用中规则须先停用'}`
+    );
+  } else {
+    toastOk(`已批量删除 ${ok} 条规则（演示内存态）`);
   }
 }
 
@@ -351,17 +412,47 @@ async function exportRules(): Promise<void> {
 
 const test = reactive({ show: false, result: null as RuleTestResult | null, ruleName: '' });
 
+function runRecordKey(id: string): string {
+  return `${STORE}.runs:${id}`;
+}
+
+function refreshTestExtras(): void {
+  if (!testRuleId.value) return;
+  runRecords.value = c08SubRecords(runRecordKey(testRuleId.value), []) as C08SubRecord[];
+  drawerTraces.value = c08Traces(STORE, testRuleId.value);
+}
+
 async function runTest(rule: WarnRule): Promise<void> {
   testingId.value = rule.id;
   try {
-    test.result = await warnCoreApi.rule.testRun(rule.id);
+    const result = await warnCoreApi.rule.testRun(rule.id);
+    test.result = result;
     test.ruleName = rule.name;
+    testRuleId.value = rule.id;
+    c08SubCreate(runRecordKey(rule.id), {
+      at: c08Now(),
+      hit: result.hit ? '命中' : '未命中',
+      matchedRows: result.matchedRows,
+      sample: result.sample.join('；')
+    });
+    c08AppendTrace(STORE, rule.id, {
+      action: '规则试运行',
+      note: `${result.hit ? '命中' : '未命中'}，匹配 ${result.matchedRows} 期`
+    });
+    refreshTestExtras();
     test.show = true;
   } catch (e) {
     toastError(e);
   } finally {
     testingId.value = '';
   }
+}
+
+function removeRunRecord(rec: C08SubRecord): void {
+  if (!testRuleId.value) return;
+  c08SubRemove(runRecordKey(testRuleId.value), rec.id);
+  refreshTestExtras();
+  toastOk('运行记录已删除');
 }
 
 function goEvent(): void {
@@ -377,6 +468,7 @@ function toggleActionText(rule: WarnRule): string {
 }
 
 const ruleColumns = [
+  { type: 'selection' as const, width: 42, fixed: 'left' as const },
   { title: '编号', key: 'code', width: 110, render: (r: WarnRule) => h('span', { class: 'mono' }, r.code) },
   {
     title: '规则名称',
@@ -421,7 +513,8 @@ const ruleColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 220,
+    width: 272,
+    fixed: 'right' as const,
     render: (r: WarnRule) =>
       h('div', { class: 'ops' }, [
         h(
@@ -452,6 +545,15 @@ const ruleColumns = [
                 () => toggleActionText(r)
               ),
             default: () => `确认${toggleActionText(r)}规则「${r.name}」？`
+          }
+        ),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeOne(r) },
+          {
+            trigger: () =>
+              h(NButton, { text: true, type: 'error', size: 'tiny', loading: removingId.value === r.id }, () => '删除'),
+            default: () => `确认删除规则「${r.name}」？启用中规则须先停用；删除为演示内存态，刷新复位。`
           }
         )
       ])
@@ -524,6 +626,16 @@ const ruleColumns = [
     <div v-if="err" class="err">加载失败：{{ err }}</div>
 
     <div class="card">
+      <div v-if="checkedKeys.length" class="batch-bar">
+        <span>已勾选 {{ checkedKeys.length }} 条规则</span>
+        <NPopconfirm @positive-click="batchRemove">
+          <template #trigger>
+            <NButton size="tiny" type="error" ghost :loading="batchRemoving">批量删除</NButton>
+          </template>
+          确认删除勾选规则？启用中规则会被拦截，须先停用。
+        </NPopconfirm>
+        <NButton size="tiny" @click="clearChecked">取消选择</NButton>
+      </div>
       <NSpin :show="loading">
         <NDataTable
           class="dt"
@@ -533,9 +645,13 @@ const ruleColumns = [
           size="small"
           :pagination="false"
           :row-key="(r: WarnRule) => r.id"
+          :checked-row-keys="checkedKeys"
+          @update:checked-row-keys="onChecked"
         >
           <template #empty>
-            <NEmpty description="暂无预警规则" size="small" />
+            <NEmpty description="暂无预警规则，可新增规则或从指标字典配置" size="small">
+              <NButton size="small" type="primary" @click="openCreate">新增规则</NButton>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -658,7 +774,27 @@ const ruleColumns = [
           </ul>
           <NEmpty v-if="!test.result.sample.length" description="暂无样本数据" size="small" />
         </div>
-        <div class="test-warning">⚠ {{ test.result.note }}</div>
+        <div class="test-warning"><AuditGlyph name="warn" :size="14" /> {{ test.result.note }}</div>
+        <div class="d-block">
+          <label>本次会话运行记录（可删除）</label>
+          <div v-for="rec in runRecords" :key="rec.id" class="run-row">
+            <span class="run-time">{{ rec.at }}</span>
+            <NTag size="tiny" :bordered="false" :type="rec.hit === '命中' ? 'error' : 'success'">{{ rec.hit }}</NTag>
+            <span class="run-meta">匹配 {{ rec.matchedRows }} 期 · {{ rec.sample }}</span>
+            <NButton text size="tiny" type="error" @click="removeRunRecord(rec)">删除</NButton>
+          </div>
+          <NEmpty v-if="!runRecords.length" description="暂无运行记录，点击列表「试运行」生成" size="small" />
+        </div>
+        <div class="d-block">
+          <label>操作留痕</label>
+          <div v-for="(t, i) in drawerTraces" :key="i" class="trace-row">
+            <span class="trace-time">{{ t.at }}</span>
+            <NTag size="tiny" :bordered="false" type="success">{{ t.action }}</NTag>
+            <span class="trace-by">{{ t.operator }}</span>
+            <span v-if="t.note" class="trace-note">{{ t.note }}</span>
+          </div>
+          <NEmpty v-if="!drawerTraces.length" description="暂无写操作留痕" size="small" />
+        </div>
       </template>
       <template #footer>
         <div class="m-foot">
@@ -705,14 +841,6 @@ const ruleColumns = [
   border-radius: var(--pv-radius);
   padding: 12px 16px 16px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -867,5 +995,54 @@ const ruleColumns = [
   color: var(--pv-warning);
   font-size: 12px;
   line-height: 1.6;
+}
+.batch-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+  font-size: 12px;
+  color: var(--pv-text-2);
+  background: var(--pv-primary-soft);
+  border-radius: var(--pv-radius-sm);
+}
+.run-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px dashed var(--pv-border-soft);
+  font-size: 12px;
+}
+.run-time {
+  color: var(--pv-muted);
+  font-variant-numeric: tabular-nums;
+}
+.run-meta {
+  color: var(--pv-text-2);
+  flex: 1;
+  min-width: 120px;
+}
+.trace-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px dashed var(--pv-border-soft);
+  font-size: 12px;
+}
+.trace-time {
+  color: var(--pv-muted);
+  font-variant-numeric: tabular-nums;
+}
+.trace-by {
+  color: var(--pv-text-2);
+}
+.trace-note {
+  flex-basis: 100%;
+  color: var(--pv-text);
 }
 </style>

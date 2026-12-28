@@ -6,10 +6,13 @@ import { computed, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { NButton, NDataTable, NEmpty, NInput, NInputNumber, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import '../demo/ext/depth-advice-C03';
 import { stdApi } from '../api/std-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { BIZ_DOMAIN_STATUS_MAP, BIZ_DOMAIN_STATUS_OPTIONS } from '../constants/std';
 import type { BizDomainCmd, BizDomainNode, BizDomainTreeQuery } from '../types/std';
+import { c03Csv } from '../demo/ext/depth-C03';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 const router = useRouter();
@@ -122,6 +125,38 @@ function openCreateChild(): void {
     remark: p?.remark || ''
   };
   modal.show = true;
+}
+
+/** 导出业务领域树（完整扁平，不受折叠影响；遵循当前查询条件） */
+function exportDomains(): void {
+  const out: BizDomainNode[] = [];
+  const walk = (nodes: BizDomainNode[]): void => {
+    nodes.forEach(n => {
+      out.push(n);
+      walk(n.children || []);
+    });
+  };
+  walk(tree.value);
+  if (!out.length) {
+    toastError('当前没有可导出的业务领域');
+    return;
+  }
+  c03Csv(
+    '业务领域树',
+    ['领域编码', '领域名称', '层级', '排序', '状态', '领域负责人', '手册条目数', '手册数', '备注'],
+    out.map(n => [
+      n.code,
+      n.name,
+      n.level,
+      n.sort,
+      BIZ_DOMAIN_STATUS_MAP[n.status] || n.status,
+      n.domainOwnerName || '',
+      n.itemCount,
+      n.handbookCount,
+      n.remark || ''
+    ])
+  );
+  toastOk(`已导出 ${out.length} 个业务领域`);
 }
 
 function openEdit(): void {
@@ -296,6 +331,7 @@ function childRowProps(c: BizDomainNode): Record<string, unknown> {
     title="业务领域树"
     desc="内控手册条目挂载的业务事项主干（最多 4 级）；领域停用后不可新增条目，存在子领域或条目引用时不可删除"
   >
+    <PageAiAdvice page-key="std/biz-domain" />
     <template #actions>
       <AuditFilterBar>
         <NInput
@@ -317,6 +353,8 @@ function childRowProps(c: BizDomainNode): Record<string, unknown> {
         />
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="() => load()">刷新</NButton>
+      <NButton size="small" @click="exportDomains">导出</NButton>
+      <NButton size="small" type="primary" @click="openCreateChild">新增根领域</NButton>
     </template>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
@@ -326,7 +364,13 @@ function childRowProps(c: BizDomainNode): Record<string, unknown> {
         <aside class="tree-panel">
           <div class="panel-title">业务领域树（{{ visible.length }}）</div>
           <div class="tree-list">
-            <div v-if="!visible.length && !loading"><NEmpty description="暂无业务领域" size="small" /></div>
+            <div v-if="!visible.length && !loading">
+              <NEmpty description="暂无业务领域" size="small">
+                <template #extra>
+                  <NButton size="tiny" type="primary" @click="openCreateChild">新增根领域</NButton>
+                </template>
+              </NEmpty>
+            </div>
             <button
               v-for="row in visible"
               :key="row.node.id"
@@ -656,14 +700,6 @@ function childRowProps(c: BizDomainNode): Record<string, unknown> {
   margin-bottom: 0;
   padding-bottom: 0;
   border-bottom: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

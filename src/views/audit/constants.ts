@@ -15,7 +15,11 @@ export const DIMENSION_OPTIONS: Opt[] = [
   { value: 'COMPLIANCE', label: '法律合规风险' },
   { value: 'IT', label: '信息科技风险' },
   { value: 'FRAUD', label: '舞弊风险' },
-  { value: 'INTEGRITY', label: '廉洁风险' }
+  { value: 'INTEGRITY', label: '廉洁风险' },
+  // 20261227-chenweihua：补充市场、安全环保、声誉三个常用风险维度
+  { value: 'MARKET', label: '市场风险' },
+  { value: 'HSE', label: '安全环保风险' },
+  { value: 'REPUTATION', label: '声誉风险' }
 ];
 
 export const RISK_LEVEL_OPTIONS: Opt[] = [

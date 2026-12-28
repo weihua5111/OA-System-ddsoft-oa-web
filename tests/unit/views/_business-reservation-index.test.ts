@@ -1,19 +1,11 @@
 /**
- * reservation/index.vue —— 服务广场（分类树 + 卡片墙 + 搜索）。
+ * reservation/index.vue —— 服务广场（门户 Hero + 场景分类 + 搜索 + 服务卡片墙）。
  *
- * 为什么值得单测：
- *   场景侧栏是从返回的服务里按 sceneId 去重聚合出来的（后端不单独给分类接口），
- *   去重/回落 sceneName 的逻辑错了侧栏就会串场或出现空名；filtered 是
- *   「场景 AND 关键字」的组合筛选，短路顺序错了会过滤出不该出现的卡片。
- *
- * 覆盖点：
- *   - 挂载即按 50 条拉目录；侧栏去重（同 sceneId 只出一个）、sceneName 缺失回落空串
- *   - 按场景过滤 / 点「全部」恢复 / 场景与关键字同时生效
- *   - 关键字过滤命中与不命中（不命中出空态）
- *   - coverUrl 有无两条渲染分支、summary 缺失回落 sceneName
- *   - 加载中即使为空也不出空态；finally 复位 loading
- *   - res.data 缺 rows 回落、reject 进 catch 清空
- *   - 点卡片跳服务详情
+ * 20261228-chenweihua 随页面重做同步更新：
+ *   - 门户主视觉取自 portal config，缺省回落站点名与默认副标题；快捷入口缺省三条
+ *   - 当前门户形态的服务排最前（排序稳定），场景交集/关键字 AND 过滤
+ *   - 加载中展示骨架屏不展示空态；加载失败展示失败态并可重试
+ *   - 卡片点击 / 查看详情都进服务详情；主按钮进预约下单并带 serviceId
  */
 import { flushPromises } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
@@ -26,37 +18,29 @@ vi.mock('vue-router', async () => (await import('./reservation-harness')).router
 
 const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
-/**
- * 四张卡覆盖全部分支：
- *   s1 有封面 + 有 summary，属场景 r1
- *   s2 同属 r1（验证 sceneId 去重）、summary 为空 → 回落 sceneName
- *   s3 属 r2 但无 sceneName → 侧栏名回落 ''
- *   s4 无 sceneId → 不进侧栏；summary/sceneName 皆空
- */
 const CATALOG: Api.Reservation.ServiceCatalogItem[] = [
   {
     id: 's1',
     name: '会议室',
-    bizForm: 'booking',
-    slotMode: 'range',
-    resourceType: 'room',
+    bizForm: 'workorder',
+    slotMode: 'interval',
+    resourceType: 'asset',
     sceneId: 'r1',
     sceneName: '会议',
-    coverUrl: 'http://a/1.png',
     summary: '可约'
   },
   {
     id: 's2',
     name: '投影仪',
     bizForm: 'booking',
-    slotMode: 'range',
-    resourceType: 'device',
+    slotMode: 'quota',
+    resourceType: 'person',
     sceneId: 'r1',
     sceneName: '会议',
-    summary: ''
+    summary: '借用投影仪'
   },
-  { id: 's3', name: '打印机', bizForm: 'booking', slotMode: 'range', resourceType: 'device', sceneId: 'r2' },
-  { id: 's4', name: '公共设备', bizForm: 'booking', slotMode: 'range', resourceType: 'device' }
+  { id: 's3', name: '打印机', bizForm: 'booking', slotMode: 'session', resourceType: 'virtual', sceneId: 'r2' },
+  { id: 's4', name: '公共设备', bizForm: 'repair', slotMode: 'quota', resourceType: 'asset' }
 ];
 
 async function mountPage() {
@@ -70,6 +54,10 @@ async function api() {
   return { fetchServiceCatalog: vi.mocked(rsv.fetchServiceCatalog), routerPush };
 }
 
+function cardIds(wrapper: Awaited<ReturnType<typeof mountPage>>) {
+  return wrapper.findAll('.rsv-svc').map(c => c.attributes('data-service-id'));
+}
+
 beforeEach(() => {
   setActivePinia(createPinia());
   resetRouter();
@@ -77,13 +65,12 @@ beforeEach(() => {
   errSpy.mockClear();
 });
 
-// 预热：把首次 SFC transform 成本挪出用例，否则首个用例会撞 10s testTimeout
 beforeAll(async () => {
   await import('@/views/_business/reservation/index.vue');
 }, 60_000);
 
 describe('reservation 服务广场', () => {
-  it('挂载即拉 50 条目录，场景侧栏按 sceneId 去重、缺 sceneName 回落空串', async () => {
+  it('挂载拉 50 条目录，当前门户（booking）服务排前，场景分类按 sceneId 去重并统计数量', async () => {
     const { fetchServiceCatalog } = await api();
     fetchServiceCatalog.mockResolvedValue(pageOk(CATALOG, 4) as never);
 
@@ -91,74 +78,71 @@ describe('reservation 服务广场', () => {
     await flushPromises();
 
     expect(fetchServiceCatalog).toHaveBeenCalledWith({ pageNum: 1, pageSize: 50 });
-
-    // 侧栏 = 「全部」+ r1 + r2（s1/s2 同 sceneId 只出一个；s4 无 sceneId 被排除）
-    const buttons = wrapper.findAllComponents({ name: 'NButton' });
-    expect(buttons).toHaveLength(3);
-    expect(buttons[0].props('type')).toBe('primary'); // sceneId 为空 → 「全部」高亮
-    expect(buttons[1].text()).toBe('会议');
-    expect(buttons[2].text()).toBe(''); // sceneName 缺失回落 ''
-
-    expect(wrapper.findAll('.rsv-plaza__card')).toHaveLength(4);
-    // 只有 s1 有封面
-    expect(wrapper.findAll('.rsv-plaza__cover')).toHaveLength(1);
-    expect(wrapper.text()).toContain('可约');
+    // booking 的 s2、s3 排在最前，其余维持原顺序
+    expect(cardIds(wrapper)).toEqual(['s2', 's3', 's1', 's4']);
+    // 场景分类：全部 + r1(2) + r2(1)；s4 无 sceneId 不产生分类
+    const chips = wrapper.findAll('.scene-chip').map(c => c.text().replace(/\s+/g, ''));
+    expect(chips.join('|')).toContain('全部4');
+    expect(chips.join('|')).toContain('会议2');
+    expect(chips.join('|')).toContain('综合服务1');
+    // 门户主视觉与快捷入口默认渲染
+    expect(wrapper.find('.plaza-hero__title').text()).toBeTruthy();
+    expect(wrapper.findAll('.plaza-hero__quick').length).toBe(3);
+    // 当前门户标记：两张 booking 卡片
+    expect(wrapper.findAll('.rsv-svc.is-current')).toHaveLength(2);
   });
 
-  it('点场景按钮按 sceneId 过滤，再点「全部」恢复全量', async () => {
+  it('点场景分类按 sceneId 过滤，再点「全部」恢复', async () => {
     const { fetchServiceCatalog } = await api();
     fetchServiceCatalog.mockResolvedValue(pageOk(CATALOG, 4) as never);
 
     const wrapper = await mountPage();
     await flushPromises();
 
-    await wrapper.findAllComponents({ name: 'NButton' })[1].trigger('click'); // r1
-    await flushPromises();
-    expect(wrapper.findAll('.rsv-plaza__card')).toHaveLength(2);
-    expect(wrapper.findAllComponents({ name: 'NButton' })[1].props('type')).toBe('primary');
-    expect(wrapper.findAllComponents({ name: 'NButton' })[2].props('type')).toBe('default');
+    await wrapper.findAll('.scene-chip')[1].trigger('click');
+    expect(cardIds(wrapper).sort()).toEqual(['s1', 's2']);
+    expect(wrapper.findAll('.scene-chip')[1].classes('active')).toBe(true);
 
-    await wrapper.findAllComponents({ name: 'NButton' })[0].trigger('click'); // 全部
-    await flushPromises();
-    expect(wrapper.findAll('.rsv-plaza__card')).toHaveLength(4);
-    expect(wrapper.findAllComponents({ name: 'NButton' })[0].props('type')).toBe('primary');
+    await wrapper.findAll('.scene-chip')[0].trigger('click');
+    expect(wrapper.findAll('.rsv-svc')).toHaveLength(4);
   });
 
-  it('搜索关键字按名称过滤，无命中且非加载中时出空态', async () => {
+  it('关键字按名称/摘要过滤，无命中显示空态并可一键清空筛选', async () => {
     const { fetchServiceCatalog } = await api();
     fetchServiceCatalog.mockResolvedValue(pageOk(CATALOG, 4) as never);
 
     const wrapper = await mountPage();
     await flushPromises();
 
-    await wrapper.find('.n-input').setValue('打印');
+    await wrapper.find('.n-input').setValue('投影');
     await flushPromises();
-    expect(wrapper.findAll('.rsv-plaza__card')).toHaveLength(1);
-    expect(wrapper.text()).toContain('打印机');
+    expect(cardIds(wrapper)).toEqual(['s2']);
 
     await wrapper.find('.n-input').setValue('zzz');
     await flushPromises();
-    expect(wrapper.findAll('.rsv-plaza__card')).toHaveLength(0);
-    expect(wrapper.findComponent({ name: 'NEmpty' }).exists()).toBe(true);
+    expect(wrapper.findAll('.rsv-svc')).toHaveLength(0);
+    expect(wrapper.find('.rsv-empty').exists()).toBe(true);
+
+    // 空态里的「清空筛选条件」恢复全量
+    await wrapper.find('.rsv-empty .n-button').trigger('click');
+    await flushPromises();
+    expect(wrapper.findAll('.rsv-svc')).toHaveLength(4);
   });
 
-  it('场景与关键字同时生效（AND 语义，两条短路都走到）', async () => {
+  it('场景与关键字同时生效（AND 语义）', async () => {
     const { fetchServiceCatalog } = await api();
     fetchServiceCatalog.mockResolvedValue(pageOk(CATALOG, 4) as never);
 
     const wrapper = await mountPage();
     await flushPromises();
 
-    await wrapper.findAllComponents({ name: 'NButton' })[1].trigger('click'); // r1 → s1、s2
+    await wrapper.findAll('.scene-chip')[1].trigger('click'); // r1 → s1、s2
     await wrapper.find('.n-input').setValue('投影');
     await flushPromises();
-
-    // s1 场景命中但名称不含「投影」被剔除；s2 两条都命中
-    expect(wrapper.findAll('.rsv-plaza__card')).toHaveLength(1);
-    expect(wrapper.text()).toContain('投影仪');
+    expect(cardIds(wrapper)).toEqual(['s2']);
   });
 
-  it('加载中即使列表为空也不显示空态，加载结束后才出空态', async () => {
+  it('加载中展示骨架屏而非空态，加载结束后空列表才出空态', async () => {
     const { fetchServiceCatalog } = await api();
     let release: (v: unknown) => void = () => {};
     fetchServiceCatalog.mockImplementation(
@@ -171,47 +155,58 @@ describe('reservation 服务广场', () => {
     const wrapper = await mountPage();
     await flushPromises();
 
-    expect(wrapper.findComponent({ name: 'NSpin' }).props('show')).toBe(true);
-    expect(wrapper.findComponent({ name: 'NEmpty' }).exists()).toBe(false);
+    expect(wrapper.findAll('.plaza-sk').length).toBe(6);
+    expect(wrapper.find('.rsv-empty').exists()).toBe(false);
 
     release(ok({ rows: [], total: 0 }));
     await flushPromises();
 
-    expect(wrapper.findComponent({ name: 'NSpin' }).props('show')).toBe(false);
-    expect(wrapper.findComponent({ name: 'NEmpty' }).exists()).toBe(true);
+    expect(wrapper.findAll('.plaza-sk').length).toBe(0);
+    expect(wrapper.find('.rsv-empty').exists()).toBe(true);
   });
 
-  it('响应体缺 rows 时回落空数组', async () => {
+  it('响应体缺 rows 时回落空数组并展示空态', async () => {
     const { fetchServiceCatalog } = await api();
     fetchServiceCatalog.mockResolvedValue(ok(null) as never);
 
     const wrapper = await mountPage();
     await flushPromises();
 
-    expect(wrapper.findComponent({ name: 'NEmpty' }).exists()).toBe(true);
-    expect(wrapper.findAllComponents({ name: 'NButton' })).toHaveLength(1); // 只有「全部」
+    expect(wrapper.findAll('.rsv-svc')).toHaveLength(0);
+    expect(wrapper.find('.rsv-empty').exists()).toBe(true);
   });
 
-  it('拉取抛错时吞掉异常、清空列表并留日志，loading 复位', async () => {
+  it('拉取抛错时吞掉异常并展示失败态，点重新加载可恢复', async () => {
     const { fetchServiceCatalog } = await api();
-    fetchServiceCatalog.mockRejectedValue(new Error('500'));
+    fetchServiceCatalog.mockRejectedValueOnce(new Error('500'));
 
     const wrapper = await mountPage();
     await flushPromises();
 
     expect(errSpy).toHaveBeenCalledWith('[reservation] load failed:', expect.any(Error));
-    expect(wrapper.findComponent({ name: 'NSpin' }).props('show')).toBe(false);
-    expect(wrapper.findComponent({ name: 'NEmpty' }).exists()).toBe(true);
+    expect(wrapper.find('.rsv-empty').text()).toContain('服务列表加载失败');
+
+    fetchServiceCatalog.mockResolvedValueOnce(pageOk(CATALOG, 4) as never);
+    await wrapper.find('.rsv-empty .n-button').trigger('click');
+    await flushPromises();
+    expect(wrapper.findAll('.rsv-svc')).toHaveLength(4);
   });
 
-  it('点卡片跳服务详情并带上 serviceId', async () => {
+  it('点卡片/查看详情跳服务详情，点主按钮跳预约下单并带 serviceId', async () => {
     const { fetchServiceCatalog, routerPush } = await api();
     fetchServiceCatalog.mockResolvedValue(pageOk(CATALOG, 4) as never);
 
     const wrapper = await mountPage();
     await flushPromises();
 
-    await wrapper.find('.rsv-plaza__card').trigger('click');
-    expect(routerPush).toHaveBeenCalledWith('/reservation/detail?serviceId=s1');
+    const first = wrapper.findAll('.rsv-svc')[0];
+    await first.trigger('click');
+    expect(routerPush).toHaveBeenCalledWith('/reservation/detail?serviceId=s2');
+
+    await first.find('.card__more').trigger('click');
+    expect(routerPush).toHaveBeenCalledWith('/reservation/detail?serviceId=s2');
+
+    await first.find('.card__foot .n-button').trigger('click');
+    expect(routerPush).toHaveBeenCalledWith({ path: '/reservation/book', query: { serviceId: 's2' } });
   });
 });

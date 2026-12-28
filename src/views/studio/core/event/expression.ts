@@ -8,9 +8,15 @@
 
 import type { EventAction, EventConditionBranch } from '../../types/event';
 import { type BuiltinSnapshot, emptyBuiltinSnapshot, isBuiltinName, resolveBuiltin } from './builtin';
+import {
+  MAX_EVAL_DEPTH,
+  MAX_EVAL_STEPS,
+  MAX_EXPR_LEN,
+  MAX_PARSE_DEPTH,
+  isDangerousIdentifier,
+  readOwnProperty
+} from './expressionSafety';
 
-const MAX_EXPR_LEN = 500;
-const MAX_EVAL_DEPTH = 20;
 const MAX_ELSE_IF = 5;
 
 // —— 求值上下文 ——
@@ -149,7 +155,7 @@ class Parser {
   constructor(private readonly tokens: Token[]) {}
 
   parse(): AstNode | null {
-    const node = this.parseOr();
+    const node = this.parseOr(0);
     if (!node || this.peek().t !== 'eof') return null;
     return node;
   }
@@ -164,42 +170,46 @@ class Parser {
     return t;
   }
 
-  private parseOr(): AstNode | null {
-    let left = this.parseAnd();
+  private parseOr(depth: number): AstNode | null {
+    if (depth > MAX_PARSE_DEPTH) return null;
+    let left = this.parseAnd(depth);
     if (!left) return null;
     while (this.peek().t === 'op' && (this.peek() as { t: 'op'; v: string }).v === '||') {
       this.take();
-      const right = this.parseAnd();
+      const right = this.parseAnd(depth);
       if (!right) return null;
       left = { kind: 'binary', op: '||', left, right };
     }
     return left;
   }
 
-  private parseAnd(): AstNode | null {
-    let left = this.parseNot();
+  private parseAnd(depth: number): AstNode | null {
+    if (depth > MAX_PARSE_DEPTH) return null;
+    let left = this.parseNot(depth);
     if (!left) return null;
     while (this.peek().t === 'op' && (this.peek() as { t: 'op'; v: string }).v === '&&') {
       this.take();
-      const right = this.parseNot();
+      const right = this.parseNot(depth);
       if (!right) return null;
       left = { kind: 'binary', op: '&&', left, right };
     }
     return left;
   }
 
-  private parseNot(): AstNode | null {
+  private parseNot(depth: number): AstNode | null {
+    if (depth > MAX_PARSE_DEPTH) return null;
     if (this.peek().t === 'op' && (this.peek() as { t: 'op'; v: string }).v === '!') {
       this.take();
-      const arg = this.parseNot();
+      const arg = this.parseNot(depth + 1);
       if (!arg) return null;
       return { kind: 'unary', op: '!', arg };
     }
-    return this.parseCompare();
+    return this.parseCompare(depth);
   }
 
-  private parseCompare(): AstNode | null {
-    const left = this.parsePrimary();
+  private parseCompare(depth: number): AstNode | null {
+    if (depth > MAX_PARSE_DEPTH) return null;
+    const left = this.parsePrimary(depth);
     if (!left) return null;
     const p = this.peek();
     if (p.t !== 'op') return left;
@@ -208,16 +218,17 @@ class Parser {
       return left;
     }
     this.take();
-    const right = this.parsePrimary();
+    const right = this.parsePrimary(depth);
     if (!right) return null;
     return { kind: 'binary', op, left, right };
   }
 
-  private parsePrimary(): AstNode | null {
+  private parsePrimary(depth: number): AstNode | null {
+    if (depth > MAX_PARSE_DEPTH) return null;
     const t = this.peek();
     if (t.t === 'paren' && t.v === '(') {
       this.take();
-      const inner = this.parseOr();
+      const inner = this.parseOr(depth + 1);
       if (!inner) return null;
       const close = this.take();
       if (close.t !== 'paren' || close.v !== ')') return null;
@@ -236,10 +247,11 @@ class Parser {
       this.take();
       if (name === 'true') return { kind: 'lit', value: true };
       if (name === 'false') return { kind: 'lit', value: false };
+      if (isDangerousIdentifier(name)) return null;
       // len(...)
       if (name === 'len' && this.peek().t === 'paren' && (this.peek() as { t: 'paren'; v: string }).v === '(') {
         this.take();
-        const arg = this.parseOr();
+        const arg = this.parseOr(depth + 1);
         if (!arg) return null;
         const close = this.take();
         if (close.t !== 'paren' || close.v !== ')') return null;
@@ -252,6 +264,7 @@ class Parser {
           this.take();
           const part = this.take();
           if (part.t !== 'ident') return null;
+          if (isDangerousIdentifier(part.v) || path.length >= MAX_EVAL_DEPTH) return null;
           path.push(part.v);
         }
         return { kind: 'member', root: name, path };
@@ -308,6 +321,7 @@ function compare(op: BinaryOp, left: Scalar, right: Scalar): boolean | null {
 }
 
 function resolveIdent(name: string, ctx: EvalContext): EvalResult {
+  if (isDangerousIdentifier(name)) return { ok: false, reason: `禁止访问标识 ${name}` };
   if (isBuiltinName(name)) {
     const v = resolveBuiltin(name, ctx.builtins ?? emptyBuiltinSnapshot());
     if (v === undefined) return { ok: false, reason: `未知内置 ${name}` };
@@ -320,6 +334,9 @@ function resolveIdent(name: string, ctx: EvalContext): EvalResult {
 }
 
 function resolveMember(root: string, path: string[], ctx: EvalContext): EvalResult {
+  if (isDangerousIdentifier(root) || path.some(part => isDangerousIdentifier(part))) {
+    return { ok: false, reason: '非法成员访问' };
+  }
   const node = ctx.resolveNode?.(root) ?? null;
   if (!node) return { ok: false, reason: `未知节点 ${root}` };
   if (path.length === 1) {
@@ -330,7 +347,7 @@ function resolveMember(root: string, path: string[], ctx: EvalContext): EvalResu
     if (key === 'isFocused') return { ok: true, value: Boolean(node.isFocused) };
   }
   if (path[0] === 'props' && path.length === 2) {
-    const raw = node.props?.[path[1]!];
+    const raw = readOwnProperty(node.props, path[1]!);
     if (typeof raw === 'string' || typeof raw === 'number' || typeof raw === 'boolean') {
       return { ok: true, value: raw };
     }
@@ -340,7 +357,9 @@ function resolveMember(root: string, path: string[], ctx: EvalContext): EvalResu
   return { ok: false, reason: `非法成员 ${root}.${path.join('.')}` };
 }
 
-function evalAst(ast: AstNode, ctx: EvalContext, depth: number): EvalResult {
+function evalAst(ast: AstNode, ctx: EvalContext, depth: number, steps: { n: number }): EvalResult {
+  steps.n += 1;
+  if (steps.n > MAX_EVAL_STEPS) return { ok: false, reason: '求值步数超限' };
   if (depth > MAX_EVAL_DEPTH) return { ok: false, reason: '求值深度超限' };
   switch (ast.kind) {
     case 'lit':
@@ -348,24 +367,24 @@ function evalAst(ast: AstNode, ctx: EvalContext, depth: number): EvalResult {
     case 'ident':
       return resolveIdent(ast.name, ctx);
     case 'unary': {
-      const inner = evalAst(ast.arg, ctx, depth + 1);
+      const inner = evalAst(ast.arg, ctx, depth + 1, steps);
       if (!inner.ok) return inner;
       return { ok: true, value: !toBool(inner.value) };
     }
     case 'binary': {
       if (ast.op === '&&' || ast.op === '||') {
-        const left = evalAst(ast.left, ctx, depth + 1);
+        const left = evalAst(ast.left, ctx, depth + 1, steps);
         if (!left.ok) return left;
         const lb = toBool(left.value);
         if (ast.op === '&&' && !lb) return { ok: true, value: false };
         if (ast.op === '||' && lb) return { ok: true, value: true };
-        const right = evalAst(ast.right, ctx, depth + 1);
+        const right = evalAst(ast.right, ctx, depth + 1, steps);
         if (!right.ok) return right;
         return { ok: true, value: toBool(right.value) };
       }
-      const left = evalAst(ast.left, ctx, depth + 1);
+      const left = evalAst(ast.left, ctx, depth + 1, steps);
       if (!left.ok) return left;
-      const right = evalAst(ast.right, ctx, depth + 1);
+      const right = evalAst(ast.right, ctx, depth + 1, steps);
       if (!right.ok) return right;
       const cmp = compare(ast.op, left.value, right.value);
       if (cmp == null) return { ok: false, reason: '比较失败' };
@@ -374,7 +393,7 @@ function evalAst(ast: AstNode, ctx: EvalContext, depth: number): EvalResult {
     case 'member':
       return resolveMember(ast.root, ast.path, ctx);
     case 'call': {
-      const arg = evalAst(ast.arg, ctx, depth + 1);
+      const arg = evalAst(ast.arg, ctx, depth + 1, steps);
       if (!arg.ok) return arg;
       if (ast.name === 'len') {
         if (typeof arg.value === 'string') return { ok: true, value: arg.value.length };
@@ -397,7 +416,7 @@ export function evaluateExpression(src: string, ctx: EvalContext): EvalResult {
   }
   const ast = parseExpression(src);
   if (!ast) return { ok: false, reason: '解析失败' };
-  return evalAst(ast, ctx, 0);
+  return evalAst(ast, ctx, 0, { n: 0 });
 }
 
 /** 布尔语境：失败视为 false（否则分支） */
@@ -453,4 +472,4 @@ export function pickConditionActions(
   return [];
 }
 
-export { MAX_EXPR_LEN, MAX_EVAL_DEPTH, MAX_ELSE_IF };
+export { MAX_EXPR_LEN, MAX_EVAL_DEPTH, MAX_EVAL_STEPS, MAX_PARSE_DEPTH, MAX_ELSE_IF };

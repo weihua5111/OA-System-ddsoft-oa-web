@@ -6,10 +6,12 @@ import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
 import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import { boardCoreApi } from '../api/board-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { MEETING_STATUS_MAP, MEETING_STATUS_OPTIONS } from '../demo/ext/board-core';
 import type { BoardMeeting, MeetingStatus } from '../demo/ext/board-core';
+import { type DepthField, type DepthRow, DepthRowsEditor } from '../demo/ext/depth-C06';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditBoardMeeting' });
@@ -243,10 +245,57 @@ async function submit(): Promise<void> {
     modal.saving = false;
   }
 }
+
+// ---------------- C06：议题子表新增 / 编辑 / 删除 ----------------
+
+const topicFields: DepthField[] = [
+  { key: 'title', label: '议题名称', type: 'text', required: true, placeholder: '审议议题' },
+  { key: 'proposer', label: '提案人', type: 'text' },
+  { key: 'dept', label: '提案部门', type: 'text' },
+  {
+    key: 'result',
+    label: '审议结果',
+    type: 'select',
+    options: [
+      { label: '待审议', value: '待审议' },
+      { label: '审议通过', value: '审议通过' },
+      { label: '附条件通过', value: '附条件通过' },
+      { label: '未通过', value: '未通过' },
+      { label: '暂缓审议', value: '暂缓审议' }
+    ]
+  }
+];
+
+async function refreshDetail(): Promise<void> {
+  if (!detail.item) return;
+  detail.item = await boardCoreApi.meeting.detail(detail.item.id);
+}
+
+async function saveTopic(payload: DepthRow, index: number | null): Promise<void> {
+  const item = detail.item;
+  if (!item) return;
+  await boardCoreApi.meeting.saveTopic(item.id, index, {
+    title: String(payload.title ?? ''),
+    proposer: String(payload.proposer ?? ''),
+    dept: String(payload.dept ?? ''),
+    result: String(payload.result ?? '待审议')
+  });
+  toastOk(index === null ? '议题已加入会议清单（演示内存态）' : '议题已更新（演示内存态）');
+  await Promise.all([refreshDetail(), load()]);
+}
+
+async function removeTopic(index: number): Promise<void> {
+  const item = detail.item;
+  if (!item) return;
+  await boardCoreApi.meeting.removeTopic(item.id, index);
+  toastOk('议题已删除（演示内存态）');
+  await Promise.all([refreshDetail(), load()]);
+}
 </script>
 
 <template>
   <AuditPage title="董事会会议管理" desc="董事会及专门委员会会议登记、议题审议、参会人员与会议纪要归集">
+    <PageAiAdvice page-key="board/meeting" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -345,24 +394,30 @@ async function submit(): Promise<void> {
         </div>
 
         <div class="d-block">
-          <label>议题清单（{{ detail.item.topics.length }}）</label>
-          <div v-for="t in detail.item.topics" :key="t.title" class="topic-row">
-            <div class="topic-title">{{ t.title }}</div>
-            <div class="topic-meta">提案人：{{ t.proposer }} · {{ t.dept }}</div>
-            <NTag
-              size="tiny"
-              :bordered="false"
-              :type="t.result === '审议通过' ? 'success' : t.result === '附条件通过' ? 'warning' : 'default'"
-            >
-              {{ t.result }}
-            </NTag>
-          </div>
+          <label>议题清单（{{ detail.item.topics.length }}，可维护）</label>
+          <DepthRowsEditor
+            :rows="detail.item.topics"
+            :fields="topicFields"
+            title="会议议题"
+            add-label="新增议题"
+            empty-text="暂无议题，点击「新增议题」维护会议议程"
+            :on-save="saveTopic"
+            :on-remove="removeTopic"
+          />
         </div>
 
         <div class="d-block">
           <label>会议纪要</label>
           <p>{{ detail.item.minutes || '-' }}</p>
         </div>
+        <template #footer>
+          <div class="drawer-foot">
+            <NButton v-if="detail.item" size="small" secondary @click="exportMinutes(detail.item)">
+              导出会议纪要（Word）
+            </NButton>
+            <NButton size="small" type="primary" @click="detail.show = false">关闭</NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
 
@@ -428,14 +483,6 @@ async function submit(): Promise<void> {
   border-radius: var(--pv-radius);
   padding: 12px 16px 16px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -532,6 +579,12 @@ async function submit(): Promise<void> {
 }
 .d-actions {
   margin-top: 10px;
+}
+.drawer-foot {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 .d-grid {
   display: grid;

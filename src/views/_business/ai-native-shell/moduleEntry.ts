@@ -14,6 +14,8 @@ export interface ModuleIntentInput {
   /** 入参为 JSON 结构（如 conditions 数组），提交前解析为对象 */
   json?: boolean;
   numeric?: boolean;
+  /** 布尔入参：表单回传 true/false 或中文 是/否，归一为真实 boolean 后发往网关 */
+  boolean?: boolean;
   /** 枚举入参渲染为下拉，取值经白名单 select 节点进入表单 */
   options?: Array<{ label: string; value: string }>;
   /** 必填但允许空字符串（如 file.move.parentId 空串表示根目录） */
@@ -44,6 +46,8 @@ export interface ModuleAiNativeConfig {
   title: string;
   classicRoute: string;
   classicComponent: string;
+  /** 20261228-chenweihua：模块 AI 原生工作台路由（仅 workflow 配置；其他模块不设置则不显示入口按钮） */
+  workspaceRoute?: string;
   routePrefixes: string[];
   intents: ModuleIntent[];
 }
@@ -57,13 +61,14 @@ export function resolveModuleIntent(input: string, intents: readonly ModuleInten
     const candidates = [intent.label, intent.utterance, ...intent.keywords];
     for (const candidate of candidates) {
       const value = candidate.toLowerCase();
-      if (!value) continue;
-      let score = 0;
-      if (value === text) score = 3;
-      else if (text.includes(value)) score = 2;
-      else if (value.includes(text)) score = 1;
-      if (score > 0 && (!best || score > best.score || (score === best.score && value.length > best.length))) {
-        best = { intent, score, length: value.length };
+      if (value) {
+        let score = 0;
+        if (value === text) score = 3;
+        else if (text.includes(value)) score = 2;
+        else if (value.includes(text)) score = 1;
+        if (score > 0 && (!best || score > best.score || (score === best.score && value.length > best.length))) {
+          best = { intent, score, length: value.length };
+        }
       }
     }
   }
@@ -106,6 +111,58 @@ function deriveKeys(rows: unknown[]): string[] {
   return [];
 }
 
+/**
+ * 20261228-ROOT-MERGE 修复：空对象 item（如 app.detail 查已删除记录返回 item:{} + dataReady:false + notice）
+ * 不投影成一行空白，交给 buildResultSchema 展示后端 notice。
+ */
+function pickItemList(mapResult: Record<string, unknown>): unknown[] {
+  const raw = mapResult.item;
+  if (!raw || typeof raw !== 'object') return [];
+  const item = raw as Record<string, unknown>;
+  if (Object.keys(item).length === 0 && mapResult.dataReady === false) return [];
+  return [item];
+}
+
+/**
+ * 从 Action 返回体中取出列表行集合：兼容 items / types / menuList / bizContainerMenus / users /
+ * todos / item / instance / data / digestText / sessions。
+ */
+function pickResultItems(mapResult: Record<string, unknown>): unknown[] {
+  if (Array.isArray(mapResult.items)) return mapResult.items;
+  // 20261228-FE-ADMIN-MODULES 修复：菜单类型返回 {types,count}、菜单节点返回 {menuList,bizContainerMenus}
+  if (Array.isArray(mapResult.types)) return mapResult.types;
+  if (Array.isArray(mapResult.menuList)) return mapResult.menuList;
+  if (Array.isArray(mapResult.bizContainerMenus) && mapResult.bizContainerMenus.length) {
+    return mapResult.bizContainerMenus;
+  }
+  // 20261228-FE-ADMIN-MODULES 修复：员工检索返回 {count,users}
+  if (Array.isArray(mapResult.users)) return mapResult.users;
+  // 20261228-chenweihua：流程待办列表返回 {count,todos}，无 items 时以 todos 作为行集合
+  if (Array.isArray(mapResult.todos)) return mapResult.todos;
+  const itemList = pickItemList(mapResult);
+  if (itemList.length) return itemList;
+  // 20261228-chenweihua：流程详情返回 {instance,steps,opinions}，以 instance 作为摘要行
+  if (mapResult.instance && typeof mapResult.instance === 'object' && !Array.isArray(mapResult.instance)) {
+    return [mapResult.instance];
+  }
+  if (mapResult.data && typeof mapResult.data === 'object') {
+    return Array.isArray(mapResult.data) ? mapResult.data : [mapResult.data];
+  }
+  if (typeof mapResult.digestText === 'string' && mapResult.digestText.trim()) {
+    // 20261228-chenweihua：摘要类结果优先投影 digestText，避免被同返回体的 sessions 抢占成会话列表
+    return [
+      {
+        digestText: mapResult.digestText,
+        generatedAt: mapResult.generatedAt,
+        modelUsed: mapResult.modelUsed
+      }
+    ];
+  }
+  // 20261228-chenweihua：未读聚合返回 {sessions,totals}，无 items 时以 sessions 作为行集合
+  if (Array.isArray(mapResult.sessions)) return mapResult.sessions;
+  return [];
+}
+
 /** 把 Action 返回结构归一为「列 + 行」；嵌套 objective 对象展开为同层字段。 */
 export function extractRows(result: unknown, hint?: ModuleIntent['resultHint'], columns?: string[]): RowsInfo {
   if (!result || typeof result !== 'object') return { columns: [], rows: [], count: 0 };
@@ -131,13 +188,11 @@ export function extractRows(result: unknown, hint?: ModuleIntent['resultHint'], 
     };
   }
 
-  let items: unknown[] = [];
-  if (Array.isArray(mapResult.items)) {
-    items = mapResult.items;
-  } else if (mapResult.item && typeof mapResult.item === 'object') {
-    items = [mapResult.item];
-  } else if (mapResult.data && typeof mapResult.data === 'object') {
-    items = Array.isArray(mapResult.data) ? mapResult.data : [mapResult.data];
+  let items = pickResultItems(mapResult);
+  // 20261228-FE-ADMIN-MODULES 修复：单对象只读结果（org.user.detail / platform.quota.get 等顶层平铺返回，
+  // 无 items/item 包裹）在意图声明了 resultColumns 且返回对象直接含这些字段时，把整个返回体当作一行投影。
+  if (items.length === 0 && columns && columns.length && columns.some(col => col in mapResult)) {
+    items = [mapResult];
   }
 
   const flattened = items.map(item => {
@@ -153,9 +208,8 @@ export function extractRows(result: unknown, hint?: ModuleIntent['resultHint'], 
   const fallbackCols = deriveKeys(flattened);
   const chosenCols = columns && columns.length ? columns : fallbackCols;
   const rows = flattened.map(item => {
-    const record = item && typeof item === 'object' && !Array.isArray(item)
-      ? (item as Record<string, unknown>)
-      : { value: item };
+    const record =
+      item && typeof item === 'object' && !Array.isArray(item) ? (item as Record<string, unknown>) : { value: item };
     const row: Record<string, string> = {};
     for (const col of chosenCols) row[col] = safeCell(record[col]);
     return row;
@@ -169,6 +223,49 @@ export interface CoercedIntentArgs {
   error: string;
 }
 
+interface CoercedInput {
+  error: string;
+  applied: boolean;
+  value?: unknown;
+}
+
+/** 单个入参归一：空值/布尔/枚举/JSON/整数各自校验，失败返回可读提示，不把脏参数发往网关。 */
+function coerceInputValue(input: ModuleIntentInput, text: string): CoercedInput {
+  if (!text) {
+    if (!input.required) return { error: '', applied: false };
+    if (input.allowEmpty) return { error: '', applied: true, value: '' };
+    return { error: `请填写「${input.label}」`, applied: false };
+  }
+  if (input.boolean) {
+    const normalized = text.toLowerCase();
+    if (normalized === 'true' || normalized === '1' || normalized === '是') {
+      return { error: '', applied: true, value: true };
+    }
+    if (normalized === 'false' || normalized === '0' || normalized === '否') {
+      return { error: '', applied: true, value: false };
+    }
+    return { error: `「${input.label}」必须为 true 或 false`, applied: false };
+  }
+  if (input.options && input.options.length) {
+    if (!input.options.some(opt => opt.value === text)) {
+      return { error: `「${input.label}」取值不在允许范围`, applied: false };
+    }
+    return { error: '', applied: true, value: text };
+  }
+  if (input.json) {
+    try {
+      return { error: '', applied: true, value: JSON.parse(text) };
+    } catch {
+      return { error: `「${input.label}」不是合法 JSON`, applied: false };
+    }
+  }
+  if (input.numeric) {
+    if (!/^-?\d+$/.test(text)) return { error: `「${input.label}」必须为整数`, applied: false };
+    return { error: '', applied: true, value: Number(text) };
+  }
+  return { error: '', applied: true, value: text };
+}
+
 /**
  * 把白名单表单回传的字符串按意图入参定义归一为结构化 args：
  * integer 必须是 Number（网关 Schema 严格校验 integer 不接受字符串），
@@ -179,45 +276,28 @@ export function coerceIntentArgs(intent: ModuleIntent, formValues: Record<string
   for (const input of intent.inputs ?? []) {
     const raw = formValues[input.name];
     const text = raw === undefined || raw === null ? '' : String(raw).trim();
-    if (!text) {
-      if (!input.required) continue;
-      if (input.allowEmpty) {
-        args[input.name] = '';
-        continue;
-      }
-      return { args, error: `请填写「${input.label}」` };
-    }
-    if (input.options && input.options.length) {
-      if (!input.options.some(opt => opt.value === text)) {
-        return { args, error: `「${input.label}」取值不在允许范围` };
-      }
-      args[input.name] = text;
-      continue;
-    }
-    if (input.json) {
-      try {
-        args[input.name] = JSON.parse(text);
-      } catch {
-        return { args, error: `「${input.label}」不是合法 JSON` };
-      }
-      continue;
-    }
-    if (input.numeric) {
-      if (!/^-?\d+$/.test(text)) {
-        return { args, error: `「${input.label}」必须为整数` };
-      }
-      args[input.name] = Number(text);
-      continue;
-    }
-    args[input.name] = text;
+    const coerced = coerceInputValue(input, text);
+    if (coerced.error) return { args, error: coerced.error };
+    if (coerced.applied) args[input.name] = coerced.value;
   }
   return { args, error: '' };
 }
 
 /** 构造意图执行前 Schema：说明 + 入参表单 + 执行按钮，全部组件都在白名单内。 */
 export function buildIntentSchema(config: ModuleAiNativeConfig, intent: ModuleIntent): Record<string, unknown> {
-  const formChildren: Record<string, unknown>[] = (intent.inputs ?? []).map(input =>
-    input.options && input.options.length
+  const formChildren: Record<string, unknown>[] = (intent.inputs ?? []).map(input => {
+    if (input.boolean) {
+      return {
+        component: 'select',
+        name: input.name,
+        label: input.label,
+        options: [
+          { label: '是', value: 'true' },
+          { label: '否', value: 'false' }
+        ]
+      };
+    }
+    return input.options && input.options.length
       ? {
           component: 'select',
           name: input.name,
@@ -229,8 +309,8 @@ export function buildIntentSchema(config: ModuleAiNativeConfig, intent: ModuleIn
           name: input.name,
           label: input.label,
           placeholder: input.placeholder || input.label
-        }
-  );
+        };
+  });
   formChildren.push({
     component: 'button',
     label: `执行：${intent.label}`,
@@ -256,6 +336,62 @@ export function buildIntentSchema(config: ModuleAiNativeConfig, intent: ModuleIn
   };
 }
 
+const RESULT_TEXT_KEYS = ['digestText', 'message', 'query', 'summary', 'answer', 'content', 'keyword'];
+
+const RESULT_SCALAR_SKIP_KEYS = new Set([
+  'success',
+  'dataReady',
+  'notice',
+  'count',
+  'sourceRefs',
+  'items',
+  'types',
+  'menuList',
+  'bizContainerMenus',
+  'users',
+  'item',
+  'data',
+  'sessions',
+  'totals',
+  'digestText',
+  'message',
+  'query',
+  'summary',
+  'answer',
+  'content',
+  'keyword',
+  'generatedAt',
+  'modelUsed',
+  'modelLive',
+  'degraded',
+  'model'
+]);
+
+function pushSafeText(target: string[], value: unknown): void {
+  if (typeof value !== 'string') return;
+  const trimmed = value.trim();
+  if (!trimmed) return;
+  const text = safeCell(trimmed);
+  if (text && !target.includes(text)) target.push(text);
+}
+
+/** 20261228-chenweihua：结果无列表行时提取可读文本/标量，避免抽屉投影空白。 */
+function readableResultTexts(result: unknown): string[] {
+  if (!result || typeof result !== 'object' || Array.isArray(result)) return [];
+  const map = result as Record<string, unknown>;
+  const texts: string[] = [];
+  for (const key of RESULT_TEXT_KEYS) pushSafeText(texts, map[key]);
+  for (const [key, value] of Object.entries(map)) {
+    const isScalar = typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
+    if (!RESULT_SCALAR_SKIP_KEYS.has(key) && isScalar) {
+      if (typeof value !== 'string' || value.trim()) {
+        pushSafeText(texts, `${key}：${String(value)}`);
+      }
+    }
+  }
+  return texts;
+}
+
 /** 构造执行结果 Schema：只读摘要（计数 + 表格），不承载业务规则与写操作。 */
 export function buildResultSchema(
   config: ModuleAiNativeConfig,
@@ -276,7 +412,20 @@ export function buildResultSchema(
   if (info.columns.length && info.rows.length) {
     children.push({ component: 'table', columns: info.columns, rows: info.rows });
   } else {
-    children.push({ component: 'text', text: '未查询到数据，可前往经典页面查看更多。' });
+    const resultMap =
+      result && typeof result === 'object' && !Array.isArray(result) ? (result as Record<string, unknown>) : null;
+    const fallbackTexts: string[] = [];
+    if (resultMap && resultMap.dataReady === false && typeof resultMap.notice === 'string' && resultMap.notice.trim()) {
+      pushSafeText(fallbackTexts, resultMap.notice);
+    }
+    for (const text of readableResultTexts(result)) {
+      if (!fallbackTexts.includes(text)) fallbackTexts.push(text);
+    }
+    if (fallbackTexts.length) {
+      for (const text of fallbackTexts) children.push({ component: 'text', text });
+    } else {
+      children.push({ component: 'text', text: '未查询到数据，可前往经典页面查看更多。' });
+    }
   }
   children.push({ component: 'text', text: '以上为 AI 只读摘要；完整办理请回到经典页面。' });
   return {

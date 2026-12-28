@@ -14,6 +14,8 @@ import { nodesBounds, prepareTemplateAtViewCenter } from '../../templates/apply'
 import { type TemplateSource, resolveTemplateBuild, templateInsertLabel } from '../../templates/resolve';
 import { type PanelDragSource, type TemplateDragItem, usePanelDrag } from '../../composables/useDragFromPanel';
 import type { ComponentSchema } from '../../types/schema';
+import type { BlockLibraryItem } from '../../templates/blockLibrary';
+import BlockTemplatePanel from './BlockTemplatePanel.vue';
 
 defineOptions({ name: 'StudioTemplatePanel' });
 
@@ -106,6 +108,15 @@ function insertPage(template: PageTemplate) {
 function insertBoard(template: BoardTemplate) {
   insertBySource('board', template.id);
 }
+
+/**
+ * 20261227（STUDIO-AI-05-WP1）：Block 模板插入当前页。
+ * 与既有 ui/page/board 模板共用 commitNodes（addComponents + 选中 + 视口平移），
+ * 落点统一由 prepareTemplateAtViewCenter 计算（组中心对齐视口中心并钳画布）。
+ */
+function insertBlock(item: BlockLibraryItem) {
+  commitNodes(prepareTemplateAtViewCenter(item.build, viewport.view, viewport.size, canvasSize()), '插入 Block 模板');
+}
 </script>
 
 <template>
@@ -144,6 +155,9 @@ function insertBoard(template: BoardTemplate) {
       </div>
       <button type="button" class="studio-chip" @click.stop="insertPage(item)">插入</button>
     </article>
+
+    <h4 class="studio-templates__section">Block 模板</h4>
+    <BlockTemplatePanel @insert="insertBlock" />
 
     <h4 class="studio-templates__section">白板模板</h4>
     <article

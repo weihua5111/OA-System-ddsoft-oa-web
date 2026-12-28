@@ -2,14 +2,45 @@
 // 20261225-chenweihua：FE-W31-12 GRC 境外拓展。
 // 境外 GRC 覆盖台账（地区 / 等级 + 分页）+ 覆盖热力小矩阵（纯 CSS）+ 详情抽屉 + 新增境外机构弹窗。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { grcArchExtendApi } from '../api/grc-arch-extend-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import {
+  C01TraceTimeline,
+  addTrace,
+  exportCsv,
+  fileStamp,
+  overlayList,
+  overlayPage,
+  overlayRemove,
+  overlayUpsert,
+  traceScope
+} from '../demo/ext/depth-C01';
+import type { C01Column } from '../demo/ext/depth-C01';
 import type { OverseasEntity, OverseasModuleStatus } from '../demo/ext/grc-arch-extend';
 import { OVERSEAS_MODULE_MAP } from '../demo/ext/grc-arch-extend';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
+
+const MODULE_STATUS_OPTIONS = (Object.keys(OVERSEAS_MODULE_MAP) as OverseasModuleStatus[]).map(k => ({
+  label: OVERSEAS_MODULE_MAP[k],
+  value: k
+}));
 
 defineOptions({ name: 'AuditGrcOverseas' });
 
@@ -61,8 +92,9 @@ async function load(): Promise<void> {
       pageNum: query.pageNum,
       pageSize: query.pageSize
     });
-    rows.value = page.rows || [];
-    total.value = page.total || 0;
+    const mergedPage = overlayPage('c01-overseas', page.rows || [], page.total || 0);
+    rows.value = mergedPage.rows;
+    total.value = mergedPage.total;
   } catch (e) {
     err.value = errText(e);
     rows.value = [];
@@ -94,8 +126,110 @@ const detail = ref<OverseasEntity | null>(null);
 
 async function openDetail(item: OverseasEntity): Promise<void> {
   try {
-    detail.value = await grcArchExtendApi.overseas.detail(item.id);
+    const fetched = await grcArchExtendApi.overseas.detail(item.id);
+    const [merged] = overlayList('c01-overseas', [fetched]);
+    detail.value = merged ?? fetched;
     detailShow.value = true;
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+// ---------------- 编辑 / 删除 / 导出 ----------------
+
+const editModal = reactive({
+  show: false,
+  editId: '',
+  form: {
+    region: '东南亚',
+    country: '',
+    orgName: '',
+    maturity: 3,
+    note: '',
+    modules: {
+      risk: 'PARTIAL',
+      compliance: 'PARTIAL',
+      control: 'PARTIAL',
+      audit: 'MISSING'
+    } as OverseasEntity['modules']
+  }
+});
+
+function openEdit(item: OverseasEntity): void {
+  editModal.editId = item.id;
+  editModal.form = {
+    region: item.region,
+    country: item.country,
+    orgName: item.orgName,
+    maturity: item.maturity,
+    note: item.note,
+    modules: { ...item.modules }
+  };
+  editModal.show = true;
+}
+
+function submitEdit(): void {
+  const origin = rows.value.find(r => r.id === editModal.editId) ?? detail.value;
+  if (!origin) return;
+  const f = editModal.form;
+  if (!f.country.trim() || !f.orgName.trim()) {
+    toastError('请填写国家/地区与机构名称');
+    return;
+  }
+  if (f.maturity === null || f.maturity < 1 || f.maturity > 5) {
+    toastError('成熟度等级需为 1-5');
+    return;
+  }
+  const updated: OverseasEntity = {
+    ...origin,
+    region: f.region,
+    country: f.country.trim(),
+    orgName: f.orgName.trim(),
+    maturity: Number(f.maturity),
+    note: f.note.trim(),
+    modules: { ...f.modules }
+  };
+  overlayUpsert('c01-overseas', updated, true);
+  addTrace(traceScope('grc-overseas', updated.id), '编辑境外机构', `${updated.orgName}（等级 ${updated.maturity}）`);
+  if (detail.value?.id === updated.id) detail.value = updated;
+  editModal.show = false;
+  toastOk('境外机构台账已更新（演示内存态，刷新复位）');
+  load();
+}
+
+async function removeItem(item: OverseasEntity): Promise<void> {
+  overlayRemove('c01-overseas', item.id);
+  addTrace(traceScope('grc-overseas', item.id), '删除境外机构', item.orgName);
+  toastOk('境外机构已删除（演示内存态，刷新复位）');
+  if (detail.value?.id === item.id) detailShow.value = false;
+  await load();
+}
+
+const exportColumns: C01Column<OverseasEntity>[] = [
+  { title: '编号', key: 'code' },
+  { title: '地区', key: 'region' },
+  { title: '国家/地区', key: 'country' },
+  { title: '机构名称', key: 'orgName' },
+  { title: '风险覆盖', key: 'risk', format: r => OVERSEAS_MODULE_MAP[r.modules.risk] },
+  { title: '合规覆盖', key: 'compliance', format: r => OVERSEAS_MODULE_MAP[r.modules.compliance] },
+  { title: '内控覆盖', key: 'control', format: r => OVERSEAS_MODULE_MAP[r.modules.control] },
+  { title: '审计覆盖', key: 'audit', format: r => OVERSEAS_MODULE_MAP[r.modules.audit] },
+  { title: '成熟度', key: 'maturity', format: r => `等级 ${r.maturity}` },
+  { title: '台账说明', key: 'note' }
+];
+
+async function exportOverseas(): Promise<void> {
+  try {
+    const page = await grcArchExtendApi.overseas.page({
+      region: query.region || undefined,
+      level: query.level || undefined,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: 500
+    });
+    const exportRows = overlayList('c01-overseas', page.rows || []);
+    const count = exportCsv(`GRC境外机构台账-${fileStamp()}`, exportColumns, exportRows);
+    toastOk(`已按当前筛选导出 ${count} 家境外机构（CSV）`);
   } catch (e) {
     toastError(e);
   }
@@ -205,15 +339,28 @@ const ledgerColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 80,
+    width: 170,
+    fixed: 'right' as const,
     render: (item: OverseasEntity) =>
-      h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(item) }, () => '详情')
+      h('div', { class: 'row-ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(item) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(item) }, () => '编辑'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeItem(item) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除境外机构「${item.orgName}」？`
+          }
+        )
+      ])
   }
 ];
 </script>
 
 <template>
   <AuditPage title="GRC 境外拓展" desc="境外机构风险、合规、内控、审计模块覆盖情况与成熟度等级台账">
+    <PageAiAdvice page-key="grc/overseas" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -247,6 +394,7 @@ const ledgerColumns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportOverseas">导出 CSV</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增境外机构</NButton>
     </template>
 
@@ -326,8 +474,67 @@ const ledgerColumns = [
           <label>台账说明</label>
           <p>{{ detail.note || '—' }}</p>
         </div>
+        <div class="d-block">
+          <label>本会话操作留痕</label>
+          <C01TraceTimeline :id="detail.id" entity="grc-overseas" />
+        </div>
+        <template #footer>
+          <div class="drawer-foot">
+            <NButton size="small" @click="detailShow = false">关闭</NButton>
+            <NButton size="small" @click="exportOverseas">导出</NButton>
+            <NButton size="small" type="primary" @click="openEdit(detail)">编辑机构</NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
+
+    <NModal v-model:show="editModal.show" preset="card" title="编辑境外机构" :style="{ width: '620px' }">
+      <div class="form-grid">
+        <div class="f-row">
+          <label>地区</label>
+          <NSelect v-model:value="editModal.form.region" size="small" :options="REGION_OPTIONS" />
+        </div>
+        <div class="f-row">
+          <label>
+            国家/地区
+            <i>*</i>
+          </label>
+          <NInput v-model:value="editModal.form.country" size="small" />
+        </div>
+        <div class="f-row span2">
+          <label>
+            机构名称
+            <i>*</i>
+          </label>
+          <NInput v-model:value="editModal.form.orgName" size="small" />
+        </div>
+        <div class="f-row">
+          <label>成熟度等级（1-5）</label>
+          <NInputNumber
+            v-model:value="editModal.form.maturity"
+            size="small"
+            :min="1"
+            :max="5"
+            :precision="0"
+            style="width: 100%"
+          />
+        </div>
+        <div v-for="c in MODULE_COLS" :key="c.key" class="f-row">
+          <label>{{ c.label }}模块覆盖</label>
+          <NSelect v-model:value="editModal.form.modules[c.key]" size="small" :options="MODULE_STATUS_OPTIONS" />
+        </div>
+        <div class="f-row span2">
+          <label>台账说明</label>
+          <NInput v-model:value="editModal.form.note" type="textarea" :rows="2" size="small" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="editModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" @click="submitEdit">保存</NButton>
+        </div>
+      </template>
+    </NModal>
 
     <NModal v-model:show="modal.show" preset="card" :style="{ width: '520px' }" title="新增境外机构">
       <div class="form-grid">
@@ -370,6 +577,18 @@ const ledgerColumns = [
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
+}
+.row-ops {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.drawer-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
 }
 .tbl {
   width: 100%;
@@ -550,14 +769,6 @@ const ledgerColumns = [
   display: flex;
   justify-content: flex-end;
   gap: 12px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

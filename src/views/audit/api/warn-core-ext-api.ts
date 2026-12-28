@@ -53,6 +53,11 @@ export const warnCoreApi = {
       via(
         () => demo.indicatorStatus(id, status),
         () => http({ url: `${BASE}/warn/indicator/${id}/status`, method: 'post', data: { status } })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.indicatorRemove(id),
+        () => http({ url: `${BASE}/warn/indicator/${id}/remove`, method: 'post' })
       )
   },
 
@@ -94,6 +99,11 @@ export const warnCoreApi = {
       via(
         () => demo.ruleTestRun(id),
         () => http<RuleTestResult>({ url: `${BASE}/warn/rule/${id}/test-run`, method: 'post' })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.ruleRemove(id),
+        () => http({ url: `${BASE}/warn/rule/${id}/remove`, method: 'post' })
       )
   }
 };

@@ -5,8 +5,10 @@
 import { computed, defineOptions, h, onMounted, ref } from 'vue';
 import { NButton, NDataTable, NEmpty, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import GapBReadonlyBadge from '../components/gap/gapB-ReadonlyBadge.vue';
 import { insightCoreApi } from '../api/insight-core-ext-api';
-import { errText, toastOk } from '../feedback';
+import { errText, toastError, toastOk } from '../feedback';
 import type { StatRow } from '../demo/ext/insight-core';
 import { downloadCsv, fileStamp } from './insight-common';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
@@ -91,9 +93,13 @@ async function load(): Promise<void> {
 
 onMounted(load);
 
+function resetDims(): void {
+  selectedDims.value = ['UNIT', 'TYPE'];
+}
+
 function exportCsv(): void {
   if (!filtered.value.length) {
-    toastOk('当前筛选无统计数据可导出');
+    toastError('当前维度组合下无统计数据可导出，请调整统计维度');
     return;
   }
   const header = ['维度', '分组', '问题数', '涉及金额(万元)', '整改率(%)', '同比(%)', '环比(%)'];
@@ -161,7 +167,11 @@ const columns = [
 <template>
   <AuditPage title="审计多维统计" desc="按单位、问题类型、严重程度与年度交叉汇总问题数、金额与整改率，支持同比环比对比">
     <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、刷新/导出按钮同一行 -->
+    <PageAiAdvice page-key="insight/statistics" />
     <template #actions>
+      <GapBReadonlyBadge
+        reason="审计多维统计为只读分析视图，维度/指标切换均为前端联动汇总，数据取自统计接口；本页仅支持查询、刷新与 CSV 导出，不提供新增、编辑、删除与状态变更。"
+      />
       <AuditFilterBar>
         <div class="filter-item">
           <span class="filter-label">统计维度</span>
@@ -222,7 +232,11 @@ const columns = [
           :row-key="(r: StatRow) => r.dimension + r.groupKey"
         >
           <template #empty>
-            <NEmpty description="暂无匹配的统计分组" size="small" />
+            <NEmpty description="暂无匹配的统计分组，请至少选择一个统计维度" size="small">
+              <template #extra>
+                <NButton size="small" type="primary" @click="resetDims">恢复默认维度</NButton>
+              </template>
+            </NEmpty>
           </template>
         </NDataTable>
       </section>
@@ -300,14 +314,6 @@ const columns = [
 .panel-hint {
   font-size: 12px;
   color: var(--pv-muted);
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

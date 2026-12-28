@@ -23,6 +23,11 @@ import { setDocumentTitle } from '@/utils/document-title';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 // 20261215：运行态改用 RuntimeCanvas —— 只渲染 + 原型事件，不加载设计态交互层（吸附/间距/标尺/覆盖层/选择/拖拽）。
 import StudioRuntimeCanvas from '../engine/dom/RuntimeCanvas.vue';
+// STUDIO-FE-08：渲染错误边界复用既有组件（只读引用），异步动作/取数异常走可恢复提示，不白屏
+import StudioErrorBoundary from '../components/StudioErrorBoundary.vue';
+import { recordBoundaryError } from '../core/errorBoundary';
+import { isStudioDebugQuery } from '../core/debugMode';
+import { setRuntimeDiagnosticsEnabled } from '../core/event/runtimeDiagnostics';
 import { resolvePageAccess } from '../core/pageAccess';
 import { usePreviewSession } from '../composables/usePreviewSession';
 import { usePresentMode } from '../composables/usePresentMode';
@@ -30,7 +35,7 @@ import { usePrototypeRuntime } from '../composables/usePrototypeRuntime';
 import { PROTOTYPE_OVERRIDE_KEY } from '../core/event/prototypeContext';
 import { previewFrameStyle, resolvePagePreview } from '../core/previewSettings';
 import { readElementLink, resolveLinkTarget } from '../core/elementLink';
-import { useDocumentStore, usePrefsStore, useViewportStore } from '../stores';
+import { useDocumentStore, usePrefsStore, useUiStore, useViewportStore } from '../stores';
 // 20261214：预览是只读视图 —— 偏好 store 一创建就会跑同步（迁移台账、最近使用并集回写等），
 // 每次打开预览都白打一条 POST /studio/preference/user。这里在创建 store 之前打开只读开关，
 // 卸载时关闭（同一标签内从预览跳到编辑器时，编辑器仍能正常写偏好）。
@@ -52,6 +57,11 @@ const { resolvedTheme } = storeToRefs(prefs);
 useHostTheme();
 const docStore = useDocumentStore();
 const viewport = useViewportStore();
+const ui = useUiStore();
+// STUDIO-FE-08：预览态强制开启低代码动作门控，保证预览与发布态一致（低代码动作不被 skipped）；
+// 离开预览时恢复原值，避免影响同一标签内后续进入编辑器的会话状态。
+const previousLowcodeEnabled = ui.lowcodeEnabled;
+ui.setLowcodeEnabled(true);
 
 const projectId = computed(() => String(route.params.projectId ?? ''));
 const pageId = computed(() => {
@@ -102,11 +112,38 @@ const {
   onNodeLongPress,
   onNodeTrigger,
   closeTopOverlay,
+  runtimeNotice,
+  dismissRuntimeNotice,
   overrideBridge,
   pageFxActive,
   pageFxFromStyle,
   pageFxToStyle
 } = usePrototypeRuntime(prototypeOn);
+
+/**
+ * STUDIO-FE-08：运行时诊断开关。
+ * 默认关闭（零日志分配）；预览链接带 ?runtimeDebug=1 时打开结构化诊断缓冲，离开预览即收口。
+ */
+watch(
+  () => route.query.runtimeDebug,
+  raw => setRuntimeDiagnosticsEnabled(isStudioDebugQuery(raw)),
+  { immediate: true }
+);
+
+/**
+ * STUDIO-FE-08：异步动作 / 取数异常统一走可恢复提示，不吞异常也不把敏感原文打到界面。
+ * 渲染期异常由 StudioErrorBoundary 捕获，这里处理事件回调返回的 Promise 拒绝。
+ */
+function reportUiRuntimeError(err: unknown): void {
+  // recordBoundaryError 已负责脱敏 + 写入结构化诊断日志；同时给出可关闭的界面提示
+  const record = recordBoundaryError(err, '预览运行时错误', 'preview');
+  runtimeNotice.value = { kind: 'error', message: record.message };
+}
+
+/** 渲染期异常（StudioErrorBoundary 捕获）：同样脱敏落诊断日志，界面由边界自身降级展示 */
+function onBoundaryError(err: unknown): void {
+  recordBoundaryError(err, '预览渲染错误', 'preview');
+}
 
 provide(PROTOTYPE_OVERRIDE_KEY, overrideBridge);
 
@@ -165,27 +202,27 @@ watch(linkModal, open => {
 
 function onPrototypeClick(nodeId: string | null) {
   if (openElementLink(nodeId)) return;
-  onNodeClick(nodeId).catch(() => undefined);
+  onNodeClick(nodeId).catch(reportUiRuntimeError);
 }
 
 function onPrototypeHover(nodeId: string | null) {
-  onNodeHover(nodeId).catch(() => undefined);
+  onNodeHover(nodeId).catch(reportUiRuntimeError);
 }
 
 function onPrototypeLongPress(nodeId: string) {
-  onNodeLongPress(nodeId).catch(() => undefined);
+  onNodeLongPress(nodeId).catch(reportUiRuntimeError);
 }
 
 function onPrototypeDoubleClick(nodeId: string) {
-  onNodeTrigger(nodeId, 'doubleClick').catch(() => undefined);
+  onNodeTrigger(nodeId, 'doubleClick').catch(reportUiRuntimeError);
 }
 
 function onPrototypeContextMenu(nodeId: string) {
-  onNodeTrigger(nodeId, 'contextMenu').catch(() => undefined);
+  onNodeTrigger(nodeId, 'contextMenu').catch(reportUiRuntimeError);
 }
 
 function onPrototypeForm(nodeId: string, trigger: 'focus' | 'blur' | 'change' | 'input') {
-  onNodeTrigger(nodeId, trigger).catch(() => undefined);
+  onNodeTrigger(nodeId, trigger).catch(reportUiRuntimeError);
 }
 
 watch(
@@ -341,6 +378,10 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', onLinkModalKey);
   // 20261214：离开预览即恢复偏好可写（同一标签内跳到编辑器时不受影响）
   setPreferencesReadonly(false);
+  // STUDIO-FE-08：诊断开关随预览卸载收口，避免影响其它路由
+  setRuntimeDiagnosticsEnabled(false);
+  // STUDIO-FE-08：恢复进入预览前的低代码门控状态
+  ui.setLowcodeEnabled(previousLowcodeEnabled);
 });
 </script>
 
@@ -388,14 +429,17 @@ onBeforeUnmount(() => {
           v-html="sanitizeRichTextHtml(fromLayerHtml)"
         />
         <div class="studio-preview-fx studio-preview-fx--to" :style="pageFxToStyle ?? undefined">
-          <StudioRuntimeCanvas
-            @prototype-click="onPrototypeClick"
-            @prototype-hover="onPrototypeHover"
-            @prototype-long-press="onPrototypeLongPress"
-            @prototype-double-click="onPrototypeDoubleClick"
-            @prototype-context-menu="onPrototypeContextMenu"
-            @prototype-form="onPrototypeForm"
-          />
+          <!-- STUDIO-FE-08：渲染期异常降级为可重试错误面板，不白屏、不破坏画布定位 -->
+          <StudioErrorBoundary title="预览运行出错" @error="onBoundaryError">
+            <StudioRuntimeCanvas
+              @prototype-click="onPrototypeClick"
+              @prototype-hover="onPrototypeHover"
+              @prototype-long-press="onPrototypeLongPress"
+              @prototype-double-click="onPrototypeDoubleClick"
+              @prototype-context-menu="onPrototypeContextMenu"
+              @prototype-form="onPrototypeForm"
+            />
+          </StudioErrorBoundary>
         </div>
         <!-- 浮层遮罩：视觉压暗 + 点空白关栈顶。20260923-chenweihua -->
         <button
@@ -422,6 +466,26 @@ onBeforeUnmount(() => {
         </div>
         <iframe :src="linkModal.url" class="studio-link-modal__frame" title="链接内容" />
       </div>
+    </div>
+
+    <!--
+      STUDIO-FE-08：运行时提示条（校验失败 / 取数失败 / 提交待确认），固定悬浮不参与布局，
+      不影响画布 100% 居中；仅展示脱敏后的提示文案，HITL 待确认给出回执号，不伪造成功。
+    -->
+    <div
+      v-if="runtimeNotice"
+      class="studio-runtime-notice"
+      :class="`is-${runtimeNotice.kind}`"
+      :role="runtimeNotice.kind === 'error' ? 'alert' : 'status'"
+      aria-live="polite"
+    >
+      <p class="studio-runtime-notice__msg">{{ runtimeNotice.message }}</p>
+      <p v-if="runtimeNotice.receipt?.hitlId" class="studio-runtime-notice__receipt">
+        待人工确认·回执号：{{ runtimeNotice.receipt.hitlId }}
+      </p>
+      <button type="button" class="studio-runtime-notice__close" aria-label="关闭提示" @click="dismissRuntimeNotice">
+        关闭
+      </button>
     </div>
   </div>
 </template>
@@ -521,5 +585,57 @@ onBeforeUnmount(() => {
   width: 100%;
   min-height: 0;
   border: 0;
+}
+.studio-runtime-notice {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 9500;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  max-width: min(560px, calc(100vw - 32px));
+  padding: 10px 14px;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
+  transform: translateX(-50%);
+  font-size: 13px;
+  line-height: 1.5;
+  color: #1e293b;
+}
+.studio-runtime-notice.is-error {
+  border-color: rgba(220, 38, 38, 0.4);
+  background: #fef2f2;
+  color: #991b1b;
+}
+.studio-runtime-notice.is-pending {
+  border-color: rgba(217, 119, 6, 0.45);
+  background: #fffbeb;
+  color: #92400e;
+}
+.studio-runtime-notice__msg {
+  margin: 0;
+  flex: 1 1 220px;
+  word-break: break-word;
+}
+.studio-runtime-notice__receipt {
+  margin: 0;
+  flex: 1 1 100%;
+  font-size: 12px;
+  opacity: 0.85;
+}
+.studio-runtime-notice__close {
+  flex: 0 0 auto;
+  padding: 2px 8px;
+  font: inherit;
+  font-size: 12px;
+  color: inherit;
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  cursor: pointer;
 }
 </style>

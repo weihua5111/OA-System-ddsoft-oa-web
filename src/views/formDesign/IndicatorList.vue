@@ -162,8 +162,8 @@ function handleDateChange() {
 async function loadDetailData() {
   try {
     const res = await formDesignApi.getFormDetailData({ formId: queryParam.formGroupId });
-    if (res.code === 200) {
-      if (res.data && res.data.length > 0) {
+    if (!res.error && res.data) {
+      if (res.data.length > 0) {
         const column = res.data[0].cloumn;
         const columns: any[] = [];
         for (const col of column) {

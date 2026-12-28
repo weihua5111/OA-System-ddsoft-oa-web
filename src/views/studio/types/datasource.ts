@@ -43,13 +43,18 @@ export interface FieldValidation {
   message?: string;
 }
 
-/** 文档级数据源定义（落 libraryJson；编辑态只用 mock/static） */
+/**
+ * 文档级数据源定义（落 libraryJson；编辑态只用 mock/static）。
+ * STUDIO-FE-08 / AI-12：生成协议产出 static / mock / action；
+ * 编译后 action 落为 type=http + params.action（仅受管代理取数，禁止 url 直连）。
+ */
 export interface DataSource {
   id: string;
   name: string;
-  type: 'static' | 'http';
+  type: 'static' | 'mock' | 'http' | 'action';
   /** type=static 时的 JSON */
   staticData?: unknown;
+  /** 兼容历史配置字段：受管取数一律拒绝携带 url 的数据源 */
   url?: string;
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   headers?: Record<string, string>;
@@ -61,6 +66,10 @@ export interface DataSource {
   mock?: unknown;
   /** 响应转换表达式，如 data.rows */
   transform?: string;
+  /** AI-12 原始 action 形状：受管只读/受治理写 Action 编码 */
+  actionCode?: string;
+  /** AI-12 原始 action 形状：标量入参 */
+  args?: Record<string, string | number | boolean>;
 }
 
 /** 节点绑定写入补丁 */

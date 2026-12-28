@@ -22,7 +22,7 @@
  *                        「组件 / 变量 / 样式」是同一批面板，资产页还多统一搜索，属重复入口。
  */
 
-import { computed, defineAsyncComponent, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, defineComponent, h, ref, watch } from 'vue';
 import type { ObjectDirective } from 'vue';
 import type { LeftPanelTab } from '../route';
 import { useDocumentStore, useUiStore } from '../stores';
@@ -65,7 +65,43 @@ const TemplatePanel = defineAsyncComponent(() => import('./panels/TemplatePanel.
 // 恢复时连同下面模板里的 CommentPanel 分支一起取消注释即可。20261216-chenweihua
 // const CommentPanel = defineAsyncComponent(() => import('./panels/CommentPanel.vue'));
 const VersionPanel = defineAsyncComponent(() => import('./panels/VersionPanel.vue'));
-const AIAssistantPanel = defineAsyncComponent(() => import('./panels/AIAssistantPanel.vue'));
+/**
+ * 20261228-chenweihua STUDIO 加载体验：AI 助手面板首访按需拉取 chunk，
+ * 冷启动/慢网络下不能是空白 —— 150ms 后显示加载占位，chunk 失败显示可重试提示（重挂载即可重试）。
+ */
+const AiAssistantPanelLoading = defineComponent({
+  name: 'AiAssistantPanelLoading',
+  render: () =>
+    h(
+      'div',
+      {
+        class: 'studio-panel__empty',
+        'data-role': 'ai-panel-loading',
+        role: 'status',
+        'aria-live': 'polite'
+      },
+      'AI 助手面板加载中，请稍候…'
+    )
+});
+const AiAssistantPanelError = defineComponent({
+  name: 'AiAssistantPanelError',
+  render: () =>
+    h(
+      'div',
+      {
+        class: 'studio-panel__empty',
+        'data-role': 'ai-panel-error',
+        role: 'alert'
+      },
+      'AI 助手面板加载失败，请刷新页面重试'
+    )
+});
+const AIAssistantPanel = defineAsyncComponent({
+  loader: () => import('./panels/AIAssistantPanel.vue'),
+  loadingComponent: AiAssistantPanelLoading,
+  errorComponent: AiAssistantPanelError,
+  delay: 150
+});
 const StudioAiConfigDialog = defineAsyncComponent(() => import('./StudioAiConfigDialog.vue'));
 
 const TABS: { value: LeftPanelTab; label: string; icon: string; hint: string }[] = [

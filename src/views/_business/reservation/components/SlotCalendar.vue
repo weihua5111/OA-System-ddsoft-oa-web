@@ -28,8 +28,8 @@ function pick(slot: Api.Reservation.Slot) {
 const grouped = computed(() => {
   // interval 模式按上午/下午分组展示；session/quota 平铺
   const groups: Array<{ key: string; label: string; items: Api.Reservation.Slot[] }> = [
-    { key: 'am', label: 'AM', items: [] },
-    { key: 'pm', label: 'PM', items: [] }
+    { key: 'am', label: '上午', items: [] },
+    { key: 'pm', label: '下午', items: [] }
   ];
   for (const s of props.slots) {
     const hour = Number(s.slotTime.slice(11, 13));

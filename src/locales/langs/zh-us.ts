@@ -1,4 +1,6 @@
 const local: App.I18n.Schema = {
+  price: {},
+  recruit: {},
   system: {
     title: '综合智慧工作平台',
     updateTitle: '系统版本更新通知',
@@ -1074,6 +1076,8 @@ const local: App.I18n.Schema = {
     }
   },
   page: {
+    price: {},
+    product: {},
     system: {
       client: {
         title: '客户端列表',
@@ -4062,6 +4066,9 @@ const local: App.I18n.Schema = {
     requestFailed: '请求失败',
     response: '响应',
     test: '测试'
+  },
+  datatable: {
+    itemCount: '共 {total} 项'
   },
   form: {
     appendChild: 'append child',

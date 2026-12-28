@@ -2,12 +2,35 @@
 // 20261225-chenweihua：FE-W29-03 企业健康度。权重配置（合计=100% 校验，否则禁用保存）+ 总览（评级分布/趋势折线/维度雷达）
 // + 单位列表下钻（筛选+分页+评分详情抽屉）+ 评分解读。数据出口：quantAnalyticsApi.health。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NInputNumber, NSelect, NSpin } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NInputNumber,
+  NPopconfirm,
+  NSelect,
+  NSpin
+} from 'naive-ui';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import GapAToolbar from '../components/gap/GapAToolbar.vue';
+import GapAFormModal from '../components/gap/GapAFormModal.vue';
+import { gapAId, useGapAForm } from '../components/gap/gapA-kit';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import LightTag from '../components/LightTag.vue';
 import { quantAnalyticsApi } from '../api/quant-analytics-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import {
+  c08AppendTrace,
+  c08FilterDeleted,
+  c08MarkDeleted,
+  useC08Delete,
+  useC08Selection,
+  useC08Traces
+} from '../demo/ext/depth-C08';
 import type { HealthGrade, HealthUnit } from '../demo/ext/quant-analytics';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
@@ -82,7 +105,7 @@ async function loadUnits(): Promise<void> {
     pageNum: query.pageNum,
     pageSize: query.pageSize
   });
-  rows.value = page.rows;
+  rows.value = c08FilterDeleted('quant.healthUnit', page.rows || []);
   total.value = page.total;
 }
 
@@ -181,10 +204,43 @@ async function saveWeights(): Promise<void> {
   }
 }
 
+const { removingId, removeOne } = useC08Delete('quant.healthUnit', loadUnits, {
+  entityLabel: '单位评分',
+  closeDetail: () => {
+    detail.show = false;
+  }
+});
+const batchRemoving = ref(false);
+const { checkedKeys, onChecked, clear: clearChecked } = useC08Selection<HealthUnit>();
+
+async function batchRemoveUnits(): Promise<void> {
+  const ids = [...checkedKeys.value];
+  if (!ids.length) {
+    toastError('请先勾选要删除的单位评分');
+    return;
+  }
+  batchRemoving.value = true;
+  try {
+    ids.forEach(id => {
+      const target = rows.value.find(r => r.id === id);
+      c08MarkDeleted('quant.healthUnit', id);
+      c08AppendTrace('quant.healthUnit', id, { action: '批量删除单位评分', note: target?.orgName || id });
+    });
+    if (detail.item && ids.includes(detail.item.id)) detail.show = false;
+    clearChecked();
+    toastOk(`已批量删除 ${ids.length} 条单位评分（演示内存态，刷新复位）`);
+    await loadUnits();
+  } finally {
+    batchRemoving.value = false;
+  }
+}
+const { traces: detailTraces, refresh: refreshTraces } = useC08Traces('quant.healthUnit');
+
 async function openDetail(u: HealthUnit): Promise<void> {
   try {
     detail.item = await quantAnalyticsApi.health.unitDetail(u.id);
     detail.show = true;
+    refreshTraces(u.id);
   } catch (e) {
     toastError(e);
   }
@@ -256,6 +312,7 @@ const focusCount = computed(() =>
 );
 
 const unitColumns = [
+  { type: 'selection' as const, width: 44 },
   {
     title: '单位',
     key: 'orgName',
@@ -300,13 +357,66 @@ const unitColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 90,
+    width: 140,
+    fixed: 'right' as const,
     render: (r: HealthUnit) =>
       h('div', { class: 'ops' }, [
-        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情')
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeOne(r.id, r.orgName) },
+          {
+            trigger: () =>
+              h(NButton, { text: true, type: 'error', size: 'tiny', loading: removingId.value === r.id }, () => '删除'),
+            default: () => `确认删除单位「${r.orgName}」的评分记录？演示内存态，刷新复位。`
+          }
+        )
       ])
   }
 ];
+// 20261227 L2-A：健康度画像单位登记（演示内存态；既有移除/批量移除与权重配置不变，刷新复位）
+const healthGradeOptions = [
+  { label: 'A（优秀）', value: 'A' },
+  { label: 'B（良好）', value: 'B' },
+  { label: 'C（一般）', value: 'C' },
+  { label: 'D（关注）', value: 'D' }
+];
+const {
+  selectedId: gapASelectedId,
+  show: gapAShow,
+  model: gapAModel,
+  fields: gapAFields,
+  rowOptions: gapAOptions,
+  openCreate: openGapACreate,
+  submit: submitGapA
+} = useGapAForm<HealthUnit>(rows, {
+  label: '健康度评价单位',
+  idPrefix: 'QH-UNIT',
+  fields: [
+    { key: 'orgName', label: '单位名称', required: true, span: true },
+    { key: 'orgCode', label: '单位编码' },
+    { key: 'industry', label: '所属行业' },
+    { key: 'owner', label: '责任人' },
+    { key: 'grade', label: '初始等级', type: 'select', options: healthGradeOptions }
+  ],
+  optionLabel: row => `${row.orgName}（${row.orgCode || row.id}）`,
+  build: values =>
+    ({
+      id: gapAId('QH-UNIT'),
+      orgCode: String(values.orgCode ?? ''),
+      orgName: String(values.orgName ?? ''),
+      industry: String(values.industry ?? ''),
+      grade: (values.grade as HealthGrade) || 'B',
+      totalScore: 0,
+      dimensionScores: {},
+      trend: [],
+      riskCount: 0,
+      controlCount: 0,
+      owner: String(values.owner ?? ''),
+      evaluateDate: new Date().toLocaleDateString('zh-CN'),
+      comment: '演示内存态登记单位，评分待指标采集后更新，刷新复位。'
+    }) as HealthUnit
+});
 </script>
 
 <template>
@@ -314,6 +424,7 @@ const unitColumns = [
     title="企业健康度"
     desc="按维度加权评价各单位经营与内控健康水平；权重可配置，合计须为 100%，评级 A/B/C/D 四档"
   >
+    <PageAiAdvice page-key="quant/health" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -481,6 +592,15 @@ const unitColumns = [
           <span class="pc-note">点击单位查看评分详情与维度拆解</span>
           <NButton size="tiny" ghost type="primary" @click="exportUnits">导出 CSV</NButton>
         </template>
+        <div v-if="checkedKeys.length" class="batch-bar">
+          <span>已勾选 {{ checkedKeys.length }} 家单位评分（仅当前页）</span>
+          <NPopconfirm @positive-click="batchRemoveUnits">
+            <template #trigger>
+              <NButton size="tiny" type="error" ghost :loading="batchRemoving">批量删除</NButton>
+            </template>
+            确认删除勾选单位的评分记录？演示内存态，刷新复位。
+          </NPopconfirm>
+        </div>
         <NDataTable
           class="dt"
           :columns="unitColumns"
@@ -489,9 +609,15 @@ const unitColumns = [
           size="small"
           :pagination="false"
           :row-key="(r: HealthUnit) => r.id"
+          :checked-row-keys="checkedKeys"
+          @update:checked-row-keys="onChecked"
         >
           <template #empty>
-            <NEmpty description="暂无符合条件的单位评分记录" size="small" />
+            <NEmpty description="暂无符合条件的单位评分记录" size="small">
+              <template #extra>
+                <NButton size="small" @click="resetQuery">清空筛选条件</NButton>
+              </template>
+            </NEmpty>
           </template>
         </NDataTable>
 
@@ -566,8 +692,49 @@ const unitColumns = [
           <label>评分解读</label>
           <p class="para">{{ detail.item.comment }}</p>
         </div>
+
+        <div class="d-block">
+          <div class="sub-head"><span>操作留痕</span></div>
+          <div v-if="!detailTraces.length" class="trace-empty">暂无本会话操作留痕</div>
+          <div v-for="t in detailTraces" :key="t.at + t.action" class="trace-row">
+            <span class="trace-time">{{ t.at }}</span>
+            <span class="trace-action">{{ t.action }}</span>
+            <span class="trace-note">{{ t.note }}</span>
+            <span class="trace-operator">{{ t.operator }}</span>
+          </div>
+        </div>
+        <template #footer>
+          <div class="drawer-foot">
+            <NPopconfirm @positive-click="detail.item && removeOne(detail.item.id, detail.item.orgName)">
+              <template #trigger>
+                <NButton size="small" type="error" ghost :disabled="!detail.item">删除评分记录</NButton>
+              </template>
+              确认删除该单位评分记录？演示内存态，刷新复位。
+            </NPopconfirm>
+            <NButton size="small" type="primary" @click="detail.show = false">关闭</NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
+    <!-- 20261227 L2-A：单位登记（演示内存态，刷新复位；删除沿用页面既有按钮） -->
+    <GapAToolbar
+      v-model:selected-id="gapASelectedId"
+      label="健康度评价单位"
+      :options="gapAOptions"
+      :show-select="false"
+      :show-edit="false"
+      :show-delete="false"
+      create-text="登记评价单位"
+      @create="openGapACreate"
+    />
+    <GapAFormModal
+      v-model:show="gapAShow"
+      title="登记健康度评价单位"
+      :fields="gapAFields"
+      :model="gapAModel"
+      submit-text="登记单位"
+      @submit="submitGapA"
+    />
   </AuditPage>
 </template>
 
@@ -760,14 +927,6 @@ const unitColumns = [
 }
 .f-grade {
   width: 150px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

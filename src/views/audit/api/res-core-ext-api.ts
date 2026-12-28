@@ -12,14 +12,18 @@ import type {
   ExternalHire,
   HeatRow,
   OrgUnit,
+  OrgUnitCmd,
   PerfGrade,
   PerfReview,
+  PerfReviewCmd,
   PerfScheme,
+  PerfSchemeCmd,
   PerfScoreCmd,
   ResourceConflict,
   Staff,
   StaffCmd,
-  StaffQuery
+  StaffQuery,
+  StaffStatus
 } from '../demo/ext/res-core';
 import type { PageData } from '../types';
 
@@ -75,6 +79,16 @@ export const resCoreApi = {
       via(
         () => demo.staffUpdate(id, cmd),
         () => http({ url: `${BASE}/res/staff/${id}/update`, method: 'post', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.staffRemove(id),
+        () => http({ url: `${BASE}/res/staff/${id}`, method: 'delete' })
+      ),
+    setStatus: (id: string, status: StaffStatus) =>
+      via(
+        () => demo.staffStatus(id, status),
+        () => http({ url: `${BASE}/res/staff/${id}/status`, method: 'post', data: { status } })
       )
   },
 
@@ -113,6 +127,16 @@ export const resCoreApi = {
       via(
         () => demo.externalReject(id, opinion),
         () => http({ url: `${BASE}/res/plan/external/${id}/reject`, method: 'post', data: { opinion } })
+      ),
+    externalUpdate: (id: string, cmd: ExternalCmd) =>
+      via(
+        () => demo.externalUpdate(id, cmd),
+        () => http({ url: `${BASE}/res/plan/external/${id}/update`, method: 'post', data: cmd })
+      ),
+    externalRemove: (id: string) =>
+      via(
+        () => demo.externalRemove(id),
+        () => http({ url: `${BASE}/res/plan/external/${id}`, method: 'delete' })
       ),
     evalCreate: (cmd: { hireId: string; score: number; conclusion: string; evaluator: string }) =>
       via(
@@ -156,6 +180,26 @@ export const resCoreApi = {
       via(
         () => demo.charterDeprecate(id),
         () => http({ url: `${BASE}/res/org/charter/${id}/deprecate`, method: 'post' })
+      ),
+    charterUpdate: (id: string, cmd: CharterCmd) =>
+      via(
+        () => demo.charterUpdate(id, cmd),
+        () => http({ url: `${BASE}/res/org/charter/${id}/update`, method: 'post', data: cmd })
+      ),
+    charterRemove: (id: string) =>
+      via(
+        () => demo.charterRemove(id),
+        () => http({ url: `${BASE}/res/org/charter/${id}`, method: 'delete' })
+      ),
+    unitSave: (cmd: OrgUnitCmd) =>
+      via(
+        () => demo.orgUnitSave(cmd),
+        () => http<string>({ url: `${BASE}/res/org/unit/save`, method: 'post', data: cmd })
+      ),
+    unitRemove: (id: string) =>
+      via(
+        () => demo.orgUnitRemove(id),
+        () => http({ url: `${BASE}/res/org/unit/${id}`, method: 'delete' })
       )
   },
 
@@ -200,6 +244,26 @@ export const resCoreApi = {
       via(
         () => demo.perfFinalize(id, grade),
         () => http({ url: `${BASE}/res/perf/${id}/finalize`, method: 'post', data: { grade } })
+      ),
+    reviewCreate: (cmd: PerfReviewCmd) =>
+      via(
+        () => demo.perfReviewCreate(cmd),
+        () => http<string>({ url: `${BASE}/res/perf/review/create`, method: 'post', data: cmd })
+      ),
+    reviewRemove: (id: string) =>
+      via(
+        () => demo.perfReviewRemove(id),
+        () => http({ url: `${BASE}/res/perf/review/${id}`, method: 'delete' })
+      ),
+    schemeSave: (cmd: PerfSchemeCmd) =>
+      via(
+        () => demo.perfSchemeSave(cmd),
+        () => http<string>({ url: `${BASE}/res/perf/scheme/save`, method: 'post', data: cmd })
+      ),
+    schemeRemove: (id: string) =>
+      via(
+        () => demo.perfSchemeRemove(id),
+        () => http({ url: `${BASE}/res/perf/scheme/${id}`, method: 'delete' })
       )
   }
 };

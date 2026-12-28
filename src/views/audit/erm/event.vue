@@ -19,12 +19,20 @@ import {
 } from 'naive-ui';
 import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import GapBCrudHost from '../components/gap/gapB-CrudHost.vue';
+import GapBRowOps from '../components/gap/gapB-RowOps.vue';
+import { type GapBField } from '../components/gap/gapB-kit';
 import { ermApi } from '../api/erm-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { ErmEvent, EventGrade, EventStatus } from '../demo/ext/erm';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'ErmEvent' });
+
+// B 批：行内编辑/删除宿主（列 render 先于下方逻辑定义，ref 提前声明）
+const gapBHost = ref<InstanceType<typeof GapBCrudHost> | null>(null);
 
 function downloadBlob(filename: string, content: string, mime: string): void {
   const blob = new Blob([content], { type: mime });
@@ -122,7 +130,7 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 170,
+    width: 276,
     render: (r: ErmEvent) => {
       const btns = [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情')
@@ -131,7 +139,17 @@ const columns = [
         btns.push(h(NButton, { text: true, type: 'warning', size: 'tiny', onClick: () => openGrade(r) }, () => '定级'));
         btns.push(h(NButton, { text: true, type: 'success', size: 'tiny', onClick: () => openClose(r) }, () => '关闭'));
       }
-      return h('div', { class: 'ops' }, btns);
+      btns.push(
+        h(GapBRowOps, {
+          row: r,
+          editText: '编辑',
+          deleteText: '删除',
+          confirmTitle: `确认删除风险事件「${r.code || r.id}」？删除仅作用于当前页面内存态，刷新后复位。`,
+          onEdit: (x: ErmEvent) => gapBHost.value?.openEdit(x),
+          onDelete: (x: ErmEvent) => gapBHost.value?.remove(x)
+        })
+      );
+      return h('div', { class: 'ops gapb-ops-cell' }, btns);
     }
   }
 ];
@@ -235,7 +253,7 @@ async function exportLedger(): Promise<void> {
       grade: query.grade || undefined,
       category: query.category || undefined,
       pageNum: 1,
-      pageSize: 9999
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
     });
     const list = page.rows || [];
     if (!list.length) {
@@ -390,6 +408,17 @@ const createModal = reactive({
   form: { occurTime: '', unitName: '', category: '', lossAmount: 0, desc: '', ownerName: '' }
 });
 
+// B 批：风险事件内存态编辑字段（删除/新增由 GapBCrudHost 承载，刷新复位）
+const gapBFields: GapBField[] = [
+  { key: 'code', label: '事件编号', placeholder: '留空则沿用原编号' },
+  { key: 'occurTime', label: '发生时间', required: true, placeholder: 'YYYY-MM-DD HH:mm' },
+  { key: 'unitName', label: '发生单位', required: true },
+  { key: 'category', label: '风险类别', type: 'select', options: categories.value.map(c => ({ label: c, value: c })) },
+  { key: 'lossAmount', label: '损失金额(元)', type: 'number', min: 0 },
+  { key: 'ownerName', label: '责任人', required: true },
+  { key: 'desc', label: '事件描述', type: 'textarea', span: 2, required: true }
+];
+
 function openCreate(): void {
   createModal.form = { occurTime: '', unitName: '', category: '', lossAmount: 0, desc: '', ownerName: '' };
   createModal.show = true;
@@ -440,6 +469,7 @@ async function submitCreate(): Promise<void> {
 
 <template>
   <AuditPage title="风险事件管理" desc="风险事件登记、调查定级、损失计量与关闭闭环跟踪">
+    <PageAiAdvice page-key="erm/event" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -712,6 +742,16 @@ async function submitCreate(): Promise<void> {
         </template>
       </NDrawerContent>
     </NDrawer>
+    <!-- B 批：编辑 / 删除风险事件（内存态） -->
+    <GapBCrudHost
+      ref="gapBHost"
+      v-model:rows="rows"
+      v-model:total="total"
+      :fields="gapBFields"
+      id-prefix="EVT"
+      title="风险事件"
+      edit-title="编辑风险事件（演示）"
+    />
   </AuditPage>
 </template>
 
@@ -753,14 +793,6 @@ async function submitCreate(): Promise<void> {
   border-radius: var(--pv-radius);
   padding: 12px 16px 16px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -893,5 +925,11 @@ async function submitCreate(): Promise<void> {
 }
 .full-input {
   width: 100%;
+}
+.gapb-ops-cell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
 }
 </style>

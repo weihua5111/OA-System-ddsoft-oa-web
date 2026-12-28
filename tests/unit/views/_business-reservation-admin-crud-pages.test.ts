@@ -24,7 +24,7 @@ vi.mock('@/service/api/reservation', async () => (await import('./reservation-ha
 vi.mock('@/views/_business/reservation/components/AdminCrud.vue', () => ({
   default: {
     name: 'AdminCrud',
-    props: ['fetchPage', 'onSave', 'onRemove', 'columns', 'fields', 'rowKey'],
+    props: ['fetchPage', 'onSave', 'onRemove', 'columns', 'fields', 'rowKey', 'title', 'icon', 'description'],
     setup(p: Record<string, any>) {
       crudProps.current = p;
       return () => null;
@@ -32,19 +32,19 @@ vi.mock('@/views/_business/reservation/components/AdminCrud.vue', () => ({
   }
 }));
 
-/** 页面文件 → 它应当消费的 API 对象名 */
-const PAGES: Array<{ dir: string; api: string }> = [
-  { dir: 'scene', api: 'sceneApi' },
-  { dir: 'catalog', api: 'catalogApi' },
-  { dir: 'part', api: 'partApi' },
-  { dir: 'service-area', api: 'serviceAreaApi' },
-  { dir: 'dispatch-rule', api: 'dispatchRuleApi' },
-  { dir: 'maint-plan', api: 'maintPlanApi' },
-  { dir: 'asset', api: 'assetApi' },
-  { dir: 'sla', api: 'slaApi' },
-  { dir: 'prio-rule', api: 'prioRuleApi' },
-  { dir: 'resource', api: 'resourceApi' },
-  { dir: 'service', api: 'serviceApi' }
+/** 页面文件 → 它应当消费的 API 对象名 + 页头配置 */
+const PAGES: Array<{ dir: string; api: string; title: string; icon: string }> = [
+  { dir: 'scene', api: 'sceneApi', title: '场景管理', icon: 'grid' },
+  { dir: 'catalog', api: 'catalogApi', title: '目录管理', icon: 'book' },
+  { dir: 'part', api: 'partApi', title: '配件管理', icon: 'box' },
+  { dir: 'service-area', api: 'serviceAreaApi', title: '服务区域', icon: 'pin' },
+  { dir: 'dispatch-rule', api: 'dispatchRuleApi', title: '派单规则', icon: 'route' },
+  { dir: 'maint-plan', api: 'maintPlanApi', title: '保养计划', icon: 'wrench' },
+  { dir: 'asset', api: 'assetApi', title: '资产档案', icon: 'tag' },
+  { dir: 'sla', api: 'slaApi', title: 'SLA 策略', icon: 'clock' },
+  { dir: 'prio-rule', api: 'prioRuleApi', title: '优先级规则', icon: 'flag' },
+  { dir: 'resource', api: 'resourceApi', title: '资源管理', icon: 'box' },
+  { dir: 'service', api: 'serviceApi', title: '服务目录', icon: 'layers' }
 ];
 
 async function mountPage(dir: string) {
@@ -63,8 +63,8 @@ beforeEach(() => {
 });
 
 describe('admin 配置化页面：API 接线与列/字段声明', () => {
-  for (const { dir, api } of PAGES) {
-    it(`${dir}/index.vue 接线到 ${api}，列与字段均非空`, async () => {
+  for (const { dir, api, title, icon } of PAGES) {
+    it(`${dir}/index.vue 接线到 ${api}，列与字段均非空，页头配置齐全`, async () => {
       const { wrapper, props } = await mountPage(dir);
       const apiObj = (await rsvApi())[api];
 
@@ -77,11 +77,25 @@ describe('admin 配置化页面：API 接线与列/字段声明', () => {
       expect(wrapper.findComponent({ name: 'AdminCrud' }).exists()).toBe(true);
       expect(props.columns.length).toBeGreaterThan(0);
       expect(props.fields.length).toBeGreaterThan(0);
+      // 页头：标题 / 图标 / 白话说明缺一不可，避免 11 个页面共用一个默认标题
+      expect(props.title).toBe(title);
+      expect(props.icon).toBe(icon);
+      expect(typeof props.description).toBe('string');
+      expect((props.description as string).length).toBeGreaterThan(0);
       // 每个字段都要有 label，否则 AdminCrud 的中文化映射拿不到键、抽屉里出现空白标签
-      for (const f of props.fields as Array<{ key: string; label: string }>) {
+      for (const f of props.fields as Array<{
+        key: string;
+        label: string;
+        options?: Array<{ label: string; value: unknown }>;
+      }>) {
         expect(typeof f.key).toBe('string');
         expect(typeof f.label).toBe('string');
         expect(f.label.length).toBeGreaterThan(0);
+        // 声明了 status 字段的页面，选项必须是中文「启用/停用」且取值固定 enabled/disabled
+        if (f.key === 'status') {
+          expect(f.options?.map(o => o.value)).toEqual(['enabled', 'disabled']);
+          expect(f.options?.map(o => o.label)).toEqual(['启用', '停用']);
+        }
       }
       // 列必须声明 key，否则 NDataTable 取不到值
       for (const c of props.columns as Array<{ key?: string; render?: unknown }>) {

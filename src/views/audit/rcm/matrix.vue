@@ -4,12 +4,27 @@
 // 交叉单元格 ● 主控制 / ○ 辅助控制，点击打开详情抽屉；勾选风险行支持批量导出清单 / 批量标记重点。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NButton, NCheckbox, NDataTable, NDrawer, NDrawerContent, NEmpty, NPopconfirm, NPopover, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NCheckbox,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NPopconfirm,
+  NPopover,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import GapBReadonlyBadge from '../components/gap/gapB-ReadonlyBadge.vue';
+import '../demo/ext/depth-advice-C03';
 import { auditApi } from '../api';
 import { errText, toastError, toastOk } from '../feedback';
 import { FREQUENCY_MAP, TEST_METHOD_MAP } from '../constants';
 import type { Rcm, RcmDetail, RcmItem } from '../types';
+import { c03Csv, c03HtmlReport, c03Table } from '../demo/ext/depth-C03';
 
 defineOptions({ name: 'AuditRcmMatrix' });
 
@@ -45,7 +60,8 @@ async function loadRcms(): Promise<void> {
   const page = await auditApi.rcm.page({ pageNum: 1, pageSize: 50 });
   rcms.value = page.rows || [];
   const currentYear = new Date().getFullYear();
-  const target = rcms.value.find(r => r.rcmYear === currentYear) || rcms.value.find(r => r.rcmYear === 2026) || rcms.value[0];
+  const target =
+    rcms.value.find(r => r.rcmYear === currentYear) || rcms.value.find(r => r.rcmYear === 2026) || rcms.value[0];
   if (!target) {
     items.value = [];
     return;
@@ -163,8 +179,18 @@ function batchExport(): void {
     return;
   }
   const header = [
-    '风险编号', '风险名称', '控制编号', '控制名称', '控制类型', '控制目标', '控制活动',
-    '执行频率', '测试方法', '责任部门', '责任岗位', '是否重点风险'
+    '风险编号',
+    '风险名称',
+    '控制编号',
+    '控制名称',
+    '控制类型',
+    '控制目标',
+    '控制活动',
+    '执行频率',
+    '测试方法',
+    '责任部门',
+    '责任岗位',
+    '是否重点风险'
   ];
   const lines: string[] = [header.map(csvCell).join(',')];
   selectedRows.forEach(row => {
@@ -174,20 +200,24 @@ function batchExport(): void {
       return;
     }
     row.items.forEach(it => {
-      lines.push([
-        row.riskCode,
-        row.riskName,
-        it.controlCode,
-        it.controlName,
-        it.keyControl === 1 ? '主控制（关键控制）' : '辅助控制',
-        it.controlObjective || '',
-        it.controlActivity || '',
-        freqText(it.frequency),
-        methodText(it.testMethod),
-        it.ownerDept || '',
-        it.ownerPost || '',
-        mark
-      ].map(csvCell).join(','));
+      lines.push(
+        [
+          row.riskCode,
+          row.riskName,
+          it.controlCode,
+          it.controlName,
+          it.keyControl === 1 ? '主控制（关键控制）' : '辅助控制',
+          it.controlObjective || '',
+          it.controlActivity || '',
+          freqText(it.frequency),
+          methodText(it.testMethod),
+          it.ownerDept || '',
+          it.ownerPost || '',
+          mark
+        ]
+          .map(csvCell)
+          .join(',')
+      );
     });
   });
   const now = new Date();
@@ -218,6 +248,81 @@ function batchMarkKey(): void {
 
 function goList(): void {
   router.push('/audit/rcm/list');
+}
+
+/** 导出当前 RCM 全部风险×控制映射明细（不受勾选与矩阵行列截断影响） */
+function exportAllItems(): void {
+  if (!items.value.length) {
+    toastError('当前矩阵暂无明细可导出');
+    return;
+  }
+  c03Csv(
+    'RCM风险控制矩阵明细',
+    [
+      '风险编码',
+      '风险名称',
+      '控制编码',
+      '控制名称',
+      '关键控制',
+      '控制目标',
+      '控制活动',
+      '执行频率',
+      '测试方法',
+      '责任部门',
+      '责任岗位',
+      '信息系统',
+      '需穿行测试',
+      '测试程序'
+    ],
+    items.value.map(it => [
+      it.riskCode || '',
+      it.riskName || '',
+      it.controlCode || '',
+      it.controlName || '',
+      it.keyControl === 1 ? '是' : '否',
+      it.controlObjective || '',
+      it.controlActivity || '',
+      freqText(it.frequency),
+      methodText(it.testMethod),
+      it.ownerDept || '',
+      it.ownerPost || '',
+      it.systemName || '',
+      it.walkthroughRequired === 1 ? '是' : '否',
+      it.testProcedure || ''
+    ])
+  );
+  toastOk(`已导出全部 ${items.value.length} 条 RCM 映射明细`);
+}
+
+/** 导出单元格（单条风险×控制映射）档案 */
+function exportCell(it: RcmItem): void {
+  const body = c03Table(
+    ['项目', '内容'],
+    [
+      ['风险', `${it.riskCode || ''} ${it.riskName || ''}`],
+      ['控制', `${it.controlCode || ''} ${it.controlName || ''}`],
+      ['关键控制', it.keyControl === 1 ? '是' : '否'],
+      ['控制目标', it.controlObjective || ''],
+      ['控制活动', it.controlActivity || ''],
+      ['执行频率 / 测试方法', `${freqText(it.frequency)} / ${methodText(it.testMethod)}`],
+      ['责任部门 / 岗位', `${it.ownerDept || ''} / ${it.ownerPost || ''}`],
+      ['信息系统 / 穿行测试', `${it.systemName || ''} / ${it.walkthroughRequired === 1 ? '是' : '否'}`],
+      ['测试程序', it.testProcedure || '']
+    ]
+  );
+  c03HtmlReport(`RCM映射-${it.riskCode || it.id}-${it.controlCode || ''}`, '风险控制矩阵映射详情', body);
+  toastOk('该映射详情已导出（HTML，可用 Word 打开）');
+}
+
+/** 跳转 RCM 详情页维护明细（矩阵页只做查看与批量标记） */
+function goRcmDetail(): void {
+  const rcmId = detail.value?.rcm?.id;
+  if (!rcmId) {
+    toastError('当前未加载 RCM 版本');
+    return;
+  }
+  cellDrawer.show = false;
+  router.push(`/audit/rcm/${rcmId}`);
 }
 
 function freqText(f?: string | null): string {
@@ -261,15 +366,8 @@ const matrixColumns = computed(() => [
     render: (row: RiskRow) => {
       const it = cellOf(row.riskId, c.controlId);
       if (!it) return null;
-      return h(
-        'button',
-        { class: 'cell-btn', type: 'button', onClick: () => openCell(it) },
-        () =>
-          h(
-            'span',
-            { class: it.keyControl === 1 ? 'dot main' : 'dot aux' },
-            it.keyControl === 1 ? '●' : '○'
-          )
+      return h('button', { class: 'cell-btn', type: 'button', onClick: () => openCell(it) }, () =>
+        h('span', { class: it.keyControl === 1 ? 'dot main' : 'dot aux' }, it.keyControl === 1 ? '●' : '○')
       );
     }
   }))
@@ -287,7 +385,11 @@ function rowClassName(row: RiskRow): string {
     title="RCM 操作矩阵"
     desc="风险 × 控制矩阵：● 主控制（关键控制）/ ○ 辅助控制；点击交叉单元格查看控制目标、活动、频率与测试程序"
   >
+    <PageAiAdvice page-key="rcm/matrix" />
     <template #actions>
+      <GapBReadonlyBadge
+        reason="风险×控制矩阵为只读分析视图，矩阵单元格由 RCM 明细自动聚合，本页仅支持列设置、导出、会话内重点标记与下钻；矩阵版本与覆盖关系的新增、编辑、删除请前往「RCM 台账」维护，本页不提供假表单。"
+      />
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" @click="goList">RCM 台账</NButton>
     </template>
@@ -334,7 +436,8 @@ function rowClassName(row: RiskRow): string {
             </NCheckbox>
           </div>
         </NPopover>
-        <NButton size="small" @click="batchExport">批量导出清单（CSV）</NButton>
+        <NButton size="small" @click="exportAllItems">导出全部明细（CSV）</NButton>
+        <NButton size="small" @click="batchExport">勾选导出清单（CSV）</NButton>
         <NPopconfirm @positive-click="batchMarkKey">
           <template #trigger>
             <NButton size="small" type="primary">批量标记重点</NButton>
@@ -406,9 +509,17 @@ function rowClassName(row: RiskRow): string {
           <label>测试程序</label>
           <p>{{ cellDrawer.item.testProcedure || '-' }}</p>
         </div>
+        <template #footer>
+          <div class="m-foot">
+            <NButton size="small" @click="exportCell(cellDrawer.item as RcmItem)">导出本格</NButton>
+            <NButton size="small" type="primary" ghost :disabled="!detail" @click="goRcmDetail">
+              前往 RCM 明细维护
+            </NButton>
+            <NButton size="small" quaternary @click="cellDrawer.show = false">关闭</NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
-
   </AuditPage>
 </template>
 
@@ -474,14 +585,6 @@ function rowClassName(row: RiskRow): string {
 }
 .matrix-wrap {
   min-width: 0;
-}
-.matrix-dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .matrix-dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -552,7 +655,7 @@ function rowClassName(row: RiskRow): string {
   color: var(--pv-muted);
 }
 .matrix-dt :deep(.n-data-table-tr.row-key .n-data-table-td) {
-  background-color: var(--pv-primary-soft);
+  background: var(--pv-primary-soft);
 }
 .err {
   padding: 12px 16px;

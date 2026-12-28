@@ -10,24 +10,47 @@ import {
   NDrawerContent,
   NEmpty,
   NInput,
+  NInputNumber,
+  NModal,
   NPopconfirm,
   NSelect,
   NSpin,
   NTag
 } from 'naive-ui';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import SpecialMethodPanel from '../special/parts/SpecialMethodPanel.vue';
 import AuditPage from '../components/AuditPage.vue';
 import { govDataAiApi } from '../api/gov-data-ai-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 import {
+  type C11ExportColumn,
+  type C11Trace,
+  applyOverlay,
+  exportRowsCsv,
+  nextId,
+  overlayCreate,
+  overlayMergeDetail,
+  overlayRemove,
+  overlayUpdate,
+  todayText,
+  useC11BatchDelete
+} from '../demo/ext/depth-C11';
+import {
   type DataDomain,
+  type DataIssue,
   type DataQualityCheck,
   QUALITY_DIMENSION_MAP,
   QUALITY_RESULT_MAP,
   QUALITY_RESULT_OPTIONS,
   type QualityResult,
-  RISK_LEVEL_MAP
+  RISK_LEVEL_MAP,
+  RISK_LEVEL_OPTIONS
 } from '../demo/ext/gov-data-ai';
+
+type DetailItem = DataQualityCheck & { traces?: C11Trace[] };
+
+const OV_KEY = 'c11-gov-data-check';
 
 defineOptions({ name: 'AuditGovData' });
 
@@ -56,6 +79,8 @@ const rangeText = computed(() => {
 
 const domainOptions = computed(() => domains.value.map(d => ({ label: d.name, value: d.id })));
 
+const QUALITY_DIMENSION_OPTIONS = Object.entries(QUALITY_DIMENSION_MAP).map(([value, label]) => ({ label, value }));
+
 const domainName = (id: string) => domains.value.find(d => d.id === id)?.name || id;
 
 const stats = computed(() => {
@@ -82,9 +107,9 @@ async function load(): Promise<void> {
       govDataAiApi.dataCheck.page({ pageNum: 1, pageSize: 500 })
     ]);
     domains.value = domainList || [];
-    rows.value = page.rows || [];
+    rows.value = applyOverlay(OV_KEY, page.rows || []);
     total.value = page.total || 0;
-    allRows.value = allPage.rows || [];
+    allRows.value = applyOverlay(OV_KEY, allPage.rows || []);
   } catch (e) {
     err.value = errText(e);
     rows.value = [];
@@ -120,15 +145,253 @@ async function launchCheck(): Promise<void> {
   }
 }
 
-const detail = reactive({ show: false, item: null as DataQualityCheck | null });
+const detail = reactive({ show: false, item: null as DetailItem | null });
+const resultDraft = ref<QualityResult>('PASS');
 
 async function openDetail(item: DataQualityCheck): Promise<void> {
   try {
-    detail.item = await govDataAiApi.dataCheck.detail(item.id);
+    const remote = await govDataAiApi.dataCheck.detail(item.id);
+    detail.item = overlayMergeDetail(OV_KEY, remote);
+    resultDraft.value = remote.result;
     detail.show = true;
   } catch (e) {
     toastError(e);
   }
+}
+
+// ---------------- 导出（当前筛选全量，真实 CSV 下载） ----------------
+
+async function exportCsv(): Promise<void> {
+  try {
+    const page = await govDataAiApi.dataCheck.page({
+      domainId: query.domainId || undefined,
+      result: query.result || undefined,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: 5000
+    });
+    const data = applyOverlay(OV_KEY, page.rows || []);
+    const columns: C11ExportColumn<DataQualityCheck>[] = [
+      { title: '编号', key: 'code' },
+      { title: '规则名称', key: 'ruleName' },
+      { title: '数据域', format: r => domainName(r.domainId) },
+      { title: '维度', format: r => QUALITY_DIMENSION_MAP[r.dimension] },
+      { title: '评分', key: 'score' },
+      { title: '结果', format: r => QUALITY_RESULT_MAP[r.result] },
+      { title: '检查时间', key: 'checkedAt' },
+      { title: '问题数', key: 'issueCount' },
+      { title: '负责人', key: 'ownerName' },
+      { title: '检查口径', key: 'detail' }
+    ];
+    exportRowsCsv({ fileBase: '数据质量检查记录', title: '数据治理审计-数据质量检查', columns, rows: data });
+    toastOk(`已导出当前筛选下 ${data.length} 条检查记录（CSV）`);
+  } catch (e) {
+    toastError(e, '导出失败');
+  }
+}
+
+// ---------------- 新增 / 编辑 / 删除（演示内存态 + 留痕） ----------------
+
+const formModal = reactive({
+  show: false,
+  saving: false,
+  mode: 'create' as 'create' | 'edit',
+  id: '',
+  form: {
+    ruleName: '',
+    domainId: '',
+    dimension: 'COMPLETENESS' as DataQualityCheck['dimension'],
+    score: 90,
+    result: 'PASS' as QualityResult,
+    ownerName: '',
+    detail: ''
+  }
+});
+
+function openCreate(): void {
+  formModal.mode = 'create';
+  formModal.id = '';
+  formModal.form = {
+    ruleName: '',
+    domainId: domains.value[0]?.id || '',
+    dimension: 'COMPLETENESS',
+    score: 90,
+    result: 'PASS',
+    ownerName: '',
+    detail: ''
+  };
+  formModal.show = true;
+}
+
+function openEdit(row: DataQualityCheck): void {
+  formModal.mode = 'edit';
+  formModal.id = row.id;
+  formModal.form = {
+    ruleName: row.ruleName,
+    domainId: row.domainId,
+    dimension: row.dimension,
+    score: row.score,
+    result: row.result,
+    ownerName: row.ownerName,
+    detail: row.detail
+  };
+  formModal.show = true;
+}
+
+async function submitForm(): Promise<void> {
+  const f = formModal.form;
+  if (!f.ruleName.trim()) {
+    toastError('请填写规则名称');
+    return;
+  }
+  if (!f.domainId) {
+    toastError('请选择数据域');
+    return;
+  }
+  if (!f.ownerName.trim()) {
+    toastError('请填写负责人');
+    return;
+  }
+  if (f.score === null || f.score < 0 || f.score > 100) {
+    toastError('评分需为 0-100 的数字');
+    return;
+  }
+  formModal.saving = true;
+  try {
+    if (formModal.mode === 'create') {
+      const id = nextId('DQC');
+      const row: DataQualityCheck = {
+        id,
+        code: `DQC-${Date.now().toString().slice(-6)}`,
+        ruleName: f.ruleName.trim(),
+        domainId: f.domainId,
+        dimension: f.dimension,
+        score: f.score,
+        result: f.result,
+        checkedAt: todayText(),
+        issueCount: 0,
+        ownerName: f.ownerName.trim(),
+        detail: f.detail.trim(),
+        issues: []
+      };
+      overlayCreate(OV_KEY, row, { action: '新增检查规则', detail: row.ruleName });
+      toastOk('检查规则已新增（演示内存态，刷新还原）');
+    } else {
+      overlayUpdate(OV_KEY, formModal.id, {
+        patch: { ...f, ruleName: f.ruleName.trim(), ownerName: f.ownerName.trim(), detail: f.detail.trim() },
+        action: '编辑检查规则',
+        detail: f.ruleName.trim()
+      });
+      toastOk('检查规则已保存（演示内存态）');
+    }
+    formModal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    formModal.saving = false;
+  }
+}
+
+async function removeRow(row: DataQualityCheck): Promise<void> {
+  overlayRemove(OV_KEY, row.id, { action: '删除检查规则', detail: row.ruleName });
+  toastOk('已删除（演示内存态，刷新还原）');
+  if (detail.item?.id === row.id) detail.show = false;
+  await load();
+}
+
+const { checkedKeys, onCheckedRowKeys, removeChecked } = useC11BatchDelete({
+  ovKey: OV_KEY,
+  action: '批量删除检查规则',
+  label: '检查规则',
+  rows: () => rows.value,
+  reload: load
+});
+
+// ---------------- 详情：结果更新 / 问题子表维护 / 轨迹 ----------------
+
+async function saveResult(): Promise<void> {
+  if (!detail.item) return;
+  const item = detail.item;
+  if (item.result === resultDraft.value) {
+    toastError('结果未发生变化');
+    return;
+  }
+  const prev = item.result;
+  overlayUpdate(OV_KEY, item.id, {
+    patch: { result: resultDraft.value, checkedAt: todayText() },
+    action: '更新检查结果',
+    detail: `${QUALITY_RESULT_MAP[prev]} → ${QUALITY_RESULT_MAP[resultDraft.value]}`
+  });
+  detail.item = { ...item, result: resultDraft.value, checkedAt: todayText() };
+  toastOk('检查结果已更新并留痕');
+  await load();
+}
+
+const issueModal = reactive({
+  show: false,
+  saving: false,
+  title: '',
+  severity: 'MEDIUM' as DataIssue['severity'],
+  desc: ''
+});
+
+function openIssueModal(): void {
+  issueModal.title = '';
+  issueModal.severity = 'MEDIUM';
+  issueModal.desc = '';
+  issueModal.show = true;
+}
+
+function addIssue(): void {
+  if (!detail.item) return;
+  if (!issueModal.title.trim()) {
+    toastError('请填写问题标题');
+    return;
+  }
+  const issue: DataIssue = {
+    id: nextId('DI'),
+    title: issueModal.title.trim(),
+    severity: issueModal.severity,
+    desc: issueModal.desc.trim()
+  };
+  const issues = [...detail.item.issues, issue];
+  overlayUpdate(OV_KEY, detail.item.id, {
+    patch: { issues, issueCount: issues.length },
+    action: '新增问题明细',
+    detail: issue.title
+  });
+  detail.item = { ...detail.item, issues, issueCount: issues.length };
+  issueModal.show = false;
+  toastOk('问题已追加并留痕');
+}
+
+function removeIssue(issueId: string): void {
+  if (!detail.item) return;
+  const issues = detail.item.issues.filter(i => i.id !== issueId);
+  overlayUpdate(OV_KEY, detail.item.id, {
+    patch: { issues, issueCount: issues.length },
+    action: '删除问题明细',
+    detail: issueId
+  });
+  detail.item = { ...detail.item, issues, issueCount: issues.length };
+  toastOk('问题已删除');
+}
+
+function exportDetail(): void {
+  if (!detail.item) return;
+  exportRowsCsv({
+    fileBase: `数据质量检查-${detail.item.code}`,
+    title: `数据质量检查 ${detail.item.code}`,
+    columns: [
+      { title: '编号', key: 'code' },
+      { title: '规则名称', key: 'ruleName' },
+      { title: '评分', key: 'score' },
+      { title: '结果', format: r => QUALITY_RESULT_MAP[r.result] },
+      { title: '问题标题', format: r => r.issues.map(i => i.title).join('；') }
+    ],
+    rows: [detail.item]
+  });
 }
 
 function resultTagType(result: QualityResult): 'success' | 'warning' | 'error' {
@@ -144,6 +407,7 @@ function scoreBarClass(score: number): string {
 }
 
 const columns = [
+  { type: 'selection' as const },
   { title: '编号', key: 'code', width: 100, render: (r: DataQualityCheck) => h('span', { class: 'mono' }, r.code) },
   {
     title: '规则名称',
@@ -190,9 +454,20 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 90,
+    width: 168,
     render: (r: DataQualityCheck) =>
-      h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情')
+      h('div', { class: 'ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeRow(r) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除检查规则「${r.ruleName}」？删除后演示态可通过刷新还原。`
+          }
+        )
+      ])
   }
 ];
 </script>
@@ -202,6 +477,7 @@ const columns = [
     title="数据治理审计"
     desc="数据域清单与质量规则检查结果：完整性 / 准确性 / 一致性 / 及时性维度评分与问题明细"
   >
+    <PageAiAdvice page-key="governance/data" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -235,6 +511,8 @@ const columns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportCsv">导出 CSV</NButton>
+      <NButton size="small" type="primary" @click="openCreate">新增检查规则</NButton>
       <NPopconfirm @positive-click="launchCheck">
         <template #trigger>
           <NButton size="small" type="primary">发起检查</NButton>
@@ -266,6 +544,17 @@ const columns = [
 
     <NSpin :show="loading">
       <div class="card">
+        <div class="batch-bar">
+          <NPopconfirm @positive-click="removeChecked">
+            <template #trigger>
+              <NButton size="small" type="error" ghost :disabled="!checkedKeys.length">
+                批量删除
+                <template v-if="checkedKeys.length">（已选 {{ checkedKeys.length }}）</template>
+              </NButton>
+            </template>
+            确认删除勾选的 {{ checkedKeys.length }} 条检查规则？仅删除选中记录，演示态刷新后还原。
+          </NPopconfirm>
+        </div>
         <NDataTable
           class="dt"
           :columns="columns"
@@ -274,6 +563,8 @@ const columns = [
           size="small"
           :pagination="false"
           :row-key="(r: DataQualityCheck) => r.id"
+          :checked-row-keys="checkedKeys"
+          @update:checked-row-keys="onCheckedRowKeys"
         >
           <template #empty>
             <NEmpty description="暂无数据质量检查记录" size="small" />
@@ -330,7 +621,18 @@ const columns = [
         </div>
 
         <div class="d-block">
-          <label>问题明细（{{ detail.item.issues.length }}）</label>
+          <label>检查结果复核</label>
+          <div class="inline-form">
+            <NSelect v-model:value="resultDraft" size="small" :options="QUALITY_RESULT_OPTIONS" style="width: 140px" />
+            <NButton size="small" type="primary" @click="saveResult">更新结果并留痕</NButton>
+          </div>
+        </div>
+
+        <div class="d-block">
+          <div class="block-head">
+            <label>问题明细（{{ detail.item.issues.length }}）</label>
+            <NButton size="tiny" type="primary" @click="openIssueModal">新增问题</NButton>
+          </div>
           <div v-if="detail.item.issues.length" class="issue-list">
             <div v-for="issue in detail.item.issues" :key="issue.id" class="issue-row">
               <NTag
@@ -340,16 +642,131 @@ const columns = [
               >
                 {{ RISK_LEVEL_MAP[issue.severity] }}
               </NTag>
-              <div>
+              <div class="issue-main">
                 <div class="issue-title">{{ issue.title }}</div>
-                <div class="issue-desc">{{ issue.desc }}</div>
+                <div class="issue-desc">{{ issue.desc || '—' }}</div>
               </div>
+              <NButton text type="error" size="tiny" @click="removeIssue(issue.id)">删除</NButton>
             </div>
           </div>
-          <NEmpty v-else description="本轮未发现问题" size="small" />
+          <NEmpty v-else description="本轮未发现问题，可点击右上角「新增问题」登记" size="small" />
         </div>
+
+        <div class="d-block">
+          <label>操作轨迹（{{ detail.item.traces?.length || 0 }}）</label>
+          <div v-if="detail.item.traces?.length" class="trace-list">
+            <div v-for="t in detail.item.traces" :key="t.id" class="trace-row">
+              <span class="trace-time">{{ t.at }}</span>
+              <span class="trace-action">{{ t.action }}</span>
+              <span class="trace-detail">{{ t.detail }}</span>
+              <span class="trace-op">{{ t.operator }}</span>
+            </div>
+          </div>
+          <NEmpty v-else description="暂无本地维护轨迹" size="small" />
+        </div>
+        <template #footer>
+          <div class="drawer-foot">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton size="small" @click="exportDetail">导出本条</NButton>
+            <NButton size="small" type="primary" @click="openEdit(detail.item!)">编辑规则</NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
+
+    <!-- 新增 / 编辑检查规则 -->
+    <NModal
+      v-model:show="formModal.show"
+      preset="card"
+      :style="{ width: '600px' }"
+      :title="formModal.mode === 'create' ? '新增数据质量检查规则' : '编辑数据质量检查规则'"
+    >
+      <div class="form-grid">
+        <div class="f-row span2">
+          <label>
+            规则名称
+            <i>*</i>
+          </label>
+          <NInput
+            v-model:value="formModal.form.ruleName"
+            size="small"
+            maxlength="80"
+            placeholder="如：客户主数据完整性检查"
+          />
+        </div>
+        <div class="f-row">
+          <label>
+            数据域
+            <i>*</i>
+          </label>
+          <NSelect v-model:value="formModal.form.domainId" size="small" :options="domainOptions" />
+        </div>
+        <div class="f-row">
+          <label>质量维度</label>
+          <NSelect v-model:value="formModal.form.dimension" size="small" :options="QUALITY_DIMENSION_OPTIONS" />
+        </div>
+        <div class="f-row">
+          <label>评分（0-100）</label>
+          <NInputNumber v-model:value="formModal.form.score" size="small" :min="0" :max="100" style="width: 100%" />
+        </div>
+        <div class="f-row">
+          <label>检查结果</label>
+          <NSelect v-model:value="formModal.form.result" size="small" :options="QUALITY_RESULT_OPTIONS" />
+        </div>
+        <div class="f-row span2">
+          <label>
+            负责人
+            <i>*</i>
+          </label>
+          <NInput v-model:value="formModal.form.ownerName" size="small" maxlength="20" />
+        </div>
+        <div class="f-row span2">
+          <label>检查口径</label>
+          <NInput
+            v-model:value="formModal.form.detail"
+            type="textarea"
+            size="small"
+            :rows="3"
+            maxlength="300"
+            show-count
+          />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="formModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="formModal.saving" @click="submitForm">保存</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <!-- 新增问题明细 -->
+    <NModal v-model:show="issueModal.show" preset="card" :style="{ width: '480px' }" title="新增问题明细">
+      <div class="form-grid">
+        <div class="f-row span2">
+          <label>
+            问题标题
+            <i>*</i>
+          </label>
+          <NInput v-model:value="issueModal.title" size="small" maxlength="80" />
+        </div>
+        <div class="f-row span2">
+          <label>严重程度</label>
+          <NSelect v-model:value="issueModal.severity" size="small" :options="RISK_LEVEL_OPTIONS" />
+        </div>
+        <div class="f-row span2">
+          <label>问题描述</label>
+          <NInput v-model:value="issueModal.desc" type="textarea" size="small" :rows="3" maxlength="300" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="issueModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" @click="addIssue">追加</NButton>
+        </div>
+      </template>
+    </NModal>
+    <SpecialMethodPanel type-key="governance/data" />
   </AuditPage>
 </template>
 
@@ -392,13 +809,10 @@ const columns = [
   padding: 12px 16px 16px;
   min-width: 0;
 }
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
+.batch-bar {
+  display: flex;
+  justify-content: flex-end;
+  padding-bottom: 10px;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -571,5 +985,90 @@ const columns = [
   margin-top: 2px;
   font-size: 11px;
   color: var(--pv-muted);
+}
+.issue-main {
+  flex: 1;
+  min-width: 0;
+}
+.inline-form {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.block-head label {
+  margin-bottom: 0;
+}
+.trace-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.trace-row {
+  display: grid;
+  grid-template-columns: 128px 84px 1fr auto;
+  gap: 8px;
+  align-items: baseline;
+  padding: 6px 8px;
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius-sm);
+  font-size: 11px;
+}
+.trace-time {
+  color: var(--pv-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.trace-action {
+  color: var(--pv-primary);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.trace-detail {
+  color: var(--pv-text-2);
+  min-width: 0;
+}
+.trace-op {
+  color: var(--pv-faint);
+  white-space: nowrap;
+}
+.drawer-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 16px;
+}
+.f-row {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+}
+.f-row.span2 {
+  grid-column: 1 / -1;
+}
+.f-row label {
+  color: var(--pv-text-2);
+}
+.f-row label i {
+  color: var(--pv-error);
+  font-style: normal;
+}
+.m-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
 }
 </style>

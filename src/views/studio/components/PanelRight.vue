@@ -196,9 +196,14 @@ const loadStickySection = () => import('./panels/StickySection.vue');
 const loadTablePanel = () => import('./panels/TablePanel.vue');
 const loadTextPanel = () => import('./panels/TextPanel.vue');
 const loadSpecificPanel = () => import('./panels/SpecificPanel.vue');
+// 20261227-chenweihua（STUDIO-AI-02-B1-WP2）：B1 Naive UI 常用组件属性面板
+const loadBasicUiPanel = () => import('./panels/BasicUiPanel.vue');
+// 20261227-chenweihua（STUDIO-AI-02-B2-WP3）：B2 Naive UI 缺件属性面板
+const loadB2UiPanel = () => import('./panels/B2UiPanel.vue');
 const loadEventPanel = () => import('./panels/EventPanel.vue');
 const loadRuntimeVariablePanel = () => import('./panels/RuntimeVariablePanel.vue');
 const loadDataPanel = () => import('./panels/DataPanel.vue');
+const loadChartPanel = () => import('./panels/ChartPanel.vue');
 
 const StylePanel = defineAsyncComponent(loadStylePanel);
 const AutoLayoutPanel = defineAsyncComponent(loadAutoLayoutPanel);
@@ -211,9 +216,12 @@ const StickySection = defineAsyncComponent(loadStickySection);
 const TablePanel = defineAsyncComponent(loadTablePanel);
 const TextPanel = defineAsyncComponent(loadTextPanel);
 const SpecificPanel = defineAsyncComponent(loadSpecificPanel);
+const BasicUiPanel = defineAsyncComponent(loadBasicUiPanel);
+const B2UiPanel = defineAsyncComponent(loadB2UiPanel);
 const EventPanel = defineAsyncComponent(loadEventPanel);
 const RuntimeVariablePanel = defineAsyncComponent(loadRuntimeVariablePanel);
 const DataPanel = defineAsyncComponent(loadDataPanel);
+const ChartPanel = defineAsyncComponent(loadChartPanel);
 
 /**
  * 分组 id → 面板组件（与 core/attributeRegistry.ts 的注册表一一对应）。
@@ -225,6 +233,9 @@ const DataPanel = defineAsyncComponent(loadDataPanel);
 const REGISTRY: Record<AttrSectionId, Component> = {
   inspector: ComponentInspector,
   specific: SpecificPanel,
+  basicUi: BasicUiPanel,
+  b2Ui: B2UiPanel,
+  chart: ChartPanel,
   data: DataPanel,
   text: TextPanel,
   connector: ConnectorPanel,
@@ -249,9 +260,12 @@ const PANEL_LOADERS: (() => Promise<unknown>)[] = [
   loadTablePanel,
   loadTextPanel,
   loadSpecificPanel,
+  loadBasicUiPanel,
+  loadB2UiPanel,
   loadEventPanel,
   loadRuntimeVariablePanel,
-  loadDataPanel
+  loadDataPanel,
+  loadChartPanel
 ];
 
 /** 预取排期句柄（requestIdleCallback / setTimeout 二选一，取决于浏览器支持） */

@@ -3,16 +3,51 @@
 // 密级定义表（可编辑）、水印策略（开关 + 文本模板）、涉密项目清单、异常访问记录；保存走内存 API 与 toast。
 // 数据出口：qaCoreApi.secrecy。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NEmpty, NInput, NSelect, NSpin, NSwitch, NTag } from 'naive-ui';
+import { NButton, NDataTable, NEmpty, NInput, NModal, NPopconfirm, NSelect, NSpin, NSwitch, NTag } from 'naive-ui';
 import dayjs from 'dayjs';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import AuditPage from '../components/AuditPage.vue';
 import { qaCoreApi } from '../api/qa-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import {
+  type C11ExportColumn,
+  type C11Field,
+  C11FormModal,
+  type C11Trace,
+  C11TraceList,
+  applyOverlay,
+  exportRowsCsv,
+  nextId,
+  overlayCreate,
+  overlayRemove,
+  overlayTraces,
+  overlayUpdate
+} from '../demo/ext/depth-C11';
 import { CLASSIFY_MAP } from '../demo/ext/qa-core';
 import type { AbnormalAccess, ClassifiedProject, Classify, SecrecyClass, WatermarkPolicy } from '../demo/ext/qa-core';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditQualitySecrecy' });
+
+const P_KEY = 'c11-qa-secrecy-project';
+const A_KEY = 'c11-qa-secrecy-abnormal';
+const PROJECT_FIELDS: C11Field[] = [
+  { key: 'name', label: '项目名称', required: true, span: true },
+  { key: 'code', label: '项目编号', required: true },
+  {
+    key: 'classify',
+    label: '密级',
+    type: 'select',
+    options: Object.entries(CLASSIFY_MAP).map(([value, label]) => ({ label, value }))
+  },
+  { key: 'owner', label: '责任部门', required: true }
+];
+const traceModal = reactive({ show: false, title: '', traces: [] as C11Trace[] });
+function openTraces(key: string, id: string, title: string): void {
+  traceModal.title = title;
+  traceModal.traces = overlayTraces(key, id);
+  traceModal.show = true;
+}
 
 const loading = ref(false);
 const err = ref('');
@@ -50,8 +85,8 @@ async function load(): Promise<void> {
     classes.value = cls;
     watermark.enabled = wm.enabled;
     watermark.template = wm.template;
-    projects.value = prj;
-    abnormal.value = abn;
+    projects.value = applyOverlay(P_KEY, prj);
+    abnormal.value = applyOverlay(A_KEY, abn);
   } catch (e) {
     err.value = errText(e);
   } finally {
@@ -103,6 +138,107 @@ function projectStatusType(s: ClassifiedProject['status']): 'info' | 'default' {
 
 function resultType(r: AbnormalAccess['result']): 'error' | 'warning' {
   return r === 'DENIED' ? 'error' : 'warning';
+}
+
+// ---------------- 涉密项目维护 / 异常处置 / 导出（演示内存态） ----------------
+
+const pModal = reactive({
+  show: false,
+  saving: false,
+  mode: 'create' as 'create' | 'edit',
+  id: '',
+  form: {} as Record<string, unknown>
+});
+function openProjectCreate(): void {
+  pModal.mode = 'create';
+  pModal.id = '';
+  pModal.form = { name: '', code: `SM-${Date.now().toString().slice(-6)}`, classify: 'INTERNAL', owner: '' };
+  pModal.show = true;
+}
+function openProjectEdit(p: ClassifiedProject): void {
+  pModal.mode = 'edit';
+  pModal.id = p.id;
+  pModal.form = { name: p.name, code: p.code, classify: p.classify, owner: p.owner };
+  pModal.show = true;
+}
+async function submitProject(): Promise<void> {
+  const f = pModal.form;
+  if (!String(f.name || '').trim() || !String(f.owner || '').trim()) {
+    toastError('项目名称与责任部门必填');
+    return;
+  }
+  pModal.saving = true;
+  try {
+    if (pModal.mode === 'create') {
+      const row: ClassifiedProject = {
+        id: nextId('SP'),
+        code: String(f.code),
+        name: String(f.name),
+        classify: f.classify as Classify,
+        owner: String(f.owner),
+        status: 'ACTIVE'
+      };
+      overlayCreate(P_KEY, row, { action: '新增涉密项目', detail: row.name });
+      toastOk('涉密项目已登记（演示内存态，刷新还原）');
+    } else {
+      overlayUpdate(P_KEY, pModal.id, { patch: { ...f }, action: '编辑涉密项目', detail: String(f.name) });
+      toastOk('已保存（演示内存态）');
+    }
+    pModal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    pModal.saving = false;
+  }
+}
+function toggleProject(p: ClassifiedProject): void {
+  const status = p.status === 'ACTIVE' ? 'ARCHIVED' : 'ACTIVE';
+  overlayUpdate(P_KEY, p.id, {
+    patch: { status },
+    action: status === 'ACTIVE' ? '恢复项目' : '归档项目',
+    detail: p.name
+  });
+  toastOk(status === 'ACTIVE' ? '已恢复为进行中（演示态）' : '已归档（演示态）');
+  load();
+}
+function removeProject(p: ClassifiedProject): void {
+  overlayRemove(P_KEY, p.id, { action: '删除涉密项目', detail: p.name });
+  toastOk('已删除（演示内存态）');
+  load();
+}
+function handleAbnormal(a: AbnormalAccess): void {
+  overlayUpdate(A_KEY, a.id, {
+    patch: { handled: true, handleAt: dayjs().format('YYYY-MM-DD HH:mm') },
+    action: '异常访问处置',
+    detail: `${a.operator} · ${a.object}`
+  });
+  toastOk('已标记处置并留痕（演示态）');
+  load();
+}
+function exportProjects(): void {
+  const columns: C11ExportColumn<ClassifiedProject>[] = [
+    { title: '编号', key: 'code' },
+    { title: '项目名称', key: 'name' },
+    { title: '密级', format: r => CLASSIFY_MAP[r.classify] },
+    { title: '责任部门', key: 'owner' },
+    { title: '状态', format: r => (r.status === 'ACTIVE' ? '进行中' : '已归档') }
+  ];
+  exportRowsCsv({ fileBase: '涉密项目清单', title: '涉密项目清单', columns, rows: projects.value });
+  toastOk(`已导出 ${projects.value.length} 个涉密项目（CSV）`);
+}
+function exportAbnormal(): void {
+  const columns: C11ExportColumn<AbnormalAccess & { handled?: boolean; handleAt?: string }>[] = [
+    { title: '时间', key: 'time' },
+    { title: '操作人', key: 'operator' },
+    { title: '访问对象', key: 'object' },
+    { title: '异常原因', key: 'reason' },
+    { title: '处置结果', key: 'result' },
+    { title: '级别', key: 'level' },
+    { title: '是否处置', format: r => (r.handled ? `已处置 ${r.handleAt || ''}` : '待处置') }
+  ];
+  exportRowsCsv({ fileBase: '异常访问记录', title: '异常访问记录', columns, rows: abnormal.value });
+  toastOk(`已导出 ${abnormal.value.length} 条异常记录（CSV）`);
 }
 
 const classColumns = [
@@ -164,11 +300,36 @@ const projectColumns = [
   {
     title: '状态',
     key: 'status',
-    width: 100,
+    width: 90,
     render: (p: ClassifiedProject) =>
       h(NTag, { size: 'tiny', bordered: false, type: projectStatusType(p.status) }, () =>
         p.status === 'ACTIVE' ? '进行中' : '已归档'
       )
+  },
+  {
+    title: '操作',
+    key: 'ops',
+    width: 210,
+    render: (p: ClassifiedProject) =>
+      h('div', { class: 'ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openProjectEdit(p) }, () => '编辑'),
+        h(NButton, { text: true, type: 'warning', size: 'tiny', onClick: () => toggleProject(p) }, () =>
+          p.status === 'ACTIVE' ? '归档' : '恢复'
+        ),
+        h(
+          NButton,
+          { text: true, type: 'info', size: 'tiny', onClick: () => openTraces(P_KEY, p.id, `项目轨迹 ${p.code}`) },
+          () => '轨迹'
+        ),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeProject(p) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除涉密项目「${p.name}」？演示态刷新后还原。`
+          }
+        )
+      ])
   }
 ];
 
@@ -196,6 +357,31 @@ const abnormalColumns = [
     key: 'level',
     width: 80,
     render: (a: AbnormalAccess) => h(NTag, { size: 'tiny', bordered: false, type: levelType(a.level) }, () => a.level)
+  },
+  {
+    title: '处置',
+    key: 'handled',
+    width: 150,
+    render: (a: AbnormalAccess & { handled?: boolean; handleAt?: string }) =>
+      h('div', { class: 'ops' }, [
+        a.handled
+          ? h(NTag, { size: 'tiny', bordered: false, type: 'success' }, () => `已处置 ${a.handleAt || ''}`)
+          : h(
+              NButton,
+              { text: true, type: 'primary', size: 'tiny', onClick: () => handleAbnormal(a) },
+              () => '标记处置'
+            ),
+        h(
+          NButton,
+          {
+            text: true,
+            type: 'info',
+            size: 'tiny',
+            onClick: () => openTraces(A_KEY, a.id, `异常访问轨迹 ${a.object}`)
+          },
+          () => '轨迹'
+        )
+      ])
   }
 ];
 
@@ -204,6 +390,7 @@ onMounted(load);
 
 <template>
   <AuditPage title="保密与密级配置" desc="密级定义、水印策略、涉密项目清单与异常访问记录">
+    <PageAiAdvice page-key="quality/secrecy" />
     <template #actions>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
@@ -279,6 +466,8 @@ onMounted(load);
               style="width: 180px"
               @keyup.enter="load"
             />
+            <NButton size="small" @click="exportProjects">导出 CSV</NButton>
+            <NButton size="small" type="primary" @click="openProjectCreate">新增项目</NButton>
           </AuditFilterBar>
         </div>
         <NDataTable
@@ -300,7 +489,10 @@ onMounted(load);
       <section class="panel">
         <div class="panel-head">
           <span class="panel-title">异常访问记录</span>
-          <span class="panel-hint">近期越权访问、非工作时间下载与跨部门查阅提醒</span>
+          <div>
+            <span class="panel-hint">近期越权访问、非工作时间下载与跨部门查阅提醒</span>
+            <NButton size="small" @click="exportAbnormal">导出 CSV</NButton>
+          </div>
         </div>
         <NDataTable
           class="dt"
@@ -317,6 +509,24 @@ onMounted(load);
         </NDataTable>
       </section>
     </NSpin>
+
+    <C11FormModal
+      v-model:show="pModal.show"
+      :title="pModal.mode === 'create' ? '新增涉密项目' : '编辑涉密项目'"
+      :fields="PROJECT_FIELDS"
+      :model="pModal.form"
+      :saving="pModal.saving"
+      @save="submitProject"
+    />
+
+    <NModal v-model:show="traceModal.show" preset="card" :style="{ width: '520px' }" :title="traceModal.title">
+      <C11TraceList :traces="traceModal.traces" />
+      <template #footer>
+        <div style="display: flex; justify-content: flex-end">
+          <NButton size="small" @click="traceModal.show = false">关闭</NButton>
+        </div>
+      </template>
+    </NModal>
   </AuditPage>
 </template>
 
@@ -354,14 +564,6 @@ onMounted(load);
 .head-filters {
   display: flex;
   gap: 8px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

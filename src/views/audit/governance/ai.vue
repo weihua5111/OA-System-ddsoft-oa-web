@@ -3,10 +3,31 @@
 // AI 系统/模型清单（等级/状态/关键词筛选 + 分页）+ 治理要点检查（可解释性/公平性/数据来源/人工监督/备案）；
 // 详情抽屉；「新增系统」弹窗内存操作。数据出口：govDataAiApi.aiSystem。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import { govDataAiApi } from '../api/gov-data-ai-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import {
+  type C11ExportColumn,
+  type C11Trace,
+  applyOverlay,
+  exportRowsCsv,
+  overlayMergeDetail,
+  overlayRemove,
+  overlayUpdate
+} from '../demo/ext/depth-C11';
 import {
   AI_SYSTEM_STATUS_MAP,
   AI_SYSTEM_STATUS_OPTIONS,
@@ -18,9 +39,19 @@ import {
   type RiskLevel
 } from '../demo/ext/gov-data-ai';
 import PageAiAdvice from '../components/PageAiAdvice.vue';
+import SpecialMethodPanel from '../special/parts/SpecialMethodPanel.vue';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditGovAi' });
+
+type DetailItem = AiSystem & { traces?: C11Trace[] };
+const OV_KEY = 'c11-gov-ai-system';
+const AI_STATUS_FLOW: Record<AiSystemStatus, AiSystemStatus | null> = {
+  RUNNING: 'PAUSED',
+  PAUSED: 'RETIRED',
+  RETIRED: null
+};
+const AI_STATUS_NEXT: Record<AiSystemStatus, string> = { RUNNING: '暂停', PAUSED: '退役', RETIRED: '已退役' };
 
 const loading = ref(false);
 const err = ref('');
@@ -65,9 +96,9 @@ async function load(): Promise<void> {
       // 顶部统计卡为全量口径，不能只统计当前分页
       govDataAiApi.aiSystem.page({ pageNum: 1, pageSize: 500 })
     ]);
-    rows.value = page.rows || [];
+    rows.value = applyOverlay(OV_KEY, page.rows || []);
     total.value = page.total || 0;
-    allRows.value = allPage.rows || [];
+    allRows.value = applyOverlay(OV_KEY, allPage.rows || []);
   } catch (e) {
     err.value = errText(e);
     rows.value = [];
@@ -93,15 +124,82 @@ function reset(): void {
   load();
 }
 
-const detail = reactive({ show: false, item: null as AiSystem | null });
+const detail = reactive({ show: false, item: null as DetailItem | null });
 
 async function openDetail(item: AiSystem): Promise<void> {
   try {
-    detail.item = await govDataAiApi.aiSystem.detail(item.id);
+    const remote = await govDataAiApi.aiSystem.detail(item.id);
+    detail.item = overlayMergeDetail(OV_KEY, remote);
     detail.show = true;
   } catch (e) {
     toastError(e);
   }
+}
+
+async function exportCsv(): Promise<void> {
+  try {
+    const page = await govDataAiApi.aiSystem.page({
+      riskLevel: query.riskLevel || undefined,
+      status: query.status || undefined,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: 5000
+    });
+    const data = applyOverlay(OV_KEY, page.rows || []);
+    const columns: C11ExportColumn<AiSystem>[] = [
+      { title: '编号', key: 'code' },
+      { title: '系统名称', key: 'name' },
+      { title: '用途', key: 'purpose' },
+      { title: '模型来源', key: 'modelProvider' },
+      { title: '风险等级', format: r => RISK_LEVEL_MAP[r.riskLevel] },
+      { title: '状态', format: r => AI_SYSTEM_STATUS_MAP[r.status] },
+      { title: '责任部门', key: 'dept' },
+      { title: '负责人', key: 'ownerName' },
+      { title: '上线时间', key: 'onlineAt' }
+    ];
+    exportRowsCsv({ fileBase: 'AI治理系统清单', title: 'AI 治理审计-系统与模型清单', columns, rows: data });
+    toastOk(`已导出 ${data.length} 条系统记录（CSV）`);
+  } catch (e) {
+    toastError(e, '导出失败');
+  }
+}
+
+async function transitionStatus(r: AiSystem): Promise<void> {
+  const next = AI_STATUS_FLOW[r.status];
+  if (!next) {
+    toastError('该系统已退役，无可执行流转');
+    return;
+  }
+  overlayUpdate(OV_KEY, r.id, {
+    patch: { status: next },
+    action: '系统状态流转',
+    detail: `${r.name}：${AI_SYSTEM_STATUS_MAP[r.status]} → ${AI_SYSTEM_STATUS_MAP[next]}`
+  });
+  toastOk(`已流转为「${AI_SYSTEM_STATUS_MAP[next]}」（演示态）`);
+  if (detail.item?.id === r.id) detail.item = { ...detail.item, status: next };
+  await load();
+}
+
+async function removeRow(r: AiSystem): Promise<void> {
+  overlayRemove(OV_KEY, r.id, { action: '删除AI系统', detail: r.name });
+  toastOk('已删除（演示内存态，刷新还原）');
+  if (detail.item?.id === r.id) detail.show = false;
+  await load();
+}
+
+function exportDetail(): void {
+  if (!detail.item) return;
+  exportRowsCsv({
+    fileBase: `AI系统-${detail.item.code}`,
+    title: `AI 系统 ${detail.item.code}`,
+    columns: [
+      { title: '编号', key: 'code' },
+      { title: '名称', key: 'name' },
+      { title: '用途', key: 'purpose' },
+      { title: '状态', format: r => AI_SYSTEM_STATUS_MAP[r.status] }
+    ],
+    rows: [detail.item]
+  });
 }
 
 function checkTagType(status: string): 'success' | 'error' | 'warning' | 'info' {
@@ -116,11 +214,29 @@ function checkTagType(status: string): 'success' | 'error' | 'warning' | 'info' 
 const modal = reactive({
   show: false,
   saving: false,
+  mode: 'create' as 'create' | 'edit',
+  id: '',
   form: { name: '', purpose: '', riskLevel: 'MEDIUM' as RiskLevel, ownerName: '', dept: '', desc: '' }
 });
 
 function openCreate(): void {
+  modal.mode = 'create';
+  modal.id = '';
   modal.form = { name: '', purpose: '', riskLevel: 'MEDIUM', ownerName: '', dept: '', desc: '' };
+  modal.show = true;
+}
+
+function openEdit(row: AiSystem): void {
+  modal.mode = 'edit';
+  modal.id = row.id;
+  modal.form = {
+    name: row.name,
+    purpose: row.purpose,
+    riskLevel: row.riskLevel,
+    ownerName: row.ownerName,
+    dept: row.dept,
+    desc: row.desc
+  };
   modal.show = true;
 }
 
@@ -143,8 +259,13 @@ async function submit(): Promise<void> {
   }
   modal.saving = true;
   try {
-    await govDataAiApi.aiSystem.create(modal.form);
-    toastOk('AI 系统已登记');
+    if (modal.mode === 'create') {
+      await govDataAiApi.aiSystem.create(modal.form);
+      toastOk('AI 系统已登记');
+    } else {
+      overlayUpdate(OV_KEY, modal.id, { patch: { ...modal.form }, action: '编辑AI系统', detail: modal.form.name });
+      toastOk('AI 系统已保存（演示内存态）');
+    }
     modal.show = false;
     await load();
   } catch (e) {
@@ -208,9 +329,31 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 90,
+    width: 210,
     render: (r: AiSystem) =>
-      h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情')
+      h('div', { class: 'ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑'),
+        h(
+          NButton,
+          {
+            text: true,
+            type: 'warning',
+            size: 'tiny',
+            disabled: !AI_STATUS_FLOW[r.status],
+            onClick: () => transitionStatus(r)
+          },
+          () => AI_STATUS_NEXT[r.status]
+        ),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeRow(r) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除系统「${r.name}」？演示态刷新后还原。`
+          }
+        )
+      ])
   }
 ];
 </script>
@@ -251,6 +394,7 @@ const columns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportCsv">导出 CSV</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增系统</NButton>
     </template>
 
@@ -365,10 +509,56 @@ const columns = [
             <NEmpty v-if="!detail.item.governance.length" description="暂无治理要点检查" size="small" />
           </div>
         </div>
+
+        <div class="d-block">
+          <label>运行状态流转</label>
+          <div class="inline-form">
+            <NTag size="small" :bordered="false" :type="statusTagType(detail.item.status)">
+              {{ AI_SYSTEM_STATUS_MAP[detail.item.status] }}
+            </NTag>
+            <NButton
+              size="small"
+              type="warning"
+              :disabled="!AI_STATUS_FLOW[detail.item.status]"
+              @click="transitionStatus(detail.item!)"
+            >
+              {{
+                AI_STATUS_FLOW[detail.item.status]
+                  ? `流转为「${AI_SYSTEM_STATUS_MAP[AI_STATUS_FLOW[detail.item.status]!]}」`
+                  : '已终态'
+              }}
+            </NButton>
+          </div>
+        </div>
+
+        <div class="d-block">
+          <label>操作轨迹（{{ detail.item.traces?.length || 0 }}）</label>
+          <div v-if="detail.item.traces?.length" class="trace-list">
+            <div v-for="t in detail.item.traces" :key="t.id" class="trace-row">
+              <span class="trace-time">{{ t.at }}</span>
+              <span class="trace-action">{{ t.action }}</span>
+              <span class="trace-detail">{{ t.detail }}</span>
+              <span class="trace-op">{{ t.operator }}</span>
+            </div>
+          </div>
+          <NEmpty v-else description="暂无本地维护轨迹" size="small" />
+        </div>
+        <template #footer>
+          <div class="drawer-foot">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton size="small" @click="exportDetail">导出本条</NButton>
+            <NButton size="small" type="primary" @click="openEdit(detail.item!)">编辑系统</NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
 
-    <NModal v-model:show="modal.show" preset="card" :style="{ width: '560px' }" title="新增 AI 系统">
+    <NModal
+      v-model:show="modal.show"
+      preset="card"
+      :style="{ width: '560px' }"
+      :title="modal.mode === 'create' ? '新增 AI 系统' : '编辑 AI 系统'"
+    >
       <div class="form-grid">
         <div class="f-row span2">
           <label>
@@ -420,6 +610,7 @@ const columns = [
         </div>
       </template>
     </NModal>
+    <SpecialMethodPanel type-key="governance/ai" />
   </AuditPage>
 </template>
 
@@ -461,14 +652,6 @@ const columns = [
   border-radius: var(--pv-radius);
   padding: 12px 16px 16px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -639,5 +822,50 @@ const columns = [
   display: flex;
   justify-content: flex-end;
   gap: 12px;
+}
+.inline-form {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.trace-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.trace-row {
+  display: grid;
+  grid-template-columns: 128px 84px 1fr auto;
+  gap: 8px;
+  align-items: baseline;
+  padding: 6px 8px;
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius-sm);
+  font-size: 11px;
+}
+.trace-time {
+  color: var(--pv-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.trace-action {
+  color: var(--pv-primary);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.trace-detail {
+  color: var(--pv-text-2);
+  min-width: 0;
+}
+.trace-op {
+  color: var(--pv-faint);
+  white-space: nowrap;
+}
+.drawer-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }
 </style>

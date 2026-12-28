@@ -11,7 +11,16 @@
  * 约束：菜单路径必须与路由表里的 /workflow/workflow/starts/* 一一对应；
  *      只放全局菜单里可见的 5 个页面，台账/编辑器等带参数或隐藏页不放。
  */
+import { computed, defineAsyncComponent, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import SidebarCollapseToggle from '@/components/common/sidebar-collapse-toggle.vue';
+
+// 20261228-chenweihua：/workflow/workflow/starts/* 在 layout.base 之外独立访问，
+// 外壳内同样挂载流程模块 AI 原生入口（按 /workflow 前缀命中同一 ModuleAiNativeEntry 组件），
+// 与 layout.base 中的挂载行为一致；异步懒挂载，不影响既有左侧菜单与子页面交互。
+const ModuleAiNativeEntry = defineAsyncComponent(
+  () => import('@/views/_business/ai-native-shell/ModuleAiNativeEntry.vue')
+);
 
 interface NavItem {
   /** 外壳内的子路由路径（/workflow/workflow/starts/*） */
@@ -25,7 +34,12 @@ interface NavItem {
 const route = useRoute();
 const router = useRouter();
 
+/** 20261228-chenweihua：左侧栏整体收起/展开（默认展开，仅当前页内存态） */
+const sideCollapsed = ref(false);
+
 const navItems: NavItem[] = [
+  // 20261228-chenweihua：流程 AI 原生工作台入口（新增路由 /workflow/workflow/workspace；既有业务页面与路由原样保留）
+  { path: '/workflow/workflow/workspace', label: '智能工作台', icon: 'spark' },
   // 20261117-chenweihua：按需求固定菜单顺序（待办工作 → 新建业务 → 外部申请 → 我的申请 →
   // 办事中心 → 表单设计 → 业务分类 → 业务监控 → 业务报表 → 业务定义）
   { path: '/workflow/workflow/starts/approval', label: '待办工作', icon: 'check' },
@@ -52,8 +66,13 @@ function go(path: string): void {
   router.push(path);
 }
 
+/** 20261228-chenweihua：顶栏面包屑当前页标题（跟随高亮菜单项，找不到时回退模块名） */
+const currentTitle = computed(() => navItems.find(it => isActive(it.path))?.label ?? '业务管理');
+
 /** 图标路径（feather 风格线性图标，统一 stroke 绘制，避免为几个图标引图标库） */
 const icons: Record<string, string> = {
+  spark:
+    'M12 3l1.9 4.8L19 9.7l-5.1 1.9L12 16.4l-1.9-4.8L5 9.7l5.1-1.9L12 3zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z',
   send: 'M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z',
   check: 'M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11',
   sliders: 'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6',
@@ -69,8 +88,8 @@ const icons: Record<string, string> = {
 </script>
 
 <template>
-  <div class="wf-standalone">
-    <aside class="wf-side">
+  <div class="wf-standalone" :class="{ 'wf-standalone--side-collapsed': sideCollapsed }">
+    <aside class="wf-side" :class="{ 'is-collapsed': sideCollapsed }">
       <div class="brand">
         <div class="brand-mark">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
@@ -111,17 +130,36 @@ const icons: Record<string, string> = {
     </aside>
 
     <main class="wf-main">
-      <!--
-        子路由内容区：菜单切换的流程页面都在这里渲染，不跳出外壳。
-        20261117-chenweihua：页面根必须补上 bg-layout（与 GlobalContent 的 componentClass 一致）。
-        TableSiderLayout 的 NLayout 自带白底，主框架里靠页面根上的 bg-layout 覆盖成系统底色，
-        外壳里若只给外壳自身设底色，NLayout 白底会把「左卡片-右卡片」之间的中缝也刷白，
-        表现为 /workflow/workflow/starts/* 全部没有中缝灰底。
-      -->
-      <RouterView v-slot="{ Component }">
-        <component :is="Component" v-if="Component" class="bg-layout" />
-      </RouterView>
+      <!-- 20261228-chenweihua：参考 /audit/workspace，收起/展开按钮内联置于顶栏面包屑左侧；收起后侧栏不占列 -->
+      <header class="wf-top">
+        <SidebarCollapseToggle
+          inline
+          :collapsed="sideCollapsed"
+          label="业务管理导航"
+          @toggle="sideCollapsed = !sideCollapsed"
+        />
+        <div class="crumb">
+          <span class="crumb-root">业务管理</span>
+          <span class="crumb-sep" aria-hidden="true">/</span>
+          <span class="crumb-cur" aria-current="page">{{ currentTitle }}</span>
+        </div>
+      </header>
+      <div class="wf-body">
+        <!--
+          子路由内容区：菜单切换的流程页面都在这里渲染，不跳出外壳。
+          20261117-chenweihua：页面根必须补上 bg-layout（与 GlobalContent 的 componentClass 一致）。
+          TableSiderLayout 的 NLayout 自带白底，主框架里靠页面根上的 bg-layout 覆盖成系统底色，
+          外壳里若只给外壳自身设底色，NLayout 白底会把「左卡片-右卡片」之间的中缝也刷白，
+          表现为 /workflow/workflow/starts/* 全部没有中缝灰底。
+        -->
+        <RouterView v-slot="{ Component }">
+          <component :is="Component" v-if="Component" class="bg-layout" />
+        </RouterView>
+      </div>
     </main>
+
+    <!-- 20261228-chenweihua：流程模块 AI 原生入口（独立外壳内挂载，路由 /workflow/workflow/starts/* 同样命中 /workflow） -->
+    <ModuleAiNativeEntry />
   </div>
 </template>
 
@@ -149,6 +187,8 @@ const icons: Record<string, string> = {
   background: rgb(var(--layout-bg-color));
 }
 .wf-side {
+  position: relative;
+  z-index: 5;
   width: 216px;
   flex: 0 0 auto;
   display: flex;
@@ -157,7 +197,10 @@ const icons: Record<string, string> = {
   border: 1px solid var(--wf-shell-border);
   border-radius: 6px;
   margin-right: 12px;
-  overflow: hidden;
+}
+/* 20261228-chenweihua：收起后侧栏完全隐藏、不占列；收起/展开按钮在顶栏面包屑左侧内联显示 */
+.wf-side.is-collapsed {
+  display: none;
 }
 .brand {
   display: flex;
@@ -253,8 +296,49 @@ const icons: Record<string, string> = {
   flex: 1;
   min-width: 0;
   min-height: 0;
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   /* 20261117-chenweihua：按需求去掉内容区四周 12px 留白，子页面直接铺满右侧 */
+  padding: 0;
+}
+/* 20261228-chenweihua：顶栏（内联收起按钮 + 面包屑），样式对齐其他独立子系统顶栏 */
+.wf-top {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 12px;
+  background: var(--wf-shell-surface);
+  border-bottom: 1px solid var(--wf-shell-border);
+}
+.crumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--wf-shell-text-2);
+  white-space: nowrap;
+}
+.crumb-root,
+.crumb-sep {
+  flex: 0 0 auto;
+}
+.crumb-cur {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--wf-shell-text);
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+/* 20261228-chenweihua：子路由内容滚动区（原 .wf-main 的滚动与铺满能力迁到此容器） */
+.wf-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
   padding: 0;
 }
 /*
@@ -267,5 +351,13 @@ const icons: Record<string, string> = {
   padding: 0;
   height: 100%;
   min-height: 100%;
+}
+/* 20261228-chenweihua：侧栏收起后主内容左右贴边、无左右留白；展开态保持原样 */
+/* 20261228-chenweihua：侧栏收起后保留外壳默认四周边距，使左右间距与上下间距一致；仅内容区去掉额外左右内边距 */
+.wf-standalone--side-collapsed .wf-body {
+  margin-left: 0;
+  margin-right: 0;
+  padding-left: 0;
+  padding-right: 0;
 }
 </style>

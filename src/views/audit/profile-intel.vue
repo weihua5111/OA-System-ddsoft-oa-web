@@ -4,14 +4,16 @@
 // 依赖：api-grc.ts（/profile2/health-threshold、/intel/event）；被依赖：GRC 驾驶舱（待核实情报入口）。
 // 约束：静态三参考（监管/预算/对标）+ 波动率 =（本期−上期）/上期×100% 的亮灯结论由数据源给出；
 //      未核实情报禁止转预警（R-PROF-003），按钮禁用并列出口径原因。
-import { computed, onMounted, ref } from 'vue';
-import { NButton, NEmpty, NSpin } from 'naive-ui';
+import { computed, onMounted, reactive, ref } from 'vue';
+import { NButton, NEmpty, NInput, NInputNumber, NModal, NPopconfirm, NSelect, NSpin } from 'naive-ui';
 import AuditPage from './components/AuditPage.vue';
 import PanelCard from './components/PanelCard.vue';
 import LightTag from './components/LightTag.vue';
 import AiAdvice from './components/AiAdvice.vue';
 import { grcApi } from './api-grc';
-import { errText, toastOk } from './feedback';
+import { errText, toastError, toastOk } from './feedback';
+import { downloadCsv, fileStamp } from './demo/ext/depth-C06';
+import type { IntelCmd } from './demo/grc-store';
 import type { AiAdviceData, IntelEvent, Light, Severity, ThresholdRow } from './types-grc';
 import AuditFilterBar from './components/AuditFilterBar.vue';
 
@@ -72,9 +74,186 @@ async function verify(row: IntelEvent, valid: boolean): Promise<void> {
   }
 }
 
-function toWarning(row: IntelEvent): void {
-  // 20261225-chenweihua：转预警在后端由 /intel/event/{id}/to-warn 生成 W28-05 事件；演示态仅提示口径
-  toastOk(`已提交转预警（${row.no}）→ 进入 W28-05 预警事件与人工复核队列`);
+async function toWarning(row: IntelEvent): Promise<void> {
+  if (row.verifyStatus !== 'VALID') {
+    toastError('未核实有效的情报不得转预警（R-PROF-003）');
+    return;
+  }
+  try {
+    const ticketNo = await grcApi.intel.toWarning(row.id);
+    row.warnTicketNo = ticketNo;
+    toastOk(`已生成预警单 ${ticketNo}（演示内存态，刷新复位）`);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+// ---------------- C06：情报新增 / 编辑 / 删除 / 导出 ----------------
+
+const CATEGORY_OPTIONS = CATS.map(c => ({ label: c, value: c }));
+const SEVERITY_OPTIONS = [
+  { label: '高', value: 'HIGH' },
+  { label: '中', value: 'MID' },
+  { label: '低', value: 'LOW' }
+];
+
+const eventModal = reactive({
+  show: false,
+  saving: false,
+  editId: null as string | null,
+  form: {
+    category: '监管处罚' as IntelEvent['category'],
+    orgName: '',
+    title: '',
+    content: '',
+    eventDate: '',
+    amount: '',
+    impactScore: 50,
+    severity: 'MID' as Severity,
+    source: '',
+    linkedRisk: ''
+  }
+});
+
+function openEventCreate(): void {
+  eventModal.editId = null;
+  eventModal.form = {
+    category: '监管处罚',
+    orgName: '',
+    title: '',
+    content: '',
+    eventDate: new Date().toISOString().slice(0, 10),
+    amount: '',
+    impactScore: 50,
+    severity: 'MID',
+    source: '人工录入',
+    linkedRisk: ''
+  };
+  eventModal.show = true;
+}
+
+function openEventEdit(e: IntelEvent): void {
+  eventModal.editId = e.id;
+  eventModal.form = {
+    category: e.category,
+    orgName: e.orgName,
+    title: e.title,
+    content: e.content,
+    eventDate: e.eventDate,
+    amount: e.amount,
+    impactScore: e.impactScore,
+    severity: e.severity,
+    source: e.source,
+    linkedRisk: e.linkedRisk
+  };
+  eventModal.show = true;
+}
+
+async function submitEvent(): Promise<void> {
+  const f = eventModal.form;
+  if (!f.title.trim() || !f.orgName.trim()) {
+    toastError('请填写情报标题与主体名称');
+    return;
+  }
+  const payload: IntelCmd = { ...f, aiSummary: undefined, aiConfidence: undefined };
+  eventModal.saving = true;
+  try {
+    if (eventModal.editId) {
+      await grcApi.intel.update(eventModal.editId, payload);
+      toastOk('情报事件已更新（演示内存态）');
+    } else {
+      await grcApi.intel.create(payload);
+      toastOk('情报事件已登记，待人工核实（演示内存态）');
+    }
+    eventModal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    eventModal.saving = false;
+  }
+}
+
+async function removeEvent(id: string): Promise<void> {
+  try {
+    await grcApi.intel.remove(id);
+    toastOk('情报事件已删除（演示内存态）');
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+function exportEventsCsv(): void {
+  if (!filtered.value.length) {
+    toastError('当前筛选下无情报可导出');
+    return;
+  }
+  downloadCsv(
+    `外部风险情报-${fileStamp()}.csv`,
+    [
+      '编号',
+      '类别',
+      '主体',
+      '标题',
+      '事件日期',
+      '金额',
+      '影响分',
+      '风险等级',
+      '核实状态',
+      '预警单号',
+      '来源',
+      '关联风险'
+    ],
+    filtered.value.map(e => [
+      e.no,
+      e.category,
+      e.orgName,
+      e.title,
+      e.eventDate,
+      e.amount,
+      e.impactScore,
+      sevText(e.severity),
+      statusText(e.verifyStatus),
+      e.warnTicketNo || '',
+      e.source,
+      e.linkedRisk
+    ])
+  );
+  toastOk(`已导出当前筛选 ${filtered.value.length} 条情报（CSV）`);
+}
+
+// ---------------- C06：健康度阈值维护 ----------------
+
+const thresholdModal = reactive({
+  show: false,
+  saving: false,
+  editId: '',
+  form: { volatilityLimit: 0, note: '' }
+});
+
+function openThresholdEdit(t: ThresholdRow): void {
+  thresholdModal.editId = t.id;
+  thresholdModal.form = { volatilityLimit: t.volatilityLimit, note: t.note };
+  thresholdModal.show = true;
+}
+
+async function submitThreshold(): Promise<void> {
+  if (!(thresholdModal.form.volatilityLimit > 0)) {
+    toastError('波动率限值须大于 0');
+    return;
+  }
+  thresholdModal.saving = true;
+  try {
+    await grcApi.profile.updateThreshold(thresholdModal.editId, { ...thresholdModal.form });
+    toastOk('阈值配置已保存，亮灯按波动率口径重算（演示内存态）');
+    thresholdModal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    thresholdModal.saving = false;
+  }
 }
 
 const LIGHT_TONE: Record<Light, 'red' | 'yellow' | 'green'> = { RED: 'red', YELLOW: 'yellow', GREEN: 'green' };
@@ -163,6 +342,8 @@ const ADVICE_TEXT = computed<AiAdviceData>(() => {
           {{ statusText(st) }}
         </button>
       </AuditFilterBar>
+      <NButton size="small" @click="exportEventsCsv">导出情报（CSV）</NButton>
+      <NButton size="small" type="primary" @click="openEventCreate">登记情报</NButton>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
@@ -183,6 +364,7 @@ const ADVICE_TEXT = computed<AiAdviceData>(() => {
                 波动率 {{ t.volatilityPct }}%（限 {{ t.volatilityLimit }}%）
               </span>
               <span class="th-note">{{ t.note }}</span>
+              <NButton size="tiny" text type="primary" @click="openThresholdEdit(t)">维护阈值</NButton>
             </div>
             <div class="th-refs">
               <span v-for="r in t.refs" :key="r.type" class="ref">
@@ -221,7 +403,13 @@ const ADVICE_TEXT = computed<AiAdviceData>(() => {
                 <span class="ev-ai-conf">置信 {{ Math.round(e.aiConfidence * 100) }}%</span>
               </div>
               <div class="ev-foot">
-                <span class="ev-src">来源：{{ e.source }} · 关联风险：{{ e.linkedRisk }}</span>
+                <span class="ev-src">
+                  来源：{{ e.source }} · 关联风险：{{ e.linkedRisk }}
+                  <template v-if="e.warnTicketNo">
+                    · 预警单
+                    <b class="ticket-no">{{ e.warnTicketNo }}</b>
+                  </template>
+                </span>
                 <div class="ev-actions">
                   <template v-if="e.verifyStatus === 'PENDING'">
                     <NButton size="tiny" secondary :loading="busyId === e.id" @click="verify(e, true)">
@@ -234,12 +422,25 @@ const ADVICE_TEXT = computed<AiAdviceData>(() => {
                   <NButton
                     size="tiny"
                     type="primary"
-                    :disabled="e.verifyStatus !== 'VALID'"
-                    :title="e.verifyStatus !== 'VALID' ? '未核实有效不得转预警（R-PROF-003）' : ''"
+                    :disabled="e.verifyStatus !== 'VALID' || Boolean(e.warnTicketNo)"
+                    :title="
+                      e.verifyStatus !== 'VALID'
+                        ? '未核实有效不得转预警（R-PROF-003）'
+                        : e.warnTicketNo
+                          ? '已生成预警单'
+                          : ''
+                    "
                     @click="toWarning(e)"
                   >
-                    转预警
+                    {{ e.warnTicketNo ? '已转预警' : '转预警' }}
                   </NButton>
+                  <NButton size="tiny" secondary @click="openEventEdit(e)">编辑</NButton>
+                  <NPopconfirm @positive-click="removeEvent(e.id)">
+                    <template #trigger>
+                      <NButton size="tiny" type="error" ghost>删除</NButton>
+                    </template>
+                    确认删除情报「{{ e.title }}」？（演示内存态）
+                  </NPopconfirm>
                 </div>
               </div>
             </article>
@@ -248,6 +449,106 @@ const ADVICE_TEXT = computed<AiAdviceData>(() => {
         </PanelCard>
       </div>
     </NSpin>
+
+    <!-- 情报新增 / 编辑 -->
+    <NModal
+      v-model:show="eventModal.show"
+      preset="card"
+      :title="eventModal.editId ? '编辑情报事件' : '登记外部风险情报'"
+      style="width: 640px"
+    >
+      <div class="m-form">
+        <div class="f-row">
+          <label>类别</label>
+          <NSelect v-model:value="eventModal.form.category" size="small" :options="CATEGORY_OPTIONS" />
+        </div>
+        <div class="f-row">
+          <label>
+            主体名称
+            <i>*</i>
+          </label>
+          <NInput v-model:value="eventModal.form.orgName" size="small" />
+        </div>
+        <div class="f-row span2">
+          <label>
+            标题
+            <i>*</i>
+          </label>
+          <NInput v-model:value="eventModal.form.title" size="small" />
+        </div>
+        <div class="f-row span2">
+          <label>内容摘要</label>
+          <NInput v-model:value="eventModal.form.content" type="textarea" size="small" :rows="3" />
+        </div>
+        <div class="f-row">
+          <label>事件日期</label>
+          <NInput v-model:value="eventModal.form.eventDate" size="small" placeholder="YYYY-MM-DD" />
+        </div>
+        <div class="f-row">
+          <label>涉及金额</label>
+          <NInput v-model:value="eventModal.form.amount" size="small" placeholder="如：5000 万元" />
+        </div>
+        <div class="f-row">
+          <label>影响分（0–100）</label>
+          <NInputNumber
+            v-model:value="eventModal.form.impactScore"
+            size="small"
+            :min="0"
+            :max="100"
+            style="width: 100%"
+          />
+        </div>
+        <div class="f-row">
+          <label>风险等级</label>
+          <NSelect v-model:value="eventModal.form.severity" size="small" :options="SEVERITY_OPTIONS" />
+        </div>
+        <div class="f-row">
+          <label>来源</label>
+          <NInput v-model:value="eventModal.form.source" size="small" />
+        </div>
+        <div class="f-row">
+          <label>关联风险编码/名称</label>
+          <NInput v-model:value="eventModal.form.linkedRisk" size="small" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="eventModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="eventModal.saving" @click="submitEvent">保存</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <!-- 阈值维护 -->
+    <NModal v-model:show="thresholdModal.show" preset="card" title="维护健康度阈值" style="width: 460px">
+      <div class="m-form">
+        <div class="f-row">
+          <label>
+            波动率限值（%）
+            <i>*</i>
+          </label>
+          <NInputNumber
+            v-model:value="thresholdModal.form.volatilityLimit"
+            size="small"
+            :min="0.1"
+            :step="0.5"
+            style="width: 100%"
+          />
+        </div>
+        <div class="f-row">
+          <label>口径说明</label>
+          <NInput v-model:value="thresholdModal.form.note" type="textarea" size="small" :rows="2" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="thresholdModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="thresholdModal.saving" @click="submitThreshold">
+            保存并重算亮灯
+          </NButton>
+        </div>
+      </template>
+    </NModal>
   </AuditPage>
 </template>
 
@@ -466,5 +767,35 @@ const ADVICE_TEXT = computed<AiAdviceData>(() => {
   .th-list {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+.ticket-no {
+  color: rgb(var(--error-color));
+}
+.m-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+}
+.m-form .f-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.m-form .f-row.span2 {
+  grid-column: span 2;
+}
+.m-form label {
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.m-form label i {
+  color: rgb(var(--error-color));
+  font-style: normal;
+  margin-left: 2px;
+}
+.m-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }
 </style>

@@ -7,10 +7,20 @@ import { NButton, NDataTable, NEmpty, NInput, NPopconfirm, NSelect, NSpin, NSwit
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import LightTag from '../components/LightTag.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import { mreCoreApi } from '../api/mre-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import type { ClassifyHit, ClassifyInput, MreEvent, Penalty, ReqLevel, StandardItem, SuspectClue } from '../demo/ext/mre-core';
+import type {
+  ClassifyHit,
+  ClassifyInput,
+  MreEvent,
+  Penalty,
+  ReqLevel,
+  StandardItem,
+  SuspectClue
+} from '../demo/ext/mre-core';
 import { LEVEL_MAP, OPINION_ANCHORS, RISK_TYPE_MAP } from '../demo/ext/mre-core';
+import { DepthFormDrawer, DepthTrailTimeline, downloadCsv, uid, useDepthTrail } from '../demo/ext/depth-C09';
 
 type CalcResult = { suggestReqLevel: ReqLevel; hits: ClassifyHit[]; leadDept: string; standardVersion: number };
 
@@ -269,6 +279,214 @@ function penaltyTypeText(type: Penalty['type']): string {
   return '追责移送';
 }
 
+// ---------------- 标准 / 线索台账维护（页面演示内存态，刷新复位） ----------------
+
+const { trailMap, log: logTrail } = useDepthTrail();
+
+const stdModal = reactive({
+  show: false,
+  saving: false,
+  editId: '',
+  model: {
+    conditionName: '',
+    riskType: 'ASSET_LOSS' as StandardItem['riskType'],
+    levelGroup: 'REPORT' as StandardItem['levelGroup'],
+    thresholdText: '',
+    scaleDesc: '',
+    clauseRef: '',
+    version: 3,
+    enabled: true
+  }
+});
+const stdFields = [
+  { key: 'conditionName', label: '条款名称', required: true },
+  {
+    key: 'riskType',
+    label: '风险类型',
+    type: 'select' as const,
+    required: true,
+    options: (Object.keys(RISK_TYPE_MAP) as Array<keyof typeof RISK_TYPE_MAP>).map(k => ({
+      label: RISK_TYPE_MAP[k],
+      value: k
+    }))
+  },
+  {
+    key: 'levelGroup',
+    label: '报告级别',
+    type: 'select' as const,
+    required: true,
+    options: [
+      { label: '报告类（REPORT）', value: 'REPORT' },
+      { label: '备案类（FILING）', value: 'FILING' }
+    ]
+  },
+  { key: 'thresholdText', label: '阈值描述', required: true, type: 'textarea' as const },
+  { key: 'scaleDesc', label: '适用规模说明', type: 'textarea' as const },
+  { key: 'clauseRef', label: '条款依据' },
+  { key: 'version', label: '版本号', type: 'number' as const, min: 1 },
+  { key: 'enabled', label: '启用', type: 'switch' as const }
+];
+
+function openStdCreate(): void {
+  stdModal.editId = '';
+  stdModal.model = {
+    conditionName: '',
+    riskType: 'ASSET_LOSS',
+    levelGroup: 'REPORT',
+    thresholdText: '',
+    scaleDesc: '',
+    clauseRef: '',
+    version: 3,
+    enabled: true
+  };
+  stdModal.show = true;
+}
+
+function openStdEdit(s: StandardItem): void {
+  stdModal.editId = s.id;
+  stdModal.model = {
+    conditionName: s.conditionName,
+    riskType: s.riskType,
+    levelGroup: s.levelGroup,
+    thresholdText: s.thresholdText,
+    scaleDesc: s.scaleDesc,
+    clauseRef: s.clauseRef,
+    version: s.version,
+    enabled: s.enabled
+  };
+  stdModal.show = true;
+}
+
+function submitStd(): void {
+  const m = stdModal.model;
+  if (!m.conditionName.trim() || !m.thresholdText.trim()) {
+    toastError('条款名称与阈值描述必填');
+    return;
+  }
+  if (stdModal.editId) {
+    const target = standards.value.find(x => x.id === stdModal.editId);
+    if (target) Object.assign(target, { ...m, conditionName: m.conditionName.trim() });
+    logTrail(stdModal.editId, '编辑分级标准', m.conditionName);
+    toastOk('标准条款已更新（演示内存态）');
+  } else {
+    const item: StandardItem = { id: uid('STD'), ...m, conditionName: m.conditionName.trim() };
+    standards.value.push(item);
+    logTrail(item.id, '新增分级标准', item.conditionName);
+    toastOk('标准条款已新增（演示内存态，刷新复位）');
+  }
+  stdModal.show = false;
+}
+
+function removeStd(s: StandardItem): void {
+  standards.value = standards.value.filter(x => x.id !== s.id);
+  logTrail(s.id, '删除分级标准', s.conditionName);
+  toastOk('标准条款已删除（演示内存态）');
+}
+
+const clueModal = reactive({
+  show: false,
+  saving: false,
+  model: { sourceType: '审计发现', title: '', org: '', amount: 0, foundAt: '' }
+});
+const clueFields = [
+  { key: 'sourceType', label: '来源', required: true },
+  { key: 'title', label: '线索标题', required: true },
+  { key: 'org', label: '涉及单位', required: true },
+  { key: 'amount', label: '金额(万元)', type: 'number' as const, min: 0 },
+  { key: 'foundAt', label: '发现时间', required: true, placeholder: '2027-01-22 10:00' }
+];
+
+function openClueCreate(): void {
+  clueModal.model = { sourceType: '审计发现', title: '', org: '', amount: 0, foundAt: '' };
+  clueModal.show = true;
+}
+
+function submitClue(): void {
+  const m = clueModal.model;
+  if (!m.title.trim() || !m.org.trim() || !m.foundAt.trim()) {
+    toastError('线索标题、单位与发现时间必填');
+    return;
+  }
+  const c: SuspectClue = {
+    id: uid('CLUE'),
+    sourceType: m.sourceType.trim(),
+    title: m.title.trim(),
+    org: m.org.trim(),
+    amount: Number(m.amount) || 0,
+    foundAt: m.foundAt.trim(),
+    verifyStatus: 'SUSPECT',
+    excludedReason: '',
+    linkedEventId: ''
+  };
+  clues.value.unshift(c);
+  logTrail(c.id, '新增瞒报线索', c.title);
+  toastOk('线索已登记（演示内存态，刷新复位）');
+  clueModal.show = false;
+}
+
+function removeClue(c: SuspectClue): void {
+  clues.value = clues.value.filter(x => x.id !== c.id);
+  logTrail(c.id, '删除线索', c.title);
+  toastOk('线索已删除（演示内存态）');
+}
+
+function exportStandardsCsv(): void {
+  if (!standards.value.length) {
+    toastError('暂无标准条款可导出');
+    return;
+  }
+  const n = downloadCsv(
+    `MRE分级标准-${new Date().toISOString().slice(0, 10)}.csv`,
+    ['条款名称', '风险类型', '报告级别', '阈值描述', '适用规模', '条款依据', '版本', '启用'],
+    standards.value.map(s => [
+      s.conditionName,
+      RISK_TYPE_MAP[s.riskType],
+      LEVEL_MAP[s.levelGroup],
+      s.thresholdText,
+      s.scaleDesc,
+      s.clauseRef,
+      s.version,
+      s.enabled ? '启用' : '停用'
+    ])
+  );
+  toastOk(`已导出 ${n} 条标准条款（CSV）`);
+}
+
+function exportCluesCsv(): void {
+  if (!clues.value.length) {
+    toastError('暂无线索可导出');
+    return;
+  }
+  const n = downloadCsv(
+    `瞒报线索台账-${new Date().toISOString().slice(0, 10)}.csv`,
+    ['来源', '标题', '单位', '金额(万元)', '发现时间', '核实状态', '排除原因', '关联事件'],
+    clues.value.map(c => [
+      c.sourceType,
+      c.title,
+      c.org,
+      c.amount,
+      c.foundAt,
+      clueStatusMap[c.verifyStatus],
+      c.excludedReason,
+      c.linkedEventId
+    ])
+  );
+  toastOk(`已导出 ${n} 条线索（CSV）`);
+}
+
+function exportPenaltiesCsv(): void {
+  if (!penalties.value.length) {
+    toastError('暂无处罚台账可导出');
+    return;
+  }
+  const n = downloadCsv(
+    `处罚台账-${new Date().toISOString().slice(0, 10)}.csv`,
+    ['文书号', '类型', '措施', '状态', '闭环时间'],
+    penalties.value.map(p => [p.docNo, penaltyTypeText(p.type), p.measures, p.status, p.closedAt])
+  );
+  toastOk(`已导出 ${n} 条处罚记录（CSV）`);
+}
+
 const clueColumns = [
   { title: '来源', key: 'sourceType', width: 110 },
   { title: '线索标题', key: 'title', minWidth: 200 },
@@ -298,9 +516,20 @@ const clueColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 90,
+    width: 140,
+    fixed: 'right' as const,
     render: (r: SuspectClue) =>
-      h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openVerify(r) }, () => '核实')
+      h('div', { class: 'ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openVerify(r) }, () => '核实'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeClue(r) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除线索「${r.title}」？仅作用于当前演示内存态。`
+          }
+        )
+      ])
   }
 ];
 
@@ -315,7 +544,12 @@ const penaltyColumns = [
 
 <template>
   <AuditPage title="分级标准与舆情评估" desc="分级阈值维护、定级试算、舆情五维评估、瞒报线索核实与年度分析">
-    <template #actions><NButton size="small" :loading="loading" @click="load">刷新</NButton></template>
+    <PageAiAdvice page-key="mre/standard" />
+    <template #actions>
+      <NButton size="small" type="primary" @click="openStdCreate">新增标准条款</NButton>
+      <NButton size="small" secondary :disabled="!standards.length" @click="exportStandardsCsv">导出标准</NButton>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+    </template>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
 
@@ -339,6 +573,13 @@ const penaltyColumns = [
                   <div class="std-head">
                     <LightTag :tone="s.levelGroup === 'REPORT' ? 'red' : 'yellow'" :text="LEVEL_MAP[s.levelGroup]" />
                     <span class="std-name">{{ s.conditionName }}</span>
+                    <NButton text type="primary" size="tiny" @click="openStdEdit(s)">编辑</NButton>
+                    <NPopconfirm @positive-click="removeStd(s)">
+                      <template #trigger>
+                        <NButton text type="error" size="tiny">删除</NButton>
+                      </template>
+                      确认删除该标准条款？仅作用于当前演示内存态。
+                    </NPopconfirm>
                     <NSwitch :value="s.enabled" size="small" @update:value="toggle(s.id)" />
                   </div>
                   <div class="std-threshold">{{ s.thresholdText }}</div>
@@ -412,7 +653,7 @@ const penaltyColumns = [
                   :value="calc.intlHit == null ? null : String(calc.intlHit)"
                   size="small"
                   :options="boolSelectOptions"
-                  @update:value="(v) => (calc.intlHit = v === 'true')"
+                  @update:value="v => (calc.intlHit = v === 'true')"
                 />
               </div>
               <div class="f-row">
@@ -525,6 +766,10 @@ const penaltyColumns = [
         <!-- 逾期 / 瞒报 -->
         <NTabPane name="clue" tab="逾期 / 瞒报线索">
           <PanelCard title="疑似瞒报线索" extra="确认后可关联事件；排除必须填写原因">
+            <template #extra>
+              <NButton size="tiny" type="primary" ghost @click="openClueCreate">新增线索</NButton>
+              <NButton size="tiny" secondary :disabled="!clues.length" @click="exportCluesCsv">导出 CSV</NButton>
+            </template>
             <NDataTable
               class="dt"
               :columns="clueColumns"
@@ -535,11 +780,18 @@ const penaltyColumns = [
               :row-key="(r: SuspectClue) => r.id"
             >
               <template #empty>
-                <NEmpty description="暂无疑似瞒报线索" size="small" />
+                <NEmpty description="暂无疑似瞒报线索，可点击新增" size="small">
+                  <NButton size="tiny" type="primary" @click="openClueCreate">新增线索</NButton>
+                </NEmpty>
               </template>
             </NDataTable>
           </PanelCard>
           <PanelCard title="处罚台账">
+            <template #extra>
+              <NButton size="tiny" secondary :disabled="!penalties.length" @click="exportPenaltiesCsv">
+                导出 CSV
+              </NButton>
+            </template>
             <NDataTable
               class="dt"
               :columns="penaltyColumns"
@@ -618,6 +870,10 @@ const penaltyColumns = [
           </label>
           <NInput v-model:value="verify.reason" type="textarea" :rows="2" size="small" placeholder="排除时必填" />
         </div>
+        <div class="f-row span2">
+          <label>维护留痕</label>
+          <DepthTrailTimeline :items="trailMap.get(verify.clue.id) || []" />
+        </div>
       </div>
       <template #footer>
         <div class="m-foot">
@@ -626,6 +882,23 @@ const penaltyColumns = [
         </div>
       </template>
     </NModal>
+
+    <DepthFormDrawer
+      v-model:show="stdModal.show"
+      :title="stdModal.editId ? '编辑标准条款' : '新增标准条款'"
+      :fields="stdFields"
+      :model="stdModal.model"
+      :saving="stdModal.saving"
+      @submit="submitStd"
+    />
+    <DepthFormDrawer
+      v-model:show="clueModal.show"
+      title="登记疑似瞒报线索"
+      :fields="clueFields"
+      :model="clueModal.model"
+      :saving="clueModal.saving"
+      @submit="submitClue"
+    />
   </AuditPage>
 </template>
 
@@ -784,14 +1057,6 @@ const penaltyColumns = [
   color: rgb(var(--success-color));
   line-height: 1.6;
 }
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
-}
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
   font-size: 12px;
@@ -891,6 +1156,12 @@ const penaltyColumns = [
   display: flex;
   justify-content: flex-end;
   gap: 12px;
+}
+.ops {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
 }
 .err {
   padding: 12px 16px;

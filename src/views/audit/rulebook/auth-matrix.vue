@@ -3,11 +3,19 @@
 // 事项 × 金额区间 × 审批层级链；内存校验区间重叠 / 缺口并在提示条列出；新增 / 编辑弹窗；按金额试算审批链；领域 / 关键词筛选。
 // 数据出口：rulebookApi.auth。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import { NButton, NDataTable, NEmpty, NInput, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { rulebookApi } from '../api/rulebook-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import {
+  type C11ExportColumn,
+  applyOverlay,
+  exportRowsCsv,
+  overlayRemove,
+  useC11BatchDelete
+} from '../demo/ext/depth-C11';
 import type { AuthMatrixRow, AuthViolation, RulebookDomain } from '../demo/ext/rulebook-ext';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
@@ -20,6 +28,8 @@ const setInputValue = (target: object, key: string, value: string): void => {
 };
 
 defineOptions({ name: 'AuditRulebookAuthMatrix' });
+
+const OV_KEY = 'c11-rb-auth';
 
 const loading = ref(false);
 const err = ref('');
@@ -53,7 +63,7 @@ async function load(): Promise<void> {
       rulebookApi.domain.page({ pageSize: 500 }),
       rulebookApi.auth.validate()
     ]);
-    rows.value = a;
+    rows.value = applyOverlay(OV_KEY, a);
     domains.value = d.rows || [];
     violations.value = v;
   } catch (e) {
@@ -175,9 +185,41 @@ async function runTrial(): Promise<void> {
   }
 }
 
+async function removeRow(row: AuthMatrixRow): Promise<void> {
+  overlayRemove(OV_KEY, row.id, { action: '删除授权事项', detail: row.name });
+  toastOk('已删除（演示内存态，刷新还原）');
+  await load();
+}
+
+const { checkedKeys, onCheckedRowKeys, removeChecked } = useC11BatchDelete({
+  ovKey: OV_KEY,
+  action: '批量删除授权事项',
+  label: '授权事项',
+  rows: () => filtered.value,
+  reload: load
+});
+
+function exportCsv(): void {
+  const data = filtered.value;
+  const columns: C11ExportColumn<AuthMatrixRow>[] = [
+    { title: '编号', key: 'code' },
+    { title: '事项', key: 'name' },
+    { title: '所属领域', key: 'domainName' },
+    { title: '金额下限', key: 'amountMin' },
+    { title: '金额上限', key: 'amountMax' },
+    { title: '发起角色', key: 'initiatorRole' },
+    { title: '审批层级链', format: r => r.approverChain.join(' → ') },
+    { title: '最终审批人', key: 'finalApprover' },
+    { title: '备案要求', key: 'filingReq' }
+  ];
+  exportRowsCsv({ fileBase: '授权审批矩阵', title: '授权审批矩阵（当前筛选全量）', columns, rows: data });
+  toastOk(`已导出 ${data.length} 条授权事项（CSV）`);
+}
+
 onMounted(load);
 
 const columns = [
+  { type: 'selection' as const },
   { title: '事项编号', key: 'code', width: 110, render: (a: AuthMatrixRow) => h('span', { class: 'mono' }, a.code) },
   {
     title: '事项',
@@ -208,10 +250,18 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 80,
+    width: 130,
     render: (a: AuthMatrixRow) =>
       h('div', { class: 'ops' }, [
-        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(a) }, () => '编辑')
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(a) }, () => '编辑'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeRow(a) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除授权事项「${a.name}」？演示态刷新后还原。`
+          }
+        )
       ])
   }
 ];
@@ -222,6 +272,7 @@ const columns = [
     title="授权审批矩阵"
     desc="按事项与金额区间定义审批层级链、最终审批人与备案要求；区间重叠或缺口在提示条列出，可按金额试算应走审批链"
   >
+    <PageAiAdvice page-key="rulebook/auth-matrix" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -241,6 +292,7 @@ const columns = [
           style="width: 220px"
         />
       </AuditFilterBar>
+      <NButton size="small" @click="exportCsv">导出 CSV</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增授权事项</NButton>
     </template>
 
@@ -300,6 +352,17 @@ const columns = [
       </PanelCard>
 
       <PanelCard title="授权事项清单">
+        <template #extra>
+          <NPopconfirm @positive-click="removeChecked">
+            <template #trigger>
+              <NButton size="small" type="error" ghost :disabled="!checkedKeys.length">
+                批量删除
+                <template v-if="checkedKeys.length">（已选 {{ checkedKeys.length }}）</template>
+              </NButton>
+            </template>
+            确认删除勾选的 {{ checkedKeys.length }} 条授权事项？仅删除选中记录，演示态刷新后还原。
+          </NPopconfirm>
+        </template>
         <NDataTable
           class="dt"
           :columns="columns"
@@ -308,6 +371,8 @@ const columns = [
           size="small"
           :pagination="false"
           :row-key="(a: AuthMatrixRow) => a.id"
+          :checked-row-keys="checkedKeys"
+          @update:checked-row-keys="onCheckedRowKeys"
         >
           <template #empty>
             <NEmpty description="暂无授权事项" size="small" />
@@ -464,14 +529,6 @@ const columns = [
 .chain,
 .dt :deep(.chain) {
   color: var(--pv-text-2);
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

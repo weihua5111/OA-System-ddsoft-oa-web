@@ -5,8 +5,7 @@
  * 支持当前用户修改个人资料、头像、签名、身份证等
  */
 import { onMounted, reactive, ref } from 'vue';
-// 20261126-chenweihua：拦截可执行文件
-import { beforeUploadGuard } from '@/utils/upload-guard';
+import { createUploadRequest } from '@/service/api/unified-upload';
 import {
   NButton,
   NCard,
@@ -20,9 +19,9 @@ import {
   NUpload,
   useMessage
 } from 'naive-ui';
-import type { UploadFileInfo } from 'naive-ui';
 import { resolveImStaticUrl } from '../../utils/media-url';
 import * as addressBookApi from '../api';
+import type { UserEditForm } from '../types';
 
 const message = useMessage();
 
@@ -59,10 +58,27 @@ const backcardPreviewUrl = ref('');
 /** 上传加载状态 */
 const uploadLoading = ref(false);
 
-/** 上传配置 */
-const uploadHeaders = {};
-const uploadAction = '/api/flow/FileUploadServer/uploadFile';
-const uploadData = { direName: 'userAvatar' };
+/** 20261227-chenweihua：统一上传入口返回 fileHref，替代已下线的 /api/flow/FileUploadServer/uploadFile */
+const avatarUploadRequest = createUploadRequest('im', result => {
+  formData.photo = result.fileHref;
+  avatarPreviewUrl.value = resolveImStaticUrl(result.fileHref);
+  message.success('头像上传成功');
+});
+const autographUploadRequest = createUploadRequest('im', result => {
+  formData.autographPhoto = result.fileHref;
+  autographPreviewUrl.value = resolveImStaticUrl(result.fileHref);
+  message.success('签名上传成功');
+});
+const frontcardUploadRequest = createUploadRequest('im', result => {
+  formData.frontcardImage = result.fileHref;
+  frontcardPreviewUrl.value = resolveImStaticUrl(result.fileHref);
+  message.success('身份证正面上传成功');
+});
+const backcardUploadRequest = createUploadRequest('im', result => {
+  formData.backcardImage = result.fileHref;
+  backcardPreviewUrl.value = resolveImStaticUrl(result.fileHref);
+  message.success('身份证反面上传成功');
+});
 
 /** 身份证验证正则 */
 const idCardRules =
@@ -121,7 +137,7 @@ async function handleSubmit() {
   submitting.value = true;
 
   try {
-    const submitData = {
+    const submitData: UserEditForm = {
       id: formData.id,
       name: formData.name,
       mobile: formData.mobile,
@@ -135,7 +151,7 @@ async function handleSubmit() {
       backcardImage: formData.backcardImage
     };
 
-    await addressBookApi.fetchUpdateUser(submitData as any);
+    await addressBookApi.fetchUpdateUser(submitData);
     message.success('保存成功');
     loadUserInfo();
   } catch (error) {
@@ -144,105 +160,6 @@ async function handleSubmit() {
   } finally {
     submitting.value = false;
   }
-}
-
-/** 上传前验证 */
-function beforeUpload(file: File) {
-  // 20261126-chenweihua：拦截可执行文件（NUpload 实参为 { file }，兼容取内层文件）
-  if (!beforeUploadGuard((file as any).file ?? file)) return false;
-  const isPicture = file.type === 'image/jpeg' || file.type === 'image/png' || file.type === 'image/bmp';
-  if (!isPicture) {
-    message.error('只能上传图片文件');
-  }
-  return isPicture;
-}
-
-/** 头像上传成功 */
-function handleAvatarUpload({ file, event }: { file: UploadFileInfo; event?: ProgressEvent }) {
-  uploadLoading.value = true;
-  const response = (event?.target as XMLHttpRequest)?.response;
-  if (response) {
-    try {
-      const res = JSON.parse(response);
-      if (res.code === '0') {
-        formData.photo = res.data.relativeUrl;
-        avatarPreviewUrl.value = resolveImStaticUrl(res.data.relativeUrl);
-        message.success('头像上传成功');
-      } else {
-        message.error(res.message || '上传失败');
-      }
-    } catch {
-      message.error('上传失败');
-    }
-  }
-  uploadLoading.value = false;
-  return false;
-}
-
-/** 签名上传成功 */
-function handleAutographUpload({ file, event }: { file: UploadFileInfo; event?: ProgressEvent }) {
-  uploadLoading.value = true;
-  const response = (event?.target as XMLHttpRequest)?.response;
-  if (response) {
-    try {
-      const res = JSON.parse(response);
-      if (res.code === '0') {
-        formData.autographPhoto = res.data.relativeUrl;
-        autographPreviewUrl.value = resolveImStaticUrl(res.data.relativeUrl);
-        message.success('签名上传成功');
-      } else {
-        message.error(res.message || '上传失败');
-      }
-    } catch {
-      message.error('上传失败');
-    }
-  }
-  uploadLoading.value = false;
-  return false;
-}
-
-/** 身份证正面上传成功 */
-function handleFrontCardUpload({ file, event }: { file: UploadFileInfo; event?: ProgressEvent }) {
-  uploadLoading.value = true;
-  const response = (event?.target as XMLHttpRequest)?.response;
-  if (response) {
-    try {
-      const res = JSON.parse(response);
-      if (res.code === '0') {
-        formData.frontcardImage = res.data.relativeUrl;
-        frontcardPreviewUrl.value = resolveImStaticUrl(res.data.relativeUrl);
-        message.success('身份证正面上传成功');
-      } else {
-        message.error(res.message || '上传失败');
-      }
-    } catch {
-      message.error('上传失败');
-    }
-  }
-  uploadLoading.value = false;
-  return false;
-}
-
-/** 身份证反面上传成功 */
-function handleBackCardUpload({ file, event }: { file: UploadFileInfo; event?: ProgressEvent }) {
-  uploadLoading.value = true;
-  const response = (event?.target as XMLHttpRequest)?.response;
-  if (response) {
-    try {
-      const res = JSON.parse(response);
-      if (res.code === '0') {
-        formData.backcardImage = res.data.relativeUrl;
-        backcardPreviewUrl.value = resolveImStaticUrl(res.data.relativeUrl);
-        message.success('身份证反面上传成功');
-      } else {
-        message.error(res.message || '上传失败');
-      }
-    } catch {
-      message.error('上传失败');
-    }
-  }
-  uploadLoading.value = false;
-  return false;
 }
 
 /** 删除头像 */
@@ -323,12 +240,8 @@ onMounted(() => {
             <NFormItem label="头像">
               <div class="upload-container">
                 <NUpload
-                  :action="uploadAction"
-                  :headers="uploadHeaders"
-                  :data="uploadData"
+                  :custom-request="avatarUploadRequest"
                   :show-file-list="false"
-                  :before-upload="beforeUpload"
-                  :on-success="handleAvatarUpload"
                   accept="image/*"
                 >
                   <div v-if="avatarPreviewUrl" class="upload-preview">
@@ -349,12 +262,8 @@ onMounted(() => {
             <NFormItem label="签名照片">
               <div class="upload-container">
                 <NUpload
-                  :action="uploadAction"
-                  :headers="uploadHeaders"
-                  :data="uploadData"
+                  :custom-request="autographUploadRequest"
                   :show-file-list="false"
-                  :before-upload="beforeUpload"
-                  :on-success="handleAutographUpload"
                   accept="image/*"
                 >
                   <div v-if="autographPreviewUrl" class="upload-preview">
@@ -380,12 +289,8 @@ onMounted(() => {
             <NFormItem label="身份证正面">
               <div class="upload-container">
                 <NUpload
-                  :action="uploadAction"
-                  :headers="uploadHeaders"
-                  :data="uploadData"
+                  :custom-request="frontcardUploadRequest"
                   :show-file-list="false"
-                  :before-upload="beforeUpload"
-                  :on-success="handleFrontCardUpload"
                   accept="image/*"
                 >
                   <div v-if="frontcardPreviewUrl" class="upload-preview large">
@@ -406,12 +311,8 @@ onMounted(() => {
             <NFormItem label="身份证反面">
               <div class="upload-container">
                 <NUpload
-                  :action="uploadAction"
-                  :headers="uploadHeaders"
-                  :data="uploadData"
+                  :custom-request="backcardUploadRequest"
                   :show-file-list="false"
-                  :before-upload="beforeUpload"
-                  :on-success="handleBackCardUpload"
                   accept="image/*"
                 >
                   <div v-if="backcardPreviewUrl" class="upload-preview large">

@@ -5,20 +5,24 @@
 // 进度与状态；支持填写整改措施、上传进度说明与模拟附件、提交验收；点击进入整改跟踪详情。
 import { defineOptions, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NButton, NEmpty, NInput, NModal, NPopconfirm, NRadio, NRadioGroup, NSpin, NTag } from 'naive-ui';
+import { NButton, NEmpty, NInput, NInputNumber, NModal, NPopconfirm, NRadio, NRadioGroup, NSpin, NTag } from 'naive-ui';
 import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
+import AiAdvice from '../components/AiAdvice.vue';
 import { remediationApi } from '../api/remediation-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { ISSUE_STATUS_MAP, REMEDY_STATUS_MAP, issueStatusTagType } from '../demo/ext/remediation-ext';
 import type { Issue, IssueStatus, RemedyStatus } from '../demo/ext/remediation-ext';
+import { c05Advice, downloadCsv, fileStamp } from '../demo/ext/depth-C05';
 
 defineOptions({ name: 'AuditRemedyMy' });
 
+const aiAdvice = c05Advice('remediation/my');
 const router = useRouter();
 
 const scope = ref<'mine' | 'dept' | 'all'>('mine');
 const loading = ref(false);
+const exporting = ref(false);
 const err = ref('');
 const tasks = ref<Issue[]>([]);
 
@@ -99,27 +103,91 @@ async function openMeasure(item: Issue): Promise<void> {
 }
 
 async function submitMeasure(): Promise<void> {
-  if (!measureModal.measureId) {
-    toastError('整改措施记录不存在');
-    return;
-  }
   if (!measureModal.measureText.trim()) {
     toastError('请填写整改措施内容');
     return;
   }
   measureModal.saving = true;
   try {
-    await remediationApi.measure.update(measureModal.measureId, {
-      measureText: measureModal.measureText,
-      progressNote: measureModal.progressNote
-    });
-    toastOk('整改措施已保存');
+    if (measureModal.measureId) {
+      await remediationApi.measure.update(measureModal.measureId, {
+        measureText: measureModal.measureText,
+        progressNote: measureModal.progressNote
+      });
+      toastOk('整改措施已保存');
+    } else {
+      await remediationApi.measure.create(measureModal.issueId, measureModal.measureText.trim());
+      toastOk('整改措施已新增');
+    }
     measureModal.show = false;
     await load();
   } catch (e) {
     toastError(e);
   } finally {
     measureModal.saving = false;
+  }
+}
+
+// ---------------- 进度更新 ----------------
+
+const progressModal = reactive({ show: false, saving: false, issueId: '', progress: 0, note: '' });
+
+function openProgress(item: Issue): void {
+  progressModal.issueId = item.id;
+  progressModal.progress = item.progress;
+  progressModal.note = '';
+  progressModal.show = true;
+}
+
+async function submitProgress(): Promise<void> {
+  if (progressModal.progress === null || progressModal.progress < 0 || progressModal.progress > 100) {
+    toastError('进度须为 0-100 的数字');
+    return;
+  }
+  if (!progressModal.note.trim()) {
+    toastError('请填写进展说明');
+    return;
+  }
+  progressModal.saving = true;
+  try {
+    await remediationApi.issue.progress(progressModal.issueId, progressModal.progress, progressModal.note.trim());
+    toastOk('进度已更新并写入轨迹');
+    progressModal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    progressModal.saving = false;
+  }
+}
+
+// ---------------- 导出当前视角任务 ----------------
+
+async function exportCsv(): Promise<void> {
+  if (!tasks.value.length) {
+    toastError('当前视角暂无可导出的任务');
+    return;
+  }
+  exporting.value = true;
+  try {
+    downloadCsv(
+      `我的整改任务-${scope.value}-${fileStamp()}.csv`,
+      ['问题编号', '标题', '单位', '责任人', '状态', '进度%', '整改期限', '是否逾期', '整改要求'],
+      tasks.value.map(i => [
+        i.id,
+        i.title,
+        i.unit,
+        i.owner,
+        ISSUE_STATUS_MAP[i.status],
+        i.progress,
+        i.deadline,
+        isOverdue(i) ? '是' : '否',
+        i.requirement
+      ])
+    );
+    toastOk(`已导出当前视角 ${tasks.value.length} 项任务（CSV）`);
+  } finally {
+    exporting.value = false;
   }
 }
 
@@ -167,15 +235,20 @@ async function submitAcceptance(item: Issue): Promise<void> {
 
 <template>
   <AuditPage title="我的整改任务" desc="按责任人 / 部门归集的整改任务，跟踪措施落地、佐证上传与验收提交">
+    <AiAdvice v-if="aiAdvice" :advice="aiAdvice" page-key="remediation/my" />
     <template #actions>
       <NRadioGroup :value="scope" size="small" @update:value="switchScope">
         <NRadio v-for="o in scopeOptions" :key="o.value" :value="o.value">{{ o.label }}</NRadio>
       </NRadioGroup>
+      <NButton size="small" :loading="exporting" @click="exportCsv">导出 CSV</NButton>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
     <NSpin :show="loading">
-      <div v-if="err" class="err">加载失败：{{ err }}</div>
+      <div v-if="err" class="err">
+        加载失败：{{ err }}
+        <NButton size="tiny" type="primary" text @click="load">重试</NButton>
+      </div>
 
       <div v-if="tasks.length" class="cards">
         <div v-for="item in tasks" :key="item.id" class="task-card">
@@ -209,6 +282,7 @@ async function submitAcceptance(item: Issue): Promise<void> {
           </div>
           <div class="card-ops">
             <NButton text type="primary" size="tiny" @click="openMeasure(item)">填写措施</NButton>
+            <NButton text type="primary" size="tiny" @click="openProgress(item)">更新进度</NButton>
             <NButton text type="primary" size="tiny" @click="openEvidence(item)">上传佐证</NButton>
             <NPopconfirm
               :disabled="item.status === 'PENDING_ACCEPT' || item.status === 'ACCEPTED' || item.status === 'CLOSED'"
@@ -234,12 +308,22 @@ async function submitAcceptance(item: Issue): Promise<void> {
       </div>
 
       <div v-else-if="!loading" class="empty-box">
-        <NEmpty description="暂无符合当前视角的整改任务" />
+        <NEmpty description="暂无符合当前视角的整改任务">
+          <template #extra>
+            <NButton size="small" @click="load">刷新</NButton>
+            <NButton size="small" type="primary" @click="switchScope('all')">查看全部任务</NButton>
+          </template>
+        </NEmpty>
       </div>
     </NSpin>
 
-    <!-- 填写整改措施 -->
-    <NModal v-model:show="measureModal.show" preset="card" title="填写整改措施" :style="{ width: '600px' }">
+    <!-- 填写 / 新增整改措施 -->
+    <NModal
+      v-model:show="measureModal.show"
+      preset="card"
+      :title="measureModal.measureId ? '填写整改措施' : '新增整改措施'"
+      :style="{ width: '600px' }"
+    >
       <div class="form-grid">
         <div class="f-row span2">
           <label>整改措施</label>
@@ -285,6 +369,47 @@ async function submitAcceptance(item: Issue): Promise<void> {
         <div class="m-foot">
           <NButton size="small" @click="evidenceModal.show = false">取消</NButton>
           <NButton size="small" type="primary" :loading="evidenceModal.saving" @click="submitEvidence">上传</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <!-- 更新进度 -->
+    <NModal v-model:show="progressModal.show" preset="card" title="更新整改进度" :style="{ width: '520px' }">
+      <div class="form-grid">
+        <div class="f-row span2">
+          <label>
+            当前进度(%)
+            <i>*</i>
+          </label>
+          <NInputNumber
+            v-model:value="progressModal.progress"
+            size="small"
+            :min="0"
+            :max="100"
+            :show-button="false"
+            style="width: 100%"
+          />
+        </div>
+        <div class="f-row span2">
+          <label>
+            进展说明
+            <i>*</i>
+          </label>
+          <NInput
+            v-model:value="progressModal.note"
+            type="textarea"
+            size="small"
+            :rows="3"
+            placeholder="说明本次进展、已完成事项与下一步计划"
+          />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="progressModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="progressModal.saving" @click="submitProgress">
+            保存并留痕
+          </NButton>
         </div>
       </template>
     </NModal>

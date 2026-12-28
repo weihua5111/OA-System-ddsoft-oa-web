@@ -15,10 +15,12 @@ import {
 } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import { penOpsApi } from '../api/pen-ops-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { LOOP_STAGE_MAP, LOOP_STAGE_ORDER, LOOP_STATUS_MAP } from '../demo/ext/pen-ops';
 import type { LoopStage, LoopStatus, PenLoop } from '../demo/ext/pen-ops';
+import { DepthFormDrawer, DepthTrailTimeline, useDepthTrail } from '../demo/ext/depth-C09';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditPenLoop' });
@@ -152,6 +154,133 @@ async function openDrawer(l: PenLoop): Promise<void> {
   }
 }
 
+const { trailMap, log: logTrail } = useDepthTrail();
+
+const loopForm = reactive({
+  show: false,
+  saving: false,
+  editId: '',
+  model: {
+    source: '',
+    target: '',
+    ownerName: '',
+    dueDate: '',
+    amountWan: 0,
+    stage: 'DISCOVER' as LoopStage,
+    status: 'OPEN' as LoopStatus,
+    summary: ''
+  }
+});
+
+const loopFields = [
+  { key: 'source', label: '来源', required: true },
+  { key: 'target', label: '穿透对象', required: true },
+  { key: 'ownerName', label: '责任人', required: true },
+  { key: 'dueDate', label: '期限', type: 'date' as const, required: true },
+  { key: 'amountWan', label: '金额(万元)', type: 'number' as const, min: 0 },
+  { key: 'stage', label: '当前阶段', type: 'select' as const, options: STAGE_OPTIONS },
+  { key: 'status', label: '状态', type: 'select' as const, options: STATUS_OPTIONS },
+  { key: 'summary', label: '摘要', type: 'textarea' as const }
+];
+
+function openCreate(): void {
+  loopForm.editId = '';
+  loopForm.model = {
+    source: '审计穿透',
+    target: '',
+    ownerName: '',
+    dueDate: new Date().toISOString().slice(0, 10),
+    amountWan: 0,
+    stage: 'DISCOVER',
+    status: 'OPEN',
+    summary: ''
+  };
+  loopForm.show = true;
+}
+
+function openEdit(l: PenLoop): void {
+  loopForm.editId = l.id;
+  loopForm.model = {
+    source: l.source,
+    target: l.target,
+    ownerName: l.ownerName,
+    dueDate: l.dueDate,
+    amountWan: l.amountWan,
+    stage: l.stage,
+    status: l.status,
+    summary: l.summary
+  };
+  loopForm.show = true;
+}
+
+async function submitLoop(): Promise<void> {
+  loopForm.saving = true;
+  try {
+    if (loopForm.editId) {
+      await penOpsApi.loop.update(loopForm.editId, { ...loopForm.model });
+      logTrail(loopForm.editId, '编辑闭环记录', `更新「${loopForm.model.target}」`);
+      toastOk('闭环记录已更新（演示内存态）');
+      if (drawer.item?.id === loopForm.editId) await openDrawer({ id: loopForm.editId } as PenLoop);
+    } else {
+      const id = await penOpsApi.loop.create({ ...loopForm.model });
+      logTrail(id, '新增闭环记录', `登记「${loopForm.model.target}」`);
+      toastOk('闭环记录已登记（演示内存态，刷新复位）');
+    }
+    loopForm.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    loopForm.saving = false;
+  }
+}
+
+async function removeLoop(l: PenLoop): Promise<void> {
+  try {
+    await penOpsApi.loop.remove(l.id);
+    logTrail(l.id, '删除闭环记录', `删除「${l.target}」`);
+    toastOk('闭环记录已删除（演示内存态）');
+    if (drawer.item?.id === l.id) drawer.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+const noteModal = reactive({
+  show: false,
+  saving: false,
+  id: '',
+  model: { stage: 'CHECK' as LoopStage, note: '', operator: '' }
+});
+const noteFields = [
+  { key: 'stage', label: '所属阶段', type: 'select' as const, options: STAGE_OPTIONS, required: true },
+  { key: 'operator', label: '操作人', required: true },
+  { key: 'note', label: '进展说明', type: 'textarea' as const, required: true }
+];
+
+function openNote(l: PenLoop): void {
+  noteModal.id = l.id;
+  noteModal.model = { stage: l.stage, note: '', operator: l.ownerName };
+  noteModal.show = true;
+}
+
+async function submitNote(): Promise<void> {
+  noteModal.saving = true;
+  try {
+    await penOpsApi.loop.timelineAdd(noteModal.id, { ...noteModal.model });
+    logTrail(noteModal.id, '追加阶段记录', noteModal.model.note);
+    toastOk('阶段记录已追加（演示内存态）');
+    noteModal.show = false;
+    if (drawer.item?.id === noteModal.id) await openDrawer({ id: noteModal.id } as PenLoop);
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    noteModal.saving = false;
+  }
+}
+
 function csvCell(v: string | number): string {
   const s = String(v);
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
@@ -235,10 +364,20 @@ const loopColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 170,
+    width: 280,
+    fixed: 'right' as const,
     render: (l: PenLoop) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDrawer(l) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(l) }, () => '编辑'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeLoop(l) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除闭环记录「${l.target}」？`
+          }
+        ),
         h(
           NPopconfirm,
           { disabled: l.status === 'CLOSED', onPositiveClick: () => advance(l) },
@@ -267,6 +406,7 @@ onMounted(load);
 
 <template>
   <AuditPage title="穿透闭环" desc="穿透发现 → 线索登记 → 核查核实 → 整改落实 → 销号闭环全流程看板与记录跟踪">
+    <PageAiAdvice page-key="penetration/loop" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -301,6 +441,7 @@ onMounted(load);
         <NButton size="small" ghost type="primary" @click="exportRows">导出 CSV</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" type="primary" @click="openCreate">新增闭环记录</NButton>
     </template>
 
     <NSpin :show="loading">
@@ -327,6 +468,7 @@ onMounted(load);
       <PanelCard title="闭环记录列表">
         <template #extra>
           <span class="pc-note">共 {{ filtered.length }} 条</span>
+          <NButton size="tiny" type="primary" ghost @click="openCreate">新增</NButton>
           <NButton size="tiny" ghost type="primary" @click="exportRows">导出 CSV</NButton>
         </template>
         <NDataTable
@@ -403,9 +545,52 @@ onMounted(load);
               </div>
               <NEmpty v-else description="暂无阶段时间线" size="small" />
             </div>
+            <div class="d-block">
+              <label>维护留痕</label>
+              <DepthTrailTimeline :items="trailMap.get(drawer.item.id) || []" />
+            </div>
           </NSpin>
+          <template #footer>
+            <div class="drawer-footer">
+              <NButton size="small" @click="drawer.show = false">关闭</NButton>
+              <NButton size="small" type="primary" ghost @click="openNote(drawer.item)">追加阶段记录</NButton>
+              <NButton
+                size="small"
+                type="success"
+                ghost
+                :disabled="drawer.item.status === 'CLOSED'"
+                @click="advance(drawer.item)"
+              >
+                推进阶段
+              </NButton>
+              <NButton size="small" type="primary" @click="openEdit(drawer.item)">编辑</NButton>
+              <NPopconfirm @positive-click="removeLoop(drawer.item)">
+                <template #trigger>
+                  <NButton size="small" type="error" ghost>删除</NButton>
+                </template>
+                确认删除该闭环记录？
+              </NPopconfirm>
+            </div>
+          </template>
         </NDrawerContent>
       </NDrawer>
+
+      <DepthFormDrawer
+        v-model:show="loopForm.show"
+        :title="loopForm.editId ? '编辑闭环记录' : '新增闭环记录'"
+        :fields="loopFields"
+        :model="loopForm.model"
+        :saving="loopForm.saving"
+        @submit="submitLoop"
+      />
+      <DepthFormDrawer
+        v-model:show="noteModal.show"
+        title="追加阶段记录"
+        :fields="noteFields"
+        :model="noteModal.model"
+        :saving="noteModal.saving"
+        @submit="submitNote"
+      />
     </NSpin>
   </AuditPage>
 </template>
@@ -480,14 +665,6 @@ onMounted(load);
 .pc-note {
   font-size: 12px;
   color: var(--pv-muted);
-  white-space: nowrap;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
   white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
@@ -627,5 +804,11 @@ onMounted(load);
   font-size: 12px;
   color: var(--pv-text-2);
   line-height: 1.55;
+}
+.drawer-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
 }
 </style>

@@ -3,25 +3,66 @@
 // 检查任务列表筛选（检查方 / 状态 / 关键词）+ 资料清单（责任人 / 状态 / 到期）+ 问题清单与整改进度条；详情抽屉。
 // 数据出口：specialItInvApi.inspection。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDatePicker,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
-import { specialItInvApi } from '../api/special-it-inv-ext-api';
-import { errText, toastError } from '../feedback';
-import AuditFilterBar from '../components/AuditFilterBar.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import { c10SpecialItInvApi, specialItInvApi } from '../api/special-it-inv-ext-api';
+import { errText, toastError, toastOk } from '../feedback';
+import { createTraceMap, exportTableCsv, fileStamp, requireFields } from '../demo/ext/depth-C10';
 import {
   INSPECTOR_MAP,
   INSPECTOR_OPTIONS,
   INSP_STATUS_MAP,
   INSP_STATUS_OPTIONS,
+  type InspDoc,
   type InspInspector,
   type InspStatus,
   type InspectionTask
 } from '../demo/ext/special-it-inv';
+import SpecialMethodPanel from './parts/SpecialMethodPanel.vue';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditSpecialInspection' });
 
+const trails = createTraceMap();
+
+const INSP_NEXT: Record<InspStatus, { value: InspStatus; label: string }[]> = {
+  NOT_STARTED: [{ value: 'PREPARING', label: '启动准备' }],
+  PREPARING: [{ value: 'ONGOING', label: '进入迎检' }],
+  ONGOING: [{ value: 'CLOSED', label: '检查结束' }],
+  CLOSED: []
+};
+
+function dateToStr(ts: number | null): string {
+  if (!ts) return '';
+  const d = new Date(ts);
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${m}-${day}`;
+}
+
+function strToTs(s: string): number | null {
+  if (!s) return null;
+  const t = new Date(`${s}T00:00:00`).getTime();
+  return Number.isNaN(t) ? null : t;
+}
+
 const loading = ref(false);
-const err = ref('');
+const loadError = ref('');
 const rows = ref<InspectionTask[]>([]);
 
 const query = reactive({
@@ -78,12 +119,12 @@ function docStatusText(status: 'READY' | 'PENDING' | 'OVERDUE'): string {
 
 async function load(): Promise<void> {
   loading.value = true;
-  err.value = '';
+  loadError.value = '';
   try {
     const page = await specialItInvApi.inspection.page({ pageNum: 1, pageSize: 500 });
     rows.value = page.rows || [];
   } catch (e) {
-    err.value = errText(e);
+    loadError.value = errText(e);
     rows.value = [];
   } finally {
     loading.value = false;
@@ -109,8 +150,245 @@ async function openDetail(item: InspectionTask): Promise<void> {
   try {
     detail.item = await specialItInvApi.inspection.detail(item.id);
     detail.show = true;
-  } catch (e) {
-    toastError(e);
+  } catch (err) {
+    toastError(err);
+  }
+}
+
+async function refreshDetail(id: string): Promise<void> {
+  if (detail.show && detail.item?.id === id) detail.item = await specialItInvApi.inspection.detail(id);
+}
+
+// ---------------- 任务维护 ----------------
+
+const formModal = reactive({
+  show: false,
+  saving: false,
+  editingId: '',
+  form: {
+    code: '',
+    inspector: 'AUDIT_OFFICE' as InspInspector,
+    theme: '',
+    startTs: null as number | null,
+    endTs: null as number | null,
+    owner: '',
+    note: ''
+  }
+});
+
+function openCreate(): void {
+  formModal.editingId = '';
+  formModal.form = { code: '', inspector: 'AUDIT_OFFICE', theme: '', startTs: null, endTs: null, owner: '', note: '' };
+  formModal.show = true;
+}
+
+function openEdit(r: InspectionTask): void {
+  formModal.editingId = r.id;
+  formModal.form = {
+    code: r.code,
+    inspector: r.inspector,
+    theme: r.theme,
+    startTs: strToTs(r.startDate),
+    endTs: strToTs(r.endDate),
+    owner: r.owner,
+    note: r.note
+  };
+  formModal.show = true;
+}
+
+async function submitForm(): Promise<void> {
+  const f = formModal.form;
+  const startDate = dateToStr(f.startTs);
+  const endDate = dateToStr(f.endTs);
+  const msg = requireFields([
+    { label: '检查主题', value: f.theme },
+    { label: '开始日期', value: startDate },
+    { label: '结束日期', value: endDate }
+  ]);
+  if (msg) {
+    toastError(msg);
+    return;
+  }
+  if (endDate < startDate) {
+    toastError('结束日期不能早于开始日期');
+    return;
+  }
+  formModal.saving = true;
+  try {
+    const cmd = {
+      code: f.code,
+      inspector: f.inspector,
+      theme: f.theme,
+      startDate,
+      endDate,
+      owner: f.owner,
+      note: f.note
+    };
+    if (formModal.editingId) {
+      await c10SpecialItInvApi.inspection.update(formModal.editingId, cmd);
+      trails.push(formModal.editingId, '编辑检查任务', { note: f.theme });
+      toastOk('任务已更新');
+      await refreshDetail(formModal.editingId);
+    } else {
+      const id = await c10SpecialItInvApi.inspection.create(cmd);
+      trails.ensure(id, [{ time: '', operator: '当前用户', action: '新增检查任务', note: f.theme }]);
+      toastOk('检查任务已新增（演示内存态，刷新复位）');
+    }
+    formModal.show = false;
+    await load();
+  } catch (err) {
+    toastError(err);
+  } finally {
+    formModal.saving = false;
+  }
+}
+
+async function removeRow(r: InspectionTask): Promise<void> {
+  try {
+    await c10SpecialItInvApi.inspection.remove(r.id);
+    toastOk(`任务 ${r.code} 已删除`);
+    if (detail.item?.id === r.id) detail.show = false;
+    await load();
+  } catch (err) {
+    toastError(err);
+  }
+}
+
+async function changeStatus(r: InspectionTask, status: InspStatus): Promise<void> {
+  try {
+    await c10SpecialItInvApi.inspection.status(r.id, status);
+    trails.push(r.id, `状态流转为${INSP_STATUS_MAP[status]}`);
+    toastOk(`状态已更新为${INSP_STATUS_MAP[status]}`);
+    await load();
+    await refreshDetail(r.id);
+  } catch (err) {
+    toastError(err);
+  }
+}
+
+function exportCsv(): void {
+  if (!filtered.value.length) {
+    toastError('当前筛选结果为空');
+    return;
+  }
+  exportTableCsv(
+    `迎检任务台账-${fileStamp()}.csv`,
+    [
+      { title: '编号', key: 'code' },
+      { title: '检查方', render: (r: InspectionTask) => INSPECTOR_MAP[r.inspector] },
+      { title: '检查主题', key: 'theme' },
+      { title: '开始日期', key: 'startDate' },
+      { title: '结束日期', key: 'endDate' },
+      { title: '资料数', render: (r: InspectionTask) => r.docs.length },
+      { title: '问题数', key: 'issueCount' },
+      { title: '整改进度(%)', key: 'remediationProgress' },
+      { title: '状态', render: (r: InspectionTask) => INSP_STATUS_MAP[r.status] },
+      { title: '责任人', key: 'owner' },
+      { title: '备注', key: 'note' }
+    ],
+    filtered.value
+  );
+  toastOk(`已导出 ${filtered.value.length} 个检查任务（CSV）`);
+}
+
+// ---------------- 资料清单子表 ----------------
+
+const docModal = reactive({
+  show: false,
+  saving: false,
+  taskId: '',
+  index: -1,
+  form: { name: '', owner: '', dueTs: null as number | null, status: 'PENDING' as InspDoc['status'] }
+});
+
+function openDocCreate(t: InspectionTask): void {
+  docModal.taskId = t.id;
+  docModal.index = -1;
+  docModal.form = { name: '', owner: t.owner, dueTs: null, status: 'PENDING' };
+  docModal.show = true;
+}
+
+function openDocEdit(t: InspectionTask, index: number): void {
+  const d = t.docs[index];
+  docModal.taskId = t.id;
+  docModal.index = index;
+  docModal.form = { name: d.name, owner: d.owner, dueTs: strToTs(d.dueDate), status: d.status };
+  docModal.show = true;
+}
+
+async function submitDoc(): Promise<void> {
+  const f = docModal.form;
+  if (!f.name.trim()) {
+    toastError('请填写资料名称');
+    return;
+  }
+  const doc: InspDoc = { name: f.name.trim(), owner: f.owner.trim(), dueDate: dateToStr(f.dueTs), status: f.status };
+  docModal.saving = true;
+  try {
+    if (docModal.index >= 0) {
+      await c10SpecialItInvApi.inspection.docUpdate(docModal.taskId, docModal.index, doc);
+      trails.push(docModal.taskId, '编辑资料项', { note: doc.name });
+    } else {
+      await c10SpecialItInvApi.inspection.docAdd(docModal.taskId, doc);
+      trails.push(docModal.taskId, '新增资料项', { note: doc.name });
+    }
+    toastOk('资料项已保存');
+    docModal.show = false;
+    await load();
+    await refreshDetail(docModal.taskId);
+  } catch (err) {
+    toastError(err);
+  } finally {
+    docModal.saving = false;
+  }
+}
+
+async function removeDoc(t: InspectionTask, index: number): Promise<void> {
+  try {
+    await c10SpecialItInvApi.inspection.docRemove(t.id, index);
+    trails.push(t.id, '删除资料项', { note: t.docs[index]?.name });
+    toastOk('资料项已删除');
+    await load();
+    await refreshDetail(t.id);
+  } catch (err) {
+    toastError(err);
+  }
+}
+
+// ---------------- 整改进度 ----------------
+
+const progressModal = reactive({ show: false, saving: false, taskId: '', progress: 0, issueCount: 0 });
+
+function openProgress(t: InspectionTask): void {
+  progressModal.taskId = t.id;
+  progressModal.progress = t.remediationProgress;
+  progressModal.issueCount = t.issueCount;
+  progressModal.show = true;
+}
+
+async function submitProgress(): Promise<void> {
+  if (progressModal.progress == null || progressModal.progress < 0 || progressModal.progress > 100) {
+    toastError('整改进度须为 0-100');
+    return;
+  }
+  progressModal.saving = true;
+  try {
+    await c10SpecialItInvApi.inspection.progress(
+      progressModal.taskId,
+      progressModal.progress,
+      progressModal.issueCount
+    );
+    trails.push(progressModal.taskId, '更新整改进度', {
+      note: `进度 ${progressModal.progress}%，问题 ${progressModal.issueCount} 项`
+    });
+    toastOk('整改进度已更新');
+    progressModal.show = false;
+    await load();
+    await refreshDetail(progressModal.taskId);
+  } catch (err) {
+    toastError(err);
+  } finally {
+    progressModal.saving = false;
   }
 }
 
@@ -165,10 +443,37 @@ const inspectionColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 90,
+    width: 260,
+    fixed: 'right' as const,
     render: (r: InspectionTask) =>
       h('div', { class: 'ops' }, [
-        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情')
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
+        r.status !== 'CLOSED'
+          ? h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑')
+          : null,
+        r.status !== 'CLOSED'
+          ? h(NButton, { text: true, type: 'info', size: 'tiny', onClick: () => openProgress(r) }, () => '进度')
+          : null,
+        ...INSP_NEXT[r.status].map(a =>
+          h(
+            NPopconfirm,
+            { onPositiveClick: () => changeStatus(r, a.value) },
+            {
+              trigger: () => h(NButton, { text: true, type: 'warning', size: 'tiny' }, () => a.label),
+              default: () => `确认流转为「${INSP_STATUS_MAP[a.value]}」？非法流转将被阻断。`
+            }
+          )
+        ),
+        r.status !== 'CLOSED'
+          ? h(
+              NPopconfirm,
+              { onPositiveClick: () => removeRow(r) },
+              {
+                trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+                default: () => `确认删除任务 ${r.code}？仅作用于演示内存态。`
+              }
+            )
+          : null
       ])
   }
 ];
@@ -176,6 +481,7 @@ const inspectionColumns = [
 
 <template>
   <AuditPage title="迎检管理" desc="外部检查任务对接、资料归集、问题导入与整改进度跟踪">
+    <PageAiAdvice page-key="special/inspection" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -185,7 +491,7 @@ const inspectionColumns = [
           placeholder="检查方"
           clearable
           :options="INSPECTOR_OPTIONS"
-          style="width: 130px"
+          class="w-130px"
           @update:value="search"
         />
         <NSelect
@@ -194,7 +500,7 @@ const inspectionColumns = [
           placeholder="任务状态"
           clearable
           :options="INSP_STATUS_OPTIONS"
-          style="width: 120px"
+          class="w-120px"
           @update:value="search"
         />
         <NInput
@@ -202,13 +508,15 @@ const inspectionColumns = [
           size="small"
           placeholder="检查主题 / 编号"
           clearable
-          style="width: 240px"
+          class="w-240px"
           @keyup.enter="search"
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportCsv">导出 CSV</NButton>
+      <NButton size="small" type="primary" @click="openCreate">新增检查任务</NButton>
     </template>
 
     <div class="kpi-row">
@@ -230,7 +538,7 @@ const inspectionColumns = [
       </div>
     </div>
 
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
+    <div v-if="loadError" class="err">加载失败：{{ loadError }}</div>
 
     <div class="card">
       <NSpin :show="loading">
@@ -244,7 +552,9 @@ const inspectionColumns = [
           :row-key="(r: InspectionTask) => r.id"
         >
           <template #empty>
-            <NEmpty description="暂无检查任务" size="small" />
+            <NEmpty description="暂无检查任务，可新增迎检任务" size="small">
+              <NButton size="small" type="primary" @click="openCreate">新增检查任务</NButton>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -285,33 +595,243 @@ const inspectionColumns = [
         </div>
 
         <div class="d-block">
-          <label>整改进度</label>
+          <label>
+            整改进度
+            <NButton
+              v-if="detail.item.status !== 'CLOSED'"
+              size="tiny"
+              quaternary
+              type="primary"
+              @click="openProgress(detail.item)"
+            >
+              更新进度
+            </NButton>
+          </label>
           <div class="bar-track bar-lg">
             <div class="bar-fill" :style="{ width: `${detail.item.remediationProgress}%` }" />
+          </div>
+          <div class="score-note">
+            问题 {{ detail.item.issueCount }} 项 · 进度 {{ detail.item.remediationProgress }}%
           </div>
         </div>
 
         <div class="d-block">
-          <label>资料清单</label>
-          <div v-for="doc in detail.item.docs" :key="doc.name" class="doc-row">
+          <label>
+            资料清单（{{ detail.item.docs.length }}）
+            <NButton
+              v-if="detail.item.status !== 'CLOSED'"
+              size="tiny"
+              quaternary
+              type="primary"
+              @click="openDocCreate(detail.item)"
+            >
+              新增资料
+            </NButton>
+          </label>
+          <div v-for="(doc, idx) in detail.item.docs" :key="`${doc.name}-${idx}`" class="doc-row">
             <div class="doc-main">
               <span class="doc-name">{{ doc.name }}</span>
-              <span class="doc-owner">责任人 {{ doc.owner }}</span>
+              <span class="doc-owner">责任人 {{ doc.owner }} · 到期 {{ doc.dueDate || '未设' }}</span>
             </div>
             <div class="doc-side">
-              <span class="doc-due">到期 {{ doc.dueDate }}</span>
               <NTag size="small" :bordered="false" :type="docTagType(doc.status)">{{ docStatusText(doc.status) }}</NTag>
+              <span v-if="detail.item.status !== 'CLOSED'" class="doc-ops">
+                <NButton size="tiny" text type="primary" @click="openDocEdit(detail.item!, idx)">编辑</NButton>
+                <NPopconfirm @positive-click="removeDoc(detail.item!, idx)">
+                  <template #trigger>
+                    <NButton size="tiny" text type="error">删除</NButton>
+                  </template>
+                  确认删除该资料项？
+                </NPopconfirm>
+              </span>
             </div>
           </div>
-          <NEmpty v-if="!detail.item.docs.length" description="暂无资料清单" size="small" />
+          <NEmpty v-if="!detail.item.docs.length" description="暂无资料清单，可新增迎检资料" size="small">
+            <NButton
+              v-if="detail.item.status !== 'CLOSED'"
+              size="tiny"
+              type="primary"
+              @click="openDocCreate(detail.item)"
+            >
+              新增资料
+            </NButton>
+          </NEmpty>
         </div>
 
         <div class="d-block">
           <label>备注说明</label>
-          <p>{{ detail.item.note }}</p>
+          <p>{{ detail.item.note || '—' }}</p>
         </div>
+
+        <div class="d-block">
+          <label>操作轨迹（演示内存态）</label>
+          <ul class="trace-list">
+            <li v-for="(t, i) in trails.map[detail.item.id] || []" :key="i">
+              <span class="trace-time">{{ t.time }}</span>
+              <span class="trace-action">{{ t.action }}</span>
+              <span class="trace-meta">
+                {{ t.operator }}
+                <template v-if="t.note">· {{ t.note }}</template>
+              </span>
+            </li>
+            <li v-if="!(trails.map[detail.item.id] || []).length" class="trace-empty">暂无写操作轨迹</li>
+          </ul>
+        </div>
+
+        <template #footer>
+          <div class="drawer-foot">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton v-if="detail.item.status !== 'CLOSED'" size="small" type="primary" @click="openEdit(detail.item!)">
+              编辑任务
+            </NButton>
+            <NButton
+              v-if="detail.item.status !== 'CLOSED'"
+              size="small"
+              type="info"
+              @click="openProgress(detail.item!)"
+            >
+              更新进度
+            </NButton>
+            <NPopconfirm
+              v-for="a in INSP_NEXT[detail.item.status]"
+              :key="a.value"
+              @positive-click="changeStatus(detail.item!, a.value)"
+            >
+              <template #trigger>
+                <NButton size="small" type="warning">{{ a.label }}</NButton>
+              </template>
+              确认流转为「{{ INSP_STATUS_MAP[a.value] }}」？
+            </NPopconfirm>
+            <NPopconfirm
+              v-if="detail.item.status !== 'CLOSED'"
+              :positive-button-props="{ type: 'error' }"
+              @positive-click="removeRow(detail.item!)"
+            >
+              <template #trigger>
+                <NButton size="small" type="error" ghost>删除</NButton>
+              </template>
+              确认删除该检查任务？仅作用于演示内存态。
+            </NPopconfirm>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
+
+    <NModal
+      v-model:show="formModal.show"
+      preset="card"
+      :title="formModal.editingId ? '编辑检查任务' : '新增检查任务'"
+      class="w-600px"
+    >
+      <div class="form-grid">
+        <div class="f-row">
+          <label>任务编号</label>
+          <NInput v-model:value="formModal.form.code" size="small" placeholder="留空自动生成" />
+        </div>
+        <div class="f-row">
+          <label>检查方</label>
+          <NSelect v-model:value="formModal.form.inspector" size="small" :options="INSPECTOR_OPTIONS" />
+        </div>
+        <div class="f-row span2">
+          <label>
+            检查主题
+            <i>*</i>
+          </label>
+          <NInput v-model:value="formModal.form.theme" size="small" />
+        </div>
+        <div class="f-row">
+          <label>
+            开始日期
+            <i>*</i>
+          </label>
+          <NDatePicker v-model:value="formModal.form.startTs" type="date" size="small" clearable class="w-full" />
+        </div>
+        <div class="f-row">
+          <label>
+            结束日期
+            <i>*</i>
+          </label>
+          <NDatePicker v-model:value="formModal.form.endTs" type="date" size="small" clearable class="w-full" />
+        </div>
+        <div class="f-row span2">
+          <label>责任人</label>
+          <NInput v-model:value="formModal.form.owner" size="small" />
+        </div>
+        <div class="f-row span2">
+          <label>备注</label>
+          <NInput v-model:value="formModal.form.note" type="textarea" size="small" :rows="2" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="formModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="formModal.saving" @click="submitForm">保存</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <NModal
+      v-model:show="docModal.show"
+      preset="card"
+      :title="docModal.index >= 0 ? '编辑资料项' : '新增资料项'"
+      class="w-520px"
+    >
+      <div class="form-grid">
+        <div class="f-row span2">
+          <label>
+            资料名称
+            <i>*</i>
+          </label>
+          <NInput v-model:value="docModal.form.name" size="small" />
+        </div>
+        <div class="f-row">
+          <label>责任人</label>
+          <NInput v-model:value="docModal.form.owner" size="small" />
+        </div>
+        <div class="f-row">
+          <label>到期日期</label>
+          <NDatePicker v-model:value="docModal.form.dueTs" type="date" size="small" clearable class="w-full" />
+        </div>
+        <div class="f-row span2">
+          <label>准备状态</label>
+          <NSelect
+            v-model:value="docModal.form.status"
+            size="small"
+            :options="[
+              { label: '待准备', value: 'PENDING' },
+              { label: '就绪', value: 'READY' },
+              { label: '已逾期', value: 'OVERDUE' }
+            ]"
+          />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="docModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="docModal.saving" @click="submitDoc">保存</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <NModal v-model:show="progressModal.show" preset="card" title="更新整改进度" class="w-460px">
+      <div class="form-grid single">
+        <div class="f-row">
+          <label>进度(%)</label>
+          <NInputNumber v-model:value="progressModal.progress" size="small" :min="0" :max="100" class="w-full" />
+        </div>
+        <div class="f-row">
+          <label>问题数</label>
+          <NInputNumber v-model:value="progressModal.issueCount" size="small" :min="0" class="w-full" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="progressModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="progressModal.saving" @click="submitProgress">保存</NButton>
+        </div>
+      </template>
+    </NModal>
+    <SpecialMethodPanel type-key="special/inspection" />
   </AuditPage>
 </template>
 
@@ -353,14 +873,6 @@ const inspectionColumns = [
   border-radius: var(--pv-radius);
   padding: 12px 16px 16px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -553,5 +1065,79 @@ const inspectionColumns = [
   font-size: 11px;
   color: var(--pv-muted);
   font-variant-numeric: tabular-nums;
+}
+.doc-ops {
+  display: inline-flex;
+  gap: 8px;
+}
+.score-note {
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--pv-muted);
+}
+.m-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.drawer-foot {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.form-grid.single {
+  grid-template-columns: 1fr;
+}
+.f-row {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+}
+.f-row.span2 {
+  grid-column: 1 / -1;
+}
+.f-row label {
+  color: var(--pv-text-2);
+}
+.f-row label i {
+  color: var(--pv-error);
+  font-style: normal;
+}
+.trace-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.trace-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--pv-muted);
+  padding: 6px 8px;
+  background: var(--pv-fill);
+  border-radius: var(--pv-radius-sm);
+}
+.trace-time {
+  font-variant-numeric: tabular-nums;
+  color: var(--pv-text-2);
+}
+.trace-action {
+  color: var(--pv-text);
+  font-weight: 600;
+}
+.trace-empty {
+  justify-content: center;
 }
 </style>

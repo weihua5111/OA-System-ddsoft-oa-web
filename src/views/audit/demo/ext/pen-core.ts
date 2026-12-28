@@ -1257,6 +1257,55 @@ export function modelCreate(cmd: PenModelCmd): string {
   return id;
 }
 
+/** C09 深度维护：编辑穿透模型（保留 id/code/状态/命中） */
+export function modelUpdate(id: string, cmd: Partial<PenModelCmd>): void {
+  const m = penCoreState.models.find(x => x.id === id);
+  if (!m) throw new Error('AUD-PEN-404 穿透模型不存在');
+  if (cmd.name !== undefined) {
+    const name = cmd.name.trim();
+    if (!name) throw new Error('AUD-PEN-400 模型名称不能为空');
+    m.name = name;
+  }
+  if (cmd.coverageLevels) m.coverageLevels = [...cmd.coverageLevels];
+  if (cmd.ruleCount !== undefined) m.ruleCount = Number(cmd.ruleCount) || 0;
+  if (cmd.ownerName !== undefined) m.ownerName = cmd.ownerName || '未指派';
+  if (cmd.description !== undefined) m.description = cmd.description;
+  m.updatedAt = '2026-12-27';
+}
+
+/** C09 深度维护：删除穿透模型及其命中记录 */
+export function modelRemove(id: string): void {
+  const idx = penCoreState.models.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-PEN-404 穿透模型不存在');
+  penCoreState.models.splice(idx, 1);
+}
+
+/** C09 深度维护：新增模型命中记录 */
+export function modelHitCreate(modelId: string, hit: Omit<PenModelHit, 'id'>): string {
+  const m = penCoreState.models.find(x => x.id === modelId);
+  if (!m) throw new Error('AUD-PEN-404 穿透模型不存在');
+  const id = `PEN-HIT-${String(m.hits.length + 1).padStart(3, '0')}-${Date.now().toString(36).slice(-4)}`;
+  m.hits.unshift({ id, ...hit });
+  m.hitCount += 1;
+  return id;
+}
+
+/** C09 深度维护：编辑命中记录 */
+export function modelHitUpdate(modelId: string, hitId: string, patch: Partial<Omit<PenModelHit, 'id'>>): void {
+  const m = penCoreState.models.find(x => x.id === modelId);
+  const hit = m?.hits.find(x => x.id === hitId);
+  if (!m || !hit) throw new Error('AUD-PEN-404 命中记录不存在');
+  Object.assign(hit, patch);
+}
+
+/** C09 深度维护：删除命中记录 */
+export function modelHitRemove(modelId: string, hitId: string): void {
+  const m = penCoreState.models.find(x => x.id === modelId);
+  if (!m) throw new Error('AUD-PEN-404 穿透模型不存在');
+  m.hits = m.hits.filter(x => x.id !== hitId);
+  m.hitCount = Math.max(0, m.hitCount - 1);
+}
+
 // ---------------- 层级穿透 ----------------
 
 export function hierarchyLevels(): PenHierLevel[] {

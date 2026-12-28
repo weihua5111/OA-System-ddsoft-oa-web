@@ -13,10 +13,15 @@ import type { DataTableColumns } from 'naive-ui';
 import { resourceApi } from '@/service/api/reservation';
 import AdminCrud from '../../components/AdminCrud.vue';
 
+const STATUS_OPTIONS = [
+  { label: '启用', value: 'enabled' },
+  { label: '停用', value: 'disabled' }
+];
+
 const columns: DataTableColumns<Record<string, unknown>> = [
   { title: 'name', key: 'name', width: 180 },
-  { title: 'type', key: 'resourceType', width: 120 },
-  { title: 'kind', key: 'resourceKind', width: 120 },
+  { title: 'resourceType', key: 'resourceType', width: 120 },
+  { title: 'resourceKind', key: 'resourceKind', width: 120 },
   { title: 'status', key: 'status', width: 100 }
 ];
 
@@ -24,27 +29,28 @@ const fields: Api.Reservation.CrudField[] = [
   { key: 'name', label: 'name' },
   {
     key: 'resourceType',
-    label: 'type',
+    label: 'resourceType',
     type: 'select',
     options: [
-      { label: 'person', value: 'person' },
-      { label: 'asset', value: 'asset' },
-      { label: 'virtual', value: 'virtual' }
+      { label: '人员（按受约人库存）', value: 'person' },
+      { label: '设备资产（按实物库存）', value: 'asset' },
+      { label: '虚拟名额（按池容量）', value: 'virtual' }
     ]
   },
   {
     key: 'resourceKind',
-    label: 'kind',
+    label: 'resourceKind',
     type: 'select',
     options: [
-      { label: 'person', value: 'person' },
-      { label: 'room', value: 'room' },
-      { label: 'vehicle', value: 'vehicle' },
-      { label: 'equipment', value: 'equipment' },
-      { label: 'site', value: 'site' },
-      { label: 'quota', value: 'quota' }
+      { label: '人员', value: 'person' },
+      { label: '空间/房间', value: 'room' },
+      { label: '车辆', value: 'vehicle' },
+      { label: '设备', value: 'equipment' },
+      { label: '场地', value: 'site' },
+      { label: '名额池', value: 'quota' }
     ]
   },
+  { key: 'status', label: 'status', type: 'select', options: STATUS_OPTIONS },
   { key: 'summary', label: 'summary', type: 'textarea' }
 ];
 </script>
@@ -56,5 +62,8 @@ const fields: Api.Reservation.CrudField[] = [
     :on-remove="resourceApi.remove"
     :columns="columns"
     :fields="fields"
+    title="资源管理"
+    icon="box"
+    description="维护人员、场地设备与虚拟名额等受约资源的库存形态。"
   />
 </template>

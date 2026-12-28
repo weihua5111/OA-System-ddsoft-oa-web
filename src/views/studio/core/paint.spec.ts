@@ -227,7 +227,35 @@ describe('paintToCss', () => {
       'url(a.png) center / auto repeat-y'
     );
   });
+
+  // 20261227-chenweihua：AI 生成节点/历史草稿把 fill 写成裸颜色字符串时，画布必须仍能画出填充
+  it('裸颜色字符串按纯色处理，none/空串仍透明', () => {
+    expect(paintToCss('#bbf7d0')).toBe('#bbf7d0');
+    expect(paintToCss('  #bbf7d0  ')).toBe('#bbf7d0');
+    expect(paintToCss('rgb(1, 2, 3)')).toBe('rgb(1, 2, 3)');
+    expect(paintToCss('none')).toBe('transparent');
+    expect(paintToCss('transparent')).toBe('transparent');
+    expect(paintToCss('')).toBe('transparent');
+  });
+
+  it('渐变描边遇到字符串填充时不崩溃，并按纯色层参与 background', () => {
+    const grad = grepGradientStroke('#bbf7d0');
+    expect(grad?.background).toContain('linear-gradient(#bbf7d0, #bbf7d0) padding-box');
+    expect(grad?.background).toContain('border-box');
+  });
 });
+
+/** 辅助：构造一条渐变描边，填充用调用方给的原始值（可为字符串） */
+function grepGradientStroke(fill: string) {
+  return gradientStrokeStyle(
+    {
+      color: '#000',
+      width: 2,
+      paint: { type: 'linear', angle: 90, stops: [{ pos: 0, color: '#000' }, { pos: 1, color: '#fff' }] }
+    },
+    fill as unknown as Parameters<typeof gradientStrokeStyle>[1]
+  );
+}
 
 describe('shadowToCss / strokeToBorder / radiusToCss', () => {
   it('空阴影返回空串，调用方据此不写该属性', () => {

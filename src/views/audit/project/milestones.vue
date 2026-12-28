@@ -4,12 +4,14 @@
 // 计划与实际日期、责任人、状态、临近 / 超期预警；更新实际日期与状态；CSS 时间线展示。
 import { computed, defineOptions, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NButton, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import { NButton, NEmpty, NInput, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
 import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
+import AiAdvice from '../components/AiAdvice.vue';
 import { projectApi } from '../api/project-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { MILESTONE_ALERT_MAP, MILESTONE_STATUS_MAP } from '../demo/ext/project-ext';
+import { c04Advice, downloadCsv } from '../demo/ext/depth-C04';
 import type { AuditProject, Milestone, MilestoneAlert, MilestoneStatus } from '../demo/ext/project-ext';
 
 defineOptions({ name: 'AuditProjectMilestones' });
@@ -143,6 +145,36 @@ async function submitEdit(): Promise<void> {
     editModal.saving = false;
   }
 }
+
+async function removeMilestone(m: Milestone): Promise<void> {
+  try {
+    await projectApi.milestone.remove(m.id);
+    toastOk('未达成里程碑已删除');
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+function exportCsv(): void {
+  if (!rows.value.length) {
+    toastError('暂无里程碑可导出');
+    return;
+  }
+  downloadCsv(
+    `项目里程碑_${project.value?.code || pid}.csv`,
+    ['里程碑', '计划日期', '实际日期', '责任人', '状态', '预警级别'],
+    rows.value.map(m => [
+      m.name,
+      m.planDate,
+      m.actualDate || '',
+      m.owner,
+      MILESTONE_STATUS_MAP[m.status],
+      MILESTONE_ALERT_MAP[m.alert]
+    ])
+  );
+  toastOk(`已导出 ${rows.value.length} 个里程碑（CSV）`);
+}
 </script>
 
 <template>
@@ -150,8 +182,10 @@ async function submitEdit(): Promise<void> {
     title="项目里程碑"
     desc="项目关键节点计划与达成跟踪：立项、调查、方案、进场、结束、报告、签发、归档及临近 / 超期预警"
   >
+    <AiAdvice :advice="c04Advice('project/milestones')" page-key="project/milestones" />
     <template #actions>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" :disabled="!rows.length" @click="exportCsv">导出 CSV</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增里程碑</NButton>
     </template>
 
@@ -206,7 +240,16 @@ async function submitEdit(): Promise<void> {
                   <span>责任人 {{ m.owner }}</span>
                 </div>
                 <div class="tl-ops">
-                  <NButton text type="primary" size="tiny" @click="openEdit(m)">更新</NButton>
+                  <NButton text type="primary" size="tiny" @click="openEdit(m)">编辑</NButton>
+                  <NPopconfirm
+                    v-if="m.status === 'UPCOMING'"
+                    @positive-click="removeMilestone(m)"
+                  >
+                    <template #trigger>
+                      <NButton text type="error" size="tiny">删除</NButton>
+                    </template>
+                    确认删除未达成里程碑「{{ m.name }}」？已达成节点保留管控轨迹。
+                  </NPopconfirm>
                 </div>
               </div>
             </div>

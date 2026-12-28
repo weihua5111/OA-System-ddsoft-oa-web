@@ -2350,6 +2350,13 @@ export const useSystemDesignStore = defineStore('systemDesign', {
 
     /** 撤回消息 */
     async recallMessageAction(msgId: string) {
+      // 20261228 修复：local_ 前缀是客户端本地占位 ID，服务端主键不是它；此时发送请求尚未回包，
+      // 直接撤回会被后端判「消息不存在」，在前端先拦截并提示。
+      if (!msgId) return false;
+      if (String(msgId).startsWith('local_')) {
+        window.$message?.warning('消息发送中，请稍候再撤回');
+        return false;
+      }
       try {
         const res = await recallMessage({ msgId });
         const code = asLegacyEnvelope(res).code;

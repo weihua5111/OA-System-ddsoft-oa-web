@@ -6,6 +6,9 @@ import { computed, defineOptions, h, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { NButton, NCheckbox, NDataTable, NEmpty, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import GapAReadonlyBadge from '../components/gap/GapAReadonlyBadge.vue';
+import '../demo/ext/depth-advice-C03';
 import PanelCard from '../components/PanelCard.vue';
 import { stdExtraApi } from '../api/std-extra-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -221,6 +224,13 @@ const relationColumns = [
 
 <template>
   <AuditPage title="六维贯通关联视图" desc="以主对象为中心贯通制度 / 合规义务 / 手册条目 / 风险 / 控制 / RCM 矩阵">
+    <PageAiAdvice page-key="std/trace" />
+    <!-- 20261227 L2-A：六维贯通关联视图为只读分析，不做假表单 -->
+    <GapAReadonlyBadge
+      block
+      label="只读报表"
+      reason="本页为标准六维贯通关联分析视图，按维度展示标准、制度、流程、风险、控制与底稿的关联关系，仅支持维度切换、筛选与下钻查看，不提供新增、编辑、删除等维护入口；页面无提交、关闭、作废等状态流转，故不存在二次确认场景。"
+    />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -364,14 +374,6 @@ const relationColumns = [
   font-size: 12px;
   font-weight: 600;
   fill: var(--pv-text-2);
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

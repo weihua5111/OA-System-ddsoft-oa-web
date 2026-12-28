@@ -8,6 +8,7 @@
 import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useAppStore } from '@/store/modules/app';
+import { useSidebarCollapsed } from '@/composables/use-sidebar-collapsed';
 import ImSidebar from './components/ImSidebar.vue';
 import ImTopbar from './components/ImTopbar.vue';
 
@@ -15,6 +16,9 @@ const ThemeDrawer = defineAsyncComponent(() => import('@/layouts/modules/theme-d
 
 const route = useRoute();
 const appStore = useAppStore();
+
+/** 20261228-chenweihua：与侧栏/顶栏共享收起状态；收起后主内容左右不留白 */
+const sideCollapsed = useSidebarCollapsed('indicator');
 
 const pageTitle = computed(() => (route.meta.title as string) || '指标在线动态监测');
 
@@ -36,7 +40,7 @@ function openTheme(): void {
 </script>
 
 <template>
-  <div class="im-app page-root">
+  <div class="im-app page-root" :class="{ 'im-app--side-collapsed': sideCollapsed }">
     <!--
       page-root：外壳自己当布局后不再经过 GlobalContent，用户设系统背景时由该标记透出背景（见 global.css）。
       注释写在根元素内部：App.vue 的 RouterView 会向本页透传 class，保持单根避免属性继承告警。
@@ -139,6 +143,15 @@ function openTheme(): void {
   overflow-y: auto;
   padding: 12px;
   /* 右侧留白单独归零：外框 .im-app 已带右间距，内容区再留会双重留白 */
+  padding-right: 0;
+}
+
+/* 20261228-chenweihua：侧栏收起后主内容左右贴边、无左右留白；展开态保持原样（左侧有留白、右侧无留白） */
+/* 20261228-chenweihua：侧栏收起后保留外壳默认四周边距，使左右间距与上下间距一致；仅内容区去掉额外左右内边距 */
+.im-app--side-collapsed .im-content {
+  margin-left: 0;
+  margin-right: 0;
+  padding-left: 0;
   padding-right: 0;
 }
 </style>

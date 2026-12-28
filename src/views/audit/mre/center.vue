@@ -21,10 +21,12 @@ import {
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import LightTag from '../components/LightTag.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import { mreCoreApi } from '../api/mre-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { ClassifyHit, ClassifyInput, EventStage, MreEvent, ReqLevel, RiskType } from '../demo/ext/mre-core';
 import { LEVEL_MAP, RISK_TYPE_MAP, STAGE_MAP } from '../demo/ext/mre-core';
+import { DepthFormDrawer, downloadCsv } from '../demo/ext/depth-C09';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 // 类型适配：NInput 的 value/type 声明未覆盖 number 场景（运行时原生透传）；
@@ -205,9 +207,17 @@ function exportEventReport(): void {
   } else {
     lines.push('暂无处置过程记录。');
   }
-  lines.push('', '## 流转时间线', '', '| 节点 | 角色 | 应办时间 | 实际时间 | 意见 |', '| --- | --- | --- | --- | --- |');
+  lines.push(
+    '',
+    '## 流转时间线',
+    '',
+    '| 节点 | 角色 | 应办时间 | 实际时间 | 意见 |',
+    '| --- | --- | --- | --- | --- |'
+  );
   e.flow.forEach(f => {
-    lines.push(`| ${f.node} | ${f.role} | ${f.dueAt || '-'} | ${f.actualAt || '-'} | ${(f.opinion || '').replace(/\|/g, '/')} |`);
+    lines.push(
+      `| ${f.node} | ${f.role} | ${f.dueAt || '-'} | ${f.actualAt || '-'} | ${(f.opinion || '').replace(/\|/g, '/')} |`
+    );
   });
   lines.push('', '---', '', `由 DDSOFT-OA 重大经营风险事件模块导出：${nowText()}`);
   const blob = new Blob([`\uFEFF${lines.join('\n')}`], { type: 'text/markdown;charset=utf-8' });
@@ -387,6 +397,122 @@ function submitQuick(): void {
   quick.show = false;
 }
 
+// ---------------- 台账维护（页面演示内存态，刷新复位；流转轨迹复用 flow） ----------------
+
+const editModal = reactive({
+  show: false,
+  saving: false,
+  id: '',
+  model: {
+    name: '',
+    riskType: 'ASSET_LOSS' as RiskType,
+    org: '',
+    occurTime: '',
+    occurPlace: '',
+    lossAmount10k: 0,
+    respOrg: '',
+    respPerson: '',
+    impactDesc: ''
+  }
+});
+const editFields = [
+  { key: 'name', label: '事件名称', required: true },
+  { key: 'riskType', label: '事件类型', type: 'select' as const, options: riskTypeOptions },
+  { key: 'org', label: '发生单位', required: true },
+  { key: 'occurTime', label: '发生时间' },
+  { key: 'occurPlace', label: '发生地点' },
+  { key: 'lossAmount10k', label: '损失(万元)', type: 'number' as const, min: 0 },
+  { key: 'respOrg', label: '责任单位' },
+  { key: 'respPerson', label: '责任人' },
+  { key: 'impactDesc', label: '影响说明', type: 'textarea' as const }
+];
+
+function openEdit(e: MreEvent): void {
+  editModal.id = e.id;
+  editModal.model = {
+    name: e.name,
+    riskType: e.riskType,
+    org: e.org,
+    occurTime: e.occurTime,
+    occurPlace: e.occurPlace,
+    lossAmount10k: Number(e.lossAmount10k) || 0,
+    respOrg: e.respOrg,
+    respPerson: e.respPerson,
+    impactDesc: e.impactDesc
+  };
+  editModal.show = true;
+}
+
+function submitEdit(): void {
+  const m = editModal.model;
+  if (!m.name.trim() || !m.org.trim()) {
+    toastError('事件名称与发生单位必填');
+    return;
+  }
+  const target = events.value.find(x => x.id === editModal.id);
+  if (!target) {
+    toastError('事件不存在或已被删除');
+    editModal.show = false;
+    return;
+  }
+  Object.assign(target, { ...m, name: m.name.trim(), org: m.org.trim() });
+  target.flow.push({
+    node: '信息编辑',
+    role: '当前经办人',
+    dueAt: '',
+    actualAt: nowText(),
+    opinion: '台账信息经编辑更新（前端演示内存态，刷新复位）',
+    overdue: false
+  });
+  if (detail.item?.id === target.id) detail.item = target;
+  toastOk('事件信息已更新并追加流转记录（演示内存态）');
+  editModal.show = false;
+}
+
+function removeEvent(e: MreEvent): void {
+  events.value = events.value.filter(x => x.id !== e.id);
+  if (detail.item?.id === e.id) detail.show = false;
+  toastOk(`事件「${e.no}」已删除（演示内存态，刷新复位）`);
+}
+
+function exportListCsv(): void {
+  const list = filtered.value;
+  if (!list.length) {
+    toastError('当前筛选结果为空，无可导出事件');
+    return;
+  }
+  const n = downloadCsv(
+    `重大经营风险事件台账-${new Date().toISOString().slice(0, 10)}.csv`,
+    [
+      '编号',
+      '事件名称',
+      '类型',
+      '报告级别',
+      '阶段',
+      '发生单位',
+      '损失(万元)',
+      '责任单位',
+      '责任人',
+      '发生时间',
+      '是否超期'
+    ],
+    list.map(e => [
+      e.no,
+      e.name,
+      RISK_TYPE_MAP[e.riskType],
+      LEVEL_MAP[e.reqLevel],
+      STAGE_MAP[e.stage],
+      e.org,
+      e.lossAmount10k ?? '',
+      e.respOrg,
+      e.respPerson,
+      e.occurTime,
+      e.overdue ? `超期${e.hoursOverdue}h` : '否'
+    ])
+  );
+  toastOk(`已导出 ${n} 条事件台账（CSV）`);
+}
+
 const eventColumns = [
   {
     title: '事件',
@@ -432,9 +558,21 @@ const eventColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 90,
+    width: 170,
+    fixed: 'right' as const,
     render: (r: MreEvent) =>
-      h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情')
+      h('div', { class: 'ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeEvent(r) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除事件「${r.no}」？删除仅作用于当前演示内存态。`
+          }
+        )
+      ])
   }
 ];
 
@@ -477,6 +615,7 @@ const flowColumns = [
 
 <template>
   <AuditPage title="重大经营风险事件报告中心" desc="事件登记、自动定级、流转时限跟踪与销号全过程管理">
+    <PageAiAdvice page-key="mre/center" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -505,6 +644,7 @@ const flowColumns = [
         />
       </AuditFilterBar>
       <NButton size="small" @click="openQuick">特急即时报告</NButton>
+      <NButton size="small" secondary :disabled="!filtered.length" @click="exportListCsv">导出台账</NButton>
       <NButton size="small" type="primary" @click="openWizard">登记事件</NButton>
     </template>
 
@@ -553,7 +693,9 @@ const flowColumns = [
           :row-key="(r: MreEvent) => r.id"
         >
           <template #empty>
-            <NEmpty description="暂无事件记录" size="small" />
+            <NEmpty description="暂无事件记录，可点击右上角登记事件" size="small">
+              <NButton size="tiny" type="primary" @click="openWizard">登记事件</NButton>
+            </NEmpty>
           </template>
         </NDataTable>
       </PanelCard>
@@ -653,7 +795,7 @@ const flowColumns = [
               :value="wizard.classify.intlHit == null ? null : String(wizard.classify.intlHit)"
               size="small"
               :options="boolSelectOptions"
-              @update:value="(v) => (wizard.classify.intlHit = v === 'true')"
+              @update:value="v => (wizard.classify.intlHit = v === 'true')"
             />
           </div>
           <div class="f-row">
@@ -818,6 +960,13 @@ const flowColumns = [
         <template #footer>
           <div class="m-foot">
             <NButton size="small" @click="exportEventReport">导出报告单（MD）</NButton>
+            <NButton size="small" type="primary" ghost @click="openEdit(detail.item)">编辑</NButton>
+            <NPopconfirm @positive-click="removeEvent(detail.item)">
+              <template #trigger>
+                <NButton size="small" type="error" ghost>删除</NButton>
+              </template>
+              确认删除该事件？仅作用于当前演示内存态。
+            </NPopconfirm>
             <NButton size="small" type="warning" @click="rejectFlow">驳回</NButton>
             <NPopconfirm @positive-click="approveFlow">
               <template #trigger>
@@ -829,6 +978,15 @@ const flowColumns = [
         </template>
       </NDrawerContent>
     </NDrawer>
+
+    <DepthFormDrawer
+      v-model:show="editModal.show"
+      title="编辑事件信息"
+      :fields="editFields"
+      :model="editModal.model"
+      :saving="editModal.saving"
+      @submit="submitEdit"
+    />
   </AuditPage>
 </template>
 
@@ -866,14 +1024,6 @@ const flowColumns = [
   gap: 12px;
   margin-bottom: 12px;
 }
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
-}
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
   font-size: 12px;
@@ -882,9 +1032,6 @@ const flowColumns = [
 }
 .dt :deep(.n-data-table-tr:last-child .n-data-table-td) {
   border-bottom: 0;
-}
-.dt.inner :deep(.n-data-table-th) {
-  background: transparent;
 }
 .dt :deep(.cell-stack) {
   display: flex;
@@ -936,6 +1083,13 @@ const flowColumns = [
   display: flex;
   justify-content: flex-end;
   gap: 12px;
+  flex-wrap: wrap;
+}
+.ops {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
 }
 .d-meta {
   display: flex;

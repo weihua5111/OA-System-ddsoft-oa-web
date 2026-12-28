@@ -804,6 +804,96 @@ export function graphLocate(keyword: string): string | null {
   return hit ? hit.id : null;
 }
 
+export interface GraphNodeCmd {
+  id?: string;
+  type: GraphNodeType;
+  label: string;
+  attrs?: Record<string, string>;
+}
+
+export function graphNodeSave(cmd: GraphNodeCmd): string {
+  const label = (cmd.label || '').trim();
+  if (!label) throw new Error('AUD-GRAPH-400 节点名称不能为空');
+  if (!cmd.type) throw new Error('AUD-GRAPH-400 请选择节点类型');
+  if (cmd.id) {
+    const n = talentKnowledgeState.nodes.find(x => x.id === cmd.id);
+    if (!n) throw new Error('AUD-GRAPH-404 图谱节点不存在');
+    n.type = cmd.type;
+    n.label = label;
+    n.attrs = cmd.attrs || {};
+    return n.id;
+  }
+  const id = uid(`G-${cmd.type}`);
+  talentKnowledgeState.nodes.push({
+    id,
+    type: cmd.type,
+    label,
+    attrs: cmd.attrs || {},
+    related: [],
+    records: []
+  });
+  return id;
+}
+
+export function graphNodeRemove(id: string): void {
+  const idx = talentKnowledgeState.nodes.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-GRAPH-404 图谱节点不存在');
+  talentKnowledgeState.nodes.splice(idx, 1);
+  talentKnowledgeState.edges = talentKnowledgeState.edges.filter(e => e.from !== id && e.to !== id);
+  talentKnowledgeState.nodes.forEach(n => {
+    n.related = n.related.filter(r => r !== id);
+  });
+}
+
+export function graphEdgeSave(cmd: { from: string; to: string; label: string }): void {
+  if (!cmd.from || !cmd.to) throw new Error('AUD-GRAPH-400 请选择起止节点');
+  if (cmd.from === cmd.to) throw new Error('AUD-GRAPH-400 起止节点不能相同');
+  const from = talentKnowledgeState.nodes.find(n => n.id === cmd.from);
+  const to = talentKnowledgeState.nodes.find(n => n.id === cmd.to);
+  if (!from || !to) throw new Error('AUD-GRAPH-404 关联节点不存在');
+  const label = cmd.label?.trim() || '关联';
+  const exists = talentKnowledgeState.edges.some(e => e.from === cmd.from && e.to === cmd.to && e.label === label);
+  if (exists) throw new Error('AUD-GRAPH-409 相同关系已存在');
+  talentKnowledgeState.edges.push({ from: cmd.from, to: cmd.to, label });
+  if (!from.related.includes(cmd.to)) from.related.push(cmd.to);
+  if (!to.related.includes(cmd.from)) to.related.push(cmd.from);
+}
+
+export function graphEdgeRemove(from: string, to: string, label: string): void {
+  const idx = talentKnowledgeState.edges.findIndex(e => e.from === from && e.to === to && e.label === label);
+  if (idx < 0) throw new Error('AUD-GRAPH-404 关系连线不存在');
+  talentKnowledgeState.edges.splice(idx, 1);
+  // 仅当两节点间已无任何连线时才移除 related 引用
+  const stillLinked = talentKnowledgeState.edges.some(
+    e => (e.from === from && e.to === to) || (e.from === to && e.to === from)
+  );
+  if (!stillLinked) {
+    const a = talentKnowledgeState.nodes.find(n => n.id === from);
+    const b = talentKnowledgeState.nodes.find(n => n.id === to);
+    if (a) a.related = a.related.filter(r => r !== to);
+    if (b) b.related = b.related.filter(r => r !== from);
+  }
+}
+
+export function graphRecordSave(nodeId: string, record: GraphRecord, index?: number): void {
+  const n = talentKnowledgeState.nodes.find(x => x.id === nodeId);
+  if (!n) throw new Error('AUD-GRAPH-404 图谱节点不存在');
+  if (!record.label?.trim() || !record.route?.trim()) throw new Error('AUD-GRAPH-400 关联记录名称与路由不能为空');
+  const payload = { label: record.label.trim(), route: record.route.trim() };
+  if (typeof index === 'number' && index >= 0 && index < n.records.length) {
+    n.records[index] = payload;
+  } else {
+    n.records.push(payload);
+  }
+}
+
+export function graphRecordRemove(nodeId: string, index: number): void {
+  const n = talentKnowledgeState.nodes.find(x => x.id === nodeId);
+  if (!n) throw new Error('AUD-GRAPH-404 图谱节点不存在');
+  if (index < 0 || index >= n.records.length) throw new Error('AUD-GRAPH-404 关联记录不存在');
+  n.records.splice(index, 1);
+}
+
 // ---------------- 案例库 ----------------
 
 export function caseFields(): string[] {
@@ -886,6 +976,52 @@ export function caseToggleFavorite(id: string): boolean {
   return c.favorite;
 }
 
+type CaseCmd = {
+  name: string;
+  field: string;
+  issueType: string;
+  amountWan: number;
+  year: number;
+  background: string;
+  approach: string;
+  discovery: string;
+  result: string;
+  lesson: string;
+};
+
+function validateCaseCmd(cmd: CaseCmd): { name: string; amount: number; year: number } {
+  const name = (cmd.name || '').trim();
+  if (!name) throw new Error('AUD-CASE-400 案例名称不能为空');
+  const amount = Number(cmd.amountWan);
+  if (Number.isNaN(amount) || amount < 0) throw new Error('AUD-CASE-400 涉及金额须为不小于 0 的数字');
+  const year = Number(cmd.year);
+  if (!Number.isInteger(year) || year < 2000 || year > 2100)
+    throw new Error('AUD-CASE-400 案例年份须为 2000-2100 的整数');
+  return { name, amount, year };
+}
+
+export function caseUpdate(id: string, cmd: CaseCmd): void {
+  const c = talentKnowledgeState.cases.find(x => x.id === id);
+  if (!c) throw new Error('AUD-CASE-404 案例不存在');
+  const { name, amount, year } = validateCaseCmd(cmd);
+  c.name = name;
+  c.field = cmd.field?.trim() || c.field;
+  c.issueType = cmd.issueType?.trim() || c.issueType;
+  c.amountWan = amount;
+  c.year = year;
+  c.background = cmd.background?.trim() || '';
+  c.approach = cmd.approach?.trim() || '';
+  c.discovery = cmd.discovery?.trim() || '';
+  c.result = cmd.result?.trim() || '';
+  c.lesson = cmd.lesson?.trim() || '';
+}
+
+export function caseRemove(id: string): void {
+  const idx = talentKnowledgeState.cases.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-CASE-404 案例不存在');
+  talentKnowledgeState.cases.splice(idx, 1);
+}
+
 // ---------------- 法规库 ----------------
 
 export function lawPage(query: {
@@ -945,6 +1081,73 @@ export function lawCite(id: string): number {
   if (!l) throw new Error('AUD-LAW-404 法规不存在');
   l.citeCount += 1;
   return l.citeCount;
+}
+
+export function lawUpdate(
+  id: string,
+  cmd: { name: string; agency: string; level: LawLevel; publishDate: string; status: LawStatus }
+): void {
+  const l = talentKnowledgeState.laws.find(x => x.id === id);
+  if (!l) throw new Error('AUD-LAW-404 法规不存在');
+  const name = (cmd.name || '').trim();
+  if (!name) throw new Error('AUD-LAW-400 法规名称不能为空');
+  if (!cmd.publishDate) throw new Error('AUD-LAW-400 请选择发布日期');
+  l.name = name;
+  l.agency = cmd.agency?.trim() || '待补充';
+  l.level = cmd.level;
+  l.publishDate = cmd.publishDate;
+  l.status = cmd.status;
+}
+
+export function lawRemove(id: string): void {
+  const idx = talentKnowledgeState.laws.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-LAW-404 法规不存在');
+  talentKnowledgeState.laws.splice(idx, 1);
+}
+
+export function lawStatusSet(id: string, status: LawStatus): void {
+  const l = talentKnowledgeState.laws.find(x => x.id === id);
+  if (!l) throw new Error('AUD-LAW-404 法规不存在');
+  if (!['ACTIVE', 'REVISED', 'OBSOLETE'].includes(status)) throw new Error('AUD-LAW-400 非法效力状态');
+  l.status = status;
+}
+
+export function lawArticleSave(id: string, article: LawArticle, index?: number): void {
+  const l = talentKnowledgeState.laws.find(x => x.id === id);
+  if (!l) throw new Error('AUD-LAW-404 法规不存在');
+  if (!article.title?.trim() || !article.content?.trim()) throw new Error('AUD-LAW-400 条文标题与内容不能为空');
+  const payload = { title: article.title.trim(), content: article.content.trim() };
+  if (typeof index === 'number' && index >= 0 && index < l.articles.length) {
+    l.articles[index] = payload;
+  } else {
+    l.articles.push(payload);
+  }
+}
+
+export function lawArticleRemove(id: string, index: number): void {
+  const l = talentKnowledgeState.laws.find(x => x.id === id);
+  if (!l) throw new Error('AUD-LAW-404 法规不存在');
+  if (index < 0 || index >= l.articles.length) throw new Error('AUD-LAW-404 条文不存在');
+  l.articles.splice(index, 1);
+}
+
+export function lawAuditItemSave(id: string, item: string, index?: number): void {
+  const l = talentKnowledgeState.laws.find(x => x.id === id);
+  if (!l) throw new Error('AUD-LAW-404 法规不存在');
+  const value = (item || '').trim();
+  if (!value) throw new Error('AUD-LAW-400 审计事项不能为空');
+  if (typeof index === 'number' && index >= 0 && index < l.auditItems.length) {
+    l.auditItems[index] = value;
+  } else if (!l.auditItems.includes(value)) {
+    l.auditItems.push(value);
+  }
+}
+
+export function lawAuditItemRemove(id: string, index: number): void {
+  const l = talentKnowledgeState.laws.find(x => x.id === id);
+  if (!l) throw new Error('AUD-LAW-404 法规不存在');
+  if (index < 0 || index >= l.auditItems.length) throw new Error('AUD-LAW-404 审计事项不存在');
+  l.auditItems.splice(index, 1);
 }
 
 // ---------------- 贡献激励 ----------------
@@ -1020,4 +1223,45 @@ export function contribRegister(cmd: {
     createdAt: dayjs().format('YYYY-MM-DD HH:mm:ss')
   });
   return id;
+}
+
+export function contribUpdate(
+  id: string,
+  cmd: { contributor: string; dept: string; type: ContribType; title: string; points: number }
+): void {
+  const c = talentKnowledgeState.contribs.find(x => x.id === id);
+  if (!c) throw new Error('AUD-CTR-404 贡献记录不存在');
+  if (c.status !== 'PENDING') throw new Error('AUD-CTR-409 仅待审核记录可编辑，已审核记录请先撤回');
+  const title = (cmd.title || '').trim();
+  if (!title) throw new Error('AUD-CTR-400 贡献标题不能为空');
+  if (!cmd.contributor?.trim()) throw new Error('AUD-CTR-400 贡献人不能为空');
+  const points = Number(cmd.points);
+  if (!Number.isInteger(points) || points < 1 || points > 100) throw new Error('AUD-CTR-400 积分须为 1-100 的整数');
+  c.contributor = cmd.contributor.trim();
+  c.dept = cmd.dept?.trim() || c.dept;
+  c.type = cmd.type;
+  c.title = title;
+  c.points = points;
+}
+
+export function contribRemove(id: string): void {
+  const idx = talentKnowledgeState.contribs.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-CTR-404 贡献记录不存在');
+  const c = talentKnowledgeState.contribs[idx];
+  if (c.status === 'APPROVED') throw new Error('AUD-CTR-409 已通过记录已计入排行榜，不可删除；如需更正请先撤回审核');
+  talentKnowledgeState.contribs.splice(idx, 1);
+}
+
+export function contribRevoke(id: string): void {
+  const c = talentKnowledgeState.contribs.find(x => x.id === id);
+  if (!c) throw new Error('AUD-CTR-404 贡献记录不存在');
+  if (c.status !== 'APPROVED') throw new Error('AUD-CTR-409 仅已通过记录可撤回');
+  c.status = 'PENDING';
+}
+
+export function contribResubmit(id: string): void {
+  const c = talentKnowledgeState.contribs.find(x => x.id === id);
+  if (!c) throw new Error('AUD-CTR-404 贡献记录不存在');
+  if (c.status !== 'REJECTED') throw new Error('AUD-CTR-409 仅已驳回记录可重新提交');
+  c.status = 'PENDING';
 }

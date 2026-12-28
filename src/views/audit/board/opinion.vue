@@ -6,10 +6,13 @@ import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
 import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import { boardCoreApi } from '../api/board-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { OPINION_STATUS_MAP, OPINION_TYPE_MAP } from '../demo/ext/board-core';
 import type { AuditOpinion, OpinionStatus, OpinionType } from '../demo/ext/board-core';
+import { type DepthRow, DepthRowsEditor } from '../demo/ext/depth-C06';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditBoardOpinion' });
@@ -53,7 +56,7 @@ async function exportCsv(): Promise<void> {
       status: query.status,
       keyword: query.keyword.trim() || undefined,
       pageNum: 1,
-      pageSize: 9999
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
     });
     if (!p.rows.length) {
       toastError('当前筛选无审计意见可导出');
@@ -256,6 +259,29 @@ async function openDetail(item: AuditOpinion): Promise<void> {
   }
 }
 
+// ---------------- C06：附件清单新增 / 编辑 / 删除 ----------------
+
+async function refreshDetail(): Promise<void> {
+  if (!detail.item) return;
+  detail.item = await boardCoreApi.opinion.detail(detail.item.id);
+}
+
+async function saveAttachment(payload: DepthRow, index: number | null): Promise<void> {
+  const item = detail.item;
+  if (!item) return;
+  await boardCoreApi.opinion.saveAttachment(item.id, index, String(payload.value ?? ''));
+  toastOk(index === null ? '附件已登记（演示内存态）' : '附件名称已更新（演示内存态）');
+  await Promise.all([refreshDetail(), load()]);
+}
+
+async function removeAttachment(index: number): Promise<void> {
+  const item = detail.item;
+  if (!item) return;
+  await boardCoreApi.opinion.removeAttachment(item.id, index);
+  toastOk('附件已移除（演示内存态）');
+  await Promise.all([refreshDetail(), load()]);
+}
+
 // ---------------- 登记意见 ----------------
 
 const modal = reactive({
@@ -324,6 +350,7 @@ async function doConfirmImplement(): Promise<void> {
 
 <template>
   <AuditPage title="审计意见" desc="董事会及审计与风险委员会出具的审计意见类型、签发与落实闭环跟踪">
+    <PageAiAdvice page-key="board/opinion" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -430,14 +457,24 @@ async function doConfirmImplement(): Promise<void> {
         </div>
 
         <div class="d-block">
-          <label>附件材料</label>
-          <div v-if="detail.item.attachments.length" class="chips">
-            <NTag v-for="a in detail.item.attachments" :key="a" size="small" type="info" :bordered="false">
-              {{ a }}
-            </NTag>
-          </div>
-          <div v-else><NEmpty description="暂无附件" size="small" /></div>
+          <label>附件材料（可维护）</label>
+          <DepthRowsEditor
+            primitive
+            :rows="detail.item.attachments"
+            :fields="[{ key: 'value', label: '附件名称', type: 'text', required: true }]"
+            title="意见附件"
+            add-label="登记附件"
+            empty-text="暂无附件，点击「登记附件」维护材料清单"
+            :on-save="saveAttachment"
+            :on-remove="removeAttachment"
+          />
         </div>
+        <template #footer>
+          <div class="drawer-foot">
+            <NButton size="small" secondary @click="exportCsv">导出意见台账（CSV）</NButton>
+            <NButton size="small" type="primary" @click="detail.show = false">关闭</NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
 
@@ -513,14 +550,6 @@ async function doConfirmImplement(): Promise<void> {
   border-radius: var(--pv-radius);
   padding: 12px 16px 16px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -641,6 +670,12 @@ async function doConfirmImplement(): Promise<void> {
 }
 .d-actions {
   margin-top: 10px;
+}
+.drawer-foot {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 .c-body {
   font-size: 13px;

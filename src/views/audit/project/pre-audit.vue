@@ -14,14 +14,17 @@ import {
   NInput,
   NInputNumber,
   NModal,
+  NPopconfirm,
   NSelect,
   NSpin,
   NTag
 } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import AiAdvice from '../components/AiAdvice.vue';
 import { projectApi } from '../api/project-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { PRE_ITEM_TYPE_MAP, PRE_STATUS_MAP } from '../demo/ext/project-ext';
+import { c04Advice, downloadCsv, useBatchDelete } from '../demo/ext/depth-C04';
 import type { AuditProject, PreItem, PreItemStatus, PreItemType } from '../demo/ext/project-ext';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
@@ -153,6 +156,98 @@ function openComplete(i: PreItem): void {
   completeModal.show = true;
 }
 
+async function removeItem(i: PreItem): Promise<void> {
+  try {
+    await projectApi.preItem.remove(i.id);
+    toastOk('调查项已删除');
+    if (detail.item?.id === i.id) detail.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+// ---------------- r3：编辑未完成调查项 ----------------
+
+const editModal = reactive({
+  show: false,
+  saving: false,
+  id: '',
+  form: { source: '', inspector: '', conclusion: '', conclusionText: '' }
+});
+
+function openEdit(i: PreItem): void {
+  editModal.id = i.id;
+  editModal.form = {
+    source: i.source || '',
+    inspector: i.inspector || '',
+    conclusion: i.conclusion || '',
+    conclusionText: i.conclusionText || ''
+  };
+  editModal.show = true;
+}
+
+async function submitEdit(): Promise<void> {
+  if (!editModal.form.inspector.trim()) {
+    toastError('请填写调查人');
+    return;
+  }
+  if (!editModal.form.conclusion.trim()) {
+    toastError('请填写调查结论');
+    return;
+  }
+  editModal.saving = true;
+  try {
+    await projectApi.preItem.update(editModal.id, { ...editModal.form });
+    toastOk('调查项已更新');
+    editModal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    editModal.saving = false;
+  }
+}
+
+// ---------------- r3：批量删除（仅未完成项，复用带守卫 remove） ----------------
+
+const batch = useBatchDelete<PreItem>(
+  id => projectApi.preItem.remove(id),
+  () => filtered.value,
+  {
+    reload: load,
+    canRemove: i => i.status !== 'DONE',
+    nameOf: i => `${PRE_ITEM_TYPE_MAP[i.itemType]}·${i.inspector}`
+  }
+);
+
+async function onBatchRemove(): Promise<void> {
+  const result = await batch.runBatchDelete();
+  if (result.ok) toastOk(`已批量删除 ${result.ok} 项调查记录`);
+  if (result.failed.length) toastError(result.failed.join('；'));
+}
+
+function exportCsv(): void {
+  if (!filtered.value.length) {
+    toastError('当前筛选条件下没有可导出的调查项');
+    return;
+  }
+  downloadCsv(
+    `审前调查_${project.value?.code || pid}.csv`,
+    ['调查类别', '资料来源', '调查结论', '结论说明', '调查人', '状态', '附件数'],
+    filtered.value.map(i => [
+      PRE_ITEM_TYPE_MAP[i.itemType],
+      i.source,
+      i.conclusion,
+      i.conclusionText || '',
+      i.inspector,
+      PRE_STATUS_MAP[i.status],
+      i.attachments
+    ])
+  );
+  toastOk(`已导出 ${filtered.value.length} 条调查项（CSV）`);
+}
+
 async function submitComplete(): Promise<void> {
   if (!completeModal.conclusionText.trim()) {
     toastError('请填写结论说明后再标记完成');
@@ -178,6 +273,7 @@ async function submitComplete(): Promise<void> {
 }
 
 const preColumns = [
+  { type: 'selection' as const, width: 40 },
   { title: '调查项', key: 'itemType', width: 150, render: (i: PreItem) => PRE_ITEM_TYPE_MAP[i.itemType] },
   { title: '资料来源', key: 'source', minWidth: 160, render: (i: PreItem) => i.source || '-' },
   {
@@ -205,15 +301,28 @@ const preColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 180,
+    width: 230,
     render: (i: PreItem) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(i) }, () => '详情'),
+        i.status !== 'DONE'
+          ? h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(i) }, () => '编辑')
+          : null,
         h(
           NButton,
           { text: true, type: 'success', size: 'tiny', disabled: i.status === 'DONE', onClick: () => openComplete(i) },
           () => '标记完成'
-        )
+        ),
+        i.status !== 'DONE'
+          ? h(
+              NPopconfirm,
+              { onPositiveClick: () => removeItem(i) },
+              {
+                trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+                default: () => `确认删除未完成调查项「${PRE_ITEM_TYPE_MAP[i.itemType]}」？`
+              }
+            )
+          : null
       ])
   }
 ];
@@ -224,6 +333,7 @@ const preColumns = [
     title="审前调查"
     desc="进场前对被审计单位基本情况、组织架构、业务收入、财务数据、内控现状、风险线索与信息系统的调查归集"
   >
+    <AiAdvice :advice="c04Advice('project/pre-audit')" page-key="project/pre-audit" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -252,6 +362,20 @@ const preColumns = [
         />
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" :disabled="!filtered.length" @click="exportCsv">导出 CSV</NButton>
+      <NPopconfirm @positive-click="onBatchRemove">
+        <template #trigger>
+          <NButton
+            size="small"
+            type="error"
+            :disabled="!batch.checkedKeys.value.length"
+            :loading="batch.batchLoading.value"
+          >
+            批量删除<template v-if="batch.checkedKeys.value.length">（{{ batch.checkedKeys.value.length }}）</template>
+          </NButton>
+        </template>
+        确认删除选中的 {{ batch.checkedKeys.value.length }} 项调查记录？仅未完成项可删除，已完成项保留作业轨迹。
+      </NPopconfirm>
       <NButton size="small" type="primary" @click="openCreate">新增调查项</NButton>
     </template>
 
@@ -289,6 +413,8 @@ const preColumns = [
             size="small"
             :pagination="false"
             :row-key="(r: PreItem) => r.id"
+            :checked-row-keys="batch.checkedKeys.value"
+            @update:checked-row-keys="batch.onCheckedRowKeys"
           >
             <template #empty>
               <NEmpty description="暂无符合条件的调查项" size="small" />
@@ -329,6 +455,37 @@ const preColumns = [
         <div class="m-foot">
           <NButton size="small" @click="modal.show = false">取消</NButton>
           <NButton size="small" type="primary" :loading="modal.saving" @click="submit">保存</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <!-- 编辑调查项 -->
+    <NModal v-model:show="editModal.show" preset="card" title="编辑审前调查项" style="width: 560px">
+      <div class="form">
+        <div class="f-row">
+          <label>资料来源</label>
+          <NInput v-model:value="editModal.form.source" size="small" placeholder="如：被审计单位报送资料" />
+        </div>
+        <div class="f-row">
+          <label>调查人</label>
+          <NInput v-model:value="editModal.form.inspector" size="small" />
+        </div>
+        <div class="f-row span2">
+          <label>
+            调查结论
+            <i>*</i>
+          </label>
+          <NInput v-model:value="editModal.form.conclusion" size="small" />
+        </div>
+        <div class="f-row span2">
+          <label>结论说明</label>
+          <NInput v-model:value="editModal.form.conclusionText" type="textarea" size="small" :rows="3" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="editModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="editModal.saving" @click="submitEdit">保存</NButton>
         </div>
       </template>
     </NModal>
@@ -465,14 +622,6 @@ const preColumns = [
   border-radius: var(--pv-radius);
   padding: 12px 16px 16px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

@@ -1,0 +1,11 @@
+import { readFileSync } from 'node:fs';
+const r = JSON.parse(readFileSync('D:/dev/ddsoft-oa-web/evidence/VERIFY-AUDIT/audit-result.json','utf8'));
+const l2 = r.actions.filter(a=>a.handoffOnly && a.riskLevel===2);
+const l4 = r.actions.filter(a=>a.handoffOnly && a.riskLevel===4);
+const exec = r.actions.filter(a=>!a.handoffOnly);
+console.log('total', r.actions.length, 'queries', exec.length, 'L2 handoff', l2.length, 'L4 handoff', l4.length);
+console.log('L2 handoff actions:', l2.map(a=>a.action).join(', '));
+console.log('L4 handoff actions:', l4.map(a=>a.action).join(', '));
+console.log('L4 agentAllowed false all?', r.actions.filter(a=>a.riskLevel===4).every(a=>a.agentAllowed===false && a.requiresHumanApproval===true));
+console.log('L2 confirm true all?', r.actions.filter(a=>a.riskLevel===2).every(a=>a.requiresConfirmation===true));
+console.log('queries agent allowed:', [...new Set(r.actions.filter(a=>a.riskLevel===0).map(a=>String(a.agentAllowed)))]);

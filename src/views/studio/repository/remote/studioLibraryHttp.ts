@@ -16,12 +16,12 @@
 import { request } from '@/service/request';
 import type { Flag } from '../types';
 import { asCreatedId } from './asCreatedId';
+import { studioWriteHeaders } from './studioWriteHeaders';
 
 /** 扁平请求结果：拦截器已把 R<T> 解包 */
 type FlatResult<T> = Promise<{ data: T | null; error: unknown }>;
 
 const BASE = '/studio';
-const WRITE_HEADERS = { repeatSubmit: false, 'Cache-Control': 'no-cache' } as const;
 
 async function unwrap<T>(result: FlatResult<T>): Promise<T> {
   const { data, error } = await result;
@@ -122,13 +122,13 @@ export const studioComponentHttp = {
     data: Partial<StudioComponentRecord> & { projectId: string; componentName: string; mainNodeId: string }
   ): Promise<string> {
     const id = await unwrap<unknown>(
-      request({ url: `${BASE}/component`, method: 'post', headers: WRITE_HEADERS, data })
+      request({ url: `${BASE}/component`, method: 'post', headers: studioWriteHeaders(), data })
     );
     return asCreatedId(id);
   },
 
   async update(data: Partial<StudioComponentRecord> & { id: string }): Promise<void> {
-    await invoke(request({ url: `${BASE}/component`, method: 'put', headers: WRITE_HEADERS, data }));
+    await invoke(request({ url: `${BASE}/component`, method: 'put', headers: studioWriteHeaders(), data }));
   },
 
   async remove(ids: string[]): Promise<void> {
@@ -136,7 +136,7 @@ export const studioComponentHttp = {
       request({
         url: `${BASE}/component/${ids.map(encodeURIComponent).join(',')}`,
         method: 'delete',
-        headers: WRITE_HEADERS
+        headers: studioWriteHeaders()
       })
     );
   },
@@ -152,13 +152,13 @@ export const studioComponentHttp = {
     data: Partial<StudioComponentSetRecord> & { projectId: string; setName: string; variantAxes: string }
   ): Promise<string> {
     const id = await unwrap<unknown>(
-      request({ url: `${BASE}/component/set`, method: 'post', headers: WRITE_HEADERS, data })
+      request({ url: `${BASE}/component/set`, method: 'post', headers: studioWriteHeaders(), data })
     );
     return asCreatedId(id);
   },
 
   async updateSet(data: Partial<StudioComponentSetRecord> & { id: string }): Promise<void> {
-    await invoke(request({ url: `${BASE}/component/set`, method: 'put', headers: WRITE_HEADERS, data }));
+    await invoke(request({ url: `${BASE}/component/set`, method: 'put', headers: studioWriteHeaders(), data }));
   },
 
   async removeSets(ids: string[]): Promise<void> {
@@ -166,7 +166,7 @@ export const studioComponentHttp = {
       request({
         url: `${BASE}/component/set/${ids.map(encodeURIComponent).join(',')}`,
         method: 'delete',
-        headers: WRITE_HEADERS
+        headers: studioWriteHeaders()
       })
     );
   }
@@ -188,12 +188,14 @@ export const studioTokenHttp = {
       tokens: string;
     }
   ): Promise<string> {
-    const id = await unwrap<unknown>(request({ url: `${BASE}/token`, method: 'post', headers: WRITE_HEADERS, data }));
+    const id = await unwrap<unknown>(
+      request({ url: `${BASE}/token`, method: 'post', headers: studioWriteHeaders(), data })
+    );
     return asCreatedId(id);
   },
 
   async update(data: Partial<StudioTokenCollectionRecord> & { id: string }): Promise<void> {
-    await invoke(request({ url: `${BASE}/token`, method: 'put', headers: WRITE_HEADERS, data }));
+    await invoke(request({ url: `${BASE}/token`, method: 'put', headers: studioWriteHeaders(), data }));
   },
 
   async remove(ids: string[]): Promise<void> {
@@ -201,7 +203,7 @@ export const studioTokenHttp = {
       request({
         url: `${BASE}/token/${ids.map(encodeURIComponent).join(',')}`,
         method: 'delete',
-        headers: WRITE_HEADERS
+        headers: studioWriteHeaders()
       })
     );
   }

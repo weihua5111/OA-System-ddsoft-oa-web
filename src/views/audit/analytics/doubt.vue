@@ -15,15 +15,22 @@ import {
   NSpin,
   NTag
 } from 'naive-ui';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import GapBCrudHost from '../components/gap/gapB-CrudHost.vue';
+import { type GapBField } from '../components/gap/gapB-kit';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { analyticsCoreApi } from '../api/analytics-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { c08FilterDeleted, useC08Delete, useC08Traces } from '../demo/ext/depth-C08';
 import { DOUBT_STATUS_MAP, DOUBT_STATUS_OPTIONS } from '../demo/ext/analytics-core';
 import type { AuditDoubt, DoubtStatus } from '../demo/ext/analytics-core';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditAnalyticsDoubt' });
+
+// B 批：疑点内存态新增/编辑宿主（列 render 先于下方逻辑定义，ref 提前声明）
+const gapBHost = ref<InstanceType<typeof GapBCrudHost> | null>(null);
 
 const router = useRouter();
 const loading = ref(false);
@@ -79,7 +86,7 @@ async function load(): Promise<void> {
       pageNum: query.pageNum,
       pageSize: query.pageSize
     });
-    rows.value = page.rows;
+    rows.value = c08FilterDeleted('analytics.doubt', page.rows || []);
     total.value = page.total;
     if (!rows.value.length && total.value > 0 && query.pageNum > 1) {
       query.pageNum -= 1;
@@ -209,11 +216,39 @@ async function close(item: AuditDoubt): Promise<void> {
 // ---------------- 详情抽屉 ----------------
 
 const detail = reactive({ show: false, item: null as AuditDoubt | null });
+const { removingId, removeOne } = useC08Delete('analytics.doubt', load, {
+  entityLabel: '疑点',
+  closeDetail: () => {
+    detail.show = false;
+  }
+});
+const { traces: detailTraces, refresh: refreshTraces } = useC08Traces('analytics.doubt');
+const hitDetailList = ref<string[]>([]);
+const newHitDetail = ref('');
+
+function addHitDetail(): void {
+  const v = newHitDetail.value.trim();
+  if (!v) {
+    toastError('请填写命中明细内容');
+    return;
+  }
+  hitDetailList.value.push(v);
+  if (detail.item) detail.item.hitDetails = [...hitDetailList.value];
+  newHitDetail.value = '';
+  toastOk('命中明细已追加（演示内存态）');
+}
+
+function removeHitDetail(index: number): void {
+  hitDetailList.value.splice(index, 1);
+  if (detail.item) detail.item.hitDetails = [...hitDetailList.value];
+}
 
 async function openDetail(item: AuditDoubt): Promise<void> {
   try {
     detail.item = await analyticsCoreApi.doubt.detail(item.id);
+    hitDetailList.value = [...(detail.item.hitDetails || [])];
     detail.show = true;
+    refreshTraces(item.id);
   } catch (e) {
     toastError(e);
   }
@@ -275,10 +310,25 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 270,
+    width: 326,
+    fixed: 'right' as const,
     render: (r: AuditDoubt) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
+        h(
+          NButton,
+          { text: true, type: 'primary', size: 'tiny', onClick: () => gapBHost.value?.openEdit(r) },
+          () => '编辑'
+        ),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeOne(r.id, r.code) },
+          {
+            trigger: () =>
+              h(NButton, { text: true, type: 'error', size: 'tiny', loading: removingId.value === r.id }, () => '删除'),
+            default: () => `确认删除疑点「${r.code}」？演示内存态，刷新复位。`
+          }
+        ),
         h(
           NButton,
           { text: true, type: 'info', size: 'tiny', disabled: isClosed(r), onClick: () => openDispatch(r) },
@@ -343,10 +393,24 @@ const columns = [
       ])
   }
 ];
+
+// B 批：疑点内存态新增/编辑字段（删除沿用既有二次确认，刷新复位）
+const gapBFields: GapBField[] = [
+  { key: 'code', label: '疑点编号', required: true },
+  { key: 'modelName', label: '命中模型', required: true },
+  { key: 'object', label: '疑点对象', required: true, span: 2 },
+  { key: 'amount', label: '涉及金额(元)', type: 'number', min: 0 },
+  { key: 'riskScore', label: '风险评分', type: 'number', min: 0, max: 100 },
+  { key: 'assignee', label: '承办人' },
+  { key: 'foundAt', label: '发现时间', placeholder: 'YYYY-MM-DD HH:mm' },
+  { key: 'status', label: '状态', type: 'select', options: DOUBT_STATUS_OPTIONS },
+  { key: 'reason', label: '疑点原因', type: 'textarea', span: 2, required: true }
+];
 </script>
 
 <template>
   <AuditPage title="审计疑点列表" desc="模型命中的审计疑点台账：派单复核、反馈核实、转问题库或线索库、关闭归档">
+    <PageAiAdvice page-key="analytics/doubt" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -380,6 +444,7 @@ const columns = [
         <NButton size="small" @click="resetQuery">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" type="primary" @click="gapBHost?.openCreate()">新增疑点</NButton>
     </template>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
@@ -396,7 +461,9 @@ const columns = [
           :row-key="(r: AuditDoubt) => r.id"
         >
           <template #empty>
-            <NEmpty description="暂无符合条件的疑点" size="small" />
+            <NEmpty description="暂无符合条件的疑点，疑点由模型运行命中后生成" size="small">
+              <NButton size="small" type="primary" @click="router.push('/audit/analytics/run')">前往模型运行</NButton>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -496,12 +563,30 @@ const columns = [
             <p>{{ detail.item.reason }}</p>
           </div>
           <div class="d-block">
-            <label>命中明细</label>
+            <div class="sub-head">
+              <label>命中明细（{{ hitDetailList.length }}）</label>
+            </div>
             <div class="chips">
-              <NTag v-for="hit in detail.item.hitDetails" :key="hit" size="small" :bordered="false" type="info">
+              <NTag
+                v-for="(hit, idx) in hitDetailList"
+                :key="`${hit}-${idx}`"
+                size="small"
+                :bordered="false"
+                type="info"
+              >
                 {{ hit }}
+                <NButton text size="tiny" type="error" class="chip-del" @click="removeHitDetail(idx)">×</NButton>
               </NTag>
-              <NEmpty v-if="!detail.item.hitDetails.length" description="暂无命中明细" size="small" />
+              <NEmpty v-if="!hitDetailList.length" description="暂无命中明细，可手工补充" size="small" />
+            </div>
+            <div class="hit-add">
+              <NInput
+                v-model:value="newHitDetail"
+                size="small"
+                placeholder="补充命中明细，如：凭证号 / 合同号 / 异常金额"
+                @keyup.enter="addHitDetail"
+              />
+              <NButton size="small" type="primary" ghost @click="addHitDetail">追加</NButton>
             </div>
           </div>
           <div v-if="detail.item.dispatchedAt || detail.item.assignee" class="d-block">
@@ -521,14 +606,68 @@ const columns = [
             <p v-if="detail.item.clueCode">线索库编号：{{ detail.item.clueCode }}</p>
           </div>
 
+          <div class="d-block">
+            <div class="sub-head"><span>操作留痕</span></div>
+            <div v-if="!detailTraces.length" class="trace-empty">暂无本会话操作留痕</div>
+            <div v-for="t in detailTraces" :key="t.at + t.action" class="trace-row">
+              <span class="trace-time">{{ t.at }}</span>
+              <span class="trace-action">{{ t.action }}</span>
+              <span class="trace-note">{{ t.note }}</span>
+              <span class="trace-operator">{{ t.operator }}</span>
+            </div>
+          </div>
+
           <div class="link-row">
             <NButton text type="primary" size="tiny" @click="router.push('/audit/analytics/run')">模型运行记录</NButton>
             <NButton text type="primary" size="tiny" @click="router.push('/audit/issue/list')">问题库</NButton>
             <NButton text type="primary" size="tiny" @click="router.push('/audit/clue/list')">线索库</NButton>
           </div>
         </div>
+        <template #footer>
+          <div class="drawer-foot">
+            <NButton
+              size="small"
+              type="info"
+              :disabled="!detail.item || isClosed(detail.item)"
+              @click="detail.item && openDispatch(detail.item)"
+            >
+              派单
+            </NButton>
+            <NButton
+              size="small"
+              type="info"
+              :disabled="!detail.item || isClosed(detail.item)"
+              @click="detail.item && openFeedback(detail.item)"
+            >
+              反馈
+            </NButton>
+            <NPopconfirm @positive-click="detail.item && close(detail.item)">
+              <template #trigger>
+                <NButton size="small" :disabled="!detail.item || isClosed(detail.item)">关闭疑点</NButton>
+              </template>
+              确认关闭该疑点？关闭后不再参与流转。
+            </NPopconfirm>
+            <NPopconfirm @positive-click="detail.item && removeOne(detail.item.id, detail.item.code)">
+              <template #trigger>
+                <NButton size="small" type="error" ghost :disabled="!detail.item">删除</NButton>
+              </template>
+              确认删除该疑点？演示内存态，刷新复位。
+            </NPopconfirm>
+            <NButton size="small" @click="detail.show = false">关闭抽屉</NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
+    <!-- B 批：新增 / 编辑疑点（内存态） -->
+    <GapBCrudHost
+      ref="gapBHost"
+      v-model:rows="rows"
+      :fields="gapBFields"
+      id-prefix="DOUBT"
+      title="审计疑点"
+      create-title="新增疑点（演示）"
+      edit-title="编辑疑点（演示）"
+    />
   </AuditPage>
 </template>
 
@@ -552,14 +691,6 @@ const columns = [
   border-radius: var(--pv-radius);
   color: var(--pv-error);
   font-size: 12px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

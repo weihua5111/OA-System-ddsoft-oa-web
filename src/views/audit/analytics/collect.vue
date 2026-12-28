@@ -14,10 +14,15 @@ import {
   NSpin,
   NTag
 } from 'naive-ui';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import GapAToolbar from '../components/gap/GapAToolbar.vue';
+import GapAFormModal from '../components/gap/GapAFormModal.vue';
+import { useGapAForm } from '../components/gap/gapA-kit';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { analyticsCoreApi } from '../api/analytics-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { c08FilterDeleted, useC08Delete } from '../demo/ext/depth-C08';
 import {
   COLLECT_SCHEDULE_MAP,
   COLLECT_SCHEDULE_OPTIONS,
@@ -85,7 +90,7 @@ async function load(): Promise<void> {
       }),
       analyticsCoreApi.source.page({ pageNum: 1, pageSize: 500 })
     ]);
-    rows.value = page.rows;
+    rows.value = c08FilterDeleted('analytics.collect', page.rows || []);
     total.value = page.total;
     sources.value = srcPage.rows;
     if (!rows.value.length && total.value > 0 && query.pageNum > 1) {
@@ -102,6 +107,8 @@ async function load(): Promise<void> {
 }
 
 onMounted(load);
+
+const { removingId, removeOne } = useC08Delete('analytics.collect', load, { entityLabel: '采集任务' });
 
 function search(): void {
   query.pageNum = 1;
@@ -264,10 +271,20 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 260,
+    width: 306,
+    fixed: 'right' as const,
     render: (r: CollectTask) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeOne(r.id, r.name) },
+          {
+            trigger: () =>
+              h(NButton, { text: true, type: 'error', size: 'tiny', loading: removingId.value === r.id }, () => '删除'),
+            default: () => `确认删除采集任务「${r.name}」？删除为前端演示内存态，刷新复位。`
+          }
+        ),
         h(
           NPopconfirm,
           { onPositiveClick: () => runNow(r), positiveText: '确认运行', negativeText: '取消' },
@@ -316,6 +333,55 @@ const columns = [
       ])
   }
 ];
+// 20261227 L2-A：采集任务编辑演示内存态收口（新增任务沿用既有弹窗与接口）
+const collectScheduleOptions = [
+  { label: '每日', value: 'DAILY' },
+  { label: '每周', value: 'WEEKLY' },
+  { label: '每月', value: 'MONTHLY' },
+  { label: '手动', value: 'MANUAL' },
+  { label: '实时', value: 'REALTIME' }
+];
+const collectStatusOptions = [
+  { label: '等待中', value: 'WAITING' },
+  { label: '运行中', value: 'RUNNING' },
+  { label: '成功', value: 'SUCCESS' },
+  { label: '失败', value: 'FAILED' },
+  { label: '已暂停', value: 'PAUSED' }
+];
+const {
+  selectedId: gapASelectedId,
+  show: gapAShow,
+  model: gapAModel,
+  fields: gapAFields,
+  rowOptions: gapAOptions,
+  openEdit: openGapAEdit,
+  submit: submitGapA
+} = useGapAForm<CollectTask>(rows, {
+  label: '数据采集任务',
+  idPrefix: 'DA-COL',
+  fields: [
+    { key: 'name', label: '任务名称', required: true, span: true },
+    { key: 'sourceName', label: '数据来源' },
+    { key: 'targetTable', label: '目标表' },
+    { key: 'schedule', label: '调度频率', type: 'select', options: collectScheduleOptions },
+    { key: 'status', label: '状态', type: 'select', options: collectStatusOptions }
+  ],
+  optionLabel: row => `${row.code} ${row.name}`,
+  toForm: row => ({
+    name: row.name,
+    sourceName: row.sourceName,
+    targetTable: row.targetTable,
+    schedule: row.schedule,
+    status: row.status
+  }),
+  toPatch: values => ({
+    name: String(values.name ?? ''),
+    sourceName: String(values.sourceName ?? ''),
+    targetTable: String(values.targetTable ?? ''),
+    schedule: values.schedule as CollectTask['schedule'],
+    status: values.status as CollectTask['status']
+  })
+});
 </script>
 
 <template>
@@ -323,6 +389,7 @@ const columns = [
     title="数据采集任务"
     desc="按数据源与调度频率采集凭证、合同、采购、报销等业务数据，记录执行结果、耗时与采集行数"
   >
+    <PageAiAdvice page-key="analytics/collect" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -373,7 +440,9 @@ const columns = [
           :row-key="(r: CollectTask) => r.id"
         >
           <template #empty>
-            <NEmpty description="暂无符合条件的采集任务" size="small" />
+            <NEmpty description="暂无符合条件的采集任务，可新建调度任务" size="small">
+              <NButton size="small" type="primary" @click="openCreate">新建采集任务</NButton>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -482,6 +551,24 @@ const columns = [
         </div>
       </NDrawerContent>
     </NDrawer>
+    <!-- 20261227 L2-A：采集任务编辑（演示内存态，刷新复位） -->
+    <GapAToolbar
+      label="数据采集任务"
+      :options="gapAOptions"
+      v-model:selected-id="gapASelectedId"
+      :show-create="false"
+      :show-delete="false"
+      edit-text="编辑任务"
+      @edit="openGapAEdit"
+    />
+    <GapAFormModal
+      v-model:show="gapAShow"
+      title="编辑数据采集任务"
+      :fields="gapAFields"
+      :model="gapAModel"
+      submit-text="保存修改"
+      @submit="submitGapA"
+    />
   </AuditPage>
 </template>
 
@@ -505,14 +592,6 @@ const columns = [
   border-radius: var(--pv-radius);
   color: var(--pv-error);
   font-size: 12px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

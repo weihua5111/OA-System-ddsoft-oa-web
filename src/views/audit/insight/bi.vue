@@ -2,13 +2,15 @@
 // 20261225-chenweihua：FE-W09-07 自助看板 BI。
 // 模板库 + 画布网格（卡片上下移动 / 移除）+ 图表类型切换（柱 / 条 / 折线 / 饼 / 指标卡，纯 SVG / CSS）+ 发布保存。
 // 数据出口：insightCoreApi.bi。
-import { defineOptions, onMounted, ref } from 'vue';
-import { NButton, NEmpty, NSelect, NSpin, NTag } from 'naive-ui';
+import { defineOptions, onMounted, reactive, ref } from 'vue';
+import { NButton, NEmpty, NInput, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import { insightCoreApi } from '../api/insight-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import { BI_CHART_MAP, biLastSaved, biSaveLayout } from '../demo/ext/insight-core';
+import { BI_CHART_MAP } from '../demo/ext/insight-core';
 import type { BiCard, BiChartType, BiTemplate, NameValue } from '../demo/ext/insight-core';
+import { downloadCsv, fileStamp } from '../demo/ext/depth-C07';
 
 defineOptions({ name: 'AuditInsightBi' });
 
@@ -25,10 +27,14 @@ async function load(): Promise<void> {
   loading.value = true;
   err.value = '';
   try {
-    const [tpl, card] = await Promise.all([insightCoreApi.bi.templates(), insightCoreApi.bi.cards()]);
+    const [tpl, card, saved] = await Promise.all([
+      insightCoreApi.bi.templates(),
+      insightCoreApi.bi.cards(),
+      insightCoreApi.bi.lastSaved()
+    ]);
     templates.value = tpl;
     cards.value = card;
-    lastSaved.value = biLastSaved();
+    lastSaved.value = saved;
   } catch (e) {
     err.value = errText(e);
   } finally {
@@ -77,8 +83,12 @@ async function setChartType(c: BiCard, chartType: BiChartType): Promise<void> {
 }
 
 async function save(): Promise<void> {
+  if (!cards.value.length) {
+    toastError('画布为空，至少加入一张卡片后再保存布局');
+    return;
+  }
   try {
-    const res = biSaveLayout();
+    const res = await insightCoreApi.bi.saveLayout();
     lastSaved.value = res.savedAt;
     toastOk(`画布布局已保存：${res.cardCount} 张卡片，保存时间 ${res.savedAt}`);
   } catch (e) {
@@ -87,12 +97,98 @@ async function save(): Promise<void> {
 }
 
 async function publish(): Promise<void> {
+  if (!cards.value.length) {
+    toastError('画布为空，至少加入一张卡片后再发布');
+    return;
+  }
   try {
     const res = await insightCoreApi.bi.publish();
-    toastOk(`看板已发布，共 ${res.cardCount} 张卡片`);
+    toastOk(`看板已发布，共 ${res.cardCount} 张卡片，发布时间 ${res.publishedAt}`);
   } catch (e) {
     toastError(e);
   }
+}
+
+// ---------------- C07：卡片重命名 / 模板维护 / 数据导出 ----------------
+
+const renameModal = reactive({ show: false, saving: false, id: '', title: '' });
+
+function openRename(c: BiCard): void {
+  renameModal.id = c.id;
+  renameModal.title = c.title;
+  renameModal.show = true;
+}
+
+async function submitRename(): Promise<void> {
+  if (!renameModal.title.trim()) {
+    toastError('卡片标题不能为空');
+    return;
+  }
+  renameModal.saving = true;
+  try {
+    await insightCoreApi.bi.renameCard(renameModal.id, renameModal.title.trim());
+    toastOk('卡片标题已更新');
+    renameModal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    renameModal.saving = false;
+  }
+}
+
+const tplModal = reactive({
+  show: false,
+  saving: false,
+  form: { name: '', chartType: 'BAR' as BiChartType, desc: '' }
+});
+
+function openTplCreate(): void {
+  tplModal.form = { name: '', chartType: 'BAR', desc: '' };
+  tplModal.show = true;
+}
+
+async function submitTpl(): Promise<void> {
+  if (!tplModal.form.name.trim()) {
+    toastError('模板名称不能为空');
+    return;
+  }
+  tplModal.saving = true;
+  try {
+    await insightCoreApi.bi.templateCreate({ ...tplModal.form });
+    toastOk('图表模板已新增');
+    tplModal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    tplModal.saving = false;
+  }
+}
+
+async function removeTpl(t: BiTemplate): Promise<void> {
+  try {
+    await insightCoreApi.bi.templateRemove(t.id);
+    toastOk(`模板「${t.name}」已删除（已加入画布的卡片不受影响）`);
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+function exportCanvasCsv(): void {
+  if (!cards.value.length) {
+    toastError('画布为空，暂无图表数据可导出');
+    return;
+  }
+  const rows: Array<Array<string | number>> = [];
+  cards.value.forEach(c => {
+    c.dataset.forEach(d => {
+      rows.push([c.title, BI_CHART_MAP[c.chartType], c.source, d.label, d.value]);
+    });
+  });
+  downloadCsv(`BI看板画布数据_${fileStamp()}.csv`, ['卡片标题', '图表类型', '数据源', '维度', '数值'], rows);
+  toastOk(`已导出 ${cards.value.length} 张卡片共 ${rows.length} 条数据（CSV）`);
 }
 
 // ---------------- 图表绘制 ----------------
@@ -160,8 +256,10 @@ function metricValue(c: BiCard): number {
     title="自助看板 BI"
     desc="从模板库选取图表卡片编排个人审计看板，支持柱 / 条 / 折线 / 饼 / 指标卡切换与发布"
   >
+    <PageAiAdvice page-key="insight/bi" />
     <template #actions>
       <span v-if="lastSaved" class="last-saved">最近保存：{{ lastSaved }}</span>
+      <NButton size="small" @click="exportCanvasCsv">导出画布数据</NButton>
       <NButton size="small" @click="save">保存布局</NButton>
       <NButton size="small" type="primary" @click="publish">发布看板</NButton>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
@@ -175,10 +273,25 @@ function metricValue(c: BiCard): number {
     <NSpin :show="loading">
       <div class="layout">
         <aside class="tpl-side">
-          <div class="side-title">模板库</div>
-          <NEmpty v-if="!templates.length" description="暂无可用模板" size="small" />
+          <div class="side-head">
+            <span class="side-title">模板库</span>
+            <NButton size="tiny" type="primary" ghost @click="openTplCreate">新建模板</NButton>
+          </div>
+          <NEmpty v-if="!templates.length" description="暂无可用模板，可新建" size="small">
+            <template #extra>
+              <NButton size="tiny" type="primary" @click="openTplCreate">新建模板</NButton>
+            </template>
+          </NEmpty>
           <div v-for="t in templates" :key="t.id" class="tpl-card">
-            <div class="tpl-name">{{ t.name }}</div>
+            <div class="tpl-name-row">
+              <span class="tpl-name">{{ t.name }}</span>
+              <NPopconfirm @positive-click="removeTpl(t)">
+                <template #trigger>
+                  <NButton size="tiny" text type="error">删除</NButton>
+                </template>
+                确认删除模板「{{ t.name }}」？已加入画布的卡片保留。
+              </NPopconfirm>
+            </div>
             <div class="tpl-desc">{{ t.desc }}</div>
             <div class="tpl-foot">
               <NTag size="tiny" :bordered="false" type="info">{{ BI_CHART_MAP[t.chartType] }}</NTag>
@@ -192,13 +305,16 @@ function metricValue(c: BiCard): number {
             <div v-for="c in cards" :key="c.id" class="bi-card">
               <div class="bi-head">
                 <span class="bi-title">{{ c.title }}</span>
-                <NSelect
-                  :value="c.chartType"
-                  size="tiny"
-                  :options="CHART_OPTIONS"
-                  style="width: 110px"
-                  @update:value="(v: BiChartType) => setChartType(c, v)"
-                />
+                <span class="bi-head-ops">
+                  <NButton size="tiny" text type="primary" @click="openRename(c)">重命名</NButton>
+                  <NSelect
+                    :value="c.chartType"
+                    size="tiny"
+                    :options="CHART_OPTIONS"
+                    style="width: 110px"
+                    @update:value="(v: BiChartType) => setChartType(c, v)"
+                  />
+                </span>
               </div>
 
               <!-- 柱状图 -->
@@ -285,10 +401,62 @@ function metricValue(c: BiCard): number {
               </div>
             </div>
           </div>
-          <div v-else class="panel empty-sm">画布为空，从左侧模板库选择图表卡片加入画布。</div>
+          <div v-else class="panel empty-sm">
+            <NEmpty description="画布为空，从左侧模板库选择图表卡片加入画布">
+              <template #extra>
+                <NButton size="small" type="primary" @click="templates[0] && addCard(templates[0])">
+                  加入首个模板卡片
+                </NButton>
+              </template>
+            </NEmpty>
+          </div>
         </section>
       </div>
     </NSpin>
+
+    <!-- 卡片重命名 -->
+    <NModal v-model:show="renameModal.show" preset="card" title="重命名看板卡片" style="width: 440px">
+      <NInput
+        v-model:value="renameModal.title"
+        size="small"
+        maxlength="40"
+        placeholder="请输入卡片标题"
+        @keyup.enter="submitRename"
+      />
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="renameModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="renameModal.saving" @click="submitRename">保存</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <!-- 新建模板 -->
+    <NModal v-model:show="tplModal.show" preset="card" title="新建 BI 图表模板" style="width: 520px">
+      <div class="tpl-form">
+        <div class="f-row">
+          <label>
+            <i>*</i>
+            模板名称
+          </label>
+          <NInput v-model:value="tplModal.form.name" size="small" maxlength="40" placeholder="如：整改率趋势图" />
+        </div>
+        <div class="f-row">
+          <label>图表类型</label>
+          <NSelect v-model:value="tplModal.form.chartType" size="small" :options="CHART_OPTIONS" />
+        </div>
+        <div class="f-row">
+          <label>模板说明</label>
+          <NInput v-model:value="tplModal.form.desc" type="textarea" size="small" :rows="3" maxlength="120" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="tplModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="tplModal.saving" @click="submitTpl">保存模板</NButton>
+        </div>
+      </template>
+    </NModal>
   </AuditPage>
 </template>
 
@@ -307,10 +475,51 @@ function metricValue(c: BiCard): number {
   gap: 12px;
   min-width: 0;
 }
+.side-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
 .side-title {
   font-size: 13px;
   font-weight: 600;
   color: var(--pv-text-2);
+}
+.tpl-name-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.bi-head-ops {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.m-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.tpl-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.f-row {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+}
+.f-row label {
+  color: var(--pv-text-2);
+}
+.f-row label i {
+  color: var(--pv-error);
+  font-style: normal;
 }
 .tpl-card {
   padding: 12px 16px;

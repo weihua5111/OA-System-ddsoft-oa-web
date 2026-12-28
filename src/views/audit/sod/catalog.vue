@@ -16,10 +16,16 @@ import {
 } from 'naive-ui';
 import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import GapAToolbar from '../components/gap/GapAToolbar.vue';
+import GapAFormModal from '../components/gap/GapAFormModal.vue';
+import { gapAId, useGapAForm } from '../components/gap/gapA-kit';
+import '../demo/ext/depth-advice-C03';
 import { sodxApi } from '../api/sodx-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { catalogPublish, catalogVersion } from '../demo/ext/sodx-core';
 import type { CatalogEntry, CatalogStatus, RiskLevel, SodGroup } from '../demo/ext/sodx-core';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'SodCatalog' });
@@ -256,7 +262,7 @@ async function publish(): Promise<void> {
 /** 导出当前筛选条件下的全量清单 CSV（不受分页限制） */
 async function exportList(): Promise<void> {
   try {
-    const page = await sodxApi.catalog.page({ ...query, pageNum: 1, pageSize: 9999 });
+    const page = await sodxApi.catalog.page({ ...query, pageNum: 1, pageSize: AUDIT_EXPORT_PAGE_SIZE });
     const list = page.rows || [];
     if (!list.length) {
       toastError('当前筛选条件下暂无数据可导出');
@@ -375,13 +381,63 @@ const columns = [
       ])
   }
 ];
+// 20261227 L2-A：不相容岗位清单登记/删除演示内存态（既有编辑与变更申请流程不变，不改契约与种子 ID）
+const sodRiskOptions = [
+  { label: '高', value: 'HIGH' },
+  { label: '中', value: 'MEDIUM' },
+  { label: '低', value: 'LOW' }
+];
+const sodStatusOptions = [
+  { label: '草稿', value: 'DRAFT' },
+  { label: '已发布', value: 'PUBLISHED' },
+  { label: '已归档', value: 'ARCHIVED' }
+];
+const {
+  selectedId: gapASelectedId,
+  show: gapAShow,
+  model: gapAModel,
+  fields: gapAFields,
+  rowOptions: gapAOptions,
+  openCreate: openGapACreate,
+  submit: submitGapA,
+  removeSelected: removeGapA
+} = useGapAForm<CatalogEntry>(rows, {
+  label: '不相容岗位条目',
+  idPrefix: 'SOD-CAT',
+  fields: [
+    { key: 'bizItem', label: '业务事项', required: true, span: true },
+    { key: 'groupId', label: '岗位组编号' },
+    { key: 'owner', label: '责任岗位' },
+    { key: 'riskLevel', label: '风险等级', type: 'select', options: sodRiskOptions },
+    { key: 'status', label: '状态', type: 'select', options: sodStatusOptions },
+    { key: 'clauseRef', label: '制度依据' },
+    { key: 'requirement', label: '不相容要求', type: 'textarea', span: true }
+  ],
+  optionLabel: row => `${row.serial} ${row.bizItem}`,
+  build: values =>
+    ({
+      id: gapAId('SOD-CAT'),
+      serial: `SOD-GAPA-${Date.now().toString(36).toUpperCase()}`,
+      groupId: String(values.groupId ?? 'G-OTHER'),
+      bizItem: String(values.bizItem ?? ''),
+      requirement: String(values.requirement ?? ''),
+      duties: [],
+      clauseRef: String(values.clauseRef ?? ''),
+      riskLevel: (values.riskLevel as RiskLevel) || 'MEDIUM',
+      status: (values.status as CatalogStatus) || 'DRAFT',
+      updatedAt: new Date().toLocaleString('zh-CN', { hour12: false }),
+      owner: String(values.owner ?? ''),
+      remark: '演示内存态新增条目，刷新复位。'
+    }) as CatalogEntry
+});
 </script>
 
 <template>
   <AuditPage
     title="不相容岗位清单库"
-    desc="按业务事项列示不相容职务要求、职务对与制度条文索引；已发布条目修改需走变更申请，草稿与归档条目可直接编辑"
+    desc="按 12 个一级业务列示不相容职务要求、职务对与制度条文索引；已发布条目修改需走变更申请，草稿与归档条目可直接编辑"
   >
+    <PageAiAdvice page-key="sod/catalog" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -619,6 +675,26 @@ const columns = [
         </template>
       </NDrawerContent>
     </NDrawer>
+    <!-- 20261227 L2-A：清单登记/删除（演示内存态，刷新复位） -->
+    <GapAToolbar
+      v-model:selected-id="gapASelectedId"
+      label="不相容岗位清单"
+      :options="gapAOptions"
+      :show-edit="false"
+      create-text="新增清单条目"
+      delete-text="删除条目"
+      confirm-text="确认删除选中的不相容岗位清单条目？删除后仅在当前页面内存移除，刷新页面后复位，不影响既有演示数据与变更记录。"
+      @create="openGapACreate"
+      @delete="removeGapA"
+    />
+    <GapAFormModal
+      v-model:show="gapAShow"
+      title="新增不相容岗位清单条目"
+      :fields="gapAFields"
+      :model="gapAModel"
+      submit-text="保存条目"
+      @submit="submitGapA"
+    />
   </AuditPage>
 </template>
 
@@ -717,14 +793,6 @@ const columns = [
   border-radius: var(--pv-radius);
   padding: 12px 16px 16px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

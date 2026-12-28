@@ -1,11 +1,13 @@
 <script setup lang="ts">
 /**
  * FlowEngine IM 用户二维码组件
- * 展示用户二维码（V2：/tool/qrcode/generate）
+ * 20261227-chenweihua：二维码内容是不含敏感数据的深链，后端无 /tool/qrcode/generate，
+ * 直接用项目已有 beautify-qrcode 本地渲染，不产生网络请求。
  */
-import { ref, watch } from 'vue';
-import { NImage, NModal, NSpin, useMessage } from 'naive-ui';
-import { fetchUserQrCode } from '../api';
+import { computed, ref, watch } from 'vue';
+import { encodeData, rendererRect } from 'beautify-qrcode';
+import { NImage, NModal, useMessage } from 'naive-ui';
+import { buildImUserQrContent } from '../../utils/im-deeplink';
 
 interface Props {
   visible: boolean;
@@ -21,37 +23,25 @@ const emit = defineEmits<{
 
 const message = useMessage();
 const qrCodeUrl = ref('');
-const loading = ref(false);
 
-async function loadQRCode() {
-  if (!props.userId) return;
-  loading.value = true;
-  qrCodeUrl.value = '';
-  try {
-    const res: any = await fetchUserQrCode({ userId: props.userId });
-    const data = res?.data ?? res;
-    const url = data?.dataUrl || (data?.base64 ? `data:image/png;base64,${data.base64}` : '');
-    if (!url) {
-      message.error('获取二维码失败');
-      return;
-    }
-    qrCodeUrl.value = url;
-  } catch {
-    message.error('获取二维码失败');
-  } finally {
-    loading.value = false;
+const qrContent = computed(() => buildImUserQrContent(props.userId));
+
+function renderQrCode() {
+  const content = qrContent.value;
+  if (!content) {
+    message.error('用户 ID 缺失，无法生成二维码');
+    return;
   }
-}
-
-function handleClose() {
-  emit('update:visible', false);
+  const svg = rendererRect(encodeData({ text: content, width: 200, height: 200, correctLevel: 0, isSpace: false }));
+  qrCodeUrl.value = `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(svg)))}`;
 }
 
 watch(
-  () => props.visible,
-  val => {
-    if (val) void loadQRCode();
-  }
+  () => [props.visible, props.userId] as const,
+  ([visible]) => {
+    if (visible) renderQrCode();
+  },
+  { immediate: true }
 );
 </script>
 
@@ -63,17 +53,11 @@ watch(
     style="width: 320px"
     :mask-closable="true"
     @update:show="(val: boolean) => emit('update:visible', val)"
-    @close="handleClose"
   >
     <div class="qrcode-container">
-      <NSpin :show="loading">
-        <div class="qrcode-wrapper">
-          <NImage v-if="qrCodeUrl" :src="qrCodeUrl" width="200" height="200" object-fit="contain" />
-          <div v-else class="qrcode-placeholder">
-            <i class="i-carbon-qr-code text-4xl text-gray-300" />
-          </div>
-        </div>
-      </NSpin>
+      <div class="qrcode-wrapper">
+        <NImage v-if="qrCodeUrl" :src="qrCodeUrl" width="200" height="200" object-fit="contain" />
+      </div>
       <p class="qrcode-tip">扫一扫打开与 {{ userName }} 的会话</p>
     </div>
   </NModal>
@@ -97,14 +81,6 @@ watch(
   border: 1px solid var(--line-color);
   border-radius: 8px;
   margin-bottom: 16px;
-}
-
-.qrcode-placeholder {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 
 .qrcode-tip {

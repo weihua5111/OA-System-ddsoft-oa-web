@@ -1,12 +1,33 @@
 <script setup lang="ts">
 // 20261225-chenweihua：FE-W31-01 GRC 架构总览。
 // 四层架构卡片（职责 / 组件数 / 成熟度）+ 能力 × 组件覆盖矩阵（纯 CSS 色点）+ 架构演进时间线；层详情抽屉。
-import { computed, defineOptions, h, onMounted, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NSpin, NTag } from 'naive-ui';
+import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { grcArchMainApi } from '../api/grc-arch-main-ext-api';
-import { errText } from '../feedback';
+import { errText, toastError, toastOk } from '../feedback';
+import {
+  C01TraceTimeline,
+  addTrace,
+  exportCsv,
+  fileStamp,
+  overlayList,
+  overlayUpsert,
+  traceScope
+} from '../demo/ext/depth-C01';
+import type { C01Column } from '../demo/ext/depth-C01';
 import type { ArchCoverage, ArchLayer, ArchMatrixRow, ArchOverview, DomainKey } from '../demo/ext/grc-arch-main';
 import { DOMAIN_MAP } from '../demo/ext/grc-arch-main';
 import PageAiAdvice from '../components/PageAiAdvice.vue';
@@ -58,7 +79,9 @@ async function load(): Promise<void> {
   loading.value = true;
   err.value = '';
   try {
-    overview.value = await grcArchMainApi.arch.overview();
+    const data = await grcArchMainApi.arch.overview();
+    if (data) data.layers = overlayList('c01-arch-layer', data.layers || []);
+    overview.value = data;
   } catch (e) {
     err.value = errText(e);
     overview.value = null;
@@ -68,8 +91,80 @@ async function load(): Promise<void> {
 }
 
 function openDetail(layer: ArchLayer): void {
-  detail.value = layer;
+  const [merged] = overlayList('c01-arch-layer', [layer]);
+  detail.value = merged ?? layer;
   detailShow.value = true;
+}
+
+// ---------------- 层组件维护 / 矩阵导出 / 留痕 ----------------
+
+const compModal = reactive({ show: false, editIndex: -1, form: { name: '', desc: '' } });
+
+function openCompCreate(): void {
+  compModal.editIndex = -1;
+  compModal.form = { name: '', desc: '' };
+  compModal.show = true;
+}
+
+function openCompEdit(index: number): void {
+  const c = detail.value?.components[index];
+  if (!c) return;
+  compModal.editIndex = index;
+  compModal.form = { name: c.name, desc: c.desc };
+  compModal.show = true;
+}
+
+function persistLayer(): void {
+  const layer = detail.value;
+  if (!layer) return;
+  layer.componentCount = layer.components.length;
+  overlayUpsert('c01-arch-layer', layer, true);
+  const target = overview.value?.layers.find(l => l.id === layer.id);
+  if (target) Object.assign(target, layer);
+}
+
+function submitComp(): void {
+  const layer = detail.value;
+  if (!layer) return;
+  if (!compModal.form.name.trim()) {
+    toastError('请填写组件名称');
+    return;
+  }
+  const comp = { name: compModal.form.name.trim(), desc: compModal.form.desc.trim() };
+  if (compModal.editIndex >= 0) {
+    layer.components[compModal.editIndex] = comp;
+    addTrace(traceScope('grc-arch-layer', layer.id), '编辑层组件', comp.name);
+  } else {
+    layer.components.push(comp);
+    addTrace(traceScope('grc-arch-layer', layer.id), '新增层组件', `${layer.name} / ${comp.name}`);
+  }
+  persistLayer();
+  compModal.show = false;
+  toastOk('组件已保存（演示内存态，刷新复位）');
+}
+
+function removeComp(index: number): void {
+  const layer = detail.value;
+  if (!layer) return;
+  const [removed] = layer.components.splice(index, 1);
+  persistLayer();
+  addTrace(traceScope('grc-arch-layer', layer.id), '删除层组件', removed?.name ?? '');
+  toastOk('组件已删除');
+}
+
+function exportMatrix(): void {
+  const columns: C01Column<ArchMatrixRow>[] = [
+    { title: '系统组件', key: 'component' },
+    ...domainKeys.value.map(d => ({
+      title: DOMAIN_MAP[d],
+      key: d,
+      format: (row: ArchMatrixRow) => coverageMeta[row.cells[d]].label
+    }))
+  ];
+  const rows = overview.value?.matrix || [];
+  const count = exportCsv(`GRC能力覆盖矩阵-${fileStamp()}`, columns, rows);
+  addTrace(traceScope('grc-arch', '*'), '导出覆盖矩阵 CSV', `${count} 个组件`);
+  toastOk(`已导出 ${count} 个组件的覆盖矩阵（CSV）`);
 }
 
 onMounted(load);
@@ -80,6 +175,7 @@ onMounted(load);
     <PageAiAdvice page-key="grc/arch" />
     <template #actions>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportMatrix">导出矩阵 CSV</NButton>
     </template>
 
     <NSpin :show="loading">
@@ -145,17 +241,67 @@ onMounted(load);
           <p>{{ detail.duty }}</p>
         </div>
         <div class="d-block">
-          <label>组件清单（{{ detail.components.length }}）</label>
+          <div class="d-label-row">
+            <label>组件清单（{{ detail.components.length }}）</label>
+            <NButton size="tiny" type="primary" ghost @click="openCompCreate">新增组件</NButton>
+          </div>
           <ul class="detail-components">
-            <li v-for="c in detail.components" :key="c.name">
-              <span class="lc-name">{{ c.name }}</span>
+            <li v-for="(c, i) in detail.components" :key="`${c.name}-${i}`">
+              <div class="comp-line">
+                <span class="lc-name">{{ c.name }}</span>
+                <span class="row-ops">
+                  <NButton text type="primary" size="tiny" @click="openCompEdit(i)">编辑</NButton>
+                  <NPopconfirm @positive-click="removeComp(i)">
+                    <template #trigger>
+                      <NButton text type="error" size="tiny">删除</NButton>
+                    </template>
+                    确认删除该组件？
+                  </NPopconfirm>
+                </span>
+              </div>
               <span class="lc-desc">{{ c.desc }}</span>
             </li>
           </ul>
-          <NEmpty v-if="!detail.components.length" description="暂无组件清单" size="small" />
+          <NEmpty v-if="!detail.components.length" description="暂无组件清单，可点击右上角新增" size="small">
+            <NButton size="tiny" type="primary" @click="openCompCreate">新增组件</NButton>
+          </NEmpty>
         </div>
+        <div class="d-block">
+          <label>本会话操作留痕</label>
+          <C01TraceTimeline :id="detail.id" entity="grc-arch-layer" />
+        </div>
+        <template #footer>
+          <div class="drawer-foot">
+            <NButton size="small" @click="detailShow = false">关闭</NButton>
+            <NButton size="small" @click="exportMatrix">导出矩阵</NButton>
+            <NButton size="small" type="primary" @click="openCompCreate">新增组件</NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
+
+    <NModal
+      v-model:show="compModal.show"
+      preset="card"
+      :title="compModal.editIndex >= 0 ? '编辑层组件' : '新增层组件'"
+      style="width: 480px"
+    >
+      <div class="modal-form">
+        <label>
+          组件名称
+          <i>*</i>
+        </label>
+        <NInput v-model:value="compModal.form.name" size="small" maxlength="80" />
+        <label>组件说明</label>
+        <NInput v-model:value="compModal.form.desc" type="textarea" :rows="3" size="small" />
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="compModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" @click="submitComp">保存</NButton>
+        </div>
+      </template>
+    </NModal>
   </AuditPage>
 </template>
 
@@ -317,14 +463,6 @@ onMounted(load);
   color: var(--pv-error);
   font-size: 12px;
 }
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
-}
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
   font-size: 12px;
@@ -333,5 +471,53 @@ onMounted(load);
 }
 .dt :deep(.n-data-table-tr:last-child .n-data-table-td) {
   border-bottom: 0;
+}
+.d-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.d-label-row label {
+  margin: 0;
+}
+.comp-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.row-ops {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.drawer-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.modal-form label {
+  font-size: 12px;
+  color: var(--pv-text-2);
+}
+.modal-form label i {
+  color: var(--pv-error);
+  font-style: normal;
+  margin-left: 2px;
+}
+.m-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
 }
 </style>

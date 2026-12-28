@@ -4,16 +4,64 @@
 // 年度计划任务表、风险评估两步提名与 TOP 榜单、监督共享台账（来源筛选/密级/去重/分发）、职责矩阵三道防线。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { NButton, NDataTable, NEmpty, NInput, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import LightTag from '../components/LightTag.vue';
 import { icsCoreApi } from '../api/ics-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import {
+  C11FormModal,
+  applyOverlay,
+  exportRowsAuto,
+  nextId,
+  overlayCreate,
+  overlayRemove,
+  overlayUpdate
+} from '../demo/ext/depth-C11';
 import type { CycleNode, DispatchTarget, DutyMatrix, Nominee, PlanTask, SupervisionItem } from '../demo/ext/ics-core';
 import { NODE_STATUS_MAP } from '../demo/ext/ics-core';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'IcsWorkbench' });
+
+const TASK_KEY = 'c11-ics-workbench-task';
+const SUP_KEY = 'c11-ics-workbench-sup';
+const C11_TITLE_MAP = {
+  id: '编号',
+  code: '任务编号',
+  docNo: '线索编号',
+  title: '任务名称',
+  name: '名称',
+  org: '责任单位',
+  owner: '责任人',
+  dueAt: '截止时间',
+  progress: '进度',
+  status: '状态',
+  source: '来源',
+  sourceType: '来源类型',
+  problemDesc: '问题描述',
+  problemClass: '问题分类',
+  amount: '金额(万元)',
+  occurDate: '发生日期',
+  secretLevel: '密级',
+  handler: '处理人',
+  dispatched: '分发目标',
+  feedback: '反馈',
+  riskName: '风险事项',
+  riskClass: '风险类别',
+  impact: '影响值',
+  likelihood: '可能性',
+  score: '风险值',
+  ownerLeader: '牵头领导',
+  reason: '提名理由',
+  layer: '防线层级',
+  roleName: '角色',
+  dutyCode: '职责编码',
+  dutyDesc: '职责描述',
+  raci: 'RACI',
+  clauseRef: '制度依据'
+};
 
 const loading = ref(false);
 const err = ref('');
@@ -84,9 +132,9 @@ async function load(): Promise<void> {
       icsCoreApi.dutyMatrix()
     ]);
     nodes.value = n;
-    tasks.value = t.rows;
+    tasks.value = applyOverlay(TASK_KEY, t.rows);
     nominees.value = nom;
-    supervision.value = sup;
+    supervision.value = applyOverlay(SUP_KEY, sup);
     duties.value = duty;
   } catch (e) {
     err.value = errText(e);
@@ -106,6 +154,15 @@ async function urge(task: PlanTask): Promise<void> {
     toastError(e);
   }
 }
+
+const dispatchOptions = [
+  { label: '整改事项', value: 'RECTIFY' },
+  { label: 'SoD 冲突', value: 'SOD' },
+  { label: '风险事件', value: 'MRE' },
+  { label: '案件线索', value: 'CASE' },
+  { label: '举报草稿', value: 'WHISTLE' },
+  { label: '缺陷草稿', value: 'DEFECT' }
+];
 
 const dispatchModal = reactive({
   show: false,
@@ -129,7 +186,20 @@ async function submitDispatch(): Promise<void> {
   }
   dispatchModal.saving = true;
   try {
-    await icsCoreApi.supervision.dispatch(item.id, dispatchModal.target);
+    const targetLabel = dispatchOptions.find(o => o.value === dispatchModal.target)?.label || '';
+    if (item.id.startsWith('C11SUP-')) {
+      overlayUpdate(SUP_KEY, item.id, {
+        patch: {
+          status: 'DISPATCHED',
+          dispatched: dispatchModal.target,
+          feedback: `已分发至${targetLabel}（演示内存态）`
+        },
+        action: '分发监督线索',
+        detail: `${item.docNo} → ${targetLabel}`
+      });
+    } else {
+      await icsCoreApi.supervision.dispatch(item.id, dispatchModal.target);
+    }
     toastOk('线索已推送目标域，分发记录已留痕');
     dispatchModal.show = false;
     await load();
@@ -138,6 +208,208 @@ async function submitDispatch(): Promise<void> {
   } finally {
     dispatchModal.saving = false;
   }
+}
+
+// ---------------- C11 本地维护：计划任务 / 监督线索 / 导出 ----------------
+
+const taskForm = reactive<Record<string, unknown>>({ title: '', org: '', owner: '', dueAt: '', progress: 0 });
+const taskModal = reactive({ show: false, saving: false, mode: 'create' as 'create' | 'edit', id: '' });
+const taskFields = [
+  { key: 'title', label: '任务名称', required: true, span: true, maxlength: 80 },
+  { key: 'org', label: '责任单位', required: true, maxlength: 40 },
+  { key: 'owner', label: '责任人', required: true, maxlength: 20 },
+  { key: 'dueAt', label: '截止日期', type: 'date' as const, required: true },
+  { key: 'progress', label: '进度(%)', type: 'number' as const, min: 0, max: 100 }
+];
+
+function openTaskCreate(): void {
+  taskModal.mode = 'create';
+  taskModal.id = '';
+  Object.assign(taskForm, { title: '', org: '', owner: '', dueAt: '', progress: 0 });
+  taskModal.show = true;
+}
+
+function openTaskEdit(row: PlanTask): void {
+  taskModal.mode = 'edit';
+  taskModal.id = row.id;
+  Object.assign(taskForm, {
+    title: row.title,
+    org: row.org,
+    owner: row.owner,
+    dueAt: row.dueAt,
+    progress: row.progress
+  });
+  taskModal.show = true;
+}
+
+async function submitTask(): Promise<void> {
+  if (
+    !String(taskForm.title || '').trim() ||
+    !String(taskForm.org || '').trim() ||
+    !String(taskForm.owner || '').trim() ||
+    !taskForm.dueAt
+  ) {
+    toastError('请完整填写任务名称、责任单位、责任人与截止日期');
+    return;
+  }
+  const progress = Number(taskForm.progress ?? 0);
+  if (Number.isNaN(progress) || progress < 0 || progress > 100) {
+    toastError('进度需为 0-100 的数字');
+    return;
+  }
+  taskModal.saving = true;
+  try {
+    if (taskModal.mode === 'create') {
+      const row: PlanTask = {
+        id: nextId('C11TASK'),
+        code: `RW-${Date.now().toString().slice(-6)}`,
+        source: 'MANUAL',
+        nodeCode: 'QTR_TRACK',
+        title: String(taskForm.title).trim(),
+        org: String(taskForm.org).trim(),
+        owner: String(taskForm.owner).trim(),
+        dueAt: String(taskForm.dueAt),
+        progress,
+        overdue: false,
+        urgeCount: 0,
+        status: progress >= 100 ? 'SUBMITTED' : 'DOING'
+      };
+      overlayCreate(TASK_KEY, row, { action: '新增计划任务', detail: row.title });
+      toastOk('计划任务已新增（演示内存态，刷新还原）');
+    } else {
+      overlayUpdate(TASK_KEY, taskModal.id, {
+        patch: { title: taskForm.title, org: taskForm.org, owner: taskForm.owner, dueAt: taskForm.dueAt, progress },
+        action: '编辑计划任务',
+        detail: String(taskForm.title)
+      });
+      toastOk('任务已保存（演示内存态）');
+    }
+    taskModal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    taskModal.saving = false;
+  }
+}
+
+function removeTask(row: PlanTask): void {
+  overlayRemove(TASK_KEY, row.id, { action: '删除计划任务', detail: row.title });
+  toastOk('任务已删除（演示内存态，刷新还原）');
+  load();
+}
+
+const supForm = reactive<Record<string, unknown>>({
+  docNo: '',
+  sourceType: '内部监督',
+  org: '',
+  problemDesc: '',
+  amount: 0,
+  secretLevel: 'INTERNAL',
+  occurDate: ''
+});
+const supModal = reactive({ show: false, saving: false });
+const supFields = [
+  { key: 'docNo', label: '线索编号', required: true, maxlength: 40 },
+  { key: 'sourceType', label: '来源类型', required: true, maxlength: 30 },
+  { key: 'org', label: '涉及单位', required: true, maxlength: 40 },
+  { key: 'secretLevel', label: '密级', type: 'select' as const, required: true, options: secretOptions },
+  { key: 'occurDate', label: '发生日期', type: 'date' as const },
+  { key: 'amount', label: '金额(万元)', type: 'number' as const, min: 0 },
+  { key: 'problemDesc', label: '问题描述', type: 'textarea' as const, required: true, span: true, maxlength: 300 }
+];
+
+function openSupCreate(): void {
+  Object.assign(supForm, {
+    docNo: `JD-${Date.now().toString().slice(-8)}`,
+    sourceType: '内部监督',
+    org: '',
+    problemDesc: '',
+    amount: 0,
+    secretLevel: 'INTERNAL',
+    occurDate: ''
+  });
+  supModal.show = true;
+}
+
+async function submitSup(): Promise<void> {
+  if (
+    !String(supForm.docNo || '').trim() ||
+    !String(supForm.org || '').trim() ||
+    !String(supForm.problemDesc || '').trim()
+  ) {
+    toastError('请完整填写线索编号、涉及单位与问题描述');
+    return;
+  }
+  const amount = Number(supForm.amount ?? 0);
+  if (Number.isNaN(amount) || amount < 0) {
+    toastError('金额需为不小于 0 的数字');
+    return;
+  }
+  supModal.saving = true;
+  try {
+    const row: SupervisionItem = {
+      id: nextId('C11SUP'),
+      docNo: String(supForm.docNo).trim(),
+      sourceType: String(supForm.sourceType).trim(),
+      org: String(supForm.org).trim(),
+      problemDesc: String(supForm.problemDesc).trim(),
+      problemClass: '其他',
+      amount,
+      occurDate: String(supForm.occurDate || ''),
+      secretLevel: supForm.secretLevel as SupervisionItem['secretLevel'],
+      tags: [],
+      status: 'NEW',
+      handler: '',
+      dispatched: '',
+      feedback: '',
+      dupGroup: ''
+    };
+    overlayCreate(SUP_KEY, row, { action: '登记监督线索', detail: row.docNo });
+    toastOk('监督线索已登记（演示内存态，刷新还原）');
+    supModal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    supModal.saving = false;
+  }
+}
+
+function removeSup(row: SupervisionItem): void {
+  overlayRemove(SUP_KEY, row.id, { action: '删除监督线索', detail: row.docNo });
+  toastOk('线索已删除（演示内存态，刷新还原）');
+  load();
+}
+
+function exportTasks(): void {
+  exportRowsAuto({
+    fileBase: 'ICS年度计划任务',
+    title: '内控年度计划任务',
+    rows: tasks.value as unknown as Record<string, unknown>[],
+    titleMap: C11_TITLE_MAP
+  });
+  toastOk(`已导出 ${tasks.value.length} 条任务（CSV）`);
+}
+
+function exportSupervision(): void {
+  exportRowsAuto({
+    fileBase: 'ICS监督共享台账',
+    title: '监督问题信息共享台账（当前筛选）',
+    rows: filteredSupervision.value as unknown as Record<string, unknown>[],
+    titleMap: C11_TITLE_MAP
+  });
+  toastOk(`已导出 ${filteredSupervision.value.length} 条线索（CSV）`);
+}
+
+function exportNominees(): void {
+  exportRowsAuto({
+    fileBase: 'ICS风险提名排序',
+    title: '年度风险评估提名与排序',
+    rows: nominees.value as unknown as Record<string, unknown>[],
+    titleMap: C11_TITLE_MAP
+  });
+  toastOk(`已导出 ${nominees.value.length} 条提名（CSV）`);
 }
 
 function masked(s: SupervisionItem, text: string): string {
@@ -228,16 +500,27 @@ const taskColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 90,
+    width: 190,
     render: (r: PlanTask) =>
-      h(
-        NPopconfirm,
-        { onPositiveClick: () => urge(r) },
-        {
-          trigger: () => h(NButton, { text: true, type: 'primary', size: 'tiny' }, () => '催办'),
-          default: () => `确认向 ${r.owner} 发送督办提醒？`
-        }
-      )
+      h('div', { style: 'display:flex;gap:4px;align-items:center' }, [
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => urge(r) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'primary', size: 'tiny' }, () => '催办'),
+            default: () => `确认向 ${r.owner} 发送督办提醒？`
+          }
+        ),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openTaskEdit(r) }, () => '编辑'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeTask(r) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除任务「${r.title}」？演示态刷新后还原。`
+          }
+        )
+      ])
   }
 ];
 
@@ -259,15 +542,6 @@ const nomineeColumns = [
     render: (r: Nominee) => h('span', { class: 'num strong' }, String(r.score))
   },
   { title: '牵头领导', key: 'ownerLeader', width: 110 }
-];
-
-const dispatchOptions = [
-  { label: '整改事项', value: 'RECTIFY' },
-  { label: 'SoD 冲突', value: 'SOD' },
-  { label: '风险事件', value: 'MRE' },
-  { label: '案件线索', value: 'CASE' },
-  { label: '举报草稿', value: 'WHISTLE' },
-  { label: '缺陷草稿', value: 'DEFECT' }
 ];
 
 const supervisionColumns = [
@@ -294,23 +568,30 @@ const supervisionColumns = [
     render: (r: SupervisionItem) => supervisionStatusTag(r)
   },
   {
-    title: '分发',
+    title: '分发 / 操作',
     key: 'dispatch',
-    width: 180,
+    width: 230,
     render: (r: SupervisionItem) =>
-      r.dispatched
-        ? h('span', { class: 'muted' }, r.feedback || '已分发')
-        : h(
-            NButton,
-            { text: true, type: 'primary', size: 'tiny', onClick: () => openDispatch(r) },
-            () => '分发'
-          )
+      h('div', { style: 'display:flex;gap:4px;align-items:center;flex-wrap:wrap' }, [
+        r.dispatched
+          ? h('span', { class: 'muted' }, r.feedback || '已分发')
+          : h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDispatch(r) }, () => '分发'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeSup(r) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除线索「${r.docNo}」？演示态刷新后还原。`
+          }
+        )
+      ])
   }
 ];
 </script>
 
 <template>
   <AuditPage title="内控运营工作台" desc="年度周期节点、计划任务、风险评估提名、监督共享线索与三道防线职责一览">
+    <PageAiAdvice page-key="ics/workbench" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -365,6 +646,10 @@ const supervisionColumns = [
 
       <!-- 年度计划任务 -->
       <PanelCard id="ics-section-plan" title="年度计划任务" extra="周期任务与手工任务，逾期标红并可催办">
+        <template #extra>
+          <NButton size="tiny" @click="exportTasks">导出 CSV</NButton>
+          <NButton size="tiny" type="primary" @click="openTaskCreate">新增任务</NButton>
+        </template>
         <NDataTable
           class="dt"
           :columns="taskColumns"
@@ -382,6 +667,9 @@ const supervisionColumns = [
 
       <!-- 风险评估两步法 -->
       <PanelCard id="ics-section-risk" title="年度风险评估（两步法）" extra="第一步缺陷清单摘要 → 第二步单位提名与排序">
+        <template #extra>
+          <NButton size="tiny" @click="exportNominees">导出提名 CSV</NButton>
+        </template>
         <div class="stepper">
           <div class="step done">
             <span class="step-no">1</span>
@@ -431,6 +719,10 @@ const supervisionColumns = [
         title="监督问题信息共享"
         extra="多来源线索贯通，支持去重提示与分发给整改/SoD/事件/案件/举报/缺陷域"
       >
+        <template #extra>
+          <NButton size="tiny" @click="exportSupervision">导出当前筛选 CSV</NButton>
+          <NButton size="tiny" type="primary" @click="openSupCreate">登记线索</NButton>
+        </template>
         <NDataTable
           class="dt"
           :columns="supervisionColumns"
@@ -479,7 +771,10 @@ const supervisionColumns = [
         </div>
         <p class="dispatch-desc">{{ dispatchModal.item.problemDesc }}</p>
         <div class="dispatch-field">
-          <label>目标域 <i>*</i></label>
+          <label>
+            目标域
+            <i>*</i>
+          </label>
           <NSelect
             v-model:value="dispatchModal.target"
             size="small"
@@ -492,10 +787,31 @@ const supervisionColumns = [
       <template #footer>
         <div class="m-foot">
           <NButton size="small" @click="dispatchModal.show = false">取消</NButton>
-          <NButton size="small" type="primary" :loading="dispatchModal.saving" @click="submitDispatch">确认分发</NButton>
+          <NButton size="small" type="primary" :loading="dispatchModal.saving" @click="submitDispatch">
+            确认分发
+          </NButton>
         </div>
       </template>
     </NModal>
+
+    <C11FormModal
+      v-model:show="taskModal.show"
+      :title="taskModal.mode === 'create' ? '新增计划任务' : '编辑计划任务'"
+      :fields="taskFields"
+      :model="taskForm"
+      :saving="taskModal.saving"
+      note="演示内存态维护，刷新页面后还原为种子数据；催办仍走后端演示接口。"
+      @save="submitTask"
+    />
+    <C11FormModal
+      v-model:show="supModal.show"
+      title="登记监督共享线索"
+      :fields="supFields"
+      :model="supForm"
+      :saving="supModal.saving"
+      note="演示内存态维护，刷新页面后还原；种子线索分发仍走后端演示接口。"
+      @save="submitSup"
+    />
   </AuditPage>
 </template>
 
@@ -556,14 +872,6 @@ const supervisionColumns = [
   flex-wrap: wrap;
   gap: 12px;
   margin-bottom: 12px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

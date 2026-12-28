@@ -4,13 +4,15 @@
 // 状态 / 类型 / 年度 / 关键词筛选；分页；详情抽屉；新建项目；进入项目工作台；进度条与状态标签。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import { projectApi } from '../api/project-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { PROJECT_STATUS_MAP, PROJECT_TYPE_MAP } from '../demo/ext/project-ext';
+import { downloadCsv } from '../demo/ext/depth-C04';
 import type { AuditProject, ProjectStatus, ProjectType } from '../demo/ext/project-ext';
 import PageAiAdvice from '../components/PageAiAdvice.vue';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditProjectList' });
@@ -115,6 +117,27 @@ function goHome(p: AuditProject): void {
   router.push(`/audit/project/${p.id}/home`);
 }
 
+function exportDetail(p: AuditProject): void {
+  downloadCsv(
+    `审计项目_${p.code}.csv`,
+    ['项目编号', '项目名称', '类型', '被审计单位', '负责人', '计划开始', '计划结束', '进度(%)', '状态', '阶段', '说明'],
+    [[
+      p.code,
+      p.name,
+      PROJECT_TYPE_MAP[p.type],
+      p.auditedUnit,
+      p.owner,
+      p.planStart,
+      p.planEnd,
+      p.progress,
+      PROJECT_STATUS_MAP[p.status],
+      p.stage,
+      p.remark
+    ]]
+  );
+  toastOk('项目台账已导出（CSV）');
+}
+
 // ---------------- 详情抽屉 ----------------
 
 const detail = reactive({ show: false, item: null as AuditProject | null });
@@ -165,11 +188,24 @@ const projectColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 190,
+    width: 250,
     render: (p: AuditProject) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(p) }, () => '详情'),
-        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => goHome(p) }, () => '进入工作台')
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => goHome(p) }, () => '工作台'),
+        p.status !== 'ARCHIVED' && p.status !== 'TERMINATED'
+          ? h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(p) }, () => '编辑')
+          : null,
+        p.status === 'PREP'
+          ? h(
+              NPopconfirm,
+              { onPositiveClick: () => removeProject(p) },
+              {
+                trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+                default: () => `确认删除筹备中项目「${p.name}」及其全部演示子表？删除后不可恢复。`
+              }
+            )
+          : null
       ])
   }
 ];
@@ -179,12 +215,80 @@ const projectColumns = [
 const modal = reactive({
   show: false,
   saving: false,
+  mode: 'create' as 'create' | 'edit',
+  id: '',
   form: { name: '', type: 'SPECIAL' as ProjectType, auditedUnit: '', owner: '', planStart: '', planEnd: '', remark: '' }
 });
 
 function openCreate(): void {
+  modal.mode = 'create';
+  modal.id = '';
   modal.form = { name: '', type: 'SPECIAL', auditedUnit: '', owner: '', planStart: '', planEnd: '', remark: '' };
   modal.show = true;
+}
+
+function openEdit(p: AuditProject): void {
+  modal.mode = 'edit';
+  modal.id = p.id;
+  modal.form = {
+    name: p.name,
+    type: p.type,
+    auditedUnit: p.auditedUnit,
+    owner: p.owner,
+    planStart: p.planStart,
+    planEnd: p.planEnd,
+    remark: p.remark
+  };
+  modal.show = true;
+}
+
+async function removeProject(p: AuditProject): Promise<void> {
+  try {
+    await projectApi.project.remove(p.id);
+    toastOk('筹备中项目及其演示子表已删除');
+    if (detail.item?.id === p.id) detail.show = false;
+    await loadAll();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function exportCsv(): Promise<void> {
+  try {
+    const page = await projectApi.project.page({
+      keyword: query.keyword.trim() || undefined,
+      status: query.status || undefined,
+      type: query.type || undefined,
+      year: query.year || undefined,
+      pageNum: 1,
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
+    });
+    const list = page.rows || [];
+    if (!list.length) {
+      toastError('当前筛选条件下没有可导出的项目');
+      return;
+    }
+    downloadCsv(
+      '审计项目台账导出.csv',
+      ['项目编号', '项目名称', '类型', '被审计单位', '负责人', '计划开始', '计划结束', '进度(%)', '状态', '阶段', '说明'],
+      list.map(p => [
+        p.code,
+        p.name,
+        PROJECT_TYPE_MAP[p.type],
+        p.auditedUnit,
+        p.owner,
+        p.planStart,
+        p.planEnd,
+        p.progress,
+        PROJECT_STATUS_MAP[p.status],
+        p.stage,
+        p.remark
+      ])
+    );
+    toastOk(`已按当前筛选导出 ${list.length} 个项目（CSV）`);
+  } catch (e) {
+    toastError(e, '导出失败');
+  }
 }
 
 async function submit(): Promise<void> {
@@ -206,11 +310,22 @@ async function submit(): Promise<void> {
   }
   modal.saving = true;
   try {
-    const id = await projectApi.project.create(modal.form);
-    toastOk('项目已创建，进入工作台编排');
-    modal.show = false;
-    await loadAll();
-    router.push(`/audit/project/${id}/home`);
+    if (modal.mode === 'create') {
+      const id = await projectApi.project.create(modal.form);
+      toastOk('项目已创建，进入工作台编排');
+      modal.show = false;
+      await loadAll();
+      router.push(`/audit/project/${id}/home`);
+    } else {
+      await projectApi.project.update(modal.id, modal.form);
+      toastOk('项目立项信息已保存');
+      modal.show = false;
+      await loadAll();
+      if (detail.item?.id === modal.id) {
+        const fresh = await projectApi.project.get(modal.id);
+        detail.item = fresh;
+      }
+    }
   } catch (e) {
     toastError(e);
   } finally {
@@ -264,6 +379,7 @@ async function submit(): Promise<void> {
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="loadAll">刷新</NButton>
+      <NButton size="small" @click="exportCsv">导出 CSV</NButton>
       <NButton size="small" type="primary" @click="openCreate">新建项目</NButton>
     </template>
 
@@ -286,7 +402,10 @@ async function submit(): Promise<void> {
       </div>
     </div>
 
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
+    <div v-if="err" class="err">
+      <span>加载失败：{{ err }}</span>
+      <NButton size="tiny" @click="loadAll">重试</NButton>
+    </div>
 
     <div class="card">
       <NSpin :show="loading">
@@ -360,13 +479,17 @@ async function submit(): Promise<void> {
         </div>
         <div class="m-foot">
           <NButton size="small" @click="detail.show = false">关闭</NButton>
+          <NButton size="small" :disabled="detail.item.status === 'ARCHIVED' || detail.item.status === 'TERMINATED'" @click="openEdit(detail.item)">
+            编辑
+          </NButton>
+          <NButton size="small" @click="exportDetail(detail.item)">导出</NButton>
           <NButton size="small" type="primary" @click="goHome(detail.item)">进入项目工作台</NButton>
         </div>
       </NDrawerContent>
     </NDrawer>
 
     <!-- 新建项目 -->
-    <NModal v-model:show="modal.show" preset="card" title="新建审计项目" style="width: 560px">
+    <NModal v-model:show="modal.show" preset="card" :title="modal.mode === 'create' ? '新建审计项目' : '编辑审计项目'" style="width: 560px">
       <div class="form">
         <div class="f-row span2">
           <label>
@@ -411,7 +534,9 @@ async function submit(): Promise<void> {
       <template #footer>
         <div class="m-foot">
           <NButton size="small" @click="modal.show = false">取消</NButton>
-          <NButton size="small" type="primary" :loading="modal.saving" @click="submit">创建并编排</NButton>
+          <NButton size="small" type="primary" :loading="modal.saving" @click="submit">
+            {{ modal.mode === 'create' ? '创建并编排' : '保存' }}
+          </NButton>
         </div>
       </template>
     </NModal>
@@ -456,14 +581,6 @@ async function submit(): Promise<void> {
   border-radius: var(--pv-radius);
   padding: 12px 16px 16px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -565,6 +682,10 @@ async function submit(): Promise<void> {
   color: var(--pv-text-2);
 }
 .err {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   padding: 12px 16px;
   border: 1px solid var(--pv-error);
   border-radius: var(--pv-radius);

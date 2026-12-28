@@ -7,21 +7,35 @@ import {
   NAlert,
   NButton,
   NDataTable,
+  NDatePicker,
   NDrawer,
   NDrawerContent,
   NEmpty,
   NInput,
   NModal,
+  NPopconfirm,
   NSelect,
   NSpin,
   NTag
 } from 'naive-ui';
 import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import '../demo/ext/depth-advice-C02';
 import { regCoreApi } from '../api/reg-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import { CERT_STATUS_MAP, CERT_STATUS_OPTIONS } from '../demo/ext/reg-core';
+import { CERT_STATUS_MAP, CERT_STATUS_OPTIONS, state as regState } from '../demo/ext/reg-core';
 import type { CertStatus, RegCert } from '../demo/ext/reg-core';
+import {
+  DepthEditModal,
+  type DepthField,
+  TraceDrawer,
+  addTrace,
+  batchRemoveRows,
+  traceKey,
+  useC02Depth
+} from '../demo/ext/depth-C02';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditRegCert' });
@@ -62,7 +76,125 @@ function statusTagType(status: CertStatus): 'success' | 'warning' | 'error' {
   return 'error';
 }
 
+// ---------------- C02 深度：新增/编辑/删除/Word/轨迹 ----------------
+
+const EXPORT_COLUMNS = [
+  { title: '证照名称', key: 'name' },
+  { title: '编号', key: 'no' },
+  { title: '持有主体', key: 'holder' },
+  { title: '发证机关', key: 'issuer' },
+  { title: '证照类别', key: 'category' },
+  { title: '签发日期', key: 'issuedAt' },
+  { title: '有效期至', key: 'validUntil' },
+  { title: '状态', format: (c: RegCert) => CERT_STATUS_MAP[c.status] },
+  { title: '备注', key: 'remark' }
+];
+
+const {
+  traceShow,
+  traceRows,
+  openTraces,
+  remove: removeCert,
+  exportWordAll,
+  modalShow,
+  editing,
+  openCreate,
+  openEdit
+} = useC02Depth<RegCert>({
+  entity: 'reg-cert',
+  label: '证照资质',
+  stateList: regState.certs,
+  baseName: '证照资质台账',
+  wordTitle: '证照资质台账（当前筛选全量）',
+  columns: EXPORT_COLUMNS,
+  fetchAll: () =>
+    regCoreApi.cert.page({
+      status: query.status,
+      holder: query.holder,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
+    }),
+  reload: load
+});
+
+const checkedKeys = ref<Array<string | number>>([]);
+function onCheckChange(keys: Array<string | number>): void {
+  checkedKeys.value = keys;
+}
+function batchRemoveSelected(): void {
+  const keys = checkedKeys.value.map(String);
+  if (!keys.length) return;
+  batchRemoveRows({ list: regState.certs, keys, entity: 'reg-cert', label: '证照资质', reload: load });
+  checkedKeys.value = [];
+}
+
+const editFields: DepthField[] = [
+  { key: 'name', label: '证照名称', required: true, full: true },
+  { key: 'no', label: '证照编号', required: true },
+  { key: 'holder', label: '持有主体', type: 'select', options: HOLDER_OPTIONS },
+  { key: 'issuer', label: '发证机关', required: true },
+  { key: 'category', label: '证照类别', required: true },
+  { key: 'issuedAt', label: '签发日期', type: 'date' },
+  { key: 'validUntil', label: '有效期至', type: 'date', required: true },
+  { key: 'status', label: '状态', type: 'select', options: CERT_STATUS_OPTIONS },
+  { key: 'remark', label: '备注', type: 'textarea', full: true }
+];
+
+function applyCertEdit(form: Record<string, unknown>, validUntil: string): void {
+  const row = editing.value;
+  if (!row) return;
+  row.name = String(form.name || row.name);
+  row.no = String(form.no || row.no);
+  row.holder = String(form.holder || row.holder);
+  row.issuer = String(form.issuer || row.issuer);
+  row.category = String(form.category || row.category);
+  row.issuedAt = String(form.issuedAt || row.issuedAt || dayjs().format('YYYY-MM-DD'));
+  row.validUntil = validUntil;
+  row.status = (form.status as CertStatus) || row.status;
+  row.remark = String(form.remark || '');
+  addTrace(traceKey('reg-cert', row.id), '编辑证照', `${row.name}（${row.no}）`);
+  toastOk('证照已更新（演示内存态）');
+  modalShow.value = false;
+}
+
+async function createCert(form: Record<string, unknown>, validUntil: string): Promise<void> {
+  try {
+    await regCoreApi.cert.create({
+      name: String(form.name || ''),
+      no: String(form.no || ''),
+      holder: String(form.holder || '集团本部'),
+      issuer: String(form.issuer || ''),
+      category: String(form.category || ''),
+      validUntil,
+      remark: String(form.remark || '')
+    });
+    const created = regState.certs[0];
+    if (created) addTrace(traceKey('reg-cert', created.id), '新增证照', `${created.name}（${created.no}）`);
+    toastOk('证照已登记');
+    modalShow.value = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function saveCert(form: Record<string, unknown>): Promise<void> {
+  const validUntil = String(form.validUntil || '');
+  if (dayjs(validUntil).isBefore(dayjs().startOf('day'))) {
+    toastError('有效期不能早于今天；如已过期请先办理续期或状态维护');
+    return;
+  }
+  if (editing.value) {
+    applyCertEdit(form, validUntil);
+    await load();
+    return;
+  }
+  await createCert(form, validUntil);
+}
+
 const columns = [
+  { type: 'selection' as const },
   {
     title: '证照名称',
     key: 'name',
@@ -92,14 +224,32 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 150,
+    width: 260,
+    fixed: 'right' as const,
     render: (r: RegCert) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑'),
         h(
           NButton,
-          { text: true, type: 'success', size: 'tiny', disabled: r.status === 'VALID', onClick: () => openRenew(r) },
+          {
+            text: true,
+            type: 'success',
+            size: 'tiny',
+            disabled: r.status === 'VALID',
+            title: r.status === 'VALID' ? '有效证照无需续期；临期/过期证照可办理续期' : '办理证照续期',
+            onClick: () => openRenew(r)
+          },
           () => '续期'
+        ),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openTraces(r.id) }, () => '轨迹'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeCert(r.id, r.name) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除证照「${r.name}」？仅影响演示内存数据。`
+          }
         )
       ])
   }
@@ -117,7 +267,7 @@ async function load(): Promise<void> {
         pageNum: query.pageNum,
         pageSize: query.pageSize
       }),
-      regCoreApi.cert.page({ pageNum: 1, pageSize: 9999 })
+      regCoreApi.cert.page({ pageNum: 1, pageSize: AUDIT_EXPORT_PAGE_SIZE })
     ]);
     rows.value = p.rows;
     total.value = p.total;
@@ -182,7 +332,7 @@ async function exportCsv(): Promise<void> {
       holder: query.holder,
       keyword: query.keyword.trim() || undefined,
       pageNum: 1,
-      pageSize: 9999
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
     });
     if (!p.rows.length) {
       toastError('当前筛选无证照可导出');
@@ -218,69 +368,6 @@ async function openDetail(item: RegCert): Promise<void> {
   }
 }
 
-// ---------------- 新增证照 ----------------
-
-function defaultValidUntil(): string {
-  return dayjs().add(365, 'day').format('YYYY-MM-DD');
-}
-
-const createModal = reactive({
-  show: false,
-  saving: false,
-  form: { name: '', no: '', holder: '集团本部', issuer: '', category: '', validUntil: defaultValidUntil(), remark: '' }
-});
-
-function openCreate(): void {
-  createModal.form = {
-    name: '',
-    no: '',
-    holder: '集团本部',
-    issuer: '',
-    category: '',
-    validUntil: defaultValidUntil(),
-    remark: ''
-  };
-  createModal.show = true;
-}
-
-async function submitCreate(): Promise<void> {
-  if (!createModal.form.name.trim()) {
-    toastError('请填写证照名称');
-    return;
-  }
-  if (!createModal.form.no.trim()) {
-    toastError('请填写证照编号');
-    return;
-  }
-  if (!createModal.form.issuer.trim()) {
-    toastError('请填写发证机关');
-    return;
-  }
-  if (!createModal.form.category.trim()) {
-    toastError('请填写证照类别');
-    return;
-  }
-  if (!isValidDate(createModal.form.validUntil.trim())) {
-    toastError('请填写正确的有效期（YYYY-MM-DD）');
-    return;
-  }
-  if (dayjs(createModal.form.validUntil).isBefore(dayjs().startOf('day'))) {
-    toastError('新登记证照的有效期不能早于今天');
-    return;
-  }
-  createModal.saving = true;
-  try {
-    await regCoreApi.cert.create(createModal.form);
-    toastOk('证照已登记');
-    createModal.show = false;
-    await load();
-  } catch (e) {
-    toastError(e);
-  } finally {
-    createModal.saving = false;
-  }
-}
-
 // ---------------- 续期 ----------------
 
 const renewModal = reactive({
@@ -312,9 +399,16 @@ async function submitRenew(): Promise<void> {
   renewModal.saving = true;
   try {
     await regCoreApi.cert.renew(renewModal.id, renewModal.form);
+    const target = regState.certs.find(c => c.id === renewModal.id);
+    addTrace(
+      traceKey('reg-cert', renewModal.id),
+      '证照续期',
+      `${target?.name || renewModal.id} 新有效期至 ${renewModal.form.validUntil}`
+    );
     toastOk('证照已续期');
     renewModal.show = false;
     await load();
+    if (detail.item?.id === renewModal.id) await openDetail(target || detail.item);
   } catch (e) {
     toastError(e);
   } finally {
@@ -325,6 +419,7 @@ async function submitRenew(): Promise<void> {
 
 <template>
   <AuditPage title="证照与资质" desc="企业经营资质、体系认证与许可证照台账，临期与过期提醒及续期跟踪">
+    <PageAiAdvice page-key="regtech/cert" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -358,9 +453,19 @@ async function submitRenew(): Promise<void> {
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-      <NButton size="small" @click="exportCsv">导出台账（CSV）</NButton>
+      <NPopconfirm @positive-click="batchRemoveSelected">
+        <template #trigger>
+          <NButton size="small" type="error" ghost :disabled="checkedKeys.length === 0">
+            批量删除{{ checkedKeys.length ? `（已选 ${checkedKeys.length} 条）` : '' }}
+          </NButton>
+        </template>
+        仅删除选中的 {{ checkedKeys.length }} 条演示内存数据，刷新页面后恢复种子，确认删除？
+      </NPopconfirm>
+      <NButton size="small" @click="exportCsv">导出 CSV</NButton>
+      <NButton size="small" @click="exportWordAll">导出 Word</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增证照</NButton>
     </template>
+
 
     <NAlert v-if="summary.expiring || summary.expired" type="warning" :bordered="false" class="reminder">
       当前临期证照 {{ summary.expiring }} 项，过期证照 {{ summary.expired }} 项，请及时安排复评、续期或重新申报。
@@ -378,9 +483,15 @@ async function submitRenew(): Promise<void> {
           size="small"
           :pagination="false"
           :row-key="(r: RegCert) => r.id"
+          :checked-row-keys="checkedKeys"
+          @update:checked-row-keys="onCheckChange"
         >
           <template #empty>
-            <NEmpty description="暂无证照记录" size="small" />
+            <NEmpty description="暂无证照记录，可登记企业资质、体系认证与许可证照" size="small">
+              <template #extra>
+                <NButton size="small" type="primary" @click="openCreate">新增证照</NButton>
+              </template>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -442,51 +553,41 @@ async function submitRenew(): Promise<void> {
           <label>备注</label>
           <p>{{ detail.item.remark || '-' }}</p>
         </div>
+
+        <div class="d-actions">
+          <NButton size="small" @click="openEdit(detail.item)">编辑</NButton>
+          <NButton
+            size="small"
+            type="success"
+            :disabled="detail.item.status === 'VALID'"
+            @click="openRenew(detail.item)"
+          >
+            续期
+          </NButton>
+          <NButton size="small" @click="openTraces(detail.item.id)">操作轨迹</NButton>
+          <NPopconfirm
+            @positive-click="
+              removeCert(detail.item.id, detail.item.name);
+              detail.show = false;
+            "
+          >
+            <template #trigger>
+              <NButton size="small" type="error">删除证照</NButton>
+            </template>
+            确认删除该证照？仅影响演示内存数据。
+          </NPopconfirm>
+        </div>
       </NDrawerContent>
     </NDrawer>
 
-    <!-- 新增证照 -->
-    <NModal v-model:show="createModal.show" preset="card" title="新增证照" :style="{ width: '560px' }">
-      <div class="form-grid">
-        <div class="f-row span2">
-          <label>
-            证照名称
-            <i>*</i>
-          </label>
-          <NInput v-model:value="createModal.form.name" size="small" maxlength="60" />
-        </div>
-        <div class="f-row">
-          <label>证照编号</label>
-          <NInput v-model:value="createModal.form.no" size="small" />
-        </div>
-        <div class="f-row">
-          <label>持有主体</label>
-          <NSelect v-model:value="createModal.form.holder" size="small" :options="HOLDER_OPTIONS" />
-        </div>
-        <div class="f-row">
-          <label>发证机关</label>
-          <NInput v-model:value="createModal.form.issuer" size="small" />
-        </div>
-        <div class="f-row">
-          <label>证照类别</label>
-          <NInput v-model:value="createModal.form.category" size="small" />
-        </div>
-        <div class="f-row">
-          <label>有效期至</label>
-          <NInput v-model:value="createModal.form.validUntil" size="small" placeholder="YYYY-MM-DD" />
-        </div>
-        <div class="f-row span2">
-          <label>备注</label>
-          <NInput v-model:value="createModal.form.remark" type="textarea" size="small" :rows="2" />
-        </div>
-      </div>
-      <template #footer>
-        <div class="m-foot">
-          <NButton size="small" @click="createModal.show = false">取消</NButton>
-          <NButton size="small" type="primary" :loading="createModal.saving" @click="submitCreate">保存</NButton>
-        </div>
-      </template>
-    </NModal>
+    <DepthEditModal
+      v-model:show="modalShow"
+      :title="editing ? '编辑证照资质' : '新增证照资质'"
+      :fields="editFields"
+      :row="editing"
+      @save="saveCert"
+    />
+    <TraceDrawer v-model:show="traceShow" :traces="traceRows" title="证照资质操作轨迹" />
 
     <!-- 续期 -->
     <NModal v-model:show="renewModal.show" preset="card" title="证照续期" :style="{ width: '480px' }">
@@ -496,7 +597,13 @@ async function submitRenew(): Promise<void> {
             新有效期至
             <i>*</i>
           </label>
-          <NInput v-model:value="renewModal.form.validUntil" size="small" placeholder="YYYY-MM-DD，须晚于今天" />
+          <NDatePicker
+            v-model:formatted-value="renewModal.form.validUntil"
+            type="date"
+            value-format="yyyy-MM-dd"
+            size="small"
+            style="width: 100%"
+          />
         </div>
       </div>
       <template #footer>
@@ -510,6 +617,14 @@ async function submitRenew(): Promise<void> {
 </template>
 
 <style scoped>
+.d-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--pv-border-soft);
+}
 .filters {
   display: flex;
   flex-wrap: wrap;
@@ -527,14 +642,6 @@ async function submitRenew(): Promise<void> {
   padding: 12px 16px 16px;
   min-width: 0;
   margin-top: 12px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

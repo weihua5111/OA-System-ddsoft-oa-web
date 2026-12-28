@@ -55,10 +55,10 @@ async function loadData() {
       name: searchKeyword.value || undefined
     });
 
-    // 历史后端可能返回字符串 '0'，类型声明为 number；边界断言保留原比较语义
-    if (res.code === 0 || (res.code as unknown as string) === '0') {
-      tableData.value = res.data?.records || [];
-      pagination.total = res.data?.total || 0;
+    // 请求层返回 flat 信封 { data, error }；成功时 data 即分页结果
+    if (!res.error && res.data) {
+      tableData.value = res.data.records || [];
+      pagination.total = res.data.total || 0;
     }
   } catch (err) {
     console.error('加载表单列表失败:', err);

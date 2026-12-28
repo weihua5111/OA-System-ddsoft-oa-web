@@ -7,6 +7,7 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useAuth } from '@/hooks/business/auth';
+import SidebarCollapseToggle from '@/components/common/sidebar-collapse-toggle.vue';
 import { AI_PERMS } from '../perms';
 
 interface NavItem {
@@ -23,6 +24,9 @@ interface NavGroup {
 
 const route = useRoute();
 const router = useRouter();
+
+/** 20261228-chenweihua：左侧栏整体收起/展开（默认展开，仅当前页内存态） */
+const sideCollapsed = ref(false);
 const contentEl = ref<HTMLElement | null>(null);
 
 const pageTitle = computed(() => (route.meta.title as string) || 'AI 智能体');
@@ -122,10 +126,6 @@ function isActive(path: string): boolean {
 function go(path: string): void {
   if (path !== route.path) router.push(path);
 }
-function backToOa(): void {
-  router.push('/');
-}
-
 watch(
   () => route.path,
   () => {
@@ -137,8 +137,8 @@ watch(
 </script>
 
 <template>
-  <div class="ai-shell">
-    <aside class="ai-side">
+  <div class="ai-shell" :class="{ 'ai-shell--side-collapsed': sideCollapsed }">
+    <aside class="ai-side" :class="{ 'is-collapsed': sideCollapsed }">
       <div class="brand">
         <span class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
@@ -205,27 +205,18 @@ watch(
           </svg>
           模型配置
         </button>
-        <button type="button" class="foot-btn" @click="backToOa">
-          <svg
-            viewBox="0 0 24 24"
-            width="15"
-            height="15"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M19 12H5M12 19l-7-7 7-7" />
-          </svg>
-          返回主系统
-        </button>
       </div>
     </aside>
 
     <div class="ai-main">
       <header class="ai-topbar">
+        <!-- 20261228-chenweihua：侧栏收起/展开按钮移到顶栏内、标题左侧内联显示 -->
+        <SidebarCollapseToggle
+          inline
+          :collapsed="sideCollapsed"
+          label="AI 智能体导航"
+          @toggle="sideCollapsed = !sideCollapsed"
+        />
         <div class="topbar-title">{{ pageTitle }}</div>
         <span class="topbar-pill">AI 智能体平台</span>
       </header>
@@ -276,6 +267,10 @@ watch(
   background: var(--ai-surface);
   border-right: 1px solid var(--ai-border-soft);
   border-radius: var(--ai-radius) 0 0 var(--ai-radius);
+}
+/* 20261228-chenweihua：收起后侧栏完全隐藏、不占列；收起/展开按钮在顶栏标题左侧内联显示 */
+.ai-side.is-collapsed {
+  display: none;
 }
 .brand {
   display: flex;
@@ -469,5 +464,13 @@ watch(
   .side-foot {
     padding: 8px;
   }
+}
+/* 20261228-chenweihua：侧栏收起后主内容左右贴边、无左右留白；展开态保持原样 */
+/* 20261228-chenweihua：侧栏收起后保留外壳默认四周边距，使左右间距与上下间距一致；仅内容区去掉额外左右内边距 */
+.ai-shell--side-collapsed .ai-content {
+  margin-left: 0;
+  margin-right: 0;
+  padding-left: 0;
+  padding-right: 0;
 }
 </style>

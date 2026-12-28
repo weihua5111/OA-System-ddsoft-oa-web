@@ -184,6 +184,8 @@ export interface ObjectCmd {
   tags: string;
   required: boolean;
   desc: string;
+  /** C04：详情页状态流转（在用 / 重点关注 / 停用），编辑弹窗可选 */
+  status?: ObjStatus;
 }
 
 export interface PlanCmd {
@@ -929,6 +931,9 @@ export function objectUpdate(id: string, cmd: ObjectCmd): void {
     : [];
   o.required = cmd.required;
   o.desc = cmd.desc || '';
+  if (cmd.status && cmd.status !== o.status) {
+    o.status = cmd.status;
+  }
 }
 
 export function objectRemove(id: string): void {
@@ -1113,6 +1118,29 @@ export function planPublish(id: string): void {
   p.versionDate = dayjs().format('YYYY-MM-DD');
 }
 
+/** C04：草稿计划头信息编辑（送审/发布后锁定，调整走 adjust 流程） */
+export function planUpdate(id: string, cmd: PlanCmd): void {
+  const p = planningState.plans.find(x => x.id === id);
+  if (!p) throw new Error('AUD-PLAN-404 审计计划不存在');
+  if (p.status !== 'DRAFT') throw new Error('AUD-PLAN-409 仅草稿状态计划可编辑，送审/已发布版本请走计划调整');
+  const title = (cmd.title || '').trim();
+  if (!title) throw new Error('AUD-PLAN-400 计划名称不能为空');
+  p.year = Number(cmd.year) || p.year;
+  p.title = title;
+  p.budgetHours = Number(cmd.budgetHours) || 0;
+  p.remark = cmd.remark || '';
+}
+
+/** C04：删除草稿计划（送审/已发布计划保留版本轨迹，禁止物理删除） */
+export function planRemove(id: string): void {
+  const p = planningState.plans.find(x => x.id === id);
+  if (!p) throw new Error('AUD-PLAN-404 审计计划不存在');
+  if (p.status !== 'DRAFT') {
+    throw new Error('AUD-PLAN-409 仅草稿状态计划可删除；送审/已发布计划须走调整或作废流程');
+  }
+  planningState.plans = planningState.plans.filter(x => x.id !== id);
+}
+
 export function planEntries(planId: string): PlanEntry[] {
   const p = planningState.plans.find(x => x.id === planId);
   if (!p) throw new Error('AUD-PLAN-404 审计计划不存在');
@@ -1229,6 +1257,15 @@ export function adjustReject(id: string, opinion: string): void {
   if (!opinion.trim()) throw new Error('AUD-PLAN-400 驳回意见不能为空');
   a.status = 'REJECTED';
   a.opinion = opinion.trim();
+}
+
+/** C04 r3：仅待审批调整单可由申请人撤回删除；已批准/已驳回单保留审批轨迹 */
+export function adjustRemove(id: string): void {
+  const i = planningState.adjusts.findIndex(x => x.id === id);
+  if (i < 0) throw new Error('AUD-PLAN-404 调整申请不存在');
+  if (planningState.adjusts[i].status !== 'PENDING')
+    throw new Error('AUD-PLAN-409 仅待审批调整单可撤回删除，已处理单据保留审批轨迹');
+  planningState.adjusts.splice(i, 1);
 }
 
 // ---------------- 执行监控 ----------------

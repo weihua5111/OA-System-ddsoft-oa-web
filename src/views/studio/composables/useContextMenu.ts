@@ -517,6 +517,13 @@ function buildNodeItems(): ContextMenuItem[] {
       dividerBefore: true
     },
     {
+      id: 'ai-modify-selection',
+      label: '用 AI 修改',
+      icon: 'i-lucide-sparkles',
+      disabled: !cap.hasSel,
+      dividerBefore: true
+    },
+    {
       id: 'select-menu',
       label: '选择',
       icon: 'i-lucide-mouse-pointer-click',

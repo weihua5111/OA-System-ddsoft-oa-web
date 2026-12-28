@@ -6,10 +6,13 @@ import { computed, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { NButton, NDataTable, NEmpty, NInput, NInputNumber, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from './components/AuditPage.vue';
+import PageAiAdvice from './components/PageAiAdvice.vue';
+import './demo/ext/depth-advice-C03';
 import { auditApi } from './api';
 import { errText, toastError, toastOk } from './feedback';
 import { DIMENSION_MAP, DIMENSION_OPTIONS } from './constants';
 import type { RiskCategoryCmd, RiskCategoryNode } from './types';
+import { c03Csv } from './demo/ext/depth-C03';
 
 const router = useRouter();
 const loading = ref(true);
@@ -90,6 +93,18 @@ const modal = reactive({
   saving: false
 });
 
+/** 新增分类的挂载父节点；'0' 表示根分类（空树时也可创建） */
+const createParentId = ref<string>('');
+
+function openCreateRoot(): void {
+  modal.mode = 'create';
+  createParentId.value = '0';
+  modal.parentName = '（根分类）';
+  modal.dimension = 'OPERATION';
+  modal.form = { code: '', name: '', sort: (tree.value?.length || 0) + 1, remark: '' };
+  modal.show = true;
+}
+
 function openCreateChild(): void {
   const p = selected.value;
   if (!p) return;
@@ -98,6 +113,7 @@ function openCreateChild(): void {
     return;
   }
   modal.mode = 'create';
+  createParentId.value = p.id;
   modal.parentName = p.name;
   modal.dimension = p.dimension;
   modal.form = { code: '', name: '', sort: (p.children?.length || 0) + 1, remark: '' };
@@ -122,18 +138,18 @@ async function submit(): Promise<void> {
   modal.saving = true;
   try {
     if (modal.mode === 'create') {
-      const p = selected.value!;
+      const parentId = createParentId.value || selected.value?.id || '0';
       const cmd: RiskCategoryCmd = {
         name: modal.form.name.trim(),
         code: modal.form.code.trim() || undefined,
-        parentId: p.id,
+        parentId,
         sort: Number(modal.form.sort) || 0,
         remark: modal.form.remark
       };
       const created = (await auditApi.category.create(cmd)) as RiskCategoryNode | undefined;
       modal.show = false;
-      toastOk('已新增子分类');
-      await load(created?.id || p.id);
+      toastOk(parentId === '0' ? '已新增根分类' : '已新增子分类');
+      await load(created?.id || (parentId === '0' ? undefined : parentId));
     } else {
       const p = selected.value!;
       const cmd: RiskCategoryCmd = {
@@ -183,12 +199,40 @@ function goRisks(categoryId: string): void {
   router.push({ path: '/audit/risk/list', query: { categoryId } });
 }
 
+/** 导出当前检索结果（扁平树行，真实 CSV Blob 下载，带 BOM） */
+function exportTree(): void {
+  if (!flat.value.length) {
+    toastError('当前没有可导出的分类数据');
+    return;
+  }
+  c03Csv(
+    '风险分类框架',
+    ['分类编码', '分类名称', '风险维度', '层级', '排序', '状态', '直接挂接风险数', '备注'],
+    flat.value.map(n => [
+      n.code,
+      n.name,
+      DIMENSION_MAP[n.dimension] || n.dimension,
+      n.level,
+      n.sort,
+      n.status === 'ENABLE' ? '启用' : '停用',
+      n.riskCount,
+      n.remark || ''
+    ])
+  );
+  toastOk(`已导出 ${flat.value.length} 条分类`);
+}
+
 const childColumns = [
   { title: '编码', key: 'code', width: 160 },
   { title: '名称', key: 'name', minWidth: 180 },
   { title: '层级', key: 'level', width: 90, render: (c: RiskCategoryNode) => `L${c.level}` },
   { title: '排序', key: 'sort', width: 90 },
-  { title: '状态', key: 'status', width: 100, render: (c: RiskCategoryNode) => (c.status === 'ENABLE' ? '启用' : '停用') },
+  {
+    title: '状态',
+    key: 'status',
+    width: 100,
+    render: (c: RiskCategoryNode) => (c.status === 'ENABLE' ? '启用' : '停用')
+  },
   { title: '风险数', key: 'riskCount', width: 90 }
 ];
 
@@ -205,11 +249,14 @@ function childRowProps(c: RiskCategoryNode): Record<string, unknown> {
 <template>
   <AuditPage
     title="风险分类框架"
-    desc="七大类风险域 → 业务子类（最多 3 级）；风险必须挂在叶子分类下，分类停用后不可新增风险"
+    desc="十类风险域 → 业务子类（最多 3 级）；风险必须挂在叶子分类下，分类停用后不可新增风险"
   >
+    <PageAiAdvice page-key="risk-category" />
     <template #actions>
       <NInput v-model:value="keyword" size="small" placeholder="搜索分类名称 / 编码" clearable style="width: 220px" />
       <NButton size="small" :loading="loading" @click="load(selectedId)">刷新</NButton>
+      <NButton size="small" @click="exportTree">导出</NButton>
+      <NButton size="small" type="primary" @click="openCreateRoot">新增根分类</NButton>
     </template>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
@@ -232,7 +279,11 @@ function childRowProps(c: RiskCategoryNode): Record<string, unknown> {
               <span class="tree-cnt" :title="`直接挂接风险 ${n.riskCount} 项`">{{ n.riskCount }}</span>
             </button>
             <div v-if="!flat.length" class="tree-empty">
-              <NEmpty description="未找到匹配分类" size="small" />
+              <NEmpty description="未找到匹配分类" size="small">
+                <template #extra>
+                  <NButton size="tiny" type="primary" @click="openCreateRoot">新增根分类</NButton>
+                </template>
+              </NEmpty>
             </div>
           </div>
         </aside>
@@ -325,7 +376,7 @@ function childRowProps(c: RiskCategoryNode): Record<string, unknown> {
     <NModal
       v-model:show="modal.show"
       preset="card"
-      :title="modal.mode === 'create' ? '新增子分类' : '编辑分类'"
+      :title="modal.mode === 'create' ? (createParentId === '0' ? '新增根分类' : '新增子分类') : '编辑分类'"
       style="width: 520px"
     >
       <div class="form">
@@ -472,6 +523,16 @@ function childRowProps(c: RiskCategoryNode): Record<string, unknown> {
 .dim-integrity {
   background: #8a6d3b;
 }
+/* 20261227-chenweihua：新增风险维度圆点配色 */
+.dim-market {
+  background: #c25b7a;
+}
+.dim-hse {
+  background: #3a8f7a;
+}
+.dim-reputation {
+  background: #8e6cc9;
+}
 .tree-name {
   flex: 1 1 auto;
   min-width: 0;
@@ -558,14 +619,6 @@ function childRowProps(c: RiskCategoryNode): Record<string, unknown> {
   font-size: 11px;
   font-weight: 600;
   color: var(--pv-text);
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

@@ -5,6 +5,7 @@
 // 数据出口：stdApi.handbook（契约 w26-std.md §2）。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { useRoute } from 'vue-router';
+import type { DataTableColumns } from 'naive-ui';
 import {
   NButton,
   NDataTable,
@@ -32,6 +33,7 @@ import type {
   StdHandbookStatus
 } from '../types/std';
 import PageAiAdvice from '../components/PageAiAdvice.vue';
+import { c03Csv } from '../demo/ext/depth-C03';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'StdHandbook' });
@@ -270,13 +272,40 @@ async function changeStatus(item: StdHandbookItem, status: StdHandbookStatus): P
   }
 }
 
+// r3：台账批量勾选状态（须在 remove 前声明；已发布手册锁定，被外部引用条目由守卫拒绝）
+const checkedKeys = ref<string[]>([]);
+const batchDeleting = ref(false);
+
 async function remove(item: StdHandbookItem): Promise<void> {
   try {
     await stdApi.handbook.itemRemove(item.id);
+    checkedKeys.value = checkedKeys.value.filter(k => k !== item.id);
     toastOk('已删除');
     await Promise.all([loadStats(), load()]);
   } catch (e) {
     toastError(e);
+  }
+}
+
+function onCheck(keys: Array<string | number>): void {
+  checkedKeys.value = keys.map(String);
+}
+async function batchRemove(): Promise<void> {
+  const ids = [...checkedKeys.value];
+  if (!ids.length || batchDeleting.value || handbookLocked.value) return;
+  batchDeleting.value = true;
+  try {
+    const results = await Promise.allSettled(ids.map(id => stdApi.handbook.itemRemove(id)));
+    const failed = results.filter(r => r.status === 'rejected').length;
+    if (failed) {
+      toastError(`批量删除完成：${ids.length - failed} 条成功，${failed} 条被守卫拒绝（可能被外部引用或手册已发布）`);
+    } else {
+      toastOk(`已删除选中的 ${ids.length} 条手册条目`);
+    }
+    checkedKeys.value = [];
+    await Promise.all([loadStats(), load()]);
+  } finally {
+    batchDeleting.value = false;
   }
 }
 
@@ -291,6 +320,110 @@ async function openDetail(item: StdHandbookItem): Promise<void> {
   } catch (e) {
     toastError(e);
   }
+}
+
+/** 按当前筛选导出手册条目全量 CSV */
+async function exportItems(): Promise<void> {
+  if (!query.handbookId) {
+    toastError('请先选择手册版本');
+    return;
+  }
+  try {
+    const page = await stdApi.handbook.itemPage({
+      handbookId: query.handbookId,
+      bizNodeId: query.bizNodeId || undefined,
+      includeChildren: true,
+      keyword: query.keyword.trim() || undefined,
+      status: query.status || undefined,
+      pageNum: 1,
+      pageSize: 1000
+    });
+    const list = page.rows || [];
+    if (!list.length) {
+      toastError('当前筛选条件下没有可导出的条目');
+      return;
+    }
+    c03Csv(
+      '内控手册条目',
+      [
+        '条目编号',
+        '一级业务',
+        '二级业务',
+        '业务事项',
+        '业务路径',
+        '制度规定',
+        '内控指引',
+        '合规义务',
+        '风险分类',
+        '内控要求',
+        '关键控制',
+        '状态'
+      ],
+      list.map(i => [
+        i.serialNo,
+        i.level1Biz,
+        i.level2Biz,
+        i.bizItemName,
+        i.bizPath,
+        i.policyRuleText,
+        i.icGuidelineText,
+        i.complianceText,
+        i.riskCategoryText,
+        i.requirementText,
+        i.keyControlFlag === 1 ? '是' : '否',
+        HANDBOOK_STATUS_MAP[i.status] || i.status
+      ])
+    );
+    toastOk(`已导出 ${list.length} 条手册条目（当前筛选全量）`);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+function exportDetailItem(): void {
+  const i = detail.item;
+  if (!i) return;
+  c03Csv(
+    `手册条目-${i.serialNo}`,
+    [
+      '条目编号',
+      '一级业务',
+      '二级业务',
+      '业务事项',
+      '业务路径',
+      '制度规定',
+      '内控指引',
+      '合规义务',
+      '风险分类',
+      '内控要求',
+      '关键控制',
+      '状态'
+    ],
+    [
+      [
+        i.serialNo,
+        i.level1Biz,
+        i.level2Biz,
+        i.bizItemName,
+        i.bizPath,
+        i.policyRuleText,
+        i.icGuidelineText,
+        i.complianceText,
+        i.riskCategoryText,
+        i.requirementText,
+        i.keyControlFlag === 1 ? '是' : '否',
+        HANDBOOK_STATUS_MAP[i.status] || i.status
+      ]
+    ]
+  );
+  toastOk('已导出该手册条目');
+}
+
+function editFromDetail(): void {
+  const i = detail.item;
+  if (!i || handbookLocked.value) return;
+  detail.show = false;
+  openEdit(i);
 }
 
 // ---------------- 发布 ----------------
@@ -313,7 +446,8 @@ async function publish(): Promise<void> {
   }
 }
 
-const itemColumns = [
+const itemColumns: DataTableColumns<StdHandbookItem> = [
+  { type: 'selection', width: 40, fixed: 'left' },
   {
     title: '编号',
     key: 'serialNo',
@@ -457,6 +591,16 @@ const itemColumns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="loadAll">刷新</NButton>
+      <NButton size="small" :disabled="!query.handbookId" @click="exportItems">导出</NButton>
+      <NPopconfirm @positive-click="batchRemove">
+        <template #trigger>
+          <NButton size="small" type="error" :disabled="!checkedKeys.length || handbookLocked" :loading="batchDeleting">
+            批量删除
+            <template v-if="checkedKeys.length">（{{ checkedKeys.length }}）</template>
+          </NButton>
+        </template>
+        确认删除选中的 {{ checkedKeys.length }} 条手册条目？被外部引用或手册已发布时将被守卫拒绝。
+      </NPopconfirm>
       <NButton size="small" type="primary" :disabled="handbookLocked" @click="openCreate">新增条目</NButton>
       <NButton size="small" :disabled="!query.handbookId" @click="publish">发布手册</NButton>
     </template>
@@ -488,9 +632,15 @@ const itemColumns = [
           size="small"
           :pagination="false"
           :row-key="(r: StdHandbookItem) => r.id"
+          :checked-row-keys="checkedKeys"
+          @update:checked-row-keys="onCheck"
         >
           <template #empty>
-            <NEmpty description="暂无手册条目" size="small" />
+            <NEmpty description="暂无手册条目" size="small">
+              <template #extra>
+                <NButton size="tiny" type="primary" :disabled="handbookLocked" @click="openCreate">新增条目</NButton>
+              </template>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -630,6 +780,13 @@ const itemColumns = [
           </div>
           <div v-else><NEmpty description="暂无关联" size="small" /></div>
         </div>
+        <template #footer>
+          <div class="m-foot">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton size="small" @click="exportDetailItem">导出本条目</NButton>
+            <NButton size="small" type="primary" :disabled="handbookLocked" @click="editFromDetail">编辑</NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
 
@@ -695,14 +852,6 @@ const itemColumns = [
   border-radius: var(--pv-radius);
   padding: 12px 16px 16px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

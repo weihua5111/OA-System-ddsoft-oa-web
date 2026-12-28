@@ -3,11 +3,27 @@
 // 详情抽屉、级别/状态/关键词筛选 + 分页；跳转风险预警事件。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import GapAToolbar from '../components/gap/GapAToolbar.vue';
+import GapAFormModal from '../components/gap/GapAFormModal.vue';
+import { gapAId, useGapAForm } from '../components/gap/gapA-kit';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { analyticsCoreApi } from '../api/analytics-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { c08FilterDeleted, useC08Delete, useC08Traces } from '../demo/ext/depth-C08';
 import {
   ALERT_LEVEL_MAP,
   ALERT_LEVEL_OPTIONS,
@@ -76,7 +92,7 @@ async function load(): Promise<void> {
       pageNum: query.pageNum,
       pageSize: query.pageSize
     });
-    rows.value = page.rows;
+    rows.value = c08FilterDeleted('analytics.alert', page.rows || []);
     total.value = page.total;
     if (!rows.value.length && total.value > 0 && query.pageNum > 1) {
       query.pageNum -= 1;
@@ -166,11 +182,19 @@ async function submitIgnore(): Promise<void> {
 // ---------------- 详情抽屉 ----------------
 
 const detail = reactive({ show: false, item: null as Alert | null });
+const { removingId, removeOne } = useC08Delete('analytics.alert', load, {
+  entityLabel: '预警',
+  closeDetail: () => {
+    detail.show = false;
+  }
+});
+const { traces: detailTraces, refresh: refreshTraces } = useC08Traces('analytics.alert');
 
 async function openDetail(item: Alert): Promise<void> {
   try {
     detail.item = await analyticsCoreApi.alert.detail(item.id);
     detail.show = true;
+    refreshTraces(item.id);
   } catch (e) {
     toastError(e);
   }
@@ -220,7 +244,8 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 200,
+    width: 256,
+    fixed: 'right' as const,
     render: (r: Alert) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
@@ -233,10 +258,57 @@ const columns = [
           NButton,
           { text: true, type: 'warning', size: 'tiny', disabled: !canHandle(r), onClick: () => openIgnore(r) },
           () => '忽略'
+        ),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeOne(r.id, r.code) },
+          {
+            trigger: () =>
+              h(NButton, { text: true, type: 'error', size: 'tiny', loading: removingId.value === r.id }, () => '删除'),
+            default: () => `确认删除预警「${r.code}」？演示内存态，刷新复位。`
+          }
         )
       ])
   }
 ];
+// 20261227 L2-A：预警事件登记（演示内存态新增；处置/忽略流程沿用既有弹窗）
+const alertLevelOptions = [
+  { label: '红色（紧急）', value: 'RED' },
+  { label: '橙色（重要）', value: 'ORANGE' },
+  { label: '黄色（一般）', value: 'YELLOW' }
+];
+const {
+  show: gapAShow,
+  model: gapAModel,
+  fields: gapAFields,
+  openCreate: openGapACreate,
+  submit: submitGapA
+} = useGapAForm<Alert>(rows, {
+  label: '预警事件',
+  idPrefix: 'DA-ALT',
+  fields: [
+    { key: 'title', label: '预警标题', required: true, span: true, placeholder: '请输入预警事件标题' },
+    { key: 'level', label: '预警等级', type: 'select', required: true, options: alertLevelOptions },
+    { key: 'source', label: '预警来源' },
+    { key: 'unit', label: '涉及单位' },
+    { key: 'content', label: '预警内容', type: 'textarea', span: true }
+  ],
+  optionLabel: row => `${row.code} ${row.title}`,
+  build: values =>
+    ({
+      id: gapAId('DA-ALT'),
+      code: `ALT-GAPA-${Date.now().toString(36).toUpperCase()}`,
+      title: String(values.title ?? ''),
+      level: (values.level as AlertLevel) || 'YELLOW',
+      source: String(values.source ?? '人工登记'),
+      unit: String(values.unit ?? ''),
+      content: String(values.content ?? ''),
+      triggeredAt: new Date().toLocaleString('zh-CN', { hour12: false }),
+      status: 'PENDING',
+      disposeNote: '',
+      ignoreReason: ''
+    }) as Alert
+});
 </script>
 
 <template>
@@ -244,6 +316,7 @@ const columns = [
     title="数据预警中心"
     desc="监测方案与模型命中的分级预警，按红/橙/黄级别跟踪处置闭环，异常事件同步风险预警事件台账"
   >
+    <PageAiAdvice page-key="analytics/alert" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -293,7 +366,11 @@ const columns = [
           :row-key="(r: Alert) => r.id"
         >
           <template #empty>
-            <NEmpty description="暂无符合条件的预警" size="small" />
+            <NEmpty description="暂无符合条件的预警，可调整筛选或前往监测方案" size="small">
+              <NButton size="small" type="primary" @click="router.push('/audit/analytics/monitor')">
+                前往监测方案
+              </NButton>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -389,11 +466,66 @@ const columns = [
           <label>忽略原因{{ detail.item.ignoreAt ? `（${detail.item.ignoreAt}）` : '' }}</label>
           <p>{{ detail.item.ignoreReason }}</p>
         </div>
+        <div class="d-block">
+          <div class="sub-head"><span>操作留痕</span></div>
+          <div v-if="!detailTraces.length" class="trace-empty">暂无本会话操作留痕</div>
+          <div v-for="t in detailTraces" :key="t.at + t.action" class="trace-row">
+            <span class="trace-time">{{ t.at }}</span>
+            <span class="trace-action">{{ t.action }}</span>
+            <span class="trace-note">{{ t.note }}</span>
+            <span class="trace-operator">{{ t.operator }}</span>
+          </div>
+        </div>
         <div class="link-row">
           <NButton text type="primary" size="tiny" @click="router.push('/audit/warn/event')">查看风险预警事件</NButton>
         </div>
+        <template #footer>
+          <div class="drawer-foot">
+            <NButton
+              size="small"
+              type="info"
+              :disabled="!detail.item || !canHandle(detail.item)"
+              @click="detail.item && openDispose(detail.item)"
+            >
+              处置
+            </NButton>
+            <NButton
+              size="small"
+              type="warning"
+              :disabled="!detail.item || !canHandle(detail.item)"
+              @click="detail.item && openIgnore(detail.item)"
+            >
+              忽略
+            </NButton>
+            <NPopconfirm @positive-click="detail.item && removeOne(detail.item.id, detail.item.code)">
+              <template #trigger>
+                <NButton size="small" type="error" ghost :disabled="!detail.item">删除</NButton>
+              </template>
+              确认删除该预警？演示内存态，刷新复位。
+            </NPopconfirm>
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
+    <!-- 20261227 L2-A：预警登记（演示内存态，刷新复位） -->
+    <GapAToolbar
+      label="预警事件"
+      :options="[]"
+      :show-select="false"
+      :show-edit="false"
+      :show-delete="false"
+      create-text="登记预警"
+      @create="openGapACreate"
+    />
+    <GapAFormModal
+      v-model:show="gapAShow"
+      title="登记预警事件"
+      :fields="gapAFields"
+      :model="gapAModel"
+      submit-text="提交登记"
+      @submit="submitGapA"
+    />
   </AuditPage>
 </template>
 
@@ -417,14 +549,6 @@ const columns = [
   border-radius: var(--pv-radius);
   color: var(--pv-error);
   font-size: 12px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

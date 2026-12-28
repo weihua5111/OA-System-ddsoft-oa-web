@@ -92,6 +92,7 @@ export const views: Record<LastLevelRouteKey, RouteComponent | (() => Promise<Ro
   portal_rsvp: () => import("@/views/_business/portal/rsvp/[portalKey].vue"),
   question_question: () => import("@/views/_business/question/question/index.vue"),
   "reservation_access-verify": () => import("@/views/_business/reservation/access-verify/index.vue"),
+  reservation_admin_asset: () => import("@/views/_business/reservation/admin/asset/index.vue"),
   "reservation_admin_bi-panel": () => import("@/views/_business/reservation/admin/bi-panel/index.vue"),
   reservation_admin_catalog: () => import("@/views/_business/reservation/admin/catalog/index.vue"),
   "reservation_admin_dispatch-rule": () => import("@/views/_business/reservation/admin/dispatch-rule/index.vue"),

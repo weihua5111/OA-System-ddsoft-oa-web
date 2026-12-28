@@ -1,0 +1,2665 @@
+{
+  "metadata": [
+    {
+      "moduleId": "app-admin",
+      "uiSchemaId": "app-admin",
+      "uiExists": true,
+      "featureId": "APP-ADMIN",
+      "registryFeatureExists": true,
+      "uiFeatureMatch": true,
+      "uiClassicRoute": "/app-admin",
+      "cfgClassicRoute": "/app-admin",
+      "uiClassicRouteMatch": true,
+      "uiComponent": "src/views/_business/app-admin/index.vue",
+      "cfgClassicComponent": "src/views/_business/app-admin/index.vue",
+      "uiComponentMatch": true,
+      "classicComponentExists": true,
+      "registryRoute": "/app-admin",
+      "registryComponent": "src/views/_business/app-admin/index.vue",
+      "routeHitsSelf": [
+        [
+          "/app-admin",
+          "app-admin"
+        ],
+        [
+          "/svc/app-admin",
+          "app-admin"
+        ],
+        [
+          "/wecom/apps-standalone",
+          "app-admin"
+        ],
+        [
+          "/wecom/apps",
+          "app-admin"
+        ]
+      ],
+      "classicRouteHit": "app-admin",
+      "registryActions": [
+        "app.list",
+        "app.detail",
+        "app.create",
+        "app.update",
+        "app.delete",
+        "app.status",
+        "app.classify.list",
+        "app.classify.save",
+        "app.classify.delete"
+      ],
+      "registryKeys": [
+        "feature_id",
+        "domain",
+        "name",
+        "priority",
+        "risk_tier",
+        "classic_hci",
+        "ai_native",
+        "object_types",
+        "actions",
+        "events",
+        "policies",
+        "tasks",
+        "parity_cases",
+        "owner",
+        "status",
+        "gates"
+      ]
+    },
+    {
+      "moduleId": "system-user",
+      "uiSchemaId": "org-governance",
+      "uiExists": true,
+      "featureId": "ORG-GOVERNANCE",
+      "registryFeatureExists": true,
+      "uiFeatureMatch": true,
+      "uiClassicRoute": "/system/system/temp/migrate/user",
+      "cfgClassicRoute": "/system/system/temp/migrate/user",
+      "uiClassicRouteMatch": true,
+      "uiComponent": "src/views/_common/system/system_temp_migrate/user/index.vue",
+      "cfgClassicComponent": "src/views/_common/system/system_temp_migrate/user/index.vue",
+      "uiComponentMatch": true,
+      "classicComponentExists": true,
+      "registryRoute": "/system/dept,/system/post,/system/user,/system/role",
+      "registryComponent": "src/views/system/dept/index.vue",
+      "routeHitsSelf": [
+        [
+          "/system/system/temp/migrate/user",
+          "system-user"
+        ],
+        [
+          "/svc/user",
+          "system-user"
+        ]
+      ],
+      "classicRouteHit": "system-user",
+      "registryActions": [
+        "org.tree.query",
+        "org.dept.query",
+        "org.dept.create",
+        "org.dept.update",
+        "org.dept.delete",
+        "org.position.query",
+        "org.position.create",
+        "org.position.update",
+        "org.position.delete",
+        "org.user.query",
+        "org.user.create",
+        "org.user.update",
+        "org.user.delete",
+        "org.user.status",
+        "org.user.reset-password",
+        "org.user.role.query",
+        "org.user.role.grant",
+        "org.role.query",
+        "org.role.create",
+        "org.role.update",
+        "org.role.delete",
+        "org.role.status",
+        "org.role.data-scope",
+        "org.role.auth-user.grant",
+        "org.role.auth-user.revoke"
+      ],
+      "registryKeys": [
+        "feature_id",
+        "domain",
+        "name",
+        "priority",
+        "classic_hci",
+        "ai_native",
+        "object_types",
+        "actions",
+        "events",
+        "policies",
+        "tasks",
+        "parity_cases",
+        "owner",
+        "status",
+        "risk_tier",
+        "gates"
+      ]
+    },
+    {
+      "moduleId": "system-dept",
+      "uiSchemaId": "org-governance",
+      "uiExists": true,
+      "featureId": "ORG-GOVERNANCE",
+      "registryFeatureExists": true,
+      "uiFeatureMatch": true,
+      "uiClassicRoute": "/system/system/temp/migrate/user",
+      "cfgClassicRoute": "/system/system/temp/migrate/dept",
+      "uiClassicRouteMatch": false,
+      "uiComponent": "src/views/_common/system/system_temp_migrate/user/index.vue",
+      "cfgClassicComponent": "src/views/_common/system/system_temp_migrate/dept/index.vue",
+      "uiComponentMatch": false,
+      "classicComponentExists": true,
+      "registryRoute": "/system/dept,/system/post,/system/user,/system/role",
+      "registryComponent": "src/views/system/dept/index.vue",
+      "routeHitsSelf": [
+        [
+          "/system/system/temp/migrate/dept",
+          "system-dept"
+        ],
+        [
+          "/svc/dept",
+          "system-dept"
+        ]
+      ],
+      "classicRouteHit": "system-dept",
+      "registryActions": [
+        "org.tree.query",
+        "org.dept.query",
+        "org.dept.create",
+        "org.dept.update",
+        "org.dept.delete",
+        "org.position.query",
+        "org.position.create",
+        "org.position.update",
+        "org.position.delete",
+        "org.user.query",
+        "org.user.create",
+        "org.user.update",
+        "org.user.delete",
+        "org.user.status",
+        "org.user.reset-password",
+        "org.user.role.query",
+        "org.user.role.grant",
+        "org.role.query",
+        "org.role.create",
+        "org.role.update",
+        "org.role.delete",
+        "org.role.status",
+        "org.role.data-scope",
+        "org.role.auth-user.grant",
+        "org.role.auth-user.revoke"
+      ],
+      "registryKeys": [
+        "feature_id",
+        "domain",
+        "name",
+        "priority",
+        "classic_hci",
+        "ai_native",
+        "object_types",
+        "actions",
+        "events",
+        "policies",
+        "tasks",
+        "parity_cases",
+        "owner",
+        "status",
+        "risk_tier",
+        "gates"
+      ]
+    },
+    {
+      "moduleId": "system-tenant",
+      "uiSchemaId": "platform-tenant-governance",
+      "uiExists": true,
+      "featureId": "PLATFORM-TENANT-GOVERNANCE",
+      "registryFeatureExists": true,
+      "uiFeatureMatch": true,
+      "uiClassicRoute": "/system/system/temp/migrate/tenant",
+      "cfgClassicRoute": "/system/system/temp/migrate/tenant",
+      "uiClassicRouteMatch": true,
+      "uiComponent": "src/views/_common/system/system_temp_migrate/tenant/index.vue",
+      "cfgClassicComponent": "src/views/_common/system/system_temp_migrate/tenant/index.vue",
+      "uiComponentMatch": true,
+      "classicComponentExists": true,
+      "registryRoute": "/system/system/temp/migrate/tenant",
+      "registryComponent": "src/views/_common/system/system_temp_migrate/tenant/index.vue",
+      "routeHitsSelf": [
+        [
+          "/system/system/temp/migrate/tenant",
+          "system-tenant"
+        ]
+      ],
+      "classicRouteHit": "system-tenant",
+      "registryActions": [
+        "platform.tenant.query",
+        "platform.tenant.create",
+        "platform.tenant.update",
+        "platform.tenant.status",
+        "platform.tenant.switch",
+        "platform.package.save",
+        "platform.package.status",
+        "platform.package.sync",
+        "platform.quota.get",
+        "platform.quota.update"
+      ],
+      "registryKeys": [
+        "feature_id",
+        "domain",
+        "name",
+        "priority",
+        "classic_hci",
+        "ai_native",
+        "object_types",
+        "actions",
+        "events",
+        "policies",
+        "tasks",
+        "parity_cases",
+        "owner",
+        "status",
+        "risk_tier",
+        "gates"
+      ]
+    },
+    {
+      "moduleId": "system-post",
+      "uiSchemaId": "org-governance",
+      "uiExists": true,
+      "featureId": "ORG-GOVERNANCE",
+      "registryFeatureExists": true,
+      "uiFeatureMatch": true,
+      "uiClassicRoute": "/system/system/temp/migrate/user",
+      "cfgClassicRoute": "/system/system/temp/migrate/post",
+      "uiClassicRouteMatch": false,
+      "uiComponent": "src/views/_common/system/system_temp_migrate/user/index.vue",
+      "cfgClassicComponent": "src/views/_common/system/system_temp_migrate/post/index.vue",
+      "uiComponentMatch": false,
+      "classicComponentExists": true,
+      "registryRoute": "/system/dept,/system/post,/system/user,/system/role",
+      "registryComponent": "src/views/system/dept/index.vue",
+      "routeHitsSelf": [
+        [
+          "/system/system/temp/migrate/post",
+          "system-post"
+        ],
+        [
+          "/svc/post",
+          "system-post"
+        ]
+      ],
+      "classicRouteHit": "system-post",
+      "registryActions": [
+        "org.tree.query",
+        "org.dept.query",
+        "org.dept.create",
+        "org.dept.update",
+        "org.dept.delete",
+        "org.position.query",
+        "org.position.create",
+        "org.position.update",
+        "org.position.delete",
+        "org.user.query",
+        "org.user.create",
+        "org.user.update",
+        "org.user.delete",
+        "org.user.status",
+        "org.user.reset-password",
+        "org.user.role.query",
+        "org.user.role.grant",
+        "org.role.query",
+        "org.role.create",
+        "org.role.update",
+        "org.role.delete",
+        "org.role.status",
+        "org.role.data-scope",
+        "org.role.auth-user.grant",
+        "org.role.auth-user.revoke"
+      ],
+      "registryKeys": [
+        "feature_id",
+        "domain",
+        "name",
+        "priority",
+        "classic_hci",
+        "ai_native",
+        "object_types",
+        "actions",
+        "events",
+        "policies",
+        "tasks",
+        "parity_cases",
+        "owner",
+        "status",
+        "risk_tier",
+        "gates"
+      ]
+    },
+    {
+      "moduleId": "menu-admin",
+      "uiSchemaId": "menu-admin",
+      "uiExists": true,
+      "featureId": "MENU-ADMIN",
+      "registryFeatureExists": true,
+      "uiFeatureMatch": true,
+      "uiClassicRoute": "/menu-admin/home",
+      "cfgClassicRoute": "/menu-admin/home",
+      "uiClassicRouteMatch": true,
+      "uiComponent": "src/views/_common/menu-admin/Home/index.vue",
+      "cfgClassicComponent": "src/views/_common/menu-admin/Home/index.vue",
+      "uiComponentMatch": true,
+      "classicComponentExists": true,
+      "registryRoute": "/menu-admin/home",
+      "registryComponent": "src/views/_common/menu-admin/Home/index.vue",
+      "routeHitsSelf": [
+        [
+          "/menu-admin/home",
+          "menu-admin"
+        ],
+        [
+          "/svc/menu",
+          "menu-admin"
+        ]
+      ],
+      "classicRouteHit": "menu-admin",
+      "registryActions": [
+        "menu.type.list",
+        "menu.node.list",
+        "menu.type.save",
+        "menu.type.delete",
+        "menu.type.set-default",
+        "menu.type.copy",
+        "menu.node.save",
+        "menu.node.delete",
+        "menu.node.sort"
+      ],
+      "registryKeys": [
+        "feature_id",
+        "domain",
+        "name",
+        "priority",
+        "risk_tier",
+        "classic_hci",
+        "ai_native",
+        "object_types",
+        "actions",
+        "events",
+        "policies",
+        "tasks",
+        "parity_cases",
+        "owner",
+        "status",
+        "gates"
+      ]
+    },
+    {
+      "moduleId": "role",
+      "uiSchemaId": "org-governance",
+      "uiExists": true,
+      "featureId": "ORG-GOVERNANCE",
+      "registryFeatureExists": true,
+      "uiFeatureMatch": true,
+      "uiClassicRoute": "/system/system/temp/migrate/user",
+      "cfgClassicRoute": "/role/role",
+      "uiClassicRouteMatch": false,
+      "uiComponent": "src/views/_common/system/system_temp_migrate/user/index.vue",
+      "cfgClassicComponent": "src/views/_business/role/role/index.vue",
+      "uiComponentMatch": false,
+      "classicComponentExists": true,
+      "registryRoute": "/system/dept,/system/post,/system/user,/system/role",
+      "registryComponent": "src/views/system/dept/index.vue",
+      "routeHitsSelf": [
+        [
+          "/role/role",
+          "role"
+        ],
+        [
+          "/svc/role",
+          "role"
+        ]
+      ],
+      "classicRouteHit": "role",
+      "registryActions": [
+        "org.tree.query",
+        "org.dept.query",
+        "org.dept.create",
+        "org.dept.update",
+        "org.dept.delete",
+        "org.position.query",
+        "org.position.create",
+        "org.position.update",
+        "org.position.delete",
+        "org.user.query",
+        "org.user.create",
+        "org.user.update",
+        "org.user.delete",
+        "org.user.status",
+        "org.user.reset-password",
+        "org.user.role.query",
+        "org.user.role.grant",
+        "org.role.query",
+        "org.role.create",
+        "org.role.update",
+        "org.role.delete",
+        "org.role.status",
+        "org.role.data-scope",
+        "org.role.auth-user.grant",
+        "org.role.auth-user.revoke"
+      ],
+      "registryKeys": [
+        "feature_id",
+        "domain",
+        "name",
+        "priority",
+        "classic_hci",
+        "ai_native",
+        "object_types",
+        "actions",
+        "events",
+        "policies",
+        "tasks",
+        "parity_cases",
+        "owner",
+        "status",
+        "risk_tier",
+        "gates"
+      ]
+    },
+    {
+      "moduleId": "portal-carousel",
+      "uiSchemaId": "portal-carousel",
+      "uiExists": true,
+      "featureId": "PORTAL-CAROUSEL",
+      "registryFeatureExists": true,
+      "uiFeatureMatch": true,
+      "uiClassicRoute": "/portal/portal/carousel",
+      "cfgClassicRoute": "/portal/portal/carousel",
+      "uiClassicRouteMatch": true,
+      "uiComponent": "src/views/_business/portal/portal/carousel/index.vue",
+      "cfgClassicComponent": "src/views/_business/portal/portal/carousel/index.vue",
+      "uiComponentMatch": true,
+      "classicComponentExists": true,
+      "registryRoute": "/portal/portal/carousel",
+      "registryComponent": "src/views/_business/portal/portal/carousel/index.vue",
+      "routeHitsSelf": [
+        [
+          "/portal/portal/carousel",
+          "portal-carousel"
+        ]
+      ],
+      "classicRouteHit": "portal-carousel",
+      "registryActions": [
+        "carousel.list",
+        "carousel.detail",
+        "carousel.create",
+        "carousel.update",
+        "carousel.delete",
+        "carousel.image.add",
+        "carousel.image.update",
+        "carousel.image.delete",
+        "carousel.image.sort"
+      ],
+      "registryKeys": [
+        "feature_id",
+        "domain",
+        "name",
+        "priority",
+        "classic_hci",
+        "ai_native",
+        "object_types",
+        "actions",
+        "events",
+        "policies",
+        "tasks",
+        "parity_cases",
+        "owner",
+        "status",
+        "risk_tier",
+        "gates"
+      ]
+    },
+    {
+      "moduleId": "basic-settings",
+      "uiSchemaId": "basic-settings",
+      "uiExists": true,
+      "featureId": "BASIC-SETTINGS",
+      "registryFeatureExists": true,
+      "uiFeatureMatch": true,
+      "uiClassicRoute": "/svc/basic",
+      "cfgClassicRoute": "/svc/basic",
+      "uiClassicRouteMatch": true,
+      "uiComponent": "src/views/_common/basic-settings/index.vue",
+      "cfgClassicComponent": "src/views/_common/basic-settings/index.vue",
+      "uiComponentMatch": true,
+      "classicComponentExists": true,
+      "registryRoute": "/svc/basic",
+      "registryComponent": "src/views/_common/basic-settings/index.vue",
+      "routeHitsSelf": [
+        [
+          "/svc/basic",
+          "basic-settings"
+        ]
+      ],
+      "classicRouteHit": "basic-settings",
+      "registryActions": [
+        "settings.config.list",
+        "settings.config.get",
+        "settings.config.save"
+      ],
+      "registryKeys": [
+        "feature_id",
+        "domain",
+        "name",
+        "priority",
+        "risk_tier",
+        "classic_hci",
+        "ai_native",
+        "object_types",
+        "actions",
+        "events",
+        "policies",
+        "tasks",
+        "parity_cases",
+        "owner",
+        "status",
+        "gates"
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "moduleId": "app-admin",
+      "intentId": "app-list",
+      "action": "app.list",
+      "exists": true,
+      "riskLevel": 0,
+      "specRisk": "L0",
+      "riskMatch": true,
+      "capabilityType": "QUERY",
+      "requiresConfirmation": false,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": false,
+      "hasInputs": true,
+      "inputs": [
+        {
+          "name": "appName",
+          "label": "应用名称",
+          "placeholder": "可空，如：审批"
+        },
+        {
+          "name": "appGroup",
+          "label": "应用分类",
+          "placeholder": "可空，应用分类 ID"
+        },
+        {
+          "name": "order",
+          "label": "排序字段",
+          "placeholder": "可空，如：sort_no"
+        }
+      ],
+      "resultColumns": null,
+      "resultHint": "list"
+    },
+    {
+      "moduleId": "app-admin",
+      "intentId": "app-classify-list",
+      "action": "app.classify.list",
+      "exists": true,
+      "riskLevel": 0,
+      "specRisk": "L0",
+      "riskMatch": true,
+      "capabilityType": "QUERY",
+      "requiresConfirmation": false,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": false,
+      "hasInputs": true,
+      "inputs": [
+        {
+          "name": "tree",
+          "label": "是否返回树形",
+          "boolean": true
+        }
+      ],
+      "resultColumns": null,
+      "resultHint": "list"
+    },
+    {
+      "moduleId": "app-admin",
+      "intentId": "app-detail",
+      "action": "app.detail",
+      "exists": true,
+      "riskLevel": 0,
+      "specRisk": "L0",
+      "riskMatch": true,
+      "capabilityType": "QUERY",
+      "requiresConfirmation": false,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": false,
+      "hasInputs": true,
+      "inputs": [
+        {
+          "name": "id",
+          "label": "应用 ID",
+          "required": true,
+          "placeholder": "应用 ID"
+        }
+      ],
+      "resultColumns": null,
+      "resultHint": "detail"
+    },
+    {
+      "moduleId": "app-admin",
+      "intentId": "app-create",
+      "action": "app.create",
+      "exists": true,
+      "riskLevel": 2,
+      "specRisk": "L2",
+      "riskMatch": true,
+      "capabilityType": "COMMAND",
+      "requiresConfirmation": true,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": true,
+      "hasInputs": false,
+      "inputs": [],
+      "resultColumns": null,
+      "resultHint": null
+    },
+    {
+      "moduleId": "app-admin",
+      "intentId": "app-update",
+      "action": "app.update",
+      "exists": true,
+      "riskLevel": 2,
+      "specRisk": "L2",
+      "riskMatch": true,
+      "capabilityType": "COMMAND",
+      "requiresConfirmation": true,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": true,
+      "hasInputs": false,
+      "inputs": [],
+      "resultColumns": null,
+      "resultHint": null
+    },
+    {
+      "moduleId": "app-admin",
+      "intentId": "app-status",
+      "action": "app.status",
+      "exists": true,
+      "riskLevel": 2,
+      "specRisk": "L2",
+      "riskMatch": true,
+      "capabilityType": "COMMAND",
+      "requiresConfirmation": true,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": true,
+      "hasInputs": false,
+      "inputs": [],
+      "resultColumns": null,
+      "resultHint": null
+    },
+    {
+      "moduleId": "app-admin",
+      "intentId": "app-delete",
+      "action": "app.delete",
+      "exists": true,
+      "riskLevel": 4,
+      "specRisk": "L4",
+      "riskMatch": true,
+      "capabilityType": "COMMAND",
+      "requiresConfirmation": true,
+      "requiresHumanApproval": true,
+      "agentAllowed": false,
+      "inWhitelist": true,
+      "handoffOnly": true,
+      "hasInputs": false,
+      "inputs": [],
+      "resultColumns": null,
+      "resultHint": null
+    },
+    {
+      "moduleId": "app-admin",
+      "intentId": "app-classify-save",
+      "action": "app.classify.save",
+      "exists": true,
+      "riskLevel": 2,
+      "specRisk": "L2",
+      "riskMatch": true,
+      "capabilityType": "COMMAND",
+      "requiresConfirmation": true,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": true,
+      "hasInputs": false,
+      "inputs": [],
+      "resultColumns": null,
+      "resultHint": null
+    },
+    {
+      "moduleId": "app-admin",
+      "intentId": "app-classify-delete",
+      "action": "app.classify.delete",
+      "exists": true,
+      "riskLevel": 4,
+      "specRisk": "L4",
+      "riskMatch": true,
+      "capabilityType": "COMMAND",
+      "requiresConfirmation": true,
+      "requiresHumanApproval": true,
+      "agentAllowed": false,
+      "inWhitelist": true,
+      "handoffOnly": true,
+      "hasInputs": false,
+      "inputs": [],
+      "resultColumns": null,
+      "resultHint": null
+    },
+    {
+      "moduleId": "system-user",
+      "intentId": "org-user-query",
+      "action": "org.user.query",
+      "exists": true,
+      "riskLevel": 0,
+      "specRisk": "L0",
+      "riskMatch": true,
+      "capabilityType": "QUERY",
+      "requiresConfirmation": false,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": false,
+      "hasInputs": true,
+      "inputs": [
+        {
+          "name": "keyword",
+          "label": "用户关键词",
+          "placeholder": "可空，如：张三 / 手机号"
+        },
+        {
+          "name": "deptId",
+          "label": "部门 ID",
+          "placeholder": "可空，部门 ID"
+        },
+        {
+          "name": "userId",
+          "label": "用户 ID",
+          "placeholder": "可空，用户 ID"
+        },
+        {
+          "name": "status",
+          "label": "账号状态",
+          "placeholder": "可空，0 或 1"
+        },
+        {
+          "name": "limit",
+          "label": "最多返回条数",
+          "numeric": true,
+          "placeholder": "1~30，默认 10"
+        }
+      ],
+      "resultColumns": null,
+      "resultHint": "list"
+    },
+    {
+      "moduleId": "system-user",
+      "intentId": "org-user-detail",
+      "action": "org.user.detail",
+      "exists": true,
+      "riskLevel": 0,
+      "specRisk": "L0",
+      "riskMatch": true,
+      "capabilityType": "QUERY",
+      "requiresConfirmation": false,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": false,
+      "hasInputs": true,
+      "inputs": [
+        {
+          "name": "userId",
+          "label": "用户 ID",
+          "required": true,
+          "placeholder": "用户 ID"
+        }
+      ],
+      "resultColumns": null,
+      "resultHint": "detail"
+    },
+    {
+      "moduleId": "system-user",
+      "intentId": "org-user-role-query",
+      "action": "org.user.role.query",
+      "exists": true,
+      "riskLevel": 0,
+      "specRisk": "L0",
+      "riskMatch": true,
+      "capabilityType": "QUERY",
+      "requiresConfirmation": false,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": false,
+      "hasInputs": true,
+      "inputs": [
+        {
+          "name": "userId",
+          "label": "用户 ID",
+          "placeholder": "可空，用户 ID"
+        },
+        {
+          "name": "limit",
+          "label": "最多返回条数",
+          "numeric": true,
+          "placeholder": "1~30，默认 10"
+        }
+      ],
+      "resultColumns": null,
+      "resultHint": "list"
+    },
+    {
+      "moduleId": "system-user",
+      "intentId": "org-user-create",
+      "action": "org.user.create",
+      "exists": true,
+      "riskLevel": 2,
+      "specRisk": "L2",
+      "riskMatch": true,
+      "capabilityType": "COMMAND",
+      "requiresConfirmation": true,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": true,
+      "hasInputs": false,
+      "inputs": [],
+      "resultColumns": null,
+      "resultHint": null
+    },
+    {
+      "moduleId": "system-user",
+      "intentId": "org-user-update",
+      "action": "org.user.update",
+      "exists": true,
+      "riskLevel": 2,
+      "specRisk": "L2",
+      "riskMatch": true,
+      "capabilityType": "COMMAND",
+      "requiresConfirmation": true,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": true,
+      "hasInputs": false,
+      "inputs": [],
+      "resultColumns": null,
+      "resultHint": null
+    },
+    {
+      "moduleId": "system-user",
+      "intentId": "org-user-status",
+      "action": "org.user.status",
+      "exists": true,
+      "riskLevel": 2,
+      "specRisk": "L2",
+      "riskMatch": true,
+      "capabilityType": "COMMAND",
+      "requiresConfirmation": true,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": true,
+      "hasInputs": false,
+      "inputs": [],
+      "resultColumns": null,
+      "resultHint": null
+    },
+    {
+      "moduleId": "system-user",
+      "intentId": "org-user-role-grant",
+      "action": "org.user.role.grant",
+      "exists": true,
+      "riskLevel": 2,
+      "specRisk": "L2",
+      "riskMatch": true,
+      "capabilityType": "COMMAND",
+      "requiresConfirmation": true,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": true,
+      "hasInputs": false,
+      "inputs": [],
+      "resultColumns": null,
+      "resultHint": null
+    },
+    {
+      "moduleId": "system-user",
+      "intentId": "org-user-reset-password",
+      "action": "org.user.reset-password",
+      "exists": true,
+      "riskLevel": 2,
+      "specRisk": "L2",
+      "riskMatch": true,
+      "capabilityType": "COMMAND",
+      "requiresConfirmation": true,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": true,
+      "hasInputs": false,
+      "inputs": [],
+      "resultColumns": null,
+      "resultHint": null
+    },
+    {
+      "moduleId": "system-user",
+      "intentId": "org-user-delete",
+      "action": "org.user.delete",
+      "exists": true,
+      "riskLevel": 4,
+      "specRisk": "L4",
+      "riskMatch": true,
+      "capabilityType": "COMMAND",
+      "requiresConfirmation": true,
+      "requiresHumanApproval": true,
+      "agentAllowed": false,
+      "inWhitelist": true,
+      "handoffOnly": true,
+      "hasInputs": false,
+      "inputs": [],
+      "resultColumns": null,
+      "resultHint": null
+    },
+    {
+      "moduleId": "system-dept",
+      "intentId": "org-dept-query",
+      "action": "org.dept.query",
+      "exists": true,
+      "riskLevel": 0,
+      "specRisk": "L0",
+      "riskMatch": true,
+      "capabilityType": "QUERY",
+      "requiresConfirmation": false,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": false,
+      "hasInputs": true,
+      "inputs": [
+        {
+          "name": "keyword",
+          "label": "部门关键词",
+          "placeholder": "可空，如：研发"
+        },
+        {
+          "name": "parentId",
+          "label": "上级部门 ID",
+          "placeholder": "可空，上级部门 ID"
+        },
+        {
+          "name": "status",
+          "label": "部门状态",
+          "placeholder": "可空，0 或 1"
+        },
+        {
+          "name": "limit",
+          "label": "最多返回条数",
+          "numeric": true,
+          "placeholder": "1~30，默认 10"
+        }
+      ],
+      "resultColumns": null,
+      "resultHint": "list"
+    },
+    {
+      "moduleId": "system-dept",
+      "intentId": "org-tree-query",
+      "action": "org.tree.query",
+      "exists": true,
+      "riskLevel": 0,
+      "specRisk": "L0",
+      "riskMatch": true,
+      "capabilityType": "QUERY",
+      "requiresConfirmation": false,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": false,
+      "hasInputs": true,
+      "inputs": [
+        {
+          "name": "rootId",
+          "label": "根部门 ID",
+          "placeholder": "可空，根部门 ID"
+        },
+        {
+          "name": "keyword",
+          "label": "部门关键词",
+          "placeholder": "可空，如：研发"
+        },
+        {
+          "name": "limit",
+          "label": "最多返回条数",
+          "numeric": true,
+          "placeholder": "1~30，默认 10"
+        }
+      ],
+      "resultColumns": null,
+      "resultHint": "list"
+    },
+    {
+      "moduleId": "system-dept",
+      "intentId": "org-dept-create",
+      "action": "org.dept.create",
+      "exists": true,
+      "riskLevel": 2,
+      "specRisk": "L2",
+      "riskMatch": true,
+      "capabilityType": "COMMAND",
+      "requiresConfirmation": true,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": true,
+      "hasInputs": false,
+      "inputs": [],
+      "resultColumns": null,
+      "resultHint": null
+    },
+    {
+      "moduleId": "system-dept",
+      "intentId": "org-dept-update",
+      "action": "org.dept.update",
+      "exists": true,
+      "riskLevel": 2,
+      "specRisk": "L2",
+      "riskMatch": true,
+      "capabilityType": "COMMAND",
+      "requiresConfirmation": true,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": true,
+      "hasInputs": false,
+      "inputs": [],
+      "resultColumns": null,
+      "resultHint": null
+    },
+    {
+      "moduleId": "system-dept",
+      "intentId": "org-dept-delete",
+      "action": "org.dept.delete",
+      "exists": true,
+      "riskLevel": 4,
+      "specRisk": "L4",
+      "riskMatch": true,
+      "capabilityType": "COMMAND",
+      "requiresConfirmation": true,
+      "requiresHumanApproval": true,
+      "agentAllowed": false,
+      "inWhitelist": true,
+      "handoffOnly": true,
+      "hasInputs": false,
+      "inputs": [],
+      "resultColumns": null,
+      "resultHint": null
+    },
+    {
+      "moduleId": "system-tenant",
+      "intentId": "platform-tenant-query",
+      "action": "platform.tenant.query",
+      "exists": true,
+      "riskLevel": 0,
+      "specRisk": "L0",
+      "riskMatch": true,
+      "capabilityType": "QUERY",
+      "requiresConfirmation": false,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": false,
+      "hasInputs": true,
+      "inputs": [
+        {
+          "name": "keyword",
+          "label": "租户关键词",
+          "placeholder": "可空，如：企业名称"
+        },
+        {
+          "name": "packageId",
+          "label": "套餐 ID",
+          "placeholder": "可空，套餐 ID"
+        },
+        {
+          "name": "status",
+          "label": "租户状态",
+          "placeholder": "可空，0 或 1"
+        },
+        {
+          "name": "limit",
+          "label": "最多返回条数",
+          "numeric": true,
+          "placeholder": "1~30，默认 20"
+        }
+      ],
+      "resultColumns": null,
+      "resultHint": "list"
+    },
+    {
+      "moduleId": "system-tenant",
+      "intentId": "platform-quota-get",
+      "action": "platform.quota.get",
+      "exists": true,
+      "riskLevel": 0,
+      "specRisk": "L0",
+      "riskMatch": true,
+      "capabilityType": "QUERY",
+      "requiresConfirmation": false,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": false,
+      "hasInputs": true,
+      "inputs": [
+        {
+          "name": "tenantId",
+          "label": "租户 ID",
+          "placeholder": "可空，租户 ID"
+        }
+      ],
+      "resultColumns": null,
+      "resultHint": "detail"
+    },
+    {
+      "moduleId": "system-tenant",
+      "intentId": "platform-tenant-create",
+      "action": "platform.tenant.create",
+      "exists": true,
+      "riskLevel": 2,
+      "specRisk": "L2",
+      "riskMatch": true,
+      "capabilityType": "COMMAND",
+      "requiresConfirmation": true,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": true,
+      "hasInputs": false,
+      "inputs": [],
+      "resultColumns": null,
+      "resultHint": null
+    },
+    {
+      "moduleId": "system-tenant",
+      "intentId": "platform-tenant-update",
+      "action": "platform.tenant.update",
+      "exists": true,
+      "riskLevel": 2,
+      "specRisk": "L2",
+      "riskMatch": true,
+      "capabilityType": "COMMAND",
+      "requiresConfirmation": true,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": true,
+      "hasInputs": false,
+      "inputs": [],
+      "resultColumns": null,
+      "resultHint": null
+    },
+    {
+      "moduleId": "system-tenant",
+      "intentId": "platform-tenant-status",
+      "action": "platform.tenant.status",
+      "exists": true,
+      "riskLevel": 2,
+      "specRisk": "L2",
+      "riskMatch": true,
+      "capabilityType": "COMMAND",
+      "requiresConfirmation": true,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": true,
+      "hasInputs": false,
+      "inputs": [],
+      "resultColumns": null,
+      "resultHint": null
+    },
+    {
+      "moduleId": "system-tenant",
+      "intentId": "platform-package-save",
+      "action": "platform.package.save",
+      "exists": true,
+      "riskLevel": 2,
+      "specRisk": "L2",
+      "riskMatch": true,
+      "capabilityType": "COMMAND",
+      "requiresConfirmation": true,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": true,
+      "hasInputs": false,
+      "inputs": [],
+      "resultColumns": null,
+      "resultHint": null
+    },
+    {
+      "moduleId": "system-post",
+      "intentId": "org-position-query",
+      "action": "org.position.query",
+      "exists": true,
+      "riskLevel": 0,
+      "specRisk": "L0",
+      "riskMatch": true,
+      "capabilityType": "QUERY",
+      "requiresConfirmation": false,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": false,
+      "hasInputs": true,
+      "inputs": [
+        {
+          "name": "keyword",
+          "label": "岗位关键词",
+          "placeholder": "可空，如：后端"
+        },
+        {
+          "name": "postId",
+          "label": "岗位 ID",
+          "placeholder": "可空，岗位 ID"
+        },
+        {
+          "name": "deptId",
+          "label": "部门 ID",
+          "placeholder": "可空，部门 ID"
+        },
+        {
+          "name": "status",
+          "label": "岗位状态",
+          "placeholder": "可空，0 或 1"
+        },
+        {
+          "name": "limit",
+          "label": "最多返回条数",
+          "numeric": true,
+          "placeholder": "1~30，默认 10"
+        }
+      ],
+      "resultColumns": null,
+      "resultHint": "list"
+    },
+    {
+      "moduleId": "system-post",
+      "intentId": "org-post-list",
+      "action": "org.post.list",
+      "exists": true,
+      "riskLevel": 0,
+      "specRisk": "L0",
+      "riskMatch": true,
+      "capabilityType": "QUERY",
+      "requiresConfirmation": false,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": false,
+      "hasInputs": true,
+      "inputs": [
+        {
+          "name": "keyword",
+          "label": "岗位关键词",
+          "placeholder": "可空，如：后端"
+        },
+        {
+          "name": "limit",
+          "label": "最多返回条数",
+          "numeric": true,
+          "placeholder": "1~30，默认 10"
+        }
+      ],
+      "resultColumns": null,
+      "resultHint": "list"
+    },
+    {
+      "moduleId": "system-post",
+      "intentId": "org-position-create",
+      "action": "org.position.create",
+      "exists": true,
+      "riskLevel": 2,
+      "specRisk": "L2",
+      "riskMatch": true,
+      "capabilityType": "COMMAND",
+      "requiresConfirmation": true,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": true,
+      "hasInputs": false,
+      "inputs": [],
+      "resultColumns": null,
+      "resultHint": null
+    },
+    {
+      "moduleId": "system-post",
+      "intentId": "org-position-update",
+      "action": "org.position.update",
+      "exists": true,
+      "riskLevel": 2,
+      "specRisk": "L2",
+      "riskMatch": true,
+      "capabilityType": "COMMAND",
+      "requiresConfirmation": true,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": true,
+      "hasInputs": false,
+      "inputs": [],
+      "resultColumns": null,
+      "resultHint": null
+    },
+    {
+      "moduleId": "system-post",
+      "intentId": "org-position-delete",
+      "action": "org.position.delete",
+      "exists": true,
+      "riskLevel": 4,
+      "specRisk": "L4",
+      "riskMatch": true,
+      "capabilityType": "COMMAND",
+      "requiresConfirmation": true,
+      "requiresHumanApproval": true,
+      "agentAllowed": false,
+      "inWhitelist": true,
+      "handoffOnly": true,
+      "hasInputs": false,
+      "inputs": [],
+      "resultColumns": null,
+      "resultHint": null
+    },
+    {
+      "moduleId": "menu-admin",
+      "intentId": "menu-type-list",
+      "action": "menu.type.list",
+      "exists": true,
+      "riskLevel": 0,
+      "specRisk": "L0",
+      "riskMatch": true,
+      "capabilityType": "QUERY",
+      "requiresConfirmation": false,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": false,
+      "hasInputs": true,
+      "inputs": [
+        {
+          "name": "typeId",
+          "label": "菜单类型 ID",
+          "placeholder": "可空，菜单类型 ID"
+        },
+        {
+          "name": "enabledOnly",
+          "label": "仅启用类型",
+          "boolean": true
+        }
+      ],
+      "resultColumns": null,
+      "resultHint": "list"
+    },
+    {
+      "moduleId": "menu-admin",
+      "intentId": "menu-node-list",
+      "action": "menu.node.list",
+      "exists": true,
+      "riskLevel": 0,
+      "specRisk": "L0",
+      "riskMatch": true,
+      "capabilityType": "QUERY",
+      "requiresConfirmation": false,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": false,
+      "hasInputs": true,
+      "inputs": [
+        {
+          "name": "type",
+          "label": "菜单类型 ID",
+          "placeholder": "可空，菜单类型 ID"
+        },
+        {
+          "name": "parentId",
+          "label": "父节点 ID",
+          "placeholder": "可空，父节点 ID"
+        },
+        {
+          "name": "isShow",
+          "label": "是否显示",
+          "placeholder": "可空，仅数字生效"
+        }
+      ],
+      "resultColumns": null,
+      "resultHint": "list"
+    },
+    {
+      "moduleId": "menu-admin",
+      "intentId": "menu-type-save",
+      "action": "menu.type.save",
+      "exists": true,
+      "riskLevel": 2,
+      "specRisk": "L2",
+      "riskMatch": true,
+      "capabilityType": "COMMAND",
+      "requiresConfirmation": true,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": true,
+      "hasInputs": false,
+      "inputs": [],
+      "resultColumns": null,
+      "resultHint": null
+    },
+    {
+      "moduleId": "menu-admin",
+      "intentId": "menu-type-delete",
+      "action": "menu.type.delete",
+      "exists": true,
+      "riskLevel": 4,
+      "specRisk": "L4",
+      "riskMatch": true,
+      "capabilityType": "COMMAND",
+      "requiresConfirmation": true,
+      "requiresHumanApproval": true,
+      "agentAllowed": false,
+      "inWhitelist": true,
+      "handoffOnly": true,
+      "hasInputs": false,
+      "inputs": [],
+      "resultColumns": null,
+      "resultHint": null
+    },
+    {
+      "moduleId": "menu-admin",
+      "intentId": "menu-type-set-default",
+      "action": "menu.type.set-default",
+      "exists": true,
+      "riskLevel": 2,
+      "specRisk": "L2",
+      "riskMatch": true,
+      "capabilityType": "COMMAND",
+      "requiresConfirmation": true,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": true,
+      "hasInputs": false,
+      "inputs": [],
+      "resultColumns": null,
+      "resultHint": null
+    },
+    {
+      "moduleId": "menu-admin",
+      "intentId": "menu-type-copy",
+      "action": "menu.type.copy",
+      "exists": true,
+      "riskLevel": 2,
+      "specRisk": "L2",
+      "riskMatch": true,
+      "capabilityType": "COMMAND",
+      "requiresConfirmation": true,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": true,
+      "hasInputs": false,
+      "inputs": [],
+      "resultColumns": null,
+      "resultHint": null
+    },
+    {
+      "moduleId": "menu-admin",
+      "intentId": "menu-node-save",
+      "action": "menu.node.save",
+      "exists": true,
+      "riskLevel": 2,
+      "specRisk": "L2",
+      "riskMatch": true,
+      "capabilityType": "COMMAND",
+      "requiresConfirmation": true,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": true,
+      "hasInputs": false,
+      "inputs": [],
+      "resultColumns": null,
+      "resultHint": null
+    },
+    {
+      "moduleId": "menu-admin",
+      "intentId": "menu-node-delete",
+      "action": "menu.node.delete",
+      "exists": true,
+      "riskLevel": 4,
+      "specRisk": "L4",
+      "riskMatch": true,
+      "capabilityType": "COMMAND",
+      "requiresConfirmation": true,
+      "requiresHumanApproval": true,
+      "agentAllowed": false,
+      "inWhitelist": true,
+      "handoffOnly": true,
+      "hasInputs": false,
+      "inputs": [],
+      "resultColumns": null,
+      "resultHint": null
+    },
+    {
+      "moduleId": "menu-admin",
+      "intentId": "menu-node-sort",
+      "action": "menu.node.sort",
+      "exists": true,
+      "riskLevel": 2,
+      "specRisk": "L2",
+      "riskMatch": true,
+      "capabilityType": "COMMAND",
+      "requiresConfirmation": true,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": true,
+      "hasInputs": false,
+      "inputs": [],
+      "resultColumns": null,
+      "resultHint": null
+    },
+    {
+      "moduleId": "role",
+      "intentId": "org-role-query",
+      "action": "org.role.query",
+      "exists": true,
+      "riskLevel": 0,
+      "specRisk": "L0",
+      "riskMatch": true,
+      "capabilityType": "QUERY",
+      "requiresConfirmation": false,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": false,
+      "hasInputs": true,
+      "inputs": [
+        {
+          "name": "keyword",
+          "label": "角色关键词",
+          "placeholder": "可空，如：管理员"
+        },
+        {
+          "name": "roleId",
+          "label": "角色 ID",
+          "placeholder": "可空，角色 ID"
+        },
+        {
+          "name": "roleKey",
+          "label": "角色标识",
+          "placeholder": "可空，如：admin"
+        },
+        {
+          "name": "status",
+          "label": "角色状态",
+          "placeholder": "可空，0 或 1"
+        },
+        {
+          "name": "limit",
+          "label": "最多返回条数",
+          "numeric": true,
+          "placeholder": "1~30，默认 10"
+        }
+      ],
+      "resultColumns": null,
+      "resultHint": "list"
+    },
+    {
+      "moduleId": "role",
+      "intentId": "org-role-create",
+      "action": "org.role.create",
+      "exists": true,
+      "riskLevel": 2,
+      "specRisk": "L2",
+      "riskMatch": true,
+      "capabilityType": "COMMAND",
+      "requiresConfirmation": true,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": true,
+      "hasInputs": false,
+      "inputs": [],
+      "resultColumns": null,
+      "resultHint": null
+    },
+    {
+      "moduleId": "role",
+      "intentId": "org-role-update",
+      "action": "org.role.update",
+      "exists": true,
+      "riskLevel": 2,
+      "specRisk": "L2",
+      "riskMatch": true,
+      "capabilityType": "COMMAND",
+      "requiresConfirmation": true,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": true,
+      "hasInputs": false,
+      "inputs": [],
+      "resultColumns": null,
+      "resultHint": null
+    },
+    {
+      "moduleId": "role",
+      "intentId": "org-role-status",
+      "action": "org.role.status",
+      "exists": true,
+      "riskLevel": 2,
+      "specRisk": "L2",
+      "riskMatch": true,
+      "capabilityType": "COMMAND",
+      "requiresConfirmation": true,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": true,
+      "hasInputs": false,
+      "inputs": [],
+      "resultColumns": null,
+      "resultHint": null
+    },
+    {
+      "moduleId": "role",
+      "intentId": "org-role-data-scope",
+      "action": "org.role.data-scope",
+      "exists": true,
+      "riskLevel": 2,
+      "specRisk": "L2",
+      "riskMatch": true,
+      "capabilityType": "COMMAND",
+      "requiresConfirmation": true,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": true,
+      "hasInputs": false,
+      "inputs": [],
+      "resultColumns": null,
+      "resultHint": null
+    },
+    {
+      "moduleId": "role",
+      "intentId": "org-role-auth-user-grant",
+      "action": "org.role.auth-user.grant",
+      "exists": true,
+      "riskLevel": 2,
+      "specRisk": "L2",
+      "riskMatch": true,
+      "capabilityType": "COMMAND",
+      "requiresConfirmation": true,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": true,
+      "hasInputs": false,
+      "inputs": [],
+      "resultColumns": null,
+      "resultHint": null
+    },
+    {
+      "moduleId": "role",
+      "intentId": "org-role-auth-user-revoke",
+      "action": "org.role.auth-user.revoke",
+      "exists": true,
+      "riskLevel": 2,
+      "specRisk": "L2",
+      "riskMatch": true,
+      "capabilityType": "COMMAND",
+      "requiresConfirmation": true,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": true,
+      "hasInputs": false,
+      "inputs": [],
+      "resultColumns": null,
+      "resultHint": null
+    },
+    {
+      "moduleId": "role",
+      "intentId": "org-role-delete",
+      "action": "org.role.delete",
+      "exists": true,
+      "riskLevel": 4,
+      "specRisk": "L4",
+      "riskMatch": true,
+      "capabilityType": "COMMAND",
+      "requiresConfirmation": true,
+      "requiresHumanApproval": true,
+      "agentAllowed": false,
+      "inWhitelist": true,
+      "handoffOnly": true,
+      "hasInputs": false,
+      "inputs": [],
+      "resultColumns": null,
+      "resultHint": null
+    },
+    {
+      "moduleId": "portal-carousel",
+      "intentId": "carousel-list",
+      "action": "carousel.list",
+      "exists": true,
+      "riskLevel": 0,
+      "specRisk": "L0",
+      "riskMatch": true,
+      "capabilityType": "QUERY",
+      "requiresConfirmation": false,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": false,
+      "hasInputs": true,
+      "inputs": [
+        {
+          "name": "name",
+          "label": "轮播图名称",
+          "placeholder": "可空，如：首页宣传"
+        },
+        {
+          "name": "status",
+          "label": "轮播图状态",
+          "placeholder": "可空，0 禁用 / 1 启用"
+        }
+      ],
+      "resultColumns": null,
+      "resultHint": "list"
+    },
+    {
+      "moduleId": "portal-carousel",
+      "intentId": "carousel-detail",
+      "action": "carousel.detail",
+      "exists": true,
+      "riskLevel": 0,
+      "specRisk": "L0",
+      "riskMatch": true,
+      "capabilityType": "QUERY",
+      "requiresConfirmation": false,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": false,
+      "hasInputs": true,
+      "inputs": [
+        {
+          "name": "id",
+          "label": "轮播图 ID",
+          "required": true,
+          "placeholder": "轮播图 ID"
+        }
+      ],
+      "resultColumns": null,
+      "resultHint": "detail"
+    },
+    {
+      "moduleId": "portal-carousel",
+      "intentId": "carousel-create",
+      "action": "carousel.create",
+      "exists": true,
+      "riskLevel": 2,
+      "specRisk": "L2",
+      "riskMatch": true,
+      "capabilityType": "COMMAND",
+      "requiresConfirmation": true,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": true,
+      "hasInputs": false,
+      "inputs": [],
+      "resultColumns": null,
+      "resultHint": null
+    },
+    {
+      "moduleId": "portal-carousel",
+      "intentId": "carousel-update",
+      "action": "carousel.update",
+      "exists": true,
+      "riskLevel": 2,
+      "specRisk": "L2",
+      "riskMatch": true,
+      "capabilityType": "COMMAND",
+      "requiresConfirmation": true,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": true,
+      "hasInputs": false,
+      "inputs": [],
+      "resultColumns": null,
+      "resultHint": null
+    },
+    {
+      "moduleId": "portal-carousel",
+      "intentId": "carousel-delete",
+      "action": "carousel.delete",
+      "exists": true,
+      "riskLevel": 4,
+      "specRisk": "L4",
+      "riskMatch": true,
+      "capabilityType": "COMMAND",
+      "requiresConfirmation": true,
+      "requiresHumanApproval": true,
+      "agentAllowed": false,
+      "inWhitelist": true,
+      "handoffOnly": true,
+      "hasInputs": false,
+      "inputs": [],
+      "resultColumns": null,
+      "resultHint": null
+    },
+    {
+      "moduleId": "portal-carousel",
+      "intentId": "carousel-image-add",
+      "action": "carousel.image.add",
+      "exists": true,
+      "riskLevel": 2,
+      "specRisk": "L2",
+      "riskMatch": true,
+      "capabilityType": "COMMAND",
+      "requiresConfirmation": true,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": true,
+      "hasInputs": false,
+      "inputs": [],
+      "resultColumns": null,
+      "resultHint": null
+    },
+    {
+      "moduleId": "portal-carousel",
+      "intentId": "carousel-image-update",
+      "action": "carousel.image.update",
+      "exists": true,
+      "riskLevel": 2,
+      "specRisk": "L2",
+      "riskMatch": true,
+      "capabilityType": "COMMAND",
+      "requiresConfirmation": true,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": true,
+      "hasInputs": false,
+      "inputs": [],
+      "resultColumns": null,
+      "resultHint": null
+    },
+    {
+      "moduleId": "portal-carousel",
+      "intentId": "carousel-image-delete",
+      "action": "carousel.image.delete",
+      "exists": true,
+      "riskLevel": 4,
+      "specRisk": "L4",
+      "riskMatch": true,
+      "capabilityType": "COMMAND",
+      "requiresConfirmation": true,
+      "requiresHumanApproval": true,
+      "agentAllowed": false,
+      "inWhitelist": true,
+      "handoffOnly": true,
+      "hasInputs": false,
+      "inputs": [],
+      "resultColumns": null,
+      "resultHint": null
+    },
+    {
+      "moduleId": "portal-carousel",
+      "intentId": "carousel-image-sort",
+      "action": "carousel.image.sort",
+      "exists": true,
+      "riskLevel": 2,
+      "specRisk": "L2",
+      "riskMatch": true,
+      "capabilityType": "COMMAND",
+      "requiresConfirmation": true,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": true,
+      "hasInputs": false,
+      "inputs": [],
+      "resultColumns": null,
+      "resultHint": null
+    },
+    {
+      "moduleId": "basic-settings",
+      "intentId": "settings-config-list",
+      "action": "settings.config.list",
+      "exists": true,
+      "riskLevel": 0,
+      "specRisk": "L0",
+      "riskMatch": true,
+      "capabilityType": "QUERY",
+      "requiresConfirmation": false,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": false,
+      "hasInputs": false,
+      "inputs": [],
+      "resultColumns": null,
+      "resultHint": "list"
+    },
+    {
+      "moduleId": "basic-settings",
+      "intentId": "settings-config-get",
+      "action": "settings.config.get",
+      "exists": true,
+      "riskLevel": 0,
+      "specRisk": "L0",
+      "riskMatch": true,
+      "capabilityType": "QUERY",
+      "requiresConfirmation": false,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": false,
+      "hasInputs": true,
+      "inputs": [
+        {
+          "name": "configType",
+          "label": "配置类型",
+          "required": true,
+          "placeholder": "请选择配置类型",
+          "options": [
+            {
+              "label": "账号设置",
+              "value": "account"
+            },
+            {
+              "label": "右键菜单",
+              "value": "contextmenu"
+            },
+            {
+              "label": "悬浮窗",
+              "value": "float"
+            },
+            {
+              "label": "IM 设置",
+              "value": "im"
+            },
+            {
+              "label": "通知设置",
+              "value": "notification"
+            },
+            {
+              "label": "站点设置",
+              "value": "site"
+            },
+            {
+              "label": "工作台",
+              "value": "workbench"
+            },
+            {
+              "label": "主题偏好",
+              "value": "theme-preference"
+            },
+            {
+              "label": "页签会话",
+              "value": "tab-session"
+            },
+            {
+              "label": "分屏设置",
+              "value": "split-screen"
+            },
+            {
+              "label": "快捷方式",
+              "value": "shortcut"
+            },
+            {
+              "label": "安全设置",
+              "value": "security-config"
+            },
+            {
+              "label": "浏览器基础",
+              "value": "browser-basic"
+            },
+            {
+              "label": "浏览器标签栏",
+              "value": "browser-tabbar"
+            },
+            {
+              "label": "浏览器右键菜单",
+              "value": "browser-contextmenu"
+            },
+            {
+              "label": "浏览器悬浮窗",
+              "value": "browser-float"
+            },
+            {
+              "label": "黑白名单",
+              "value": "browser-blacklist-whitelist"
+            },
+            {
+              "label": "访问监控",
+              "value": "browser-access-monitoring"
+            },
+            {
+              "label": "应用界面状态",
+              "value": "app-ui-state"
+            },
+            {
+              "label": "协议同意",
+              "value": "eula"
+            }
+          ]
+        }
+      ],
+      "resultColumns": null,
+      "resultHint": "detail"
+    },
+    {
+      "moduleId": "basic-settings",
+      "intentId": "settings-config-save",
+      "action": "settings.config.save",
+      "exists": true,
+      "riskLevel": 2,
+      "specRisk": "L2",
+      "riskMatch": true,
+      "capabilityType": "COMMAND",
+      "requiresConfirmation": true,
+      "requiresHumanApproval": false,
+      "agentAllowed": true,
+      "inWhitelist": true,
+      "handoffOnly": true,
+      "hasInputs": false,
+      "inputs": [],
+      "resultColumns": null,
+      "resultHint": null
+    }
+  ],
+  "inputs": [
+    {
+      "moduleId": "app-admin",
+      "action": "app.list",
+      "missingInSchema": [],
+      "missingInIntent": [
+        "appShowStatus"
+      ],
+      "reqMissing": [],
+      "reqNotMarked": [],
+      "typeIssues": [],
+      "additionalProperties": false
+    },
+    {
+      "moduleId": "app-admin",
+      "action": "app.classify.list",
+      "missingInSchema": [],
+      "missingInIntent": [],
+      "reqMissing": [],
+      "reqNotMarked": [],
+      "typeIssues": [],
+      "additionalProperties": false
+    },
+    {
+      "moduleId": "app-admin",
+      "action": "app.detail",
+      "missingInSchema": [],
+      "missingInIntent": [],
+      "reqMissing": [],
+      "reqNotMarked": [],
+      "typeIssues": [],
+      "additionalProperties": false
+    },
+    {
+      "moduleId": "system-user",
+      "action": "org.user.query",
+      "missingInSchema": [],
+      "missingInIntent": [
+        "tenantId",
+        "id"
+      ],
+      "reqMissing": [],
+      "reqNotMarked": [],
+      "typeIssues": [
+        "status schema enum [\"0\",\"1\",0,1] but no options"
+      ],
+      "additionalProperties": true
+    },
+    {
+      "moduleId": "system-user",
+      "action": "org.user.detail",
+      "missingInSchema": [],
+      "missingInIntent": [],
+      "reqMissing": [],
+      "reqNotMarked": [],
+      "typeIssues": [],
+      "additionalProperties": false
+    },
+    {
+      "moduleId": "system-user",
+      "action": "org.user.role.query",
+      "missingInSchema": [],
+      "missingInIntent": [
+        "tenantId",
+        "id"
+      ],
+      "reqMissing": [],
+      "reqNotMarked": [],
+      "typeIssues": [],
+      "additionalProperties": true
+    },
+    {
+      "moduleId": "system-dept",
+      "action": "org.dept.query",
+      "missingInSchema": [],
+      "missingInIntent": [
+        "tenantId",
+        "id",
+        "deptId"
+      ],
+      "reqMissing": [],
+      "reqNotMarked": [],
+      "typeIssues": [
+        "status schema enum [\"0\",\"1\",0,1] but no options"
+      ],
+      "additionalProperties": true
+    },
+    {
+      "moduleId": "system-dept",
+      "action": "org.tree.query",
+      "missingInSchema": [],
+      "missingInIntent": [
+        "tenantId",
+        "id",
+        "parentId"
+      ],
+      "reqMissing": [],
+      "reqNotMarked": [],
+      "typeIssues": [],
+      "additionalProperties": true
+    },
+    {
+      "moduleId": "system-tenant",
+      "action": "platform.tenant.query",
+      "missingInSchema": [],
+      "missingInIntent": [
+        "tenantId",
+        "id"
+      ],
+      "reqMissing": [],
+      "reqNotMarked": [],
+      "typeIssues": [
+        "status schema enum [\"0\",\"1\",0,1] but no options"
+      ],
+      "additionalProperties": true
+    },
+    {
+      "moduleId": "system-tenant",
+      "action": "platform.quota.get",
+      "missingInSchema": [],
+      "missingInIntent": [
+        "id"
+      ],
+      "reqMissing": [],
+      "reqNotMarked": [],
+      "typeIssues": [],
+      "additionalProperties": true
+    },
+    {
+      "moduleId": "system-post",
+      "action": "org.position.query",
+      "missingInSchema": [],
+      "missingInIntent": [
+        "tenantId",
+        "id"
+      ],
+      "reqMissing": [],
+      "reqNotMarked": [],
+      "typeIssues": [
+        "status schema enum [\"0\",\"1\",0,1] but no options"
+      ],
+      "additionalProperties": true
+    },
+    {
+      "moduleId": "system-post",
+      "action": "org.post.list",
+      "missingInSchema": [],
+      "missingInIntent": [],
+      "reqMissing": [],
+      "reqNotMarked": [],
+      "typeIssues": [],
+      "additionalProperties": false
+    },
+    {
+      "moduleId": "menu-admin",
+      "action": "menu.type.list",
+      "missingInSchema": [],
+      "missingInIntent": [
+        "id"
+      ],
+      "reqMissing": [],
+      "reqNotMarked": [],
+      "typeIssues": [],
+      "additionalProperties": false
+    },
+    {
+      "moduleId": "menu-admin",
+      "action": "menu.node.list",
+      "missingInSchema": [],
+      "missingInIntent": [],
+      "reqMissing": [],
+      "reqNotMarked": [],
+      "typeIssues": [],
+      "additionalProperties": false
+    },
+    {
+      "moduleId": "role",
+      "action": "org.role.query",
+      "missingInSchema": [],
+      "missingInIntent": [
+        "tenantId",
+        "id"
+      ],
+      "reqMissing": [],
+      "reqNotMarked": [],
+      "typeIssues": [
+        "status schema enum [\"0\",\"1\",0,1] but no options"
+      ],
+      "additionalProperties": true
+    },
+    {
+      "moduleId": "portal-carousel",
+      "action": "carousel.list",
+      "missingInSchema": [],
+      "missingInIntent": [],
+      "reqMissing": [],
+      "reqNotMarked": [],
+      "typeIssues": [
+        "status schema enum [\"0\",\"1\",0,1] but no options"
+      ],
+      "additionalProperties": true
+    },
+    {
+      "moduleId": "portal-carousel",
+      "action": "carousel.detail",
+      "missingInSchema": [],
+      "missingInIntent": [],
+      "reqMissing": [],
+      "reqNotMarked": [],
+      "typeIssues": [],
+      "additionalProperties": true
+    },
+    {
+      "moduleId": "basic-settings",
+      "action": "settings.config.list",
+      "missingInSchema": [],
+      "missingInIntent": [],
+      "reqMissing": [],
+      "reqNotMarked": [],
+      "typeIssues": [],
+      "additionalProperties": false
+    },
+    {
+      "moduleId": "basic-settings",
+      "action": "settings.config.get",
+      "missingInSchema": [],
+      "missingInIntent": [],
+      "reqMissing": [],
+      "reqNotMarked": [],
+      "typeIssues": [],
+      "additionalProperties": false
+    }
+  ],
+  "projection": [
+    {
+      "moduleId": "app-admin",
+      "intentId": "app-list",
+      "action": "app.list",
+      "resultHint": "list",
+      "resultColumns": null
+    },
+    {
+      "moduleId": "app-admin",
+      "intentId": "app-classify-list",
+      "action": "app.classify.list",
+      "resultHint": "list",
+      "resultColumns": null
+    },
+    {
+      "moduleId": "app-admin",
+      "intentId": "app-detail",
+      "action": "app.detail",
+      "resultHint": "detail",
+      "resultColumns": null
+    },
+    {
+      "moduleId": "system-user",
+      "intentId": "org-user-query",
+      "action": "org.user.query",
+      "resultHint": "list",
+      "resultColumns": null
+    },
+    {
+      "moduleId": "system-user",
+      "intentId": "org-user-detail",
+      "action": "org.user.detail",
+      "resultHint": "detail",
+      "resultColumns": null
+    },
+    {
+      "moduleId": "system-user",
+      "intentId": "org-user-role-query",
+      "action": "org.user.role.query",
+      "resultHint": "list",
+      "resultColumns": null
+    },
+    {
+      "moduleId": "system-dept",
+      "intentId": "org-dept-query",
+      "action": "org.dept.query",
+      "resultHint": "list",
+      "resultColumns": null
+    },
+    {
+      "moduleId": "system-dept",
+      "intentId": "org-tree-query",
+      "action": "org.tree.query",
+      "resultHint": "list",
+      "resultColumns": null
+    },
+    {
+      "moduleId": "system-tenant",
+      "intentId": "platform-tenant-query",
+      "action": "platform.tenant.query",
+      "resultHint": "list",
+      "resultColumns": null
+    },
+    {
+      "moduleId": "system-tenant",
+      "intentId": "platform-quota-get",
+      "action": "platform.quota.get",
+      "resultHint": "detail",
+      "resultColumns": null
+    },
+    {
+      "moduleId": "system-post",
+      "intentId": "org-position-query",
+      "action": "org.position.query",
+      "resultHint": "list",
+      "resultColumns": null
+    },
+    {
+      "moduleId": "system-post",
+      "intentId": "org-post-list",
+      "action": "org.post.list",
+      "resultHint": "list",
+      "resultColumns": null
+    },
+    {
+      "moduleId": "menu-admin",
+      "intentId": "menu-type-list",
+      "action": "menu.type.list",
+      "resultHint": "list",
+      "resultColumns": null
+    },
+    {
+      "moduleId": "menu-admin",
+      "intentId": "menu-node-list",
+      "action": "menu.node.list",
+      "resultHint": "list",
+      "resultColumns": null
+    },
+    {
+      "moduleId": "role",
+      "intentId": "org-role-query",
+      "action": "org.role.query",
+      "resultHint": "list",
+      "resultColumns": null
+    },
+    {
+      "moduleId": "portal-carousel",
+      "intentId": "carousel-list",
+      "action": "carousel.list",
+      "resultHint": "list",
+      "resultColumns": null
+    },
+    {
+      "moduleId": "portal-carousel",
+      "intentId": "carousel-detail",
+      "action": "carousel.detail",
+      "resultHint": "detail",
+      "resultColumns": null
+    },
+    {
+      "moduleId": "basic-settings",
+      "intentId": "settings-config-list",
+      "action": "settings.config.list",
+      "resultHint": "list",
+      "resultColumns": null
+    },
+    {
+      "moduleId": "basic-settings",
+      "intentId": "settings-config-get",
+      "action": "settings.config.get",
+      "resultHint": "detail",
+      "resultColumns": null
+    }
+  ],
+  "handoff": [
+    {
+      "moduleId": "app-admin",
+      "total": 9,
+      "handoffOnly": 6,
+      "executable": 3
+    },
+    {
+      "moduleId": "system-user",
+      "total": 9,
+      "handoffOnly": 6,
+      "executable": 3
+    },
+    {
+      "moduleId": "system-dept",
+      "total": 5,
+      "handoffOnly": 3,
+      "executable": 2
+    },
+    {
+      "moduleId": "system-tenant",
+      "total": 6,
+      "handoffOnly": 4,
+      "executable": 2
+    },
+    {
+      "moduleId": "system-post",
+      "total": 5,
+      "handoffOnly": 3,
+      "executable": 2
+    },
+    {
+      "moduleId": "menu-admin",
+      "total": 9,
+      "handoffOnly": 7,
+      "executable": 2
+    },
+    {
+      "moduleId": "role",
+      "total": 8,
+      "handoffOnly": 7,
+      "executable": 1
+    },
+    {
+      "moduleId": "portal-carousel",
+      "total": 9,
+      "handoffOnly": 7,
+      "executable": 2
+    },
+    {
+      "moduleId": "basic-settings",
+      "total": 3,
+      "handoffOnly": 1,
+      "executable": 2
+    }
+  ],
+  "whitelist": {
+    "size": 200,
+    "missingFromWhitelist": []
+  },
+  "routes": [
+    [
+      "/app-admin",
+      "app-admin"
+    ],
+    [
+      "/svc/app-admin",
+      "app-admin"
+    ],
+    [
+      "/wecom/apps",
+      "app-admin"
+    ],
+    [
+      "/wecom/apps-standalone",
+      "app-admin"
+    ],
+    [
+      "/wecom/apps-standalone/list",
+      "app-admin"
+    ],
+    [
+      "/wecom",
+      "im"
+    ],
+    [
+      "/wecom/chat",
+      "im"
+    ],
+    [
+      "/system/system/temp/migrate/user",
+      "system-user"
+    ],
+    [
+      "/system/user",
+      null
+    ],
+    [
+      "/svc/user",
+      "system-user"
+    ],
+    [
+      "/system/system/temp/migrate/dept",
+      "system-dept"
+    ],
+    [
+      "/svc/dept",
+      "system-dept"
+    ],
+    [
+      "/system/system/temp/migrate/tenant",
+      "system-tenant"
+    ],
+    [
+      "/system/system/temp/migrate/tenant-package",
+      null
+    ],
+    [
+      "/svc/tenant",
+      null
+    ],
+    [
+      "/system/system/temp/migrate/post",
+      "system-post"
+    ],
+    [
+      "/svc/post",
+      "system-post"
+    ],
+    [
+      "/menu-admin",
+      null
+    ],
+    [
+      "/menu-admin/home",
+      "menu-admin"
+    ],
+    [
+      "/menu-admin/group-app-center2",
+      null
+    ],
+    [
+      "/svc/menu",
+      "menu-admin"
+    ],
+    [
+      "/role/role",
+      "role"
+    ],
+    [
+      "/svc/role",
+      "role"
+    ],
+    [
+      "/system/role",
+      null
+    ],
+    [
+      "/portal/portal/carousel",
+      "portal-carousel"
+    ],
+    [
+      "/portal/carousel",
+      null
+    ],
+    [
+      "/svc/basic",
+      "basic-settings"
+    ],
+    [
+      "/svc/basic-copy",
+      null
+    ]
+  ],
+  "uncoveredActions": [
+    "org.dept.list",
+    "org.form.template.list",
+    "org.user.search",
+    "platform.package.status",
+    "platform.package.sync",
+    "platform.quota.update",
+    "platform.tenant.switch"
+  ],
+  "dupWhitelist": []
+}

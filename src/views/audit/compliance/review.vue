@@ -2,12 +2,13 @@
 // 20261225-chenweihua：FE-W15-03 合规审查工作台（7 类送审筛选、分页、新建送审、进入审查跳转详情）。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NButton, NDataTable, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import { NButton, NDataTable, NEmpty, NInput, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import '../demo/ext/depth-advice-C02';
 import PanelCard from '../components/PanelCard.vue';
 import { complianceApi } from '../api/compliance-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import AuditFilterBar from '../components/AuditFilterBar.vue';
 import type {
   ComplianceReview,
   ReviewCreateCmd,
@@ -15,6 +16,17 @@ import type {
   ReviewStage,
   ReviewType
 } from '../demo/ext/compliance-core';
+import {
+  DepthEditModal,
+  type DepthField,
+  TraceDrawer,
+  addTrace,
+  complianceState,
+  traceKey,
+  useC02Depth
+} from '../demo/ext/depth-C02';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'ComplianceReview' });
 
@@ -148,6 +160,75 @@ async function submit(): Promise<void> {
   }
 }
 
+// ---------------- C02 深度：编辑/删除/导出/轨迹 ----------------
+
+const EXPORT_COLUMNS = [
+  { title: '编号', key: 'code' },
+  { title: '类型', format: (r: ComplianceReview) => TYPE_MAP[r.reviewType] },
+  { title: '送审事项', key: 'title' },
+  { title: '申请人', key: 'applicantName' },
+  { title: '部门', key: 'dept' },
+  { title: '提交日期', key: 'submitDate' },
+  { title: '阶段', format: (r: ComplianceReview) => STAGE_MAP[r.stage].label },
+  { title: '事项说明', key: 'subject' }
+];
+
+const {
+  traceShow,
+  traceRows,
+  openTraces,
+  remove: removeReview,
+  exportCsvAll,
+  exportWordAll,
+  modalShow,
+  editing,
+  openEdit
+} = useC02Depth<ComplianceReview>({
+  entity: 'compliance-review',
+  label: '合规审查',
+  stateList: complianceState.reviews,
+  baseName: '合规审查台账',
+  wordTitle: '合规审查台账',
+  columns: EXPORT_COLUMNS,
+  fetchAll: () =>
+    complianceApi.review.page({
+      reviewType: query.reviewType,
+      status: query.status,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
+    }),
+  reload: load
+});
+
+const editFields: DepthField[] = [
+  { key: 'title', label: '送审事项', required: true, full: true },
+  {
+    key: 'reviewType',
+    label: '送审类型',
+    type: 'select',
+    required: true,
+    options: TYPE_OPTIONS
+  },
+  { key: 'applicantName', label: '申请人' },
+  { key: 'dept', label: '所属部门' },
+  { key: 'subject', label: '事项说明', type: 'textarea', full: true }
+];
+
+function saveReviewEdit(form: Record<string, unknown>): void {
+  const row = editing.value;
+  if (!row) return;
+  row.title = String(form.title || row.title);
+  row.reviewType = (form.reviewType as ReviewType) || row.reviewType;
+  row.applicantName = String(form.applicantName || '');
+  row.dept = String(form.dept || '');
+  row.subject = String(form.subject || '');
+  addTrace(traceKey('compliance-review', row.id), '编辑送审信息', `更新送审事项「${row.title}」`);
+  toastOk('送审信息已更新（演示内存态）');
+  modalShow.value = false;
+  load();
+}
+
 const columns = [
   { title: '编号', key: 'code', width: 130, render: (r: ComplianceReview) => h('span', { class: 'mono' }, r.code) },
   {
@@ -185,9 +266,24 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 120,
-    render: (r: ComplianceReview) =>
-      h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => enterReview(r) }, () => '进入审查')
+    width: 230,
+    fixed: 'right' as const,
+    render: (r: ComplianceReview) => {
+      const ops = [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => enterReview(r) }, () => '进入审查'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openTraces(r.id) }, () => '轨迹'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeReview(r.id, r.code) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除送审事项「${r.code}」？仅影响演示内存数据。`
+          }
+        )
+      ];
+      return h('div', { class: 'ops' }, ops);
+    }
   }
 ];
 
@@ -199,6 +295,7 @@ onMounted(load);
     title="合规审查工作台"
     desc="制度 / 合同 / 重大决策 / 招投标 / 对外投资 / 新业务等事项送审受理、要点核对、条款匹配与意见书出具"
   >
+    <PageAiAdvice page-key="compliance/review" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -232,6 +329,8 @@ onMounted(load);
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportCsvAll">导出 CSV</NButton>
+      <NButton size="small" @click="exportWordAll">导出 Word</NButton>
       <NButton size="small" type="primary" @click="openCreate">新建送审</NButton>
     </template>
 
@@ -248,7 +347,11 @@ onMounted(load);
           :row-key="(r: ComplianceReview) => r.id"
         >
           <template #empty>
-            <NEmpty description="暂无送审事项" size="small" />
+            <NEmpty description="暂无送审事项，可新建送审并进入审查工作台" size="small">
+              <template #extra>
+                <NButton size="small" type="primary" @click="openCreate">新建送审</NButton>
+              </template>
+            </NEmpty>
           </template>
         </NDataTable>
 
@@ -300,6 +403,15 @@ onMounted(load);
         </div>
       </template>
     </NModal>
+
+    <DepthEditModal
+      v-model:show="modalShow"
+      :title="editing ? '编辑送审信息' : '编辑送审信息'"
+      :fields="editFields"
+      :row="editing"
+      @save="saveReviewEdit"
+    />
+    <TraceDrawer v-model:show="traceShow" :traces="traceRows" title="合规审查操作轨迹" />
   </AuditPage>
 </template>
 
@@ -317,14 +429,6 @@ onMounted(load);
   align-items: center;
   gap: 12px;
   margin-bottom: 12px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

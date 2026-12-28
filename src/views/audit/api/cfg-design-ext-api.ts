@@ -39,6 +39,21 @@ export const cfgDesignApi = {
         () => demo.flowTestCallback(id),
         () =>
           http<{ success: boolean; message: string }>({ url: `${BASE}/cfg/flow/${id}/test-callback`, method: 'post' })
+      ),
+    create: (cmd: demo.FlowSaveCmd) =>
+      via(
+        () => demo.flowCreate(cmd),
+        () => http<string>({ url: `${BASE}/cfg/flow/create`, method: 'post', data: cmd })
+      ),
+    update: (id: string, cmd: demo.FlowSaveCmd) =>
+      via(
+        () => demo.flowUpdate(id, cmd),
+        () => http({ url: `${BASE}/cfg/flow/${id}/update`, method: 'post', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.flowRemove(id),
+        () => http({ url: `${BASE}/cfg/flow/${id}`, method: 'delete' })
       )
   },
   form: {
@@ -66,6 +81,11 @@ export const cfgDesignApi = {
       via(
         () => demo.formFieldRemove(formId, fieldId),
         () => http({ url: `${BASE}/cfg/form/${formId}/field/${fieldId}`, method: 'delete' })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.formRemove(id),
+        () => http({ url: `${BASE}/cfg/form/${id}`, method: 'delete' })
       )
   },
   template: {
@@ -88,6 +108,11 @@ export const cfgDesignApi = {
       via(
         () => demo.templatePublish(id),
         () => http({ url: `${BASE}/cfg/template/${id}/publish`, method: 'post' })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.templateRemove(id),
+        () => http({ url: `${BASE}/cfg/template/${id}`, method: 'delete' })
       )
   },
   rule: {
@@ -108,6 +133,22 @@ export const cfgDesignApi = {
       via(
         () => demo.ruleToggle(id),
         () => http({ url: `${BASE}/cfg/code-rule/${id}/toggle`, method: 'post' })
+      ),
+    create: (cmd: {
+      name: string;
+      prefix: string;
+      datePattern: CodeRule['datePattern'];
+      seqLength: number;
+      separator: string;
+    }) =>
+      via(
+        () => demo.ruleCreate(cmd),
+        () => http<string>({ url: `${BASE}/cfg/code-rule/create`, method: 'post', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.ruleRemove(id),
+        () => http({ url: `${BASE}/cfg/code-rule/${id}`, method: 'delete' })
       )
   },
   dict: {
@@ -130,6 +171,16 @@ export const cfgDesignApi = {
       via(
         () => demo.dictItemRemove(typeId, itemId),
         () => http({ url: `${BASE}/cfg/dict/${typeId}/item/${itemId}`, method: 'delete' })
+      ),
+    typeCreate: (cmd: { code: string; name: string; remark: string }) =>
+      via(
+        () => demo.dictTypeCreate(cmd),
+        () => http<string>({ url: `${BASE}/cfg/dict/type/create`, method: 'post', data: cmd })
+      ),
+    typeRemove: (id: string) =>
+      via(
+        () => demo.dictTypeRemove(id),
+        () => http({ url: `${BASE}/cfg/dict/type/${id}`, method: 'delete' })
       )
   }
 };

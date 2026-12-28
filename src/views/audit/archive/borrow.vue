@@ -3,9 +3,11 @@
 // 档案台账（密级 / 保管期限 / 库位 / 状态）+ 筛选分页 + 借阅申请 + 借阅审批（通过 / 驳回）+ 到期提醒 + 销毁鉴定。
 // 数据出口：qaCoreApi.archive。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
+import { useRouter } from 'vue-router';
 import {
   NButton,
   NDataTable,
+  NDatePicker,
   NDrawer,
   NDrawerContent,
   NEmpty,
@@ -16,15 +18,28 @@ import {
   NTag
 } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import AiAdvice from '../components/AiAdvice.vue';
+import GapBCrudHost from '../components/gap/gapB-CrudHost.vue';
+import GapBConfirmButton from '../components/gap/gapB-ConfirmButton.vue';
+import { type GapBField } from '../components/gap/gapB-kit';
 import { qaCoreApi } from '../api/qa-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { ARCHIVE_STATUS_MAP, BORROW_STATUS_MAP, CLASSIFY_MAP } from '../demo/ext/qa-core';
 import type { ArchiveItem, ArchiveStatus, BorrowRecord, Classify } from '../demo/ext/qa-core';
+import { c05Advice, downloadCsv, fileStamp } from '../demo/ext/depth-C05';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditArchiveBorrow' });
 
+// B 批：档案台账内存态编辑/删除宿主（列 render 先于下方定义，ref 提前声明）
+const gapBHost = ref<InstanceType<typeof GapBCrudHost> | null>(null);
+
+const router = useRouter();
+const aiAdvice = c05Advice('archive/borrow');
+
 const loading = ref(false);
+const exporting = ref(false);
 const err = ref('');
 const rows = ref<ArchiveItem[]>([]);
 const total = ref(0);
@@ -88,6 +103,50 @@ async function load(): Promise<void> {
 }
 
 function search(): void {
+  query.pageNum = 1;
+  load();
+}
+
+async function exportCsv(): Promise<void> {
+  exporting.value = true;
+  try {
+    const page = await qaCoreApi.archive.page({
+      classify: query.classify,
+      status: query.status,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
+    });
+    const list = page.rows || [];
+    if (!list.length) {
+      toastError('当前筛选条件下没有可导出的档案');
+      return;
+    }
+    downloadCsv(
+      `档案借阅台账-${fileStamp()}.csv`,
+      ['档案编号', '档案标题', '密级', '保管期限', '库位', '状态', '责任人'],
+      list.map(a => [
+        a.code,
+        a.title,
+        CLASSIFY_MAP[a.classify],
+        a.retention,
+        a.location,
+        ARCHIVE_STATUS_MAP[a.status],
+        a.owner
+      ])
+    );
+    toastOk(`已导出当前筛选全量 ${list.length} 条档案（CSV）`);
+  } catch (e) {
+    toastError(e, '导出失败');
+  } finally {
+    exporting.value = false;
+  }
+}
+
+function resetFilter(): void {
+  query.classify = null;
+  query.status = null;
+  query.keyword = '';
   query.pageNum = 1;
   load();
 }
@@ -240,10 +299,15 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 190,
+    width: 268,
     render: (a: ArchiveItem) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(a) }, () => '详情'),
+        h(
+          NButton,
+          { text: true, type: 'primary', size: 'tiny', onClick: () => gapBHost.value?.openEdit(a) },
+          () => '编辑'
+        ),
         a.status === 'IN_LIBRARY' || a.status === 'PENDING_BORROW'
           ? h(NButton, { text: true, type: 'success', size: 'tiny', onClick: () => openApply(a) }, () => '借阅申请')
           : null,
@@ -261,8 +325,36 @@ const columns = [
                 default: () => '确认对该档案进行销毁鉴定？机密档案须经专项审批。'
               }
             )
-          : null
+          : null,
+        h(GapBConfirmButton, {
+          text: '删除记录',
+          type: 'error',
+          size: 'tiny',
+          title: `确认从当前页面移除档案「${a.code}」？仅删除前端内存态展示，刷新复位；正式档案销毁须走鉴定销毁审批。`,
+          onConfirm: () => gapBHost.value?.remove(a)
+        })
       ])
+  }
+];
+
+// B 批：档案元数据内存态编辑字段（借阅/销毁仍走既有合规流程）
+const gapBFields: GapBField[] = [
+  { key: 'code', label: '档案编号', required: true },
+  { key: 'title', label: '档案标题', required: true, span: 2 },
+  {
+    key: 'classify',
+    label: '密级',
+    type: 'select',
+    options: Object.entries(CLASSIFY_MAP).map(([value, label]) => ({ label: String(label), value }))
+  },
+  { key: 'retention', label: '保管期限' },
+  { key: 'location', label: '库位' },
+  { key: 'owner', label: '责任人' },
+  {
+    key: 'status',
+    label: '状态',
+    type: 'select',
+    options: Object.entries(ARCHIVE_STATUS_MAP).map(([value, label]) => ({ label: String(label), value }))
   }
 ];
 
@@ -271,6 +363,7 @@ onMounted(load);
 
 <template>
   <AuditPage title="档案借阅与保管" desc="审计档案台账、密级保管、借阅审批、到期提醒与销毁鉴定">
+    <AiAdvice v-if="aiAdvice" :advice="aiAdvice" page-key="archive/borrow" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -301,11 +394,16 @@ onMounted(load);
           @keyup.enter="search"
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="resetFilter">重置</NButton>
       </AuditFilterBar>
+      <NButton size="small" :loading="exporting" @click="exportCsv">导出 CSV</NButton>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
+    <div v-if="err" class="err">
+      加载失败：{{ err }}
+      <NButton size="tiny" type="primary" text @click="load">重试</NButton>
+    </div>
 
     <NSpin :show="loading">
       <section class="panel">
@@ -320,7 +418,12 @@ onMounted(load);
           :row-key="(a: ArchiveItem) => a.id"
         >
           <template #empty>
-            <NEmpty description="暂无匹配的档案" size="small" />
+            <NEmpty description="暂无匹配的档案" size="small">
+              <template #extra>
+                <NButton size="small" @click="resetFilter">清空筛选</NButton>
+                <NButton size="small" type="primary" @click="router.push('/audit/archive/list')">前往档案建档</NButton>
+              </template>
+            </NEmpty>
           </template>
         </NDataTable>
         <div class="pager">
@@ -389,8 +492,42 @@ onMounted(load);
               </div>
             </div>
           </div>
-          <div v-else><NEmpty description="暂无借阅记录" size="small" /></div>
+          <div v-else>
+            <NEmpty description="暂无借阅记录" size="small">
+              <template #extra>
+                <NButton
+                  v-if="detail.item.status === 'IN_LIBRARY' || detail.item.status === 'PENDING_BORROW'"
+                  size="small"
+                  type="primary"
+                  @click="openApply(detail.item)"
+                >
+                  发起借阅申请
+                </NButton>
+              </template>
+            </NEmpty>
+          </div>
         </div>
+        <template #footer>
+          <div class="m-foot detail-foot">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton
+              v-if="detail.item.status === 'IN_LIBRARY' || detail.item.status === 'PENDING_BORROW'"
+              size="small"
+              type="success"
+              @click="openApply(detail.item)"
+            >
+              借阅申请
+            </NButton>
+            <NPopconfirm v-if="detail.item.status !== 'DESTROYED'" @positive-click="destroy(detail.item)">
+              <template #trigger>
+                <NButton size="small" type="error" :disabled="detail.item.classify === 'CONFIDENTIAL'">
+                  鉴定销毁
+                </NButton>
+              </template>
+              确认对该档案进行销毁鉴定？机密档案须经专项审批。
+            </NPopconfirm>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
 
@@ -417,7 +554,15 @@ onMounted(load);
               应还日期
               <i>*</i>
             </label>
-            <input v-model="applyModal.form.expectedReturn" type="date" class="date-native" :min="TODAY" />
+            <NDatePicker
+              v-model:formatted-value="applyModal.form.expectedReturn"
+              type="date"
+              size="small"
+              value-format="yyyy-MM-dd"
+              :min="TODAY"
+              placeholder="选择应还日期"
+              style="width: 100%"
+            />
           </div>
           <div class="f-row span2">
             <label>
@@ -467,25 +612,20 @@ onMounted(load);
         </template>
       </NDrawerContent>
     </NDrawer>
+
+    <!-- B 批：编辑 / 删除档案记录（内存态，刷新复位） -->
+    <GapBCrudHost
+      ref="gapBHost"
+      v-model:rows="rows"
+      :fields="gapBFields"
+      id-prefix="ARC"
+      title="档案记录"
+      edit-title="编辑档案元数据（演示）"
+    />
   </AuditPage>
 </template>
 
 <style scoped>
-.date-native {
-  width: 100%;
-  height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--pv-border);
-  border-radius: var(--pv-radius-sm);
-  background: var(--pv-surface);
-  color: var(--pv-text);
-  font-size: 12px;
-  box-sizing: border-box;
-}
-.date-native:focus {
-  outline: none;
-  border-color: var(--pv-primary);
-}
 .f-row label i {
   color: var(--pv-error);
   font-style: normal;
@@ -503,14 +643,6 @@ onMounted(load);
   background: var(--pv-surface);
   border: 1px solid var(--pv-border-soft);
   border-radius: var(--pv-radius);
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -638,6 +770,9 @@ onMounted(load);
   display: flex;
   justify-content: flex-end;
   gap: 12px;
+}
+.detail-foot {
+  flex-wrap: wrap;
 }
 .err {
   padding: 12px 16px;

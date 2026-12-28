@@ -11,6 +11,9 @@ const props = defineProps<{
   cells: HeatmapCell[];
   /** 选中格（高亮描边） */
   active?: { likelihood: number; impact: number } | null;
+  /** 各格超容忍风险数，用于偏好叠加 */
+  breachMap?: Record<string, number>;
+  showBreach?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -33,6 +36,10 @@ function cnt(l: number, i: number): number {
 function isActive(l: number, i: number): boolean {
   return Boolean(props.active) && props.active?.likelihood === l && props.active?.impact === i;
 }
+
+function breach(l: number, i: number): number {
+  return props.breachMap?.[`${l}-${i}`] || 0;
+}
 </script>
 
 <template>
@@ -48,10 +55,11 @@ function isActive(l: number, i: number): boolean {
         type="button"
         class="hm-cell"
         :class="[cnt(l, i) > 0 ? heatCellClass(l, i) : 'lv-empty', { active: isActive(l, i) }]"
-        :title="`可能性 ${l} × 影响 ${i} = ${l * i} 分，风险 ${cnt(l, i)} 项`"
+        :title="`可能性 ${l} × 影响 ${i} = ${l * i} 分，风险 ${cnt(l, i)} 项${showBreach ? `，超容忍 ${breach(l, i)} 项` : ''}`"
         @click="emit('cell', l, i)"
       >
         <span class="hm-num">{{ cnt(l, i) || '' }}</span>
+        <span v-if="showBreach && breach(l, i) > 0" class="hm-breach">超 {{ breach(l, i) }}</span>
       </button>
     </template>
   </div>
@@ -107,6 +115,17 @@ function isActive(l: number, i: number): boolean {
   color: #fff;
   line-height: 1;
   text-shadow: 0 1px 1px rgb(0 0 0 / 0.18);
+}
+.hm-breach {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  padding: 0 3px;
+  border-radius: var(--pv-radius-sm);
+  background: var(--pv-surface);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--pv-text);
 }
 /* 风险等级色阶（语义色，非渐变） */
 .lv-empty {

@@ -19,11 +19,15 @@ import {
   NTag
 } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import GapAReadonlyBadge from '../components/gap/GapAReadonlyBadge.vue';
+import '../demo/ext/depth-advice-C03';
 import PanelCard from '../components/PanelCard.vue';
 import { stdExtraApi } from '../api/std-extra-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { DIMENSION_MAP, GAP_DIM_MAP, GAP_DIM_OPTIONS, GAP_STATUS_MAP } from '../demo/ext/std-extra';
 import type { CoverageOverview, DomainCoverage, GapDim, GapRecord, GapStatus } from '../demo/ext/std-extra';
+import { c03Csv } from '../demo/ext/depth-C03';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'StdCoverage' });
@@ -200,8 +204,82 @@ async function closeGap(row: GapRecord): Promise<void> {
   }
 }
 
+/** 按当前筛选导出缺口台账全量 CSV */
+async function exportGaps(): Promise<void> {
+  try {
+    const page = await stdExtraApi.coverage.gapPage({
+      domainCode: query.domainCode || undefined,
+      missingDim: query.missingDim,
+      status: query.status || undefined,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: 1000
+    });
+    const list = page.rows || [];
+    if (!list.length) {
+      toastError('当前筛选条件下没有可导出的缺口记录');
+      return;
+    }
+    c03Csv(
+      '内控标准覆盖缺口台账',
+      ['缺口编号', '对象编码', '对象名称', '所属领域', '缺口维度', '缺口建议', '状态', '责任部门/人', '创建时间'],
+      list.map(g => [
+        g.code,
+        g.objectCode,
+        g.objectName,
+        `${g.domainCode || ''} ${g.domainName || ''}`.trim(),
+        GAP_DIM_CALIBER[g.missingDim] || g.missingDim,
+        g.suggestion,
+        GAP_STATUS_MAP[g.status] || g.status,
+        g.ownerName,
+        g.createdAt
+      ])
+    );
+    toastOk(`已导出 ${list.length} 条缺口记录（当前筛选全量）`);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
 // 详情抽屉
 const detail = reactive({ show: false, row: null as GapRecord | null });
+
+function exportDetailGap(): void {
+  const g = detail.row;
+  if (!g) return;
+  c03Csv(
+    `缺口-${g.code}`,
+    ['缺口编号', '对象编码', '对象名称', '所属领域', '缺口维度', '缺口建议', '状态', '责任部门/人', '创建时间'],
+    [
+      [
+        g.code,
+        g.objectCode,
+        g.objectName,
+        `${g.domainCode || ''} ${g.domainName || ''}`.trim(),
+        GAP_DIM_CALIBER[g.missingDim] || g.missingDim,
+        g.suggestion,
+        GAP_STATUS_MAP[g.status] || g.status,
+        g.ownerName,
+        g.createdAt
+      ]
+    ]
+  );
+  toastOk('已导出该缺口记录');
+}
+
+async function dispatchFromDetail(): Promise<void> {
+  const g = detail.row;
+  if (!g) return;
+  await dispatchGap(g);
+  detail.show = false;
+}
+
+async function closeFromDetail(): Promise<void> {
+  const g = detail.row;
+  if (!g) return;
+  await closeGap(g);
+  detail.show = false;
+}
 
 function openDetail(row: GapRecord): void {
   detail.row = row;
@@ -323,6 +401,13 @@ const gapColumns = [
 
 <template>
   <AuditPage title="标准覆盖看板" desc="制度 / 指引 / 义务 / 风险 / 控制 / RCM 六维覆盖情况与缺口跟踪">
+    <PageAiAdvice page-key="std/coverage" />
+    <!-- 20261227 L2-A：覆盖看板只读标注，不做假表单 -->
+    <GapAReadonlyBadge
+      block
+      label="只读看板"
+      reason="本页为标准覆盖看板，汇总各业务领域标准覆盖率与缺口分布，缺口明细仅支持查看与筛选；标准维护、缺口整改请在标准库与整改跟踪模块办理，本页不提供新增、编辑、删除入口，也无状态流转操作，故无二次确认场景。"
+    />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -355,6 +440,7 @@ const gapColumns = [
         <NButton size="small" type="primary" @click="search">查询</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="loadAll">刷新</NButton>
+      <NButton size="small" @click="exportGaps">导出缺口</NButton>
     </template>
 
     <div class="kpi-grid">
@@ -487,6 +573,24 @@ const gapColumns = [
           <label>所属维度口径</label>
           <p>{{ GAP_DIM_CALIBER[detail.row.missingDim] }}</p>
         </div>
+        <template #footer>
+          <div style="display: flex; justify-content: flex-end; gap: 8px">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton size="small" @click="exportDetailGap">导出</NButton>
+            <NPopconfirm v-if="detail.row.status === 'TODO'" @positive-click="dispatchFromDetail">
+              <template #trigger>
+                <NButton size="small" type="primary">派单整改</NButton>
+              </template>
+              确认将该缺口派发给责任单位整改？
+            </NPopconfirm>
+            <NPopconfirm v-if="detail.row.status === 'DISPATCHED'" @positive-click="closeFromDetail">
+              <template #trigger>
+                <NButton size="small" type="success">验证关闭</NButton>
+              </template>
+              确认整改已完成并关闭该缺口？
+            </NPopconfirm>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
   </AuditPage>
@@ -535,14 +639,6 @@ const gapColumns = [
   gap: 16px;
   /* 20261227-chenweihua：卡片同高，stretch 撑满行高 */
   align-items: stretch;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

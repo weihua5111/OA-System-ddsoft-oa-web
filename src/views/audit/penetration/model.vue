@@ -16,10 +16,12 @@ import {
 } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import { penCoreApi } from '../api/pen-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { MODEL_STATUS_MAP, TRACE_STATUS_MAP } from '../demo/ext/pen-core';
-import type { PenModel, PenModelStatus, TraceStatus } from '../demo/ext/pen-core';
+import type { PenModel, PenModelHit, PenModelStatus, TraceStatus } from '../demo/ext/pen-core';
+import { DepthFormDrawer, DepthTrailTimeline, useDepthTrail } from '../demo/ext/depth-C09';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 // 类型适配：NInput 的 value 声明为 string，数字表单字段在视图层做等价收口；
@@ -41,6 +43,8 @@ const detailLoading = ref(false);
 const runningId = ref('');
 const togglingId = ref('');
 const query = reactive({ status: null as PenModelStatus | null, keyword: '', pageNum: 1, pageSize: 8 });
+
+const { trailMap, ensure: ensureTrail, log: logTrail } = useDepthTrail();
 
 const STATUS_OPTIONS = (Object.keys(MODEL_STATUS_MAP) as PenModelStatus[]).map(k => ({
   label: MODEL_STATUS_MAP[k],
@@ -129,6 +133,7 @@ async function runModel(m: PenModel): Promise<void> {
   runningId.value = m.id;
   try {
     await penCoreApi.model.run(m.id);
+    logTrail(m.id, '运行模型', `手动运行「${m.name}」，命中结果已刷新`);
     toastOk(`模型「${m.name}」已运行，命中结果已刷新`);
     await load();
     await selectModel(m.id);
@@ -144,6 +149,7 @@ async function toggleStatus(m: PenModel): Promise<void> {
   togglingId.value = m.id;
   try {
     await penCoreApi.model.status(m.id, next);
+    logTrail(m.id, next === 'RUNNING' ? '启用模型' : '停用模型', `状态变更为「${MODEL_STATUS_MAP[next]}」`);
     toastOk(next === 'RUNNING' ? '模型已启用' : '模型已停用');
     await load();
     if (selectedId.value === m.id) await selectModel(m.id);
@@ -270,6 +276,8 @@ async function submitCreate(): Promise<void> {
     toastOk('模型已创建');
     modal.show = false;
     await load();
+    const created = all.value.find(x => x.name === modal.form.name.trim());
+    if (created) logTrail(created.id, '新增模型', `创建模型「${created.name}」，初始状态停用`);
   } catch (e) {
     toastError(e);
   } finally {
@@ -285,11 +293,144 @@ async function openDrawer(m: PenModel): Promise<void> {
   drawerLoading.value = true;
   try {
     drawer.item = await penCoreApi.model.detail(m.id);
+    if (!ensureTrail(m.id).length)
+      logTrail(m.id, '模型建档', `负责人 ${m.ownerName}，状态 ${MODEL_STATUS_MAP[m.status]}`);
     drawer.show = true;
   } catch (e) {
     toastError(e);
   } finally {
     drawerLoading.value = false;
+  }
+}
+
+// ---------------- C09：编辑 / 删除 / 命中记录维护 ----------------
+
+const editModal = reactive({
+  show: false,
+  saving: false,
+  id: '',
+  model: { name: '', ownerName: '', ruleCount: 0, description: '', coverageLevels: [] as string[] }
+});
+const editFields = [
+  { key: 'name', label: '模型名称', required: true },
+  { key: 'ownerName', label: '负责人', required: true },
+  { key: 'ruleCount', label: '规则数', type: 'number' as const, min: 0 },
+  { key: 'coverageLevels', label: '覆盖层级', type: 'select' as const, multiple: true, options: LEVEL_OPTIONS },
+  { key: 'description', label: '模型说明', type: 'textarea' as const }
+];
+
+function openEdit(m: PenModel): void {
+  editModal.id = m.id;
+  editModal.model = {
+    name: m.name,
+    ownerName: m.ownerName,
+    ruleCount: m.ruleCount,
+    description: m.description,
+    coverageLevels: [...m.coverageLevels]
+  };
+  editModal.show = true;
+}
+
+async function submitEdit(): Promise<void> {
+  editModal.saving = true;
+  try {
+    await penCoreApi.model.update(editModal.id, { ...editModal.model });
+    logTrail(editModal.id, '编辑模型', `更新模型「${editModal.model.name}」配置`);
+    toastOk('模型已更新（演示内存态）');
+    editModal.show = false;
+    await load();
+    if (selectedId.value === editModal.id) await selectModel(editModal.id);
+    if (drawer.item?.id === editModal.id) await openDrawer({ id: editModal.id } as PenModel);
+  } catch (e) {
+    toastError(e);
+  } finally {
+    editModal.saving = false;
+  }
+}
+
+async function removeModel(m: PenModel): Promise<void> {
+  try {
+    await penCoreApi.model.remove(m.id);
+    logTrail(m.id, '删除模型', `删除模型「${m.name}」及其命中记录`);
+    toastOk('模型已删除（演示内存态）');
+    if (drawer.item?.id === m.id) drawer.show = false;
+    if (selectedId.value === m.id) selectedId.value = '';
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+const hitModal = reactive({
+  show: false,
+  saving: false,
+  modelId: '',
+  editId: '',
+  model: { orgName: '', rule: '', amountWan: 0, status: 'PENDING' as TraceStatus, at: '' }
+});
+const hitFields = [
+  { key: 'orgName', label: '命中对象', required: true },
+  { key: 'rule', label: '命中规则', required: true },
+  { key: 'amountWan', label: '金额(万元)', type: 'number' as const, min: 0 },
+  {
+    key: 'status',
+    label: '处理状态',
+    type: 'select' as const,
+    options: (Object.keys(TRACE_STATUS_MAP) as TraceStatus[]).map(k => ({ label: TRACE_STATUS_MAP[k], value: k }))
+  },
+  { key: 'at', label: '命中日期', type: 'date' as const, required: true }
+];
+
+function openHitCreate(m: PenModel): void {
+  hitModal.modelId = m.id;
+  hitModal.editId = '';
+  hitModal.model = {
+    orgName: '',
+    rule: '',
+    amountWan: 0,
+    status: 'PENDING',
+    at: new Date().toISOString().slice(0, 10)
+  };
+  hitModal.show = true;
+}
+
+function openHitEdit(m: PenModel, hit: PenModelHit): void {
+  hitModal.modelId = m.id;
+  hitModal.editId = hit.id;
+  hitModal.model = { orgName: hit.orgName, rule: hit.rule, amountWan: hit.amountWan, status: hit.status, at: hit.at };
+  hitModal.show = true;
+}
+
+async function submitHit(): Promise<void> {
+  hitModal.saving = true;
+  try {
+    if (hitModal.editId) {
+      await penCoreApi.model.hitUpdate(hitModal.modelId, hitModal.editId, { ...hitModal.model });
+      logTrail(hitModal.modelId, '编辑命中记录', `更新 ${hitModal.model.orgName} 命中记录`);
+    } else {
+      await penCoreApi.model.hitCreate(hitModal.modelId, { ...hitModal.model });
+      logTrail(hitModal.modelId, '新增命中记录', `${hitModal.model.orgName} · ${hitModal.model.rule}`);
+    }
+    toastOk('命中记录已保存（演示内存态）');
+    hitModal.show = false;
+    await selectModel(hitModal.modelId);
+    if (drawer.item?.id === hitModal.modelId) await openDrawer({ id: hitModal.modelId } as PenModel);
+  } catch (e) {
+    toastError(e);
+  } finally {
+    hitModal.saving = false;
+  }
+}
+
+async function removeHit(m: PenModel, hit: PenModelHit): Promise<void> {
+  try {
+    await penCoreApi.model.hitRemove(m.id, hit.id);
+    logTrail(m.id, '删除命中记录', `移除 ${hit.orgName} · ${hit.rule}`);
+    toastOk('命中记录已删除（演示内存态）');
+    await selectModel(m.id);
+    if (drawer.item?.id === m.id) await openDrawer({ id: m.id } as PenModel);
+  } catch (e) {
+    toastError(e);
   }
 }
 
@@ -340,11 +481,21 @@ const modelColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 230,
+    width: 330,
+    fixed: 'right' as const,
     render: (m: PenModel) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => selectModel(m.id) }, () => '命中结果'),
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDrawer(m) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(m) }, () => '编辑'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeModel(m) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除模型「${m.name}」？其命中记录将一并删除。`
+          }
+        ),
         h(
           NPopconfirm,
           { onPositiveClick: () => runModel(m) },
@@ -397,7 +548,8 @@ onMounted(load);
 </script>
 
 <template>
-  <AuditPage title="模型穿透" desc="穿透模型清单、覆盖层级与规则命中结果；支持模型运行、启停与新建模型配置">
+  <AuditPage title="模型穿透" desc="穿透模型清单、覆盖层级与规则命中结果；支持模型运行、启停、编辑删除与命中记录维护">
+    <PageAiAdvice page-key="penetration/model" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -474,6 +626,7 @@ onMounted(load);
         <PanelCard v-if="selected" :title="`命中结果：${selected.name}`">
           <template #extra>
             <span class="pc-note">规则 {{ selected.ruleCount }} 条 · 命中 {{ selected.hitCount }} 条</span>
+            <NButton size="tiny" type="primary" ghost @click="openHitCreate(selected)">新增命中</NButton>
             <NButton size="tiny" ghost type="primary" :disabled="!selected.hits.length" @click="exportHits">
               导出命中 CSV
             </NButton>
@@ -491,10 +644,17 @@ onMounted(load);
                     {{ TRACE_STATUS_MAP[hit.status] }}
                   </NTag>
                   <span class="hit-at">{{ hit.at }}</span>
+                  <NButton text type="primary" size="tiny" @click="openHitEdit(selected, hit)">编辑</NButton>
+                  <NPopconfirm @positive-click="removeHit(selected, hit)">
+                    <template #trigger>
+                      <NButton text type="error" size="tiny">删除</NButton>
+                    </template>
+                    确认删除该命中记录？
+                  </NPopconfirm>
                 </div>
               </div>
             </div>
-            <NEmpty v-else description="该模型暂无命中记录" size="small" />
+            <NEmpty v-else description="该模型暂无命中记录，可点击右上角新增" size="small" />
           </NSpin>
         </PanelCard>
       </div>
@@ -598,18 +758,64 @@ onMounted(load);
               <p>{{ drawer.item.description }}</p>
             </div>
             <div class="d-block">
-              <label>命中记录</label>
+              <div class="block-head">
+                <label>命中记录（子表维护）</label>
+                <NButton size="tiny" type="primary" ghost @click="openHitCreate(drawer.item)">新增命中</NButton>
+              </div>
               <div v-if="drawer.item.hits.length">
                 <div v-for="hit in drawer.item.hits" :key="hit.id" class="clue-row">
                   <span>{{ hit.orgName }} · {{ hit.rule }}</span>
-                  <span class="num">{{ hit.amountWan.toLocaleString() }} 万元</span>
+                  <span class="unit-ops">
+                    <span class="num">{{ hit.amountWan.toLocaleString() }} 万元</span>
+                    <NButton text type="primary" size="tiny" @click="openHitEdit(drawer.item, hit)">编辑</NButton>
+                    <NPopconfirm @positive-click="removeHit(drawer.item, hit)">
+                      <template #trigger>
+                        <NButton text type="error" size="tiny">删除</NButton>
+                      </template>
+                      确认删除该命中记录？
+                    </NPopconfirm>
+                  </span>
                 </div>
               </div>
-              <NEmpty v-else description="暂无命中记录" size="small" />
+              <NEmpty v-else description="暂无命中记录，可点击右上角新增" size="small" />
+            </div>
+            <div class="d-block">
+              <label>维护与运行轨迹</label>
+              <DepthTrailTimeline :items="trailMap.get(drawer.item.id) || []" />
             </div>
           </NSpin>
+          <template #footer>
+            <div class="drawer-footer">
+              <NButton size="small" @click="drawer.show = false">关闭</NButton>
+              <NButton size="small" type="primary" ghost @click="openHitCreate(drawer.item)">新增命中</NButton>
+              <NButton size="small" type="primary" @click="openEdit(drawer.item)">编辑模型</NButton>
+              <NPopconfirm @positive-click="removeModel(drawer.item)">
+                <template #trigger>
+                  <NButton size="small" type="error" ghost>删除模型</NButton>
+                </template>
+                确认删除该模型及其命中记录？
+              </NPopconfirm>
+            </div>
+          </template>
         </NDrawerContent>
       </NDrawer>
+
+      <DepthFormDrawer
+        v-model:show="editModal.show"
+        title="编辑穿透模型"
+        :fields="editFields"
+        :model="editModal.model"
+        :saving="editModal.saving"
+        @submit="submitEdit"
+      />
+      <DepthFormDrawer
+        v-model:show="hitModal.show"
+        :title="hitModal.editId ? '编辑命中记录' : '新增命中记录'"
+        :fields="hitFields"
+        :model="hitModal.model"
+        :saving="hitModal.saving"
+        @submit="submitHit"
+      />
     </NSpin>
   </AuditPage>
 </template>
@@ -668,14 +874,6 @@ onMounted(load);
 .model-modal {
   width: 560px;
   max-width: calc(100vw - 32px);
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -848,10 +1046,32 @@ onMounted(load);
 .clue-row {
   display: flex;
   justify-content: space-between;
+  align-items: center;
+  gap: 8px;
   padding: 6px 0;
   border-bottom: 1px solid var(--pv-border-soft);
   font-size: 12px;
   color: var(--pv-text-2);
+}
+.unit-ops {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.block-head label {
+  margin-bottom: 0;
+}
+.drawer-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
 }
 @media (max-width: 1280px) {
   .layout {

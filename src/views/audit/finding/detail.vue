@@ -4,14 +4,41 @@
 // 编辑要点弹窗、确认 / 下发整改 / 销号；记录不存在 NEmpty + 返回列表。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NPopconfirm, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDatePicker,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NPopconfirm,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import AiAdvice from '../components/AiAdvice.vue';
 import { findingReportApi } from '../api/finding-report-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { FINDING_SEVERITY_MAP, FINDING_STATUS_MAP } from '../demo/ext/finding-report';
 import type { Finding } from '../demo/ext/finding-report';
+import { c05Advice, downloadWordDoc, fileStamp } from '../demo/ext/depth-C05';
 
 defineOptions({ name: 'AuditFindingDetail' });
+
+const aiAdvice = c05Advice('finding/detail');
+
+function dateToTs(v: string): number | null {
+  if (!v) return null;
+  const t = new Date(`${v}T00:00:00`).getTime();
+  return Number.isNaN(t) ? null : t;
+}
+function tsToDate(v: number | null): string {
+  if (!v) return '';
+  const d = new Date(v);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
 
 const route = useRoute();
 const router = useRouter();
@@ -131,6 +158,76 @@ const evidenceList = computed(() => finding.value?.evidence || []);
 
 type EvidenceRow = NonNullable<Finding['evidence']>[number];
 
+// ---------------- 证据关联维护（子表 CRUD） ----------------
+
+const evdModal = reactive({
+  show: false,
+  saving: false,
+  form: { evdNo: '', title: '', kind: '证据底稿' }
+});
+
+function openEvdCreate(): void {
+  evdModal.form = { evdNo: '', title: '', kind: '证据底稿' };
+  evdModal.show = true;
+}
+
+async function submitEvd(): Promise<void> {
+  if (!finding.value) return;
+  if (!evdModal.form.title.trim()) {
+    toastError('请填写证据名称');
+    return;
+  }
+  evdModal.saving = true;
+  try {
+    await findingReportApi.finding.evidenceAdd(finding.value.id, {
+      evdNo: evdModal.form.evdNo.trim(),
+      title: evdModal.form.title.trim(),
+      kind: evdModal.form.kind.trim() || '证据底稿'
+    });
+    toastOk('证据已关联并写入轨迹');
+    evdModal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    evdModal.saving = false;
+  }
+}
+
+async function removeEvidence(ev: EvidenceRow): Promise<void> {
+  if (!finding.value) return;
+  try {
+    await findingReportApi.finding.evidenceRemove(finding.value.id, ev.evdNo);
+    toastOk(`已解除证据 ${ev.evdNo} 的关联`);
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+function exportWord(): void {
+  if (!finding.value) return;
+  const f = finding.value;
+  downloadWordDoc(`审计发现-${f.id}-${fileStamp()}.doc`, `审计发现 ${f.id}`, {
+    header: ['项目', '内容'],
+    rows: [
+      ['发现标题', f.title],
+      ['被审计单位', f.orgName],
+      ['类别 / 严重程度', `${f.category} / ${FINDING_SEVERITY_MAP[f.severity]}`],
+      ['金额（万元）', f.amount.toFixed(1)],
+      ['状态', FINDING_STATUS_MAP[f.status]],
+      ['整改时限', f.deadline],
+      ['条件（事实）', f.facts],
+      ['标准（定性依据）', f.basis],
+      ['原因（Cause）', f.cause],
+      ['影响（Impact）', f.impact],
+      ['建议（Suggestion）', f.suggestion],
+      ['关联证据', f.evidence.map(e => `${e.evdNo} ${e.title}`).join('；')]
+    ]
+  });
+  toastOk('已导出 Word 文档（.doc）');
+}
+
 const evidenceColumns = [
   { title: '证据编号', key: 'evdNo', width: 150, render: (ev: EvidenceRow) => h('span', { class: 'mono' }, ev.evdNo) },
   { title: '证据名称', key: 'title', minWidth: 200 },
@@ -138,13 +235,23 @@ const evidenceColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 120,
-    render: () =>
-      h(
-        NButton,
-        { text: true, type: 'primary', size: 'tiny', onClick: () => router.push('/audit/evidence/list') },
-        () => '查看证据'
-      )
+    width: 170,
+    render: (ev: EvidenceRow) =>
+      h('div', { class: 'ops' }, [
+        h(
+          NButton,
+          { text: true, type: 'primary', size: 'tiny', onClick: () => router.push('/audit/evidence/list') },
+          () => '查看证据'
+        ),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeEvidence(ev) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '解除关联'),
+            default: () => `解除证据 ${ev.evdNo} 与本发现的关联？证据底稿本身不会被删除。`
+          }
+        )
+      ])
   }
 ];
 </script>
@@ -154,13 +261,18 @@ const evidenceColumns = [
     :title="finding ? finding.title : '审计发现详情'"
     desc="发现事实、定性依据、影响金额、原因分析、审计建议、证据清单与整改流转记录"
   >
+    <AiAdvice v-if="aiAdvice" :advice="aiAdvice" page-key="finding/detail" />
     <template #actions>
       <NButton size="small" @click="router.push('/audit/finding/list')">返回发现列表</NButton>
       <NButton size="small" @click="router.push('/audit/evidence/list')">证据清单</NButton>
+      <NButton size="small" :disabled="!finding" @click="exportWord">导出 Word</NButton>
     </template>
 
     <NSpin :show="loading">
-      <div v-if="err" class="err">加载失败：{{ err }}</div>
+      <div v-if="err" class="err">
+        加载失败：{{ err }}
+        <NButton size="tiny" type="primary" text @click="load">重试</NButton>
+      </div>
       <div v-if="notFound && !loading" class="missing">
         <NEmpty description="未找到对应记录" size="small" />
         <div class="missing-actions">
@@ -217,7 +329,10 @@ const evidenceColumns = [
         </section>
 
         <section class="panel">
-          <div class="panel-title">证据清单（{{ evidenceList.length }}）</div>
+          <div class="panel-title panel-title-row">
+            <span>证据清单（{{ evidenceList.length }}）</span>
+            <NButton size="tiny" type="primary" @click="openEvdCreate">关联证据</NButton>
+          </div>
           <NDataTable
             class="dt"
             :columns="evidenceColumns"
@@ -228,7 +343,11 @@ const evidenceColumns = [
             :row-key="(ev: EvidenceRow) => ev.evdNo"
           >
             <template #empty>
-              <NEmpty description="暂无关联证据" size="small" />
+              <NEmpty description="暂无关联证据，可关联证据底稿或手工登记" size="small">
+                <template #extra>
+                  <NButton size="small" type="primary" @click="openEvdCreate">关联证据</NButton>
+                </template>
+              </NEmpty>
             </template>
           </NDataTable>
         </section>
@@ -277,14 +396,24 @@ const evidenceColumns = [
             确认后发现进入已确认状态并写入流转记录，确认无误？
           </NPopconfirm>
           <NButton v-else size="small" type="warning" disabled>确认发现</NButton>
-          <NPopconfirm v-if="finding.status === 'CONFIRMED'" positive-text="下发" negative-text="取消" @positive-click="issue">
+          <NPopconfirm
+            v-if="finding.status === 'CONFIRMED'"
+            positive-text="下发"
+            negative-text="取消"
+            @positive-click="issue"
+          >
             <template #trigger>
               <NButton size="small" type="warning">下发整改</NButton>
             </template>
             下发后整改要求将通知被审计单位，确认下发？
           </NPopconfirm>
           <NButton v-else size="small" type="warning" disabled>下发整改</NButton>
-          <NPopconfirm v-if="finding.status === 'RECTIFIED'" positive-text="销号" negative-text="取消" @positive-click="close">
+          <NPopconfirm
+            v-if="finding.status === 'RECTIFIED'"
+            positive-text="销号"
+            negative-text="取消"
+            @positive-click="close"
+          >
             <template #trigger>
               <NButton size="small" type="success">问题销号</NButton>
             </template>
@@ -321,13 +450,60 @@ const evidenceColumns = [
           </div>
           <div class="f-row">
             <label>整改时限</label>
-            <input v-model="editModal.form.deadline" type="date" class="date-native" />
+            <NDatePicker
+              :value="dateToTs(editModal.form.deadline)"
+              type="date"
+              size="small"
+              clearable
+              style="width: 100%"
+              placeholder="选择整改时限"
+              @update:value="(v: number | null) => (editModal.form.deadline = tsToDate(v))"
+            />
           </div>
         </div>
         <template #footer>
           <div class="m-foot">
             <NButton size="small" @click="editModal.show = false">取消</NButton>
             <NButton size="small" type="primary" :loading="editModal.saving" @click="saveEdit">保存</NButton>
+          </div>
+        </template>
+      </NDrawerContent>
+    </NDrawer>
+
+    <!-- 关联证据 -->
+    <NDrawer v-model:show="evdModal.show" :width="480" placement="right">
+      <NDrawerContent title="关联审计证据" closable>
+        <div class="form-grid single">
+          <div class="f-row">
+            <label>证据编号</label>
+            <NInput v-model:value="evdModal.form.evdNo" size="small" placeholder="留空自动生成 EVD-2026-XX" />
+          </div>
+          <div class="f-row">
+            <label>
+              证据名称
+              <i>*</i>
+            </label>
+            <NInput
+              v-model:value="evdModal.form.title"
+              size="small"
+              maxlength="120"
+              placeholder="如：银行对账单及余额调节表"
+            />
+          </div>
+          <div class="f-row">
+            <label>证据类型</label>
+            <NInput
+              v-model:value="evdModal.form.kind"
+              size="small"
+              maxlength="30"
+              placeholder="证据底稿 / 凭证 / 合同 / 函证"
+            />
+          </div>
+        </div>
+        <template #footer>
+          <div class="m-foot">
+            <NButton size="small" @click="evdModal.show = false">取消</NButton>
+            <NButton size="small" type="primary" :loading="evdModal.saving" @click="submitEvd">确认关联</NButton>
           </div>
         </template>
       </NDrawerContent>
@@ -437,6 +613,22 @@ const evidenceColumns = [
   margin-bottom: 12px;
   border-bottom: 1px solid var(--pv-border-soft);
 }
+.panel-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.form-grid.single {
+  grid-template-columns: minmax(0, 1fr);
+}
+.dt :deep(.ops) {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
 .panel-text {
   margin: 0;
   font-size: 12px;
@@ -448,14 +640,6 @@ const evidenceColumns = [
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 11px;
   color: var(--pv-muted);
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

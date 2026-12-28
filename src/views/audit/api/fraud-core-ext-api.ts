@@ -6,6 +6,7 @@
 import { AUDIT_BASE as BASE, http, registerNumericKeys, via } from '../http-client';
 import * as demo from '../demo/ext/fraud-core';
 import type {
+  CaseCreateCmd,
   CaseQuery,
   FraudCase,
   FraudInvestigation,
@@ -16,10 +17,14 @@ import type {
   InvStage,
   InvestigationCreateCmd,
   InvestigationQuery,
+  InvestigationUpdateCmd,
   ReportSubmitCmd,
   RiskCreateCmd,
+  RiskStatus,
+  RiskUpdateCmd,
   TicketQuery,
   TicketStatus,
+  TicketUpdateCmd,
   TicketUrgency
 } from '../demo/ext/fraud-core';
 import type { PageData } from '../types';
@@ -55,6 +60,21 @@ export const fraudCoreApi = {
         () => demo.riskReassess(id),
         () => http({ url: `${base}/risk/${id}/reassess`, method: 'post' })
       ),
+    update: (id: string, cmd: RiskUpdateCmd) =>
+      via(
+        () => demo.riskUpdate(id, cmd),
+        () => http({ url: `${base}/risk/${id}/update`, method: 'post', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.riskRemove(id),
+        () => http({ url: `${base}/risk/${id}`, method: 'delete' })
+      ),
+    setStatus: (id: string, status: RiskStatus) =>
+      via(
+        () => demo.riskSetStatus(id, status),
+        () => http({ url: `${base}/risk/${id}/status`, method: 'post', data: { status } })
+      ),
     units: () =>
       via(
         () => demo.riskUnits(),
@@ -77,6 +97,21 @@ export const fraudCoreApi = {
       via(
         () => demo.caseLearn(id),
         () => http({ url: `${base}/case/${id}/learn`, method: 'post' })
+      ),
+    create: (cmd: CaseCreateCmd) =>
+      via(
+        () => demo.caseCreate(cmd),
+        () => http<string>({ url: `${base}/case/create`, method: 'post', data: cmd })
+      ),
+    update: (id: string, cmd: CaseCreateCmd) =>
+      via(
+        () => demo.caseUpdate(id, cmd),
+        () => http({ url: `${base}/case/${id}/update`, method: 'post', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.caseRemove(id),
+        () => http({ url: `${base}/case/${id}`, method: 'delete' })
       ),
     industries: () =>
       via(
@@ -121,6 +156,46 @@ export const fraudCoreApi = {
         () => demo.ticketConclude(id, conclusion, feedback),
         () => http({ url: `${base}/ticket/${id}/conclude`, method: 'post', data: { conclusion, feedback } })
       ),
+    update: (id: string, cmd: TicketUpdateCmd) =>
+      via(
+        () => demo.ticketUpdate(id, cmd),
+        () => http({ url: `${base}/ticket/${id}/update`, method: 'post', data: cmd })
+      ),
+    advance: (id: string, note?: string, operator?: string) =>
+      via(
+        () => demo.ticketAdvance(id, note, operator),
+        () => http<TicketStatus>({ url: `${base}/ticket/${id}/advance`, method: 'post', data: { note, operator } })
+      ),
+    interviewAdd: (id: string, cmd: { person: string; date: string; summary: string }) =>
+      via(
+        () => demo.ticketInterviewAdd(id, cmd),
+        () => http<string>({ url: `${base}/ticket/${id}/interview`, method: 'post', data: cmd })
+      ),
+    interviewRemove: (id: string, interviewId: string) =>
+      via(
+        () => demo.ticketInterviewRemove(id, interviewId),
+        () => http({ url: `${base}/ticket/${id}/interview/${interviewId}`, method: 'delete' })
+      ),
+    evidenceAdd: (id: string, cmd: { name: string; type: string; date: string }) =>
+      via(
+        () => demo.ticketEvidenceAdd(id, cmd),
+        () => http<string>({ url: `${base}/ticket/${id}/evidence`, method: 'post', data: cmd })
+      ),
+    evidenceRemove: (id: string, evidenceId: string) =>
+      via(
+        () => demo.ticketEvidenceRemove(id, evidenceId),
+        () => http({ url: `${base}/ticket/${id}/evidence/${evidenceId}`, method: 'delete' })
+      ),
+    memberAdd: (id: string, cmd: { name: string; role: string }) =>
+      via(
+        () => demo.ticketMemberAdd(id, cmd),
+        () => http({ url: `${base}/ticket/${id}/member`, method: 'post', data: cmd })
+      ),
+    memberRemove: (id: string, name: string) =>
+      via(
+        () => demo.ticketMemberRemove(id, name),
+        () => http({ url: `${base}/ticket/${id}/member`, method: 'delete', params: { name } })
+      ),
     categories: () =>
       via(
         () => demo.ticketCategories(),
@@ -153,6 +228,31 @@ export const fraudCoreApi = {
       via(
         () => demo.investigationAdvance(id),
         () => http({ url: `${base}/investigation/${id}/advance`, method: 'post' })
+      ),
+    update: (id: string, cmd: InvestigationUpdateCmd) =>
+      via(
+        () => demo.investigationUpdate(id, cmd),
+        () => http({ url: `${base}/investigation/${id}/update`, method: 'post', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.investigationRemove(id),
+        () => http({ url: `${base}/investigation/${id}`, method: 'delete' })
+      ),
+    setEvidence: (id: string, count: number) =>
+      via(
+        () => demo.investigationSetEvidence(id, count),
+        () => http({ url: `${base}/investigation/${id}/evidence`, method: 'post', data: { count } })
+      ),
+    templateAdd: (id: string, tpl: string) =>
+      via(
+        () => demo.investigationAddTemplate(id, tpl),
+        () => http({ url: `${base}/investigation/${id}/template`, method: 'post', data: { tpl } })
+      ),
+    templateRemove: (id: string, index: number) =>
+      via(
+        () => demo.investigationRemoveTemplate(id, index),
+        () => http({ url: `${base}/investigation/${id}/template/${index}`, method: 'delete' })
       )
   },
 

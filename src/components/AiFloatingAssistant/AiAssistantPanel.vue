@@ -1,0 +1,562 @@
+<!--
+  20261227-chenweihua：从原全局 AI 悬浮窗中抽出的 AI 对话面板。
+  全站只保留一个悬浮入口，点击打开 IM 消息浮层；IM 会话列表首位固定「AI 助手」，
+  选中后在主区域渲染本组件，复用原有嵌入令牌、流式回答、页面动作确认与审批卡片能力。
+  /audit 等接管型子系统仍由 floatingProvider 直接打开各自 Copilot，不走本面板。
+-->
+<script setup lang="ts">
+import { computed, onMounted, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { NButton, NSelect, NSpace, useMessage } from 'naive-ui';
+import { fetchChatAgents, issueEmbedToken } from '@/service/api/ai';
+import type { AiChatAgent } from '@/types/api/ai';
+import { useAiStream } from '@/views/_business/ai/composables/useAiStream';
+import type { StreamChatItem } from '@/views/_business/ai/composables/useAiStream';
+import AiChatPanel from '@/views/_business/ai/components/AiChatPanel.vue';
+import { aiErrorText, errText, isModelUnconfigured } from '@/views/_business/ai/shared';
+import { collectAiPageContext, getAiPageAction, listAiPageActions } from '@/views/_business/ai/embed/pageBridge';
+import { useApprovalActions } from '@/views/_business/ai/composables/useApprovalActions';
+
+const emit = defineEmits<{ (e: 'close'): void }>();
+
+defineOptions({ name: 'AiAssistantPanel' });
+
+interface PendingAction {
+  code: string;
+  name: string;
+  description: string;
+  args: Record<string, unknown>;
+  confirmText: string;
+}
+
+const ACTION_RE = /\[\[PAGE_ACTION\]\]([\s\S]*?)\[\[\/PAGE_ACTION\]\]/g;
+
+const message = useMessage();
+const route = useRoute();
+const router = useRouter();
+const { items, streaming, send, stop, reset } = useAiStream();
+const {
+  busyId: approvalBusyId,
+  canApprove,
+  canReject,
+  approve: approveApprovalAction,
+  reject: rejectApprovalAction
+} = useApprovalActions();
+
+const agents = ref<AiChatAgent[]>([]);
+const agentsTried = ref(false);
+const agentId = ref('');
+const conversationId = ref('');
+const pendingAction = ref<PendingAction | null>(null);
+// 20261225-chenweihua：未接入可用大模型时展示友好引导卡片，用户可直达模型配置页
+const needModelConfig = ref(false);
+
+let tokenCache = '';
+let tokenExpireAt = 0;
+let localSeq = 0;
+
+const agentOptions = computed(() => agents.value.map(a => ({ label: a.name, value: a.id })));
+const currentAgent = computed(() => agents.value.find(a => a.id === agentId.value) || null);
+const emptyText = computed(() => {
+  if (currentAgent.value?.welcome) return currentAgent.value.welcome;
+  if (currentAgent.value) return `你好，我是${currentAgent.value.name}`;
+  return '我可以回答问题，也可以通过确认卡片协助操作当前页面';
+});
+
+/** 首次挂载（即首次选中「AI 助手」会话）时加载可用智能体列表，失败时保留历史逻辑降级 */
+async function initAgents(): Promise<void> {
+  if (agentsTried.value) return;
+  agentsTried.value = true;
+  try {
+    agents.value = await fetchChatAgents();
+    if (!agentId.value && agents.value.length) agentId.value = agents.value[0].id;
+  } catch (e) {
+    agents.value = [];
+    if (isModelUnconfigured('', errText(e))) needModelConfig.value = true;
+  }
+}
+onMounted(initAgents);
+
+watch(
+  () => route.path,
+  () => {
+    pendingAction.value = null;
+  }
+);
+
+function pushLocal(text: string): void {
+  localSeq += 1;
+  items.value.push({
+    key: `local_${Date.now()}_${localSeq}`,
+    role: 'assistant',
+    local: true,
+    content: text,
+    reasoning: '',
+    tools: [],
+    approval: null,
+    status: 'done',
+    error: ''
+  });
+}
+
+async function ensureEmbedToken(): Promise<string> {
+  if (tokenCache && Date.now() < tokenExpireAt - 30_000) return tokenCache;
+  const res = await issueEmbedToken();
+  const rawExpire = Number(res.expiresAt || 0);
+  const expiresInMs = (Number(res.expiresIn) || 3600) * 1000;
+  if (rawExpire > 1_000_000_000_000) tokenExpireAt = rawExpire;
+  else if (rawExpire > 1_000_000_000) tokenExpireAt = rawExpire * 1000;
+  else tokenExpireAt = Date.now() + expiresInMs;
+  tokenCache = res.token;
+  return tokenCache;
+}
+
+function buildPageContext(): Record<string, unknown> {
+  const routeMeta = route.meta as Record<string, unknown>;
+  return {
+    routePath: route.path,
+    routeName: typeof route.name === 'string' ? route.name : '',
+    title: typeof routeMeta.title === 'string' ? routeMeta.title : document.title,
+    ...collectAiPageContext()
+  };
+}
+
+/** 20261225-chenweihua：关闭 IM 浮层并跳转模型配置页，引导用户先接入大模型 */
+function goModelConfig(): void {
+  emit('close');
+  router.push('/ai/model-config');
+}
+
+function onAgentChange(): void {
+  if (streaming.value) stop();
+  conversationId.value = '';
+  pendingAction.value = null;
+  reset();
+}
+
+function handleActionMarkers(item: StreamChatItem): void {
+  if (item.status !== 'done' || !item.content.includes('[[PAGE_ACTION]]')) return;
+  const matches = [...item.content.matchAll(ACTION_RE)];
+  item.content = item.content.replace(ACTION_RE, '').trim();
+  if (!matches.length) return;
+  const raw = (matches[0][1] || '').trim();
+  let parsed: unknown = null;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    pushLocal('⚠️ 助手返回的页面动作格式无效，已忽略');
+    return;
+  }
+  const payload = parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : null;
+  const code = typeof payload?.action === 'string' ? payload.action : '';
+  const argsRaw = payload?.args;
+  const args = argsRaw && typeof argsRaw === 'object' ? (argsRaw as Record<string, unknown>) : {};
+  if (!code) {
+    pushLocal('⚠️ 助手返回的页面动作缺少 action 编码，已忽略');
+    return;
+  }
+  const def = getAiPageAction(code);
+  if (!def) {
+    pushLocal(`当前页面不支持动作「${code}」，未执行。你可以直接告诉助手换一种方式。`);
+    return;
+  }
+  pendingAction.value = {
+    code: def.code,
+    name: def.name,
+    description: def.description,
+    args,
+    confirmText: def.confirmText || `确认执行「${def.name}」？`
+  };
+}
+
+async function onSend(payload: { content: string; images: string[] }): Promise<void> {
+  if (streaming.value) return;
+  pendingAction.value = null;
+  const text = payload.content || (payload.images.length ? '请查看我上传的图片并回答' : '');
+  if (!text.trim()) return;
+  try {
+    const embedToken = await ensureEmbedToken();
+    const body: Record<string, unknown> = {
+      content: text,
+      pageContext: buildPageContext(),
+      pageActions: listAiPageActions()
+    };
+    if (agentId.value) body.agentId = agentId.value;
+    if (conversationId.value) body.conversationId = conversationId.value;
+    if (payload.images.length) body.images = payload.images;
+    await send('/workai/assistant/chat/stream', body, {
+      appendUser: text,
+      embedToken,
+      onMeta: meta => {
+        needModelConfig.value = false;
+        if (meta.conversationId) conversationId.value = meta.conversationId;
+      },
+      onError: error => {
+        if (isModelUnconfigured(error.code, error.message)) needModelConfig.value = true;
+      },
+      onFinished: item => handleActionMarkers(item)
+    });
+  } catch (e) {
+    const raw = errText(e);
+    if (isModelUnconfigured('', raw)) {
+      needModelConfig.value = true;
+      message.warning(aiErrorText('', raw));
+    } else {
+      message.error(aiErrorText('', raw));
+    }
+  }
+}
+
+async function confirmAction(): Promise<void> {
+  const pending = pendingAction.value;
+  if (!pending) return;
+  pendingAction.value = null;
+  const def = getAiPageAction(pending.code);
+  if (!def) {
+    pushLocal(`动作「${pending.name}」已失效或当前页面已更换，未执行`);
+    return;
+  }
+  try {
+    const result = await def.run(pending.args);
+    pushLocal(`已执行「${def.name}」${result ? `：${String(result)}` : ''}`);
+  } catch (e) {
+    pushLocal(`执行「${def.name}」失败：${errText(e)}`);
+  }
+}
+
+function cancelAction(): void {
+  const pending = pendingAction.value;
+  pendingAction.value = null;
+  if (pending) pushLocal(`已取消「${pending.name}」`);
+}
+
+async function onApprovalAction(payload: { item: StreamChatItem; action: 'APPROVE' | 'REJECT' }): Promise<void> {
+  const approval = payload.item.approval;
+  if (!approval) return;
+  const allowed = payload.action === 'APPROVE' ? canApprove(approval) : canReject(approval);
+  if (!allowed) {
+    pushLocal(
+      payload.action === 'APPROVE'
+        ? '当前账号无通过权限：普通写操作需要 ai:approval:approve，工作流确认需为指定审批人'
+        : '当前账号无驳回权限：普通写操作需要 ai:approval:reject，工作流确认需为指定审批人'
+    );
+    return;
+  }
+  try {
+    const receipt =
+      payload.action === 'APPROVE'
+        ? await approveApprovalAction(payload.item)
+        : await rejectApprovalAction(payload.item);
+    pushLocal(receipt);
+  } catch (e) {
+    pushLocal(`审批操作失败：${errText(e)}`);
+  }
+}
+</script>
+
+<template>
+  <div class="ai-assistant-panel" role="dialog" aria-label="AI 助手">
+    <div class="floating-head">
+      <div class="floating-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+            <path d="M11 3.2 12.7 8l4.8 1.7-4.8 1.7L11 16.2 9.3 11.4 4.5 9.7 9.3 8 11 3.2Z" />
+            <path d="m18.2 14.2.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9.9-2.3Z" opacity=".72" />
+          </svg>
+        </span>
+        <div class="floating-heading">
+          <div class="floating-title">
+            AI 助手
+            <span class="floating-tag">页面助手</span>
+          </div>
+          <div class="floating-sub">问答、检索与当前页面操作</div>
+        </div>
+      </div>
+      <div class="floating-actions">
+        <NSelect
+          v-if="agents.length"
+          v-model:value="agentId"
+          class="agent-select"
+          :options="agentOptions"
+          size="tiny"
+          :bordered="false"
+          placeholder="自动选择"
+          :disabled="streaming"
+          :consistent-menu-width="false"
+          @update:value="onAgentChange"
+        />
+        <button type="button" class="head-btn" :disabled="streaming" @click="reset">新对话</button>
+      </div>
+    </div>
+    <div class="floating-body">
+      <div v-if="needModelConfig" class="model-config-tip" role="alert">
+        <span class="mct-dot" aria-hidden="true" />
+        <div class="mct-text">还没有接入可用的大模型，请先前往「模型配置」完成接入，再回来问我吧。</div>
+        <button type="button" class="mct-btn" @click="goModelConfig">前往配置</button>
+      </div>
+      <div v-if="pendingAction" class="floating-action">
+        <div class="fa-head">
+          <span class="fa-title">页面动作确认</span>
+          <span class="fa-badge">需确认</span>
+        </div>
+        <div class="fa-name">{{ pendingAction.name }}</div>
+        <div class="fa-desc">{{ pendingAction.description }}</div>
+        <pre v-if="Object.keys(pendingAction.args).length" class="fa-args">{{
+          JSON.stringify(pendingAction.args, null, 2)
+        }}</pre>
+        <div class="fa-tip">{{ pendingAction.confirmText }}</div>
+        <NSpace justify="end" size="small">
+          <NButton size="tiny" @click="cancelAction">取消</NButton>
+          <NButton size="tiny" type="primary" @click="confirmAction">确认执行</NButton>
+        </NSpace>
+      </div>
+      <div class="floating-chat">
+        <AiChatPanel
+          :items="items"
+          :streaming="streaming"
+          :empty-text="emptyText"
+          placeholder="输入问题，Enter 发送"
+          allow-approval-action
+          :approval-busy-id="approvalBusyId"
+          @send="onSend"
+          @stop="stop"
+          @approval-action="onApprovalAction"
+        />
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+/* 嵌入 IM 浮层主区域时撑满容器，不再使用固定宽高与悬浮阴影 */
+.ai-assistant-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  color: rgb(var(--base-text-color, 31 41 55));
+  background: rgb(var(--container-bg-color, 255 255 255));
+}
+.floating-head {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  background: rgb(var(--base-text-color, 31 41 55) / 0.025);
+  border-bottom: 1px solid rgb(var(--base-text-color, 31 41 55) / 0.08);
+}
+.floating-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.brand-mark {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  color: rgb(var(--primary-color, 47 124 246));
+  background: rgb(var(--primary-color, 47 124 246) / 0.12);
+  border: 1px solid rgb(var(--primary-color, 47 124 246) / 0.16);
+  border-radius: 10px;
+}
+.floating-heading {
+  min-width: 0;
+}
+.floating-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.floating-tag {
+  padding: 1px 6px;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: rgb(var(--primary-color, 47 124 246));
+  background: rgb(var(--primary-color, 47 124 246) / 0.1);
+  border-radius: 999px;
+}
+.floating-sub {
+  margin-top: 2px;
+  overflow: hidden;
+  font-size: 11px;
+  color: rgb(var(--base-text-color, 31 41 55) / 0.5);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.floating-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+}
+.agent-select {
+  width: 116px;
+}
+.head-btn {
+  padding: 4px 7px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: rgb(var(--base-text-color, 31 41 55) / 0.66);
+  white-space: nowrap;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  transition:
+    color 0.15s,
+    background 0.15s;
+}
+.head-btn:hover:not(:disabled) {
+  color: rgb(var(--base-text-color, 31 41 55));
+  background: rgb(var(--base-text-color, 31 41 55) / 0.07);
+}
+.head-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+.floating-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  background: rgb(var(--container-bg-color, 255 255 255));
+}
+.floating-chat {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.model-config-tip {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 8px;
+  align-items: center;
+  padding: 9px 10px;
+  margin: 10px 12px 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: rgb(var(--base-text-color, 31 41 55));
+  background: rgb(var(--primary-color, 47 124 246) / 0.08);
+  border: 1px solid rgb(var(--primary-color, 47 124 246) / 0.28);
+  border-radius: 10px;
+}
+.mct-dot {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  background: rgb(var(--primary-color, 47 124 246));
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px rgb(var(--primary-color, 47 124 246) / 0.16);
+}
+.mct-text {
+  flex: 1;
+  min-width: 0;
+}
+.mct-btn {
+  flex: 0 0 auto;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff;
+  white-space: nowrap;
+  cursor: pointer;
+  background: linear-gradient(135deg, #2f7cf6, #6d5efc);
+  border: 0;
+  border-radius: 999px;
+  transition:
+    filter 0.15s ease,
+    transform 0.15s ease;
+}
+.mct-btn:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+.floating-action {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 46%;
+  padding: 10px 12px;
+  margin: 10px 12px 0;
+  overflow-y: auto;
+  font-size: 12px;
+  background: rgb(var(--warning-color, 240 160 32) / 0.08);
+  border: 1px solid rgb(var(--warning-color, 240 160 32) / 0.4);
+  border-radius: 10px;
+}
+.fa-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.fa-title {
+  font-weight: 600;
+}
+.fa-badge {
+  padding: 1px 7px;
+  font-size: 10px;
+  color: rgb(var(--warning-color, 240 160 32));
+  background: rgb(var(--warning-color, 240 160 32) / 0.14);
+  border-radius: 999px;
+}
+.fa-name {
+  font-size: 13px;
+  font-weight: 600;
+}
+.fa-desc,
+.fa-tip {
+  line-height: 1.55;
+  color: rgb(var(--base-text-color, 31 41 55) / 0.68);
+}
+.fa-args {
+  max-height: 96px;
+  padding: 6px 8px;
+  margin: 0;
+  overflow-y: auto;
+  font-size: 11px;
+  white-space: pre-wrap;
+  word-break: break-all;
+  background: rgb(var(--base-text-color, 31 41 55) / 0.06);
+  border-radius: 6px;
+}
+.ai-assistant-panel :deep(.ai-chat-empty) {
+  max-width: 280px;
+  padding: 14px 16px;
+  margin: auto;
+  font-size: 13px;
+  line-height: 1.7;
+  color: rgb(var(--base-text-color, 31 41 55) / 0.52);
+  text-align: center;
+  opacity: 1;
+}
+.ai-assistant-panel :deep(.ai-composer) {
+  padding: 10px 12px 12px;
+  background: rgb(var(--base-text-color, 31 41 55) / 0.015);
+  border-top: 1px solid rgb(var(--base-text-color, 31 41 55) / 0.08);
+}
+@media (max-width: 520px) {
+  .floating-sub,
+  .agent-select {
+    display: none;
+  }
+  .floating-head {
+    padding: 10px 12px;
+  }
+}
+</style>

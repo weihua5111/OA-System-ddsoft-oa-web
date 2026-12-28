@@ -85,6 +85,8 @@ declare module '@umoteam/editor' {
 
   /** UmoEditor Vue 组件（实例方法 setContent/setLocale/saveContent 等经 ref 动态调用） */
   export const UmoEditor: any;
+  /** Vue 插件：app.use(useUmoEditor, options) */
+  export const useUmoEditor: any;
 }
 
 /**

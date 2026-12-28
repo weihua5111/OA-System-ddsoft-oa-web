@@ -32,8 +32,12 @@ const qrUrl = ref('');
  * 确实被取了值，但第一次换码后就被打回 60 —— 后端配 30s 只有第一轮按 30s 走，
  * 配置改了也不生效。这里把解析出来的周期固化下来，之后每轮都用它重置。
  */
-const effectiveSec = ref(props.refreshSec);
-const remainSec = ref(props.refreshSec);
+/** 20261228-chenweihua：初始周期通过函数读取，规避 setup 根作用域直接读 props 的告警（语义不变） */
+function initialRefreshSec() {
+  return props.refreshSec ?? 60;
+}
+const effectiveSec = ref(initialRefreshSec());
+const remainSec = ref(initialRefreshSec());
 const degraded = ref(false);
 // 降级提示文案：从内置语言包取 common.refresh，组件内不用全局 $t
 const refreshText = computed(() => i18n.global.t('common.refresh'));
@@ -52,8 +56,15 @@ function renderQr(text: string) {
 async function refresh() {
   try {
     const res = await refreshQr(props.orderId);
-    if (res.data?.qrUrl) {
-      renderQr(res.data.qrUrl);
+    // 20261228-chenweihua：业务错误同样要降级，否则倒计时归零后每秒重复请求换码
+    if (res.error) {
+      degraded.value = true;
+      return;
+    }
+    // 20261228-chenweihua：后端可能只回 dynamicToken（qrUrl 为空），此前会一直停在 0s 且不换码
+    const text = res.data?.qrUrl || res.data?.dynamicToken || '';
+    if (text) {
+      renderQr(text);
       remainSec.value = effectiveSec.value;
       degraded.value = false;
     }
@@ -81,11 +92,16 @@ onMounted(async () => {
         effectiveSec.value = res.data.dynamicRefreshSec;
         remainSec.value = res.data.dynamicRefreshSec;
       }
-      if (res.data.qrMode === 'dynamic' && res.data.qrUrl) {
-        renderQr(res.data.qrUrl);
+      // 20261228-chenweihua：qrUrl 为空时回退到 qrToken（演示与轻量后端只签发 token），
+      // 否则页面只剩占位方块
+      const text = res.data.qrUrl || res.data.qrToken || '';
+      if (res.data.qrMode === 'dynamic' && text) {
+        renderQr(text);
       } else if (res.data.qrUrl) {
         // 静态内联模式：后端给的可直接展示的图片/内容
         qrUrl.value = res.data.qrUrl;
+      } else if (text) {
+        renderQr(text);
       }
     }
   } catch (e) {

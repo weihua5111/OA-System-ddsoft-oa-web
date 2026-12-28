@@ -19,6 +19,7 @@ import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { analyticsCoreApi } from '../api/analytics-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { c08FilterDeleted, useC08Delete, useC08Traces } from '../demo/ext/depth-C08';
 import {
   INDICATOR_DOMAIN_MAP,
   INDICATOR_DOMAIN_OPTIONS,
@@ -75,7 +76,7 @@ async function load(): Promise<void> {
       pageNum: query.pageNum,
       pageSize: query.pageSize
     });
-    rows.value = page.rows;
+    rows.value = c08FilterDeleted('analytics.indicator', page.rows || []);
     total.value = page.total;
     if (!rows.value.length && total.value > 0 && query.pageNum > 1) {
       query.pageNum -= 1;
@@ -262,10 +263,19 @@ async function exportIndicators(): Promise<void> {
 
 const detail = reactive({ show: false, item: null as AuditIndicator | null });
 
+const { removingId, removeOne } = useC08Delete('analytics.indicator', load, {
+  entityLabel: '审计指标',
+  closeDetail: () => {
+    detail.show = false;
+  }
+});
+const { traces: detailTraces, refresh: refreshTraces } = useC08Traces('analytics.indicator');
+
 async function openDetail(item: AuditIndicator): Promise<void> {
   try {
     detail.item = await analyticsCoreApi.indicator.detail(item.id);
     detail.show = true;
+    refreshTraces(item.id);
   } catch (e) {
     toastError(e);
   }
@@ -309,11 +319,21 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 210,
+    width: 268,
+    fixed: 'right' as const,
     render: (r: AuditIndicator) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeOne(r.id, r.name) },
+          {
+            trigger: () =>
+              h(NButton, { text: true, type: 'error', size: 'tiny', loading: removingId.value === r.id }, () => '删除'),
+            default: () => `确认删除指标「${r.name}」？演示内存态，刷新复位。`
+          }
+        ),
         h(
           NPopconfirm,
           { onPositiveClick: () => toggle(r) },
@@ -394,7 +414,9 @@ const columns = [
           :row-key="(r: AuditIndicator) => r.id"
         >
           <template #empty>
-            <NEmpty description="暂无符合条件的指标" size="small" />
+            <NEmpty description="暂无符合条件的指标，可新增审计指标" size="small">
+              <NButton size="small" type="primary" @click="openCreate">新增指标</NButton>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -505,6 +527,30 @@ const columns = [
             前往预警指标字典
           </NButton>
         </div>
+        <div class="d-block">
+          <div class="sub-head"><span>操作留痕</span></div>
+          <div v-if="!detailTraces.length" class="trace-empty">暂无本会话操作留痕</div>
+          <div v-for="t in detailTraces" :key="t.at + t.action" class="trace-row">
+            <span class="trace-time">{{ t.at }}</span>
+            <span class="trace-action">{{ t.action }}</span>
+            <span class="trace-note">{{ t.note }}</span>
+            <span class="trace-operator">{{ t.operator }}</span>
+          </div>
+        </div>
+        <template #footer>
+          <div class="drawer-foot">
+            <NPopconfirm @positive-click="detail.item && removeOne(detail.item.id, detail.item.name)">
+              <template #trigger>
+                <NButton size="small" type="error" ghost :disabled="!detail.item">删除</NButton>
+              </template>
+              确认删除该指标？演示内存态，刷新复位。
+            </NPopconfirm>
+            <NButton size="small" type="primary" :disabled="!detail.item" @click="detail.item && openEdit(detail.item)">
+              编辑
+            </NButton>
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
   </AuditPage>
@@ -535,14 +581,6 @@ const columns = [
   border-radius: var(--pv-radius);
   color: var(--pv-error);
   font-size: 12px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

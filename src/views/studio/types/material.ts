@@ -15,7 +15,8 @@ import type { ComponentSchema, ComponentType } from './schema';
  * 设计 / 原型 / 白板是融合的（见 route.ts 说明），
  * 因此素材没有「仅白板可用」这类字段：白板便签可以拖进设计稿，反过来也成立。
  */
-export type MaterialCategory = 'basic' | 'form' | 'layout' | 'whiteboard' | 'biz' | 'shape';
+// 20261227-chenweihua（STUDIO-AI-02-B1-WP2）：新增 display 展示分组（Naive UI 常用展示/反馈组件）
+export type MaterialCategory = 'basic' | 'display' | 'form' | 'layout' | 'chart' | 'whiteboard' | 'biz' | 'shape';
 
 export interface MaterialItem {
   /** 唯一键，形如 'basic.rect'；同时用作 pragmatic-drag-and-drop 的 source data 标识 */

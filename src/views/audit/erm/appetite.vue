@@ -22,6 +22,9 @@ import { ermApi } from '../api/erm-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { AppetiteStatus, ErmAppetite } from '../demo/ext/erm';
 import PageAiAdvice from '../components/PageAiAdvice.vue';
+import GapAToolbar from '../components/gap/GapAToolbar.vue';
+import { useGapAForm } from '../components/gap/gapA-kit';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'ErmAppetite' });
@@ -69,6 +72,18 @@ const err = ref('');
 const rows = ref<ErmAppetite[]>([]);
 const total = ref(0);
 const categories = ref<string[]>([]);
+
+// 20261227 L2-A：风险偏好声明删除入口（演示内存态；新增/编辑/流转沿用既有逻辑）
+const {
+  selectedId: gapASelectedId,
+  rowOptions: gapAOptions,
+  removeSelected: removeGapA
+} = useGapAForm<ErmAppetite>(rows, {
+  label: '风险偏好声明',
+  idPrefix: 'ERM-APP',
+  fields: [],
+  optionLabel: row => `${row.code} ${row.level1Category}/${row.level2Category}`
+});
 
 const query = reactive({
   keyword: '',
@@ -159,7 +174,7 @@ async function exportLedger(): Promise<void> {
       level1Category: query.level1Category || undefined,
       status: query.status || undefined,
       pageNum: 1,
-      pageSize: 9999
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
     });
     const list = page.rows || [];
     if (!list.length) {
@@ -707,6 +722,18 @@ async function openDetail(item: ErmAppetite): Promise<void> {
         </template>
       </NDrawerContent>
     </NDrawer>
+
+    <!-- 20261227 L2-A：删除（演示内存态，刷新复位） -->
+    <GapAToolbar
+      label="风险偏好声明"
+      :options="gapAOptions"
+      v-model:selected-id="gapASelectedId"
+      :show-create="false"
+      :show-edit="false"
+      delete-text="删除声明"
+      confirm-text="确认删除选中的风险偏好声明？删除后仅在当前页面内存移除，刷新页面后复位，不影响既有演示数据与审批轨迹。"
+      @delete="removeGapA"
+    />
   </AuditPage>
 </template>
 
@@ -748,14 +775,6 @@ async function openDetail(item: ErmAppetite): Promise<void> {
   border-radius: var(--pv-radius);
   padding: 12px 16px 16px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

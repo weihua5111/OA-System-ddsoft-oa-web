@@ -14,10 +14,12 @@ import {
   NSpin,
   NTag
 } from 'naive-ui';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { analyticsCoreApi } from '../api/analytics-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { c08FilterDeleted, c08Now, useC08Delete, useC08Traces } from '../demo/ext/depth-C08';
 import { TRIGGER_KIND_MAP, TRIGGER_KIND_OPTIONS } from '../demo/ext/analytics-core';
 import type { MonitorScheme, TriggerKind } from '../demo/ext/analytics-core';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
@@ -59,7 +61,7 @@ async function load(): Promise<void> {
       pageNum: query.pageNum,
       pageSize: query.pageSize
     });
-    rows.value = page.rows;
+    rows.value = c08FilterDeleted('analytics.monitor', page.rows || []);
     total.value = page.total;
     if (!rows.value.length && total.value > 0 && query.pageNum > 1) {
       query.pageNum -= 1;
@@ -175,11 +177,46 @@ async function toggle(item: MonitorScheme): Promise<void> {
 // ---------------- 详情抽屉 ----------------
 
 const detail = reactive({ show: false, item: null as MonitorScheme | null });
+const { removingId, removeOne } = useC08Delete('analytics.monitor', load, {
+  entityLabel: '监测方案',
+  closeDetail: () => {
+    detail.show = false;
+  }
+});
+const { traces: detailTraces, refresh: refreshTraces } = useC08Traces('analytics.monitor');
+type TriggerRecord = MonitorScheme['records'][number];
+const recordList = ref<TriggerRecord[]>([]);
+const newRecord = reactive({ condition: '', detail: '' });
+
+function addRecord(): void {
+  if (!newRecord.condition.trim() || !newRecord.detail.trim()) {
+    toastError('请填写触发条件与触发说明');
+    return;
+  }
+  recordList.value.unshift({ time: c08Now(), condition: newRecord.condition.trim(), detail: newRecord.detail.trim() });
+  if (detail.item) {
+    detail.item.records = [...recordList.value];
+    detail.item.triggerCount = recordList.value.length;
+  }
+  newRecord.condition = '';
+  newRecord.detail = '';
+  toastOk('触发记录已登记（演示内存态）');
+}
+
+function removeRecord(index: number): void {
+  recordList.value.splice(index, 1);
+  if (detail.item) {
+    detail.item.records = [...recordList.value];
+    detail.item.triggerCount = recordList.value.length;
+  }
+}
 
 async function openDetail(item: MonitorScheme): Promise<void> {
   try {
     detail.item = await analyticsCoreApi.monitor.detail(item.id);
+    recordList.value = [...(detail.item.records || [])];
     detail.show = true;
+    refreshTraces(item.id);
   } catch (e) {
     toastError(e);
   }
@@ -233,11 +270,21 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 200,
+    width: 256,
+    fixed: 'right' as const,
     render: (r: MonitorScheme) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '记录'),
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeOne(r.id, r.name) },
+          {
+            trigger: () =>
+              h(NButton, { text: true, type: 'error', size: 'tiny', loading: removingId.value === r.id }, () => '删除'),
+            default: () => `确认删除监测方案「${r.name}」？演示内存态，刷新复位。`
+          }
+        ),
         h(
           NPopconfirm,
           { onPositiveClick: () => toggle(r), positiveText: '确认', negativeText: '取消' },
@@ -266,6 +313,7 @@ const columns = [
 
 <template>
   <AuditPage title="数据监测方案" desc="按阈值、周期或事件配置监测方案，跟踪触发记录与触发次数，异常自动进入预警中心">
+    <PageAiAdvice page-key="analytics/monitor" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -307,7 +355,9 @@ const columns = [
           :row-key="(r: MonitorScheme) => r.id"
         >
           <template #empty>
-            <NEmpty description="暂无符合条件的监测方案" size="small" />
+            <NEmpty description="暂无符合条件的监测方案，可新增监测方案" size="small">
+              <NButton size="small" type="primary" @click="openCreate">新增方案</NButton>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -354,7 +404,7 @@ const columns = [
               type="textarea"
               size="small"
               :rows="2"
-              placeholder="如 单月发生额超过 5000 万元或环比增长超过 30%"
+              placeholder="如 单月发生额超过 5000 万元或较上期增长超过 30%"
             />
           </div>
           <div class="f-row">
@@ -405,14 +455,52 @@ const columns = [
           <p>{{ detail.item.triggerCondition }}</p>
         </div>
         <div class="d-block">
-          <label>触发记录</label>
-          <div v-for="rec in detail.item.records" :key="`${rec.time}-${rec.detail}`" class="log-row">
+          <div class="sub-head">
+            <label>触发记录（{{ recordList.length }}）</label>
+          </div>
+          <div class="record-add">
+            <NInput v-model:value="newRecord.condition" size="small" placeholder="触发条件，如：余额超过阈值" />
+            <NInput v-model:value="newRecord.detail" size="small" placeholder="触发说明 / 命中对象" />
+            <NButton size="small" type="primary" ghost @click="addRecord">登记记录</NButton>
+          </div>
+          <div v-for="(rec, idx) in recordList" :key="`${rec.time}-${idx}`" class="log-row">
             <span class="log-time">{{ rec.time }}</span>
             <span class="log-cond">{{ rec.condition }}</span>
             <span class="log-msg">{{ rec.detail }}</span>
+            <NButton text type="error" size="tiny" @click="removeRecord(idx)">删除</NButton>
           </div>
-          <div v-if="!detail.item.records.length"><NEmpty description="暂无触发记录" size="small" /></div>
+          <div v-if="!recordList.length"><NEmpty description="暂无触发记录，可手工登记" size="small" /></div>
         </div>
+        <div class="d-block">
+          <div class="sub-head"><span>操作留痕</span></div>
+          <div v-if="!detailTraces.length" class="trace-empty">暂无本会话操作留痕</div>
+          <div v-for="t in detailTraces" :key="t.at + t.action" class="trace-row">
+            <span class="trace-time">{{ t.at }}</span>
+            <span class="trace-action">{{ t.action }}</span>
+            <span class="trace-note">{{ t.note }}</span>
+            <span class="trace-operator">{{ t.operator }}</span>
+          </div>
+        </div>
+        <template #footer>
+          <div class="drawer-foot">
+            <NButton size="small" type="primary" @click="detail.item && openEdit(detail.item)">编辑方案</NButton>
+            <NPopconfirm @positive-click="detail.item && toggle(detail.item)">
+              <template #trigger>
+                <NButton size="small" :type="detail.item?.enabled ? 'warning' : 'success'">
+                  {{ detail.item?.enabled ? '停用' : '启用' }}
+                </NButton>
+              </template>
+              确认切换该方案启用状态？
+            </NPopconfirm>
+            <NPopconfirm @positive-click="detail.item && removeOne(detail.item.id, detail.item.name)">
+              <template #trigger>
+                <NButton size="small" type="error" ghost :disabled="!detail.item">删除</NButton>
+              </template>
+              确认删除该监测方案？演示内存态，刷新复位。
+            </NPopconfirm>
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
   </AuditPage>
@@ -438,14 +526,6 @@ const columns = [
   border-radius: var(--pv-radius);
   color: var(--pv-error);
   font-size: 12px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

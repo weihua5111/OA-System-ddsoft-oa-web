@@ -5,12 +5,14 @@
 // 编制 / 复核流转（保存草稿 → 提交复核 → 复核通过 / 退回）；复核意见时间线；支持添加审计记录行。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NButton, NDataTable, NEmpty, NInput, NModal, NPopconfirm, NSpin, NTag } from 'naive-ui';
+import { NButton, NDataTable, NEmpty, NInput, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
+import AiAdvice from '../components/AiAdvice.vue';
 import { workpaperApi } from '../api/workpaper-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { REVIEW_STATUS_MAP, WP_CONCLUSION_MAP, WP_STATUS_MAP } from '../demo/ext/workpaper-ext';
+import { c04Advice } from '../demo/ext/depth-C04';
 import type { Evidence, Workpaper } from '../demo/ext/workpaper-ext';
 
 defineOptions({ name: 'AuditWorkpaperEditor' });
@@ -227,10 +229,55 @@ function reviewTagType(s: Workpaper['reviewStatus']): 'default' | 'info' | 'succ
   if (s === 'RETURNED') return 'warning';
   return 'default';
 }
+
+// ---------------- 证据关联 / 解除 ----------------
+
+const linkModal = reactive({ show: false, saving: false, evidenceId: null as string | null });
+
+const linkableEvidence = computed(() => {
+  if (!wp.value) return [];
+  return evidences.value.filter(e => !wp.value!.evidenceIds.includes(e.id));
+});
+
+function openLink(): void {
+  linkModal.evidenceId = null;
+  linkModal.show = true;
+}
+
+async function submitLink(): Promise<void> {
+  if (!wp.value) return;
+  if (!linkModal.evidenceId) {
+    toastError('请选择要关联的证据');
+    return;
+  }
+  linkModal.saving = true;
+  try {
+    await workpaperApi.workpaper.linkEvidence(wp.value.id, linkModal.evidenceId);
+    toastOk('证据已关联，操作已写入复核轨迹');
+    linkModal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    linkModal.saving = false;
+  }
+}
+
+async function unlinkEvidence(e: Evidence): Promise<void> {
+  if (!wp.value) return;
+  try {
+    await workpaperApi.workpaper.unlinkEvidence(wp.value.id, e.id);
+    toastOk(`已解除与 ${e.code} 的关联（证据保留）`);
+    await load();
+  } catch (ex) {
+    toastError(ex);
+  }
+}
 </script>
 
 <template>
   <AuditPage title="底稿编辑器" desc="底稿编制、证据引用与复核流转">
+    <AiAdvice :advice="c04Advice('workpaper/editor')" page-key="workpaper/editor" />
     <template #actions>
       <NButton size="small" @click="router.push('/audit/workpaper/library')">返回底稿库</NButton>
       <NButton size="small" :disabled="!wp" @click="exportWord">导出 Word</NButton>
@@ -251,7 +298,10 @@ function reviewTagType(s: Workpaper['reviewStatus']): 'default' | 'info' | 'succ
     </template>
 
     <NSpin :show="loading">
-      <div v-if="err" class="err">加载失败：{{ err }}</div>
+      <div v-if="err" class="err">
+        <span>加载失败：{{ err }}</span>
+        <NButton size="tiny" @click="load">重试</NButton>
+      </div>
 
       <div v-if="notFound && !loading" class="missing">
         <NEmpty description="未找到对应记录" />
@@ -327,19 +377,39 @@ function reviewTagType(s: Workpaper['reviewStatus']): 'default' | 'info' | 'succ
           </PanelCard>
 
           <div class="side-col">
-            <PanelCard title="证据引用" :extra="`${evidenceRefs.length} 份`">
+            <PanelCard
+              title="证据引用"
+            >
+              <template #extra>
+                <span class="pc-extra-wrap">
+                  <span class="pc-extra-text">{{ evidenceRefs.length }} 份</span>
+                  <NButton size="tiny" :disabled="readonly" @click="openLink">关联证据</NButton>
+                </span>
+              </template>
               <div v-if="evidenceRefs.length" class="ev-list">
-                <button
-                  v-for="e in evidenceRefs"
-                  :key="e.id"
-                  class="ev-item"
-                  @click="router.push(`/audit/evidence/detail/${e.id}`)"
-                >
-                  <span class="mono">{{ e.code }}</span>
-                  <span class="ev-name">{{ e.name }}</span>
-                </button>
+                <div v-for="e in evidenceRefs" :key="e.id" class="ev-row">
+                  <button class="ev-item" type="button" @click="router.push(`/audit/evidence/detail/${e.id}`)">
+                    <span class="mono">{{ e.code }}</span>
+                    <span class="ev-name">{{ e.name }}</span>
+                  </button>
+                  <NPopconfirm
+                    v-if="!readonly"
+                    @positive-click="unlinkEvidence(e)"
+                  >
+                    <template #trigger>
+                      <NButton size="tiny" text type="error">解除</NButton>
+                    </template>
+                    解除该证据与本底稿的关联？证据本身不会被删除。
+                  </NPopconfirm>
+                </div>
               </div>
-              <div v-else><NEmpty description="暂无关联证据" size="small" /></div>
+              <div v-else>
+                <NEmpty description="暂无关联证据" size="small">
+                  <template #extra>
+                    <NButton size="small" type="primary" :disabled="readonly" @click="openLink">关联证据</NButton>
+                  </template>
+                </NEmpty>
+              </div>
             </PanelCard>
 
             <PanelCard title="复核流转">
@@ -406,6 +476,26 @@ function reviewTagType(s: Workpaper['reviewStatus']): 'default' | 'info' | 'succ
         <div class="m-foot">
           <NButton size="small" @click="opinionModal.show = false">取消</NButton>
           <NButton size="small" type="primary" :loading="opinionModal.saving" @click="submitOpinion">提交</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <!-- 关联证据 -->
+    <NModal v-model:show="linkModal.show" preset="card" title="关联审计证据" style="width: 520px">
+      <div class="link-form">
+        <NSelect
+          v-model:value="linkModal.evidenceId"
+          filterable
+          size="small"
+          placeholder="选择尚未关联的证据（编号 / 名称）"
+          :options="linkableEvidence.map(e => ({ label: `${e.code} · ${e.name}`, value: e.id }))"
+        />
+        <NEmpty v-if="!linkableEvidence.length" description="全部证据均已关联，或证据库暂无数据" size="small" />
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="linkModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="linkModal.saving" @click="submitLink">确认关联</NButton>
         </div>
       </template>
     </NModal>
@@ -556,7 +646,7 @@ function reviewTagType(s: Workpaper['reviewStatus']): 'default' | 'info' | 'succ
 }
 .tl-item {
   padding-left: 12px;
-  border-left: 2px solid var(--pv-border-soft);
+  border-left: 1px solid var(--pv-border-soft);
 }
 .tl-head {
   display: flex;
@@ -584,14 +674,6 @@ function reviewTagType(s: Workpaper['reviewStatus']): 'default' | 'info' | 'succ
   font-size: 12px;
   color: var(--pv-text-2);
   line-height: 1.55;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -628,11 +710,34 @@ function reviewTagType(s: Workpaper['reviewStatus']): 'default' | 'info' | 'succ
   gap: 12px;
 }
 .err {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   padding: 12px 16px;
   border: 1px solid var(--pv-error);
   border-radius: var(--pv-radius);
   color: var(--pv-error);
   font-size: 12px;
+}
+.ev-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ev-row .ev-item {
+  flex: 1;
+  min-width: 0;
+}
+.pc-extra-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.link-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 @media (max-width: 1280px) {
   .grid-2 {

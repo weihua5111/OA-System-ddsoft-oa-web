@@ -870,3 +870,27 @@ export function ruleTestRun(id: string): RuleTestResult {
     note: '试运行仅在当前数据快照上模拟匹配，不产生预警事件，也不写入预警事件库。'
   };
 }
+
+// ---------------- C08 深度补齐：删除（演示内存态，刷新复位） ----------------
+
+/** 删除预警指标：被规则引用时阻断，避免规则悬挂 */
+export function indicatorRemove(id: string): void {
+  const idx = warnCoreState.indicators.findIndex(i => i.id === id);
+  if (idx < 0) throw new Error('AUD-WARN-404 预警指标不存在');
+  const used = warnCoreState.rules.filter(r => r.indicatorId === id);
+  if (used.length) {
+    throw new Error(`AUD-WARN-409 该指标被 ${used.length} 条预警规则引用，请先删除或改挂规则后再删除指标`);
+  }
+  warnCoreState.indicators.splice(idx, 1);
+}
+
+/** 删除预警规则（仅允许删除停用规则，启用中规则须先停用，防止误删在运行规则） */
+export function ruleRemove(id: string): void {
+  const idx = warnCoreState.rules.findIndex(r => r.id === id);
+  if (idx < 0) throw new Error('AUD-WARN-404 预警规则不存在');
+  const rule = warnCoreState.rules[idx];
+  if (rule.status === 'ENABLE') {
+    throw new Error('AUD-WARN-409 启用中的规则不可删除，请先停用后再删除');
+  }
+  warnCoreState.rules.splice(idx, 1);
+}

@@ -2,12 +2,14 @@
 // 20261225-chenweihua：FE-W06-10 自助分析。左侧数据集选择，维度/度量勾选，透视表内存汇总，
 // 柱状/条形/折线/饼/环形纯 SVG 图表切换，下钻筛选，保存图表/仪表盘进入已保存列表，分享模拟 toast。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import { NButton, NDataTable, NEmpty, NInput, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
 import dayjs from 'dayjs';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { analyticsCoreApi } from '../api/analytics-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { c08FilterDeleted, useC08Delete } from '../demo/ext/depth-C08';
 import type { AnalysisDataset, AnalysisRecord, SavedChart } from '../demo/ext/analytics-core';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
@@ -89,7 +91,7 @@ async function load(): Promise<void> {
       analyticsCoreApi.analysis.saved()
     ]);
     datasets.value = ds;
-    saved.value = savedList;
+    saved.value = c08FilterDeleted('analytics.savedChart', savedList || []);
     if (!selectedDatasetId.value && ds.length) selectedDatasetId.value = ds[0].id;
   } catch (e) {
     err.value = errText(e);
@@ -99,6 +101,22 @@ async function load(): Promise<void> {
 }
 
 onMounted(load);
+
+const { removingId, removeOne } = useC08Delete('analytics.savedChart', load, { entityLabel: '已保存图表' });
+
+/** 应用已保存图表口径：还原数据集、维度、度量与图表类型 */
+function applySavedChart(chart: SavedChart): void {
+  const ds = datasets.value.find(d => d.name === chart.dataset);
+  if (!ds) {
+    toastError(`未找到数据集「${chart.dataset}」，可能已被移除`);
+    return;
+  }
+  selectedDatasetId.value = ds.id;
+  selectedDims.value = chart.dim ? [chart.dim] : [];
+  selectedMeasures.value = chart.measure ? [chart.measure] : [];
+  chartType.value = (chart.chartType as typeof chartType.value) || 'bar';
+  toastOk(`已应用图表「${chart.name}」的分析口径`);
+}
 
 function selectDataset(id: string): void {
   selectedDatasetId.value = id;
@@ -272,12 +290,32 @@ const savedColumns = [
     width: 100,
     render: (r: SavedChart) => chartTypeOptions.find(o => o.value === r.chartType)?.label || r.chartType
   },
-  { title: '保存时间', key: 'savedAt', width: 150, render: (r: SavedChart) => h('span', { class: 'num' }, r.savedAt) }
+  { title: '保存时间', key: 'savedAt', width: 150, render: (r: SavedChart) => h('span', { class: 'num' }, r.savedAt) },
+  {
+    title: '操作',
+    key: 'ops',
+    width: 130,
+    fixed: 'right' as const,
+    render: (r: SavedChart) =>
+      h('div', { class: 'ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => applySavedChart(r) }, () => '应用'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeOne(r.id, r.name) },
+          {
+            trigger: () =>
+              h(NButton, { text: true, type: 'error', size: 'tiny', loading: removingId.value === r.id }, () => '删除'),
+            default: () => `确认删除已保存图表「${r.name}」？演示内存态，刷新复位。`
+          }
+        )
+      ])
+  }
 ];
 </script>
 
 <template>
   <AuditPage title="自助分析" desc="选择数据集，勾选维度与度量，透视汇总并切换图表类型，支持下钻筛选与保存到已保存列表">
+    <PageAiAdvice page-key="analytics/analysis" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -303,7 +341,7 @@ const savedColumns = [
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" @click="openSave('dashboard')">保存仪表盘</NButton>
-      <NButton size="small" type="primary" @click="openSave('chart')">保存图表</NButton>
+      <NButton size="small" type="primary" @click="openSave('chart')">新建图表</NButton>
       <NButton size="small" @click="share">分享</NButton>
     </template>
 
@@ -461,7 +499,9 @@ const savedColumns = [
               :row-key="(r: SavedChart) => r.id"
             >
               <template #empty>
-                <NEmpty description="暂无已保存图表" size="small" />
+                <NEmpty description="暂无已保存图表，可新建图表并保存当前分析口径" size="small">
+                  <NButton size="small" type="primary" @click="openSave('chart')">新建图表</NButton>
+                </NEmpty>
               </template>
             </NDataTable>
           </PanelCard>
@@ -584,14 +624,6 @@ const savedColumns = [
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 320px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

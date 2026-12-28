@@ -18,10 +18,29 @@ import {
 } from 'naive-ui';
 import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import '../demo/ext/depth-advice-C02';
 import PanelCard from '../components/PanelCard.vue';
 import { complianceOpsApi } from '../api/compliance-ops-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import type { ComplianceTraining, TrainingQuery, TrainingStatus, TrainingType } from '../demo/ext/compliance-ops';
+import type {
+  AttendeeStatus,
+  ComplianceTraining,
+  TrainingAttendee,
+  TrainingQuery,
+  TrainingStatus,
+  TrainingType
+} from '../demo/ext/compliance-ops';
+import {
+  DepthEditModal,
+  type DepthField,
+  TraceDrawer,
+  addTrace,
+  complianceOpsState,
+  traceKey,
+  useC02Depth
+} from '../demo/ext/depth-C02';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'ComplianceTraining' });
@@ -206,6 +225,152 @@ function attendeeType(status: string): 'success' | 'info' | 'error' {
   return 'error';
 }
 
+// ---------------- C02 深度：编辑/删除/导出/轨迹/名单维护 ----------------
+
+const EXPORT_COLUMNS = [
+  { title: '编号', key: 'code' },
+  { title: '培训主题', key: 'title' },
+  { title: '类型', format: (r: ComplianceTraining) => TYPE_MAP[r.type] },
+  { title: '计划日期', key: 'planDate' },
+  { title: '主办部门', key: 'hostDept' },
+  { title: '应到', key: 'expectedCount' },
+  { title: '实到', key: 'attendedCount' },
+  { title: '参训率(%)', format: (r: ComplianceTraining) => String(rateOf(r)) },
+  { title: '状态', format: (r: ComplianceTraining) => STATUS_MAP[r.status].label }
+];
+
+async function reloadAll(): Promise<void> {
+  await Promise.all([load(), loadStats()]);
+}
+
+const {
+  traceShow,
+  traceRows,
+  openTraces,
+  remove: removeTraining,
+  exportCsvAll,
+  exportWordAll,
+  modalShow,
+  editing,
+  openEdit
+} = useC02Depth<ComplianceTraining>({
+  entity: 'compliance-training',
+  label: '合规培训',
+  stateList: complianceOpsState.trainings,
+  baseName: '合规培训台账',
+  wordTitle: '合规培训与宣贯台账',
+  columns: EXPORT_COLUMNS,
+  fetchAll: () =>
+    complianceOpsApi.training.page({
+      type: query.type,
+      status: query.status,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
+    }),
+  reload: reloadAll
+});
+
+const editFields: DepthField[] = [
+  { key: 'title', label: '培训主题', required: true, full: true },
+  { key: 'type', label: '培训类型', type: 'select', required: true, options: TYPE_OPTIONS },
+  { key: 'planDate', label: '计划日期', type: 'date' },
+  { key: 'hostDept', label: '主办部门', required: true },
+  { key: 'expectedCount', label: '应参加人数', type: 'number', min: 0 },
+  { key: 'attendedCount', label: '已参训人数', type: 'number', min: 0 }
+];
+
+function saveTrainingEdit(form: Record<string, unknown>): void {
+  const row = editing.value;
+  if (!row) return;
+  row.title = String(form.title || row.title);
+  row.type = (form.type as TrainingType) || row.type;
+  row.planDate = String(form.planDate || row.planDate);
+  row.hostDept = String(form.hostDept || '');
+  if (form.expectedCount !== undefined && form.expectedCount !== null && form.expectedCount !== '') {
+    row.expectedCount = Number(form.expectedCount);
+  }
+  if (form.attendedCount !== undefined && form.attendedCount !== null && form.attendedCount !== '') {
+    row.attendedCount = Number(form.attendedCount);
+  }
+  addTrace(traceKey('compliance-training', row.id), '编辑培训计划', `更新「${row.title}」`);
+  toastOk('培训计划已更新（演示内存态）');
+  modalShow.value = false;
+  reloadAll();
+}
+
+const newAttendee = reactive({ name: '', dept: '', status: 'ENROLLED' as AttendeeStatus });
+
+function targetTraining(): ComplianceTraining | null {
+  if (!detail.item) return null;
+  return complianceOpsState.trainings.find(t => t.id === detail.item?.id) || null;
+}
+
+function syncDetail(target: ComplianceTraining): void {
+  if (detail.item) {
+    detail.item.attendees = target.attendees;
+    detail.item.attendedCount = target.attendedCount;
+    detail.item.expectedCount = target.expectedCount;
+  }
+}
+
+function recomputeAttended(target: ComplianceTraining): void {
+  target.attendedCount = target.attendees.filter(a => a.status === 'ATTENDED').length;
+}
+
+function addAttendee(): void {
+  const target = targetTraining();
+  if (!target) return;
+  if (!newAttendee.name.trim()) {
+    toastError('请填写参训人姓名');
+    return;
+  }
+  if (target.attendees.some(a => a.name === newAttendee.name.trim() && a.dept === newAttendee.dept.trim())) {
+    toastError('该人员已在名单中，请勿重复添加');
+    return;
+  }
+  const attendee: TrainingAttendee = {
+    name: newAttendee.name.trim(),
+    dept: newAttendee.dept.trim() || '未填写部门',
+    status: newAttendee.status
+  };
+  target.attendees.push(attendee);
+  recomputeAttended(target);
+  syncDetail(target);
+  addTrace(traceKey('compliance-training', target.id), '新增参训人员', `${attendee.name}（${attendee.dept}）`);
+  newAttendee.name = '';
+  newAttendee.dept = '';
+  newAttendee.status = 'ENROLLED';
+  toastOk('参训人员已添加');
+  reloadAll();
+}
+
+function cycleAttendee(idx: number): void {
+  const target = targetTraining();
+  if (!target) return;
+  const a = target.attendees[idx];
+  if (!a) return;
+  let next: AttendeeStatus = 'ENROLLED';
+  if (a.status === 'ENROLLED') next = 'ATTENDED';
+  else if (a.status === 'ATTENDED') next = 'ABSENT';
+  a.status = next;
+  recomputeAttended(target);
+  syncDetail(target);
+  addTrace(traceKey('compliance-training', target.id), '更新参训状态', `${a.name} → ${ATTENDEE_STATUS_MAP[next]}`);
+  reloadAll();
+}
+
+function removeAttendee(idx: number): void {
+  const target = targetTraining();
+  if (!target) return;
+  const [removed] = target.attendees.splice(idx, 1);
+  recomputeAttended(target);
+  syncDetail(target);
+  addTrace(traceKey('compliance-training', target.id), '移除参训人员', removed?.name || String(idx));
+  toastOk('已从名单移除');
+  reloadAll();
+}
+
 const columns = [
   { title: '编号', key: 'code', width: 120, render: (r: ComplianceTraining) => h('span', { class: 'mono' }, r.code) },
   {
@@ -248,10 +413,13 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 180,
+    width: 330,
+    fixed: 'right' as const,
     render: (r: ComplianceTraining) => {
       const ops = [
-        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '名单')
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '名单'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openTraces(r.id) }, () => '轨迹')
       ];
       if (r.status !== 'ENDED' && r.status !== 'ARCHIVED') {
         ops.push(
@@ -260,11 +428,21 @@ const columns = [
             { onPositiveClick: () => endTraining(r) },
             {
               trigger: () => h(NButton, { text: true, type: 'success', size: 'tiny' }, () => '结束培训'),
-              default: () => `确认结束培训「${r.title}」？`
+              default: () => `确认结束培训「${r.title}」？结束后名单仍可查看与维护。`
             }
           )
         );
       }
+      ops.push(
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeTraining(r.id, r.code) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除培训「${r.title}」及其名单？仅影响演示内存数据。`
+          }
+        )
+      );
       return h('div', { class: 'ops' }, ops);
     }
   }
@@ -273,6 +451,7 @@ const columns = [
 
 <template>
   <AuditPage title="合规培训与宣贯" desc="合规月、专题培训、新任干部与线上课程的计划、参训人数、参训率与参训名单跟踪">
+    <PageAiAdvice page-key="compliance/training" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -306,8 +485,11 @@ const columns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportCsvAll">导出 CSV</NButton>
+      <NButton size="small" @click="exportWordAll">导出 Word</NButton>
       <NButton size="small" type="primary" @click="openCreate">新建培训</NButton>
     </template>
+
 
     <div class="stats">
       <div class="stat-card">
@@ -341,7 +523,11 @@ const columns = [
           :row-key="(r: ComplianceTraining) => r.id"
         >
           <template #empty>
-            <NEmpty description="暂无培训计划" size="small" />
+            <NEmpty description="暂无培训计划，可新建培训并维护参训名单" size="small">
+              <template #extra>
+                <NButton size="small" type="primary" @click="openCreate">新建培训</NButton>
+              </template>
+            </NEmpty>
           </template>
         </NDataTable>
 
@@ -433,24 +619,110 @@ const columns = [
         </div>
 
         <div class="d-block">
-          <label>参训名单（{{ detail.item.attendees.length }}）</label>
+          <label>参训名单（{{ detail.item.attendees.length }}，实到 {{ detail.item.attendedCount }}）</label>
           <div v-if="detail.item.attendees.length" class="att-list">
-            <div v-for="a in detail.item.attendees" :key="a.name" class="att-row">
+            <div v-for="(a, ai) in detail.item.attendees" :key="`${a.name}-${ai}`" class="att-row">
               <span class="att-name">{{ a.name }}</span>
               <span class="att-dept">{{ a.dept }}</span>
               <NTag size="tiny" :bordered="false" :type="attendeeType(a.status)">
                 {{ ATTENDEE_STATUS_MAP[a.status] }}
               </NTag>
+              <NButton size="tiny" text type="primary" @click="cycleAttendee(ai)">更新状态</NButton>
+              <NPopconfirm @positive-click="removeAttendee(ai)">
+                <template #trigger>
+                  <NButton size="tiny" text type="error">移除</NButton>
+                </template>
+                确认将 {{ a.name }} 移出名单？
+              </NPopconfirm>
             </div>
           </div>
-          <div v-else><NEmpty description="暂无参训人员记录" size="small" /></div>
+          <NEmpty v-else description="暂无参训人员，可在下方添加" size="small" />
+        </div>
+
+        <div class="att-add">
+          <div class="sub-title">新增参训人员</div>
+          <div class="att-add-row">
+            <NInput v-model:value="newAttendee.name" size="small" placeholder="姓名" />
+            <NInput v-model:value="newAttendee.dept" size="small" placeholder="部门" />
+          </div>
+          <div class="att-add-row">
+            <NSelect
+              v-model:value="newAttendee.status"
+              size="small"
+              :options="[
+                { label: '已报名', value: 'ENROLLED' },
+                { label: '已参训', value: 'ATTENDED' },
+                { label: '缺席', value: 'ABSENT' }
+              ]"
+            />
+            <NButton size="small" type="primary" @click="addAttendee">添加到名单</NButton>
+          </div>
+        </div>
+
+        <div class="d-actions">
+          <NButton size="small" @click="openEdit(detail.item)">编辑培训</NButton>
+          <NButton size="small" @click="openTraces(detail.item.id)">操作轨迹</NButton>
+          <NButton
+            v-if="detail.item.status !== 'ENDED' && detail.item.status !== 'ARCHIVED'"
+            size="small"
+            type="success"
+            @click="endTraining(detail.item)"
+          >
+            结束培训
+          </NButton>
+          <NPopconfirm
+            @positive-click="
+              removeTraining(detail.item.id, detail.item.code);
+              detail.show = false;
+            "
+          >
+            <template #trigger>
+              <NButton size="small" type="error">删除培训</NButton>
+            </template>
+            确认删除该培训及其名单？仅影响演示内存数据。
+          </NPopconfirm>
         </div>
       </NDrawerContent>
     </NDrawer>
+
+    <DepthEditModal
+      v-model:show="modalShow"
+      title="编辑培训计划"
+      :fields="editFields"
+      :row="editing"
+      @save="saveTrainingEdit"
+    />
+    <TraceDrawer v-model:show="traceShow" :traces="traceRows" title="培训管理操作轨迹" />
   </AuditPage>
 </template>
 
 <style scoped>
+.d-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--pv-border-soft);
+}
+.att-add {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 12px;
+  border: 1px dashed var(--pv-border-soft);
+  border-radius: var(--pv-radius);
+}
+.att-add-row {
+  display: flex;
+  gap: 8px;
+}
+.sub-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pv-text-2);
+}
 .date-picker-full {
   width: 100%;
 }
@@ -492,14 +764,6 @@ const columns = [
   align-items: center;
   gap: 12px;
   margin-bottom: 12px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

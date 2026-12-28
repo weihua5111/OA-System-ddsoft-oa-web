@@ -643,7 +643,7 @@ export const imStyleVars = {
  * 获取 Naive UI 主题配置
  */
 export function getNaiveThemeConfig(): ThemeConfig {
-  return naiveThemeOverrides;
+  return naiveThemeOverrides as unknown as ThemeConfig;
 }
 
 /**
@@ -669,5 +669,5 @@ export function getDarkThemeConfig(): ThemeConfig {
       tableColorHover: '#303030',
       tableColorStriped: '#262626'
     }
-  };
+  } as unknown as ThemeConfig;
 }

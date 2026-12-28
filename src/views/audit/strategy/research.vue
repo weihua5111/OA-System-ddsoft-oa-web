@@ -4,18 +4,34 @@
 // 研究课题列表（研究领域 / 负责人 / 阶段 / 成果形态 / 状态），领域 / 状态 + 关键词筛选与分页；
 // 成果摘要抽屉、登记课题与提交成果弹窗内存操作。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
-import { stratOpsApi } from '../api/strat-ops-ext-api';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import { c10StratOpsApi, stratOpsApi } from '../api/strat-ops-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import AuditFilterBar from '../components/AuditFilterBar.vue';
+import { exportTableCsv, fileStamp, requireFields } from '../demo/ext/depth-C10';
 import {
   RESEARCH_PHASE_MAP,
   RESEARCH_STATUS_MAP,
   RESEARCH_STATUS_OPTIONS,
+  type ResearchPhase,
   type ResearchStatus,
-  type ResearchTopic
+  type ResearchTopic,
+  type ResearchUpdateCmd
 } from '../demo/ext/strat-ops';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditStrategyResearch' });
 
@@ -141,34 +157,140 @@ function openDetail(item: ResearchTopic): void {
 const registerModal = reactive({
   show: false,
   saving: false,
-  form: { name: '', field: '', ownerName: '', outputForm: '研究报告', summary: '' }
+  editingId: '',
+  form: {
+    name: '',
+    field: '',
+    ownerName: '',
+    outputForm: '研究报告',
+    summary: '',
+    phase: 'PROPOSE' as ResearchPhase,
+    status: 'ONGOING' as ResearchStatus
+  }
 });
 
+function emptyRegister() {
+  return {
+    name: '',
+    field: '',
+    ownerName: '',
+    outputForm: '研究报告',
+    summary: '',
+    phase: 'PROPOSE' as ResearchPhase,
+    status: 'ONGOING' as ResearchStatus
+  };
+}
+
 function openRegister(): void {
-  registerModal.form = { name: '', field: '', ownerName: '', outputForm: '研究报告', summary: '' };
+  registerModal.editingId = '';
+  registerModal.form = emptyRegister();
+  registerModal.show = true;
+}
+
+function openEdit(r: ResearchTopic): void {
+  registerModal.editingId = r.id;
+  registerModal.form = {
+    name: r.name,
+    field: r.field,
+    ownerName: r.ownerName,
+    outputForm: r.outputForm,
+    summary: r.summary,
+    phase: r.phase,
+    status: r.status
+  };
   registerModal.show = true;
 }
 
 async function submitRegister(): Promise<void> {
   const f = registerModal.form;
-  if (!f.name.trim()) {
-    toastError('请填写课题名称');
-    return;
-  }
-  if (!f.field.trim()) {
-    toastError('请填写研究领域');
+  const msg = requireFields([
+    { label: '课题名称', value: f.name },
+    { label: '研究领域', value: f.field }
+  ]);
+  if (msg) {
+    toastError(msg);
     return;
   }
   registerModal.saving = true;
   try {
-    await stratOpsApi.research.create(f);
-    toastOk('研究课题已登记');
+    if (registerModal.editingId) {
+      const cmd: ResearchUpdateCmd = {
+        name: f.name,
+        field: f.field,
+        ownerName: f.ownerName,
+        outputForm: f.outputForm,
+        phase: f.phase,
+        status: f.status,
+        summary: f.summary
+      };
+      await c10StratOpsApi.research.update(registerModal.editingId, cmd);
+      toastOk('课题已更新');
+    } else {
+      await stratOpsApi.research.create({
+        name: f.name,
+        field: f.field,
+        ownerName: f.ownerName,
+        outputForm: f.outputForm,
+        summary: f.summary
+      });
+      toastOk('研究课题已登记');
+    }
     registerModal.show = false;
     await load();
+    if (detail.item && detail.item.id === registerModal.editingId) {
+      const fresh = rows.value.find(r => r.id === registerModal.editingId);
+      if (fresh) detail.item = fresh;
+    }
   } catch (e) {
     toastError(e);
   } finally {
     registerModal.saving = false;
+  }
+}
+
+async function removeTopic(r: ResearchTopic): Promise<void> {
+  try {
+    await c10StratOpsApi.research.remove(r.id);
+    toastOk(`课题 ${r.code} 已删除`);
+    if (detail.item?.id === r.id) detail.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function exportCsv(): Promise<void> {
+  try {
+    const page = await stratOpsApi.research.page({
+      field: query.field || undefined,
+      status: query.status || undefined,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
+    });
+    if (!page.rows.length) {
+      toastError('当前筛选结果为空，无可导出数据');
+      return;
+    }
+    exportTableCsv(
+      `战略研究课题-${fileStamp()}.csv`,
+      [
+        { title: '编号', key: 'code' },
+        { title: '课题名称', key: 'name' },
+        { title: '领域', key: 'field' },
+        { title: '负责人', key: 'ownerName' },
+        { title: '阶段', render: (r: ResearchTopic) => RESEARCH_PHASE_MAP[r.phase] },
+        { title: '成果形态', key: 'outputForm' },
+        { title: '状态', render: (r: ResearchTopic) => RESEARCH_STATUS_MAP[r.status] },
+        { title: '启动', key: 'startedAt' },
+        { title: '交付', key: 'deliveredAt' },
+        { title: '摘要', key: 'summary' }
+      ],
+      page.rows
+    );
+    toastOk(`已按当前筛选导出 ${page.rows.length} 个课题（CSV）`);
+  } catch (e) {
+    toastError(e, '导出失败');
   }
 }
 
@@ -245,13 +367,22 @@ const researchColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 150,
+    width: 220,
     render: (r: ResearchTopic) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑'),
         r.status === 'COMPLETED'
           ? null
-          : h(NButton, { text: true, type: 'warning', size: 'tiny', onClick: () => openSubmit(r) }, () => '提交成果')
+          : h(NButton, { text: true, type: 'warning', size: 'tiny', onClick: () => openSubmit(r) }, () => '提交成果'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeTopic(r) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除课题 ${r.code}？仅作用于演示内存态。`
+          }
+        )
       ])
   }
 ];
@@ -259,6 +390,7 @@ const researchColumns = [
 
 <template>
   <AuditPage title="战略研究" desc="战略课题立项、调研跟踪与成果交付；研究成果摘要与价值建议纳入决策参考">
+    <PageAiAdvice page-key="strategy/research" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -292,6 +424,7 @@ const researchColumns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportCsv">导出 CSV</NButton>
       <NButton size="small" type="primary" @click="openRegister">登记课题</NButton>
     </template>
 
@@ -309,7 +442,9 @@ const researchColumns = [
           :row-key="(r: ResearchTopic) => r.id"
         >
           <template #empty>
-            <NEmpty description="暂无研究课题" size="small" />
+            <NEmpty description="暂无研究课题，可登记立项" size="small">
+              <NButton size="small" type="primary" @click="openRegister">登记课题</NButton>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -388,21 +523,29 @@ const researchColumns = [
           <NEmpty v-else description="暂无处理轨迹" size="small" />
         </div>
         <div class="m-foot">
+          <NButton size="small" @click="detail.show = false">关闭</NButton>
+          <NButton size="small" type="primary" @click="openEdit(detail.item!)">编辑</NButton>
           <NButton
             v-if="detail.item.status !== 'COMPLETED'"
             size="small"
-            type="primary"
+            type="warning"
             @click="openSubmit(detail.item)"
           >
             提交成果
           </NButton>
+          <NPopconfirm :positive-button-props="{ type: 'error' }" @positive-click="removeTopic(detail.item!)">
+            <template #trigger>
+              <NButton size="small" type="error" ghost>删除</NButton>
+            </template>
+            确认删除该课题？仅作用于演示内存态。
+          </NPopconfirm>
         </div>
       </NDrawerContent>
     </NDrawer>
 
-    <!-- 登记课题 -->
+    <!-- 登记 / 编辑课题 -->
     <NDrawer v-model:show="registerModal.show" :width="600" placement="right">
-      <NDrawerContent title="登记研究课题" closable>
+      <NDrawerContent :title="registerModal.editingId ? '编辑研究课题' : '登记研究课题'" closable>
         <div class="form-grid">
           <div class="f-row span2">
             <label>
@@ -426,6 +569,25 @@ const researchColumns = [
             <label>成果形态</label>
             <NSelect v-model:value="registerModal.form.outputForm" size="small" :options="outputOptions" />
           </div>
+          <template v-if="registerModal.editingId">
+            <div class="f-row">
+              <label>研究阶段</label>
+              <NSelect
+                v-model:value="registerModal.form.phase"
+                size="small"
+                :options="
+                  (Object.keys(RESEARCH_PHASE_MAP) as ResearchPhase[]).map(k => ({
+                    label: RESEARCH_PHASE_MAP[k],
+                    value: k
+                  }))
+                "
+              />
+            </div>
+            <div class="f-row">
+              <label>状态</label>
+              <NSelect v-model:value="registerModal.form.status" size="small" :options="RESEARCH_STATUS_OPTIONS" />
+            </div>
+          </template>
           <div class="f-row span2">
             <label>研究摘要</label>
             <NInput v-model:value="registerModal.form.summary" type="textarea" size="small" :rows="3" />
@@ -505,14 +667,6 @@ const researchColumns = [
   border-radius: var(--pv-radius);
   padding: 12px 16px 16px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

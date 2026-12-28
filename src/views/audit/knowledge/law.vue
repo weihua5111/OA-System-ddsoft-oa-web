@@ -3,16 +3,39 @@
 // 法规列表（层级 / 效力状态 + 关键词筛选分页）；详情抽屉含条文目录、条文全文与关联审计事项；
 // 引用计数（引用次数 +1，经 API 双态）；新增法规弹窗。数据出口：talentKnowledgeApi.law。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDatePicker, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDatePicker,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import PanelCard from '../components/PanelCard.vue';
+import AiAdvice from '../components/AiAdvice.vue';
 import { talentKnowledgeApi } from '../api/talent-knowledge-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { c12Advice, downloadCsv, fileStamp, pushTrace } from '../demo/ext/depth-C12';
+import type { DepthTrace } from '../demo/ext/depth-C12';
 import { LAW_LEVEL_MAP, LAW_LEVEL_OPTIONS, LAW_STATUS_MAP } from '../demo/ext/talent-knowledge';
-import type { Law, LawLevel, LawStatus } from '../demo/ext/talent-knowledge';
+import type { Law, LawArticle, LawLevel, LawStatus } from '../demo/ext/talent-knowledge';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'KnowledgeLaw' });
+
+const traces = ref<DepthTrace[]>([]);
+function addTrace(action: string, note?: string): void {
+  pushTrace(traces.value, action, { note });
+}
 
 const loading = ref(false);
 const err = ref('');
@@ -101,27 +124,122 @@ async function openDetail(item: Law): Promise<void> {
   }
 }
 
-async function cite(item: Law): Promise<void> {
+async function refreshDetail(): Promise<void> {
+  if (!detail.item) return;
   try {
-    const count = await talentKnowledgeApi.law.cite(item.id);
-    toastOk(`已引用，当前被引用 ${count} 次`);
-    await load();
-    if (detail.item?.id === item.id) detail.item.citeCount = count;
+    detail.item = await talentKnowledgeApi.law.get(detail.item.id);
   } catch (e) {
     toastError(e);
   }
 }
 
-// ---------------- 新增法规 ----------------
+async function cite(item: Law): Promise<void> {
+  try {
+    const count = await talentKnowledgeApi.law.cite(item.id);
+    addTrace('引用法规', `${item.code} · ${item.name}（累计 ${count} 次）`);
+    toastOk(`已引用，当前被引用 ${count} 次`);
+    await load();
+    await refreshDetail();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function removeLaw(item: Law): Promise<void> {
+  try {
+    await talentKnowledgeApi.law.remove(item.id);
+    addTrace('删除法规', `${item.code} · ${item.name}`);
+    toastOk('法规已删除');
+    if (detail.item?.id === item.id) detail.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function changeStatus(item: Law, status: LawStatus): Promise<void> {
+  try {
+    await talentKnowledgeApi.law.statusSet(item.id, status);
+    addTrace('变更法规效力状态', `${item.code} → ${LAW_STATUS_MAP[status]}`);
+    toastOk(`状态已更新为「${LAW_STATUS_MAP[status]}」`);
+    await load();
+    await refreshDetail();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function exportLaws(): Promise<void> {
+  try {
+    const page = await talentKnowledgeApi.law.page({ ...query, pageNum: 1, pageSize: AUDIT_EXPORT_PAGE_SIZE });
+    if (!page.rows.length) {
+      toastError('当前筛选结果为空，无可导出法规');
+      return;
+    }
+    downloadCsv(
+      `法规库-${fileStamp()}.csv`,
+      ['编号', '法规名称', '发布机关', '层级', '发布日期', '效力状态', '引用次数', '条文数', '关联审计事项'],
+      page.rows.map(l => [
+        l.code,
+        l.name,
+        l.agency,
+        LAW_LEVEL_MAP[l.level],
+        l.publishDate,
+        LAW_STATUS_MAP[l.status],
+        l.citeCount,
+        l.articles.length,
+        l.auditItems.join(' / ')
+      ])
+    );
+    addTrace('导出法规库 CSV', `${page.rows.length} 条（按当前筛选全量）`);
+    toastOk(`已导出 ${page.rows.length} 部法规（CSV，含 BOM）`);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+// ---------------- 新增 / 编辑法规 ----------------
 
 const modal = reactive({
   show: false,
   saving: false,
-  form: { name: '', agency: '', level: 'INTERNAL' as LawLevel, publishDate: '', articleTitle: '', articleContent: '' }
+  id: '',
+  form: {
+    name: '',
+    agency: '',
+    level: 'INTERNAL' as LawLevel,
+    publishDate: '',
+    status: 'ACTIVE' as LawStatus,
+    articleTitle: '',
+    articleContent: ''
+  }
 });
 
 function openCreate(): void {
-  modal.form = { name: '', agency: '', level: 'INTERNAL', publishDate: '', articleTitle: '第一条', articleContent: '' };
+  modal.id = '';
+  modal.form = {
+    name: '',
+    agency: '',
+    level: 'INTERNAL',
+    publishDate: '',
+    status: 'ACTIVE',
+    articleTitle: '第一条',
+    articleContent: ''
+  };
+  modal.show = true;
+}
+
+function openEdit(item: Law): void {
+  modal.id = item.id;
+  modal.form = {
+    name: item.name,
+    agency: item.agency,
+    level: item.level,
+    publishDate: item.publishDate,
+    status: item.status,
+    articleTitle: '',
+    articleContent: ''
+  };
   modal.show = true;
 }
 
@@ -134,28 +252,149 @@ async function submit(): Promise<void> {
     toastError('请选择发布日期');
     return;
   }
-  if (!modal.form.articleContent.trim()) {
+  if (!modal.id && !modal.form.articleContent.trim()) {
     toastError('请填写条文内容，便于检索与引用');
     return;
   }
   modal.saving = true;
   try {
-    await talentKnowledgeApi.law.create({
-      name: modal.form.name,
-      agency: modal.form.agency,
-      level: modal.form.level,
-      publishDate: modal.form.publishDate,
-      articles: [
-        { title: modal.form.articleTitle || '第一条', content: modal.form.articleContent || '条文内容待补充。' }
-      ]
-    });
-    toastOk('法规已登记入库');
+    if (modal.id) {
+      await talentKnowledgeApi.law.update(modal.id, {
+        name: modal.form.name,
+        agency: modal.form.agency,
+        level: modal.form.level,
+        publishDate: modal.form.publishDate,
+        status: modal.form.status
+      });
+      addTrace('编辑法规', modal.form.name);
+      toastOk('法规信息已更新');
+    } else {
+      await talentKnowledgeApi.law.create({
+        name: modal.form.name,
+        agency: modal.form.agency,
+        level: modal.form.level,
+        publishDate: modal.form.publishDate,
+        articles: [
+          { title: modal.form.articleTitle || '第一条', content: modal.form.articleContent || '条文内容待补充。' }
+        ]
+      });
+      addTrace('新增法规', modal.form.name);
+      toastOk('法规已登记入库（演示内存态，刷新复位）');
+    }
     modal.show = false;
     await load();
+    await refreshDetail();
   } catch (e) {
     toastError(e);
   } finally {
     modal.saving = false;
+  }
+}
+
+// ---------------- 条文子表 ----------------
+
+const articleModal = reactive({ show: false, saving: false, index: -1, form: { title: '', content: '' } });
+
+function openArticleCreate(): void {
+  articleModal.index = -1;
+  articleModal.form = { title: '', content: '' };
+  articleModal.show = true;
+}
+
+function openArticleEdit(index: number, art: LawArticle): void {
+  articleModal.index = index;
+  articleModal.form = { title: art.title, content: art.content };
+  articleModal.show = true;
+}
+
+async function submitArticle(): Promise<void> {
+  if (!articleModal.form.title.trim() || !articleModal.form.content.trim()) {
+    toastError('请填写条文标题与内容');
+    return;
+  }
+  if (!detail.item) return;
+  articleModal.saving = true;
+  try {
+    await talentKnowledgeApi.law.articleSave(
+      detail.item.id,
+      { ...articleModal.form },
+      articleModal.index >= 0 ? articleModal.index : undefined
+    );
+    addTrace(
+      articleModal.index >= 0 ? '编辑法规条文' : '新增法规条文',
+      `${detail.item.code} · ${articleModal.form.title}`
+    );
+    toastOk('条文已保存');
+    articleModal.show = false;
+    await refreshDetail();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    articleModal.saving = false;
+  }
+}
+
+async function removeArticle(index: number): Promise<void> {
+  if (!detail.item) return;
+  try {
+    await talentKnowledgeApi.law.articleRemove(detail.item.id, index);
+    addTrace('删除法规条文', detail.item.code);
+    toastOk('条文已删除');
+    await refreshDetail();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+// ---------------- 审计事项子表 ----------------
+
+const itemModal = reactive({ show: false, saving: false, index: -1, value: '' });
+
+function openItemCreate(): void {
+  itemModal.index = -1;
+  itemModal.value = '';
+  itemModal.show = true;
+}
+
+function openItemEdit(index: number, value: string): void {
+  itemModal.index = index;
+  itemModal.value = value;
+  itemModal.show = true;
+}
+
+async function submitItem(): Promise<void> {
+  if (!itemModal.value.trim()) {
+    toastError('请填写审计事项');
+    return;
+  }
+  if (!detail.item) return;
+  itemModal.saving = true;
+  try {
+    await talentKnowledgeApi.law.auditItemSave(
+      detail.item.id,
+      itemModal.value,
+      itemModal.index >= 0 ? itemModal.index : undefined
+    );
+    addTrace(itemModal.index >= 0 ? '编辑审计事项' : '新增审计事项', detail.item.code);
+    toastOk('审计事项已保存');
+    itemModal.show = false;
+    await refreshDetail();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    itemModal.saving = false;
+  }
+}
+
+async function removeItem(index: number): Promise<void> {
+  if (!detail.item) return;
+  try {
+    await talentKnowledgeApi.law.auditItemRemove(detail.item.id, index);
+    addTrace('删除审计事项', detail.item.code);
+    toastOk('审计事项已删除');
+    await refreshDetail();
+  } catch (e) {
+    toastError(e);
   }
 }
 
@@ -191,18 +430,31 @@ const columns: DataTableColumns<Law> = [
   {
     title: '操作',
     key: 'ops',
-    width: 140,
+    width: 230,
     render: (r: Law) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
-        h(NButton, { text: true, type: 'info', size: 'tiny', onClick: () => cite(r) }, () => '引用')
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑'),
+        h(NButton, { text: true, type: 'info', size: 'tiny', onClick: () => cite(r) }, () => '引用'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeLaw(r) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除法规「${r.name}」及其条文？`
+          }
+        )
       ])
   }
 ];
 </script>
 
 <template>
-  <AuditPage title="法规库" desc="法律、行政法规、部门规章与内部制度的条文目录、效力状态及与审计事项的对照关系">
+  <AuditPage
+    title="法规库"
+    desc="法律、行政法规、部门规章与内部制度的条文目录、效力状态及与审计事项的对照关系（演示写操作仅保存在当前页面内存，刷新复位）"
+  >
+    <AiAdvice :advice="c12Advice('knowledge/law')" page-key="knowledge/law" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -236,10 +488,26 @@ const columns: DataTableColumns<Law> = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportLaws">导出 CSV</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增法规</NButton>
     </template>
 
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
+    <div v-if="err" class="err">
+      加载失败：{{ err }}
+      <NButton size="tiny" type="primary" @click="load">重试</NButton>
+    </div>
+
+    <PanelCard title="操作轨迹（当前会话，演示态刷新复位）" class="trace-panel">
+      <NEmpty v-if="!traces.length" description="暂无操作轨迹" size="small" />
+      <div v-for="(t, i) in traces" :key="i" class="trace-list">
+        <div class="trace-item">
+          <span class="trace-at">{{ t.at }}</span>
+          <span class="trace-action">{{ t.action }}</span>
+          <span class="trace-note">{{ t.note }}</span>
+          <span class="trace-op">{{ t.operator }}</span>
+        </div>
+      </div>
+    </PanelCard>
 
     <div class="card">
       <NSpin :show="loading">
@@ -253,7 +521,11 @@ const columns: DataTableColumns<Law> = [
           :row-key="(r: Law) => r.id"
         >
           <template #empty>
-            <NEmpty description="暂无法规记录" size="small" />
+            <NEmpty description="暂无法规记录" size="small">
+              <template #extra>
+                <NButton size="small" type="primary" @click="openCreate">新增法规</NButton>
+              </template>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -269,8 +541,28 @@ const columns: DataTableColumns<Law> = [
     </div>
 
     <!-- 详情抽屉 -->
-    <NDrawer v-model:show="detail.show" :width="620" placement="right">
+    <NDrawer v-model:show="detail.show" :width="640" placement="right">
       <NDrawerContent v-if="detail.item" closable>
+        <template #footer>
+          <div class="drawer-footer">
+            <NButton @click="detail.show = false">关闭</NButton>
+            <NButton type="primary" @click="openEdit(detail.item)">编辑法规</NButton>
+            <NButton type="info" @click="cite(detail.item)">引用 +1</NButton>
+            <NSelect
+              :value="detail.item.status"
+              size="small"
+              style="width: 130px"
+              :options="statusOptions"
+              @update:value="(v: LawStatus) => changeStatus(detail.item!, v)"
+            />
+            <NPopconfirm @positive-click="removeLaw(detail.item)">
+              <template #trigger>
+                <NButton type="error">删除</NButton>
+              </template>
+              确认删除该法规及其条文？
+            </NPopconfirm>
+          </div>
+        </template>
         <div class="d-head">
           <div class="d-name">{{ detail.item.name }}</div>
           <div class="d-meta">
@@ -284,13 +576,29 @@ const columns: DataTableColumns<Law> = [
         </div>
 
         <div class="d-block">
-          <label>条文目录</label>
+          <div class="sub-head">
+            <label>条文目录（{{ detail.item.articles.length }}）</label>
+            <NButton size="tiny" type="primary" @click="openArticleCreate">新增条文</NButton>
+          </div>
           <div v-if="detail.item.articles.length" class="toc">
             <div v-for="(art, i) in detail.item.articles" :key="i" class="toc-row">
               <span class="toc-title">{{ art.title }}</span>
+              <span class="toc-ops">
+                <NButton text type="primary" size="tiny" @click="openArticleEdit(i, art)">编辑</NButton>
+                <NPopconfirm @positive-click="removeArticle(i)">
+                  <template #trigger>
+                    <NButton text type="error" size="tiny">删除</NButton>
+                  </template>
+                  确认删除该条文？
+                </NPopconfirm>
+              </span>
             </div>
           </div>
-          <NEmpty v-else description="暂无条文目录" size="small" />
+          <NEmpty v-else description="暂无条文目录" size="small">
+            <template #extra>
+              <NButton size="tiny" type="primary" @click="openArticleCreate">新增条文</NButton>
+            </template>
+          </NEmpty>
         </div>
 
         <div class="d-block">
@@ -305,31 +613,52 @@ const columns: DataTableColumns<Law> = [
         </div>
 
         <div class="d-block">
-          <label>关联审计事项</label>
+          <div class="sub-head">
+            <label>关联审计事项（{{ detail.item.auditItems.length }}）</label>
+            <NButton size="tiny" type="primary" @click="openItemCreate">新增事项</NButton>
+          </div>
           <div v-if="detail.item.auditItems.length" class="chip-list">
-            <NTag v-for="item in detail.item.auditItems" :key="item" size="small" :bordered="false" type="info">
-              {{ item }}
+            <NTag
+              v-for="(item, i) in detail.item.auditItems"
+              :key="`${item}-${i}`"
+              size="small"
+              :bordered="false"
+              type="info"
+              closable
+              @close="removeItem(i)"
+            >
+              <span class="chip-edit" @click="openItemEdit(i, item)">{{ item }}</span>
             </NTag>
           </div>
-          <div v-else><NEmpty description="暂无关联审计事项" size="small" /></div>
+          <NEmpty v-else description="暂无关联审计事项" size="small">
+            <template #extra>
+              <NButton size="tiny" type="primary" @click="openItemCreate">新增事项</NButton>
+            </template>
+          </NEmpty>
         </div>
       </NDrawerContent>
     </NDrawer>
 
-    <!-- 新增法规弹窗 -->
+    <!-- 新增 / 编辑法规弹窗 -->
     <NDrawer v-model:show="modal.show" :width="560" placement="right">
-      <NDrawerContent title="新增法规" closable>
+      <NDrawerContent :title="modal.id ? '编辑法规信息' : '新增法规'" closable>
         <div class="form-grid">
           <div class="f-row span2">
             <label>
               法规名称
               <i>*</i>
             </label>
-            <NInput v-model:value="modal.form.name" size="small" placeholder="请输入法规名称" />
+            <NInput
+              v-model:value="modal.form.name"
+              size="small"
+              maxlength="80"
+              show-count
+              placeholder="请输入法规名称"
+            />
           </div>
           <div class="f-row">
             <label>发布机关</label>
-            <NInput v-model:value="modal.form.agency" size="small" placeholder="如：集团财务中心" />
+            <NInput v-model:value="modal.form.agency" size="small" maxlength="80" placeholder="如：集团财务中心" />
           </div>
           <div class="f-row">
             <label>法规层级</label>
@@ -346,14 +675,27 @@ const columns: DataTableColumns<Law> = [
               style="width: 100%"
             />
           </div>
-          <div class="f-row">
-            <label>条文标题</label>
-            <NInput v-model:value="modal.form.articleTitle" size="small" placeholder="如：第一条" />
+          <div v-if="modal.id" class="f-row">
+            <label>效力状态</label>
+            <NSelect v-model:value="modal.form.status" size="small" :options="statusOptions" />
           </div>
-          <div class="f-row span2">
-            <label>条文内容</label>
-            <NInput v-model:value="modal.form.articleContent" type="textarea" size="small" :rows="3" />
-          </div>
+          <template v-if="!modal.id">
+            <div class="f-row">
+              <label>条文标题</label>
+              <NInput v-model:value="modal.form.articleTitle" size="small" placeholder="如：第一条" />
+            </div>
+            <div class="f-row span2">
+              <label>条文内容</label>
+              <NInput
+                v-model:value="modal.form.articleContent"
+                type="textarea"
+                size="small"
+                :rows="3"
+                maxlength="1000"
+                show-count
+              />
+            </div>
+          </template>
         </div>
         <template #footer>
           <div class="m-foot">
@@ -363,6 +705,60 @@ const columns: DataTableColumns<Law> = [
         </template>
       </NDrawerContent>
     </NDrawer>
+
+    <!-- 条文弹窗 -->
+    <NModal
+      v-model:show="articleModal.show"
+      preset="card"
+      :title="articleModal.index >= 0 ? '编辑条文' : '新增条文'"
+      style="width: 520px"
+    >
+      <div class="modal-form">
+        <div class="f-row">
+          <label>条文标题</label>
+          <NInput v-model:value="articleModal.form.title" size="small" maxlength="40" placeholder="如：第二十八条" />
+        </div>
+        <div class="f-row align-start">
+          <label>条文内容</label>
+          <NInput
+            v-model:value="articleModal.form.content"
+            type="textarea"
+            size="small"
+            :rows="4"
+            maxlength="1000"
+            show-count
+          />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="articleModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="articleModal.saving" @click="submitArticle">保存</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <!-- 审计事项弹窗 -->
+    <NModal
+      v-model:show="itemModal.show"
+      preset="card"
+      :title="itemModal.index >= 0 ? '编辑审计事项' : '新增审计事项'"
+      style="width: 440px"
+    >
+      <NInput
+        v-model:value="itemModal.value"
+        size="small"
+        maxlength="60"
+        placeholder="如：资金支付授权核对"
+        @keyup.enter="submitItem"
+      />
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="itemModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="itemModal.saving" @click="submitItem">保存</NButton>
+        </div>
+      </template>
+    </NModal>
   </AuditPage>
 </template>
 
@@ -379,14 +775,6 @@ const columns: DataTableColumns<Law> = [
   border-radius: var(--pv-radius);
   padding: 12px 16px 16px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -546,5 +934,74 @@ const columns: DataTableColumns<Law> = [
 .muted {
   font-size: 12px;
   color: var(--pv-muted);
+}
+.sub-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.sub-head label {
+  margin-bottom: 0;
+}
+.toc-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.toc-ops {
+  display: inline-flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.chip-edit {
+  cursor: pointer;
+}
+.drawer-footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.trace-panel {
+  margin-top: 12px;
+}
+.trace-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.trace-item {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--pv-text-2);
+}
+.trace-at {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--pv-muted);
+}
+.trace-action {
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.trace-note {
+  flex: 1;
+  min-width: 120px;
+}
+.trace-op {
+  color: var(--pv-muted);
+}
+.modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.f-row.align-start {
+  align-items: start;
 }
 </style>

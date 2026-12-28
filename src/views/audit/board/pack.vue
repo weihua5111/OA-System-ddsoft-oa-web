@@ -8,12 +8,14 @@ import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import { boardCoreApi } from '../api/board-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import { PACK_STATUS_MAP, PACK_STATUS_OPTIONS, packMaterialToggle } from '../demo/ext/board-core';
+import { PACK_STATUS_MAP, PACK_STATUS_OPTIONS } from '../demo/ext/board-core';
 import type { AuditPack, PackStatus } from '../demo/ext/board-core';
 import PageAiAdvice from '../components/PageAiAdvice.vue';
+import { type DepthField, type DepthRow, DepthRowsEditor } from '../demo/ext/depth-C06';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
+import AuditTraceableMetric from '../components/AuditTraceableMetric.vue';
 
-/** 真实文件下载（Word 兼容 HTML / CSV 等 Blob），禁止 toast 模拟导出 */
+/** 真实文件下载（Word 兼容 HTML / CSV 等 Blob），导出均生成可打开的实际文件 */
 function downloadBlob(filename: string, content: string, mime: string): void {
   const blob = new Blob([content], { type: mime });
   const url = URL.createObjectURL(blob);
@@ -75,6 +77,16 @@ const query = reactive({
 });
 
 const pageCount = computed(() => Math.max(1, Math.ceil(total.value / query.pageSize)));
+// 汇总数直接由当前页源记录派生，避免额外拉取全量列表造成口径与分页展示不一致
+const packSummary = computed(() => {
+  const materials = rows.value.flatMap(r => r.materials);
+  return {
+    total: total.value,
+    submitted: rows.value.filter(r => r.status === 'SUBMITTED').length,
+    readyMaterials: materials.filter(m => m.ready).length,
+    pagePacks: rows.value.length
+  };
+});
 const rangeText = computed(() => {
   if (!total.value) return '共 0 条';
   const start = (query.pageNum - 1) * query.pageSize + 1;
@@ -269,23 +281,46 @@ const confirmMissing = computed(() => confirmItem.value?.materials.filter(m => !
 
 // ---------------- 材料就绪切换（演示态直连内存库，留痕更新时间） ----------------
 
-const materialToggling = ref(false);
+// ---------------- C06：材料清单新增 / 编辑 / 删除 ----------------
 
-async function toggleMaterial(index: number): Promise<void> {
-  const item = detail.item;
-  if (!item || materialToggling.value) return;
-  materialToggling.value = true;
-  try {
-    // api 层不在本次修改范围，演示态直接调用 demo 写函数；后台态由对应接口承接
-    const updated = packMaterialToggle(item.id, index);
-    detail.item = { ...updated, materials: [...updated.materials] };
-    toastOk('材料就绪状态已更新并留痕');
-    await load();
-  } catch (e) {
-    toastError(e);
-  } finally {
-    materialToggling.value = false;
+const materialFields: DepthField[] = [
+  { key: 'kind', label: '材料类别', type: 'text', required: true, placeholder: '如：审计报告 / 问题清单' },
+  { key: 'title', label: '材料名称', type: 'text', required: true, placeholder: '材料完整名称' },
+  {
+    key: 'ready',
+    label: '就绪状态',
+    type: 'select',
+    required: true,
+    options: [
+      { label: '已就绪', value: true },
+      { label: '待补充', value: false }
+    ]
   }
+];
+
+async function refreshDetail(): Promise<void> {
+  if (!detail.item) return;
+  detail.item = await boardCoreApi.pack.detail(detail.item.id);
+}
+
+async function saveMaterial(payload: DepthRow, index: number | null): Promise<void> {
+  const item = detail.item;
+  if (!item) return;
+  await boardCoreApi.pack.saveMaterial(item.id, index, {
+    kind: String(payload.kind ?? ''),
+    title: String(payload.title ?? ''),
+    ready: Boolean(payload.ready)
+  });
+  toastOk(index === null ? '材料已加入清单（演示内存态）' : '材料已更新（演示内存态）');
+  await Promise.all([refreshDetail(), load()]);
+}
+
+async function removeMaterial(index: number): Promise<void> {
+  const item = detail.item;
+  if (!item) return;
+  await boardCoreApi.pack.removeMaterial(item.id, index);
+  toastOk('材料已从清单删除（演示内存态）');
+  await Promise.all([refreshDetail(), load()]);
 }
 </script>
 
@@ -320,6 +355,36 @@ async function toggleMaterial(index: number): Promise<void> {
     </template>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
+
+    <div class="pack-trace">
+      <AuditTraceableMetric
+        label="审计包总数"
+        :value="packSummary.total"
+        unit="个"
+        scope="当前筛选条件下审计包台账条目数，取自分页记录 total 字段"
+        source-to="/audit/board/pack"
+        owner="审计与风控部（董事会审计包归集）"
+        note="按状态与关键词筛选后同步变化，逐包明细见下方清单"
+      />
+      <AuditTraceableMetric
+        label="已提交数"
+        :value="packSummary.submitted"
+        unit="个"
+        scope="当前页审计包中 status 为 SUBMITTED 的数量，随筛选与分页变化"
+        source-to="/audit/board/pack"
+        owner="审计与风控部（董事会审计包归集）"
+        note="提交时间见审计包详情 submittedAt 字段"
+      />
+      <AuditTraceableMetric
+        label="材料齐备数"
+        :value="packSummary.readyMaterials"
+        unit="份"
+        :scope="`当前页 ${packSummary.pagePacks} 个审计包材料清单中 ready=true 的材料份数`"
+        source-to="/audit/board/pack"
+        owner="审计与风控部（董事会审计包归集）"
+        note="逐份材料标题与更新时间见详情抽屉 materials 清单"
+      />
+    </div>
 
     <div class="card">
       <NSpin :show="loading">
@@ -409,29 +474,30 @@ async function toggleMaterial(index: number): Promise<void> {
 
         <div class="d-block">
           <label>材料清单（{{ detail.item.materials.length }}）</label>
-          <div v-for="(m, idx) in detail.item.materials" :key="m.kind + m.title" class="material-row">
-            <div class="material-top">
-              <span class="material-kind">{{ m.kind }}</span>
-              <span class="material-ops">
-                <NTag size="tiny" :bordered="false" :type="m.ready ? 'success' : 'warning'">
-                  {{ m.ready ? '已就绪' : '待补充' }}
-                </NTag>
-                <NButton
-                  size="tiny"
-                  text
-                  :type="m.ready ? 'warning' : 'primary'"
-                  :loading="materialToggling"
-                  :disabled="detail.item.status === 'SUBMITTED'"
-                  @click="toggleMaterial(idx)"
-                >
-                  {{ m.ready ? '取消就绪' : '标记就绪' }}
-                </NButton>
-              </span>
-            </div>
-            <div class="material-title">{{ m.title }}</div>
-            <div class="material-time">更新于 {{ m.updatedAt }}</div>
+          <DepthRowsEditor
+            :rows="detail.item.materials"
+            :fields="materialFields"
+            title="审计包材料"
+            add-label="新增材料"
+            empty-text="暂无材料，点击「新增材料」维护审计包清单"
+            :can-add="detail.item.status !== 'SUBMITTED'"
+            :can-edit="detail.item.status !== 'SUBMITTED'"
+            :can-delete="detail.item.status !== 'SUBMITTED'"
+            :on-save="saveMaterial"
+            :on-remove="removeMaterial"
+          />
+          <div v-if="detail.item.status === 'SUBMITTED'" class="locked-tip">
+            审计包已提交，材料清单锁定；如需变更请先撤回提交（演示态可在列表操作中处理）。
           </div>
         </div>
+        <template #footer>
+          <div class="drawer-foot">
+            <NButton v-if="detail.item" size="small" secondary @click="exportPackWord(detail.item)">
+              导出审计包（Word）
+            </NButton>
+            <NButton size="small" type="primary" @click="detail.show = false">关闭</NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
 
@@ -469,6 +535,12 @@ async function toggleMaterial(index: number): Promise<void> {
 </template>
 
 <style scoped>
+.pack-trace {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
 .filters {
   display: flex;
   flex-wrap: wrap;
@@ -481,14 +553,6 @@ async function toggleMaterial(index: number): Promise<void> {
   border-radius: var(--pv-radius);
   padding: 12px 16px 16px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -569,6 +633,17 @@ async function toggleMaterial(index: number): Promise<void> {
 }
 .d-actions {
   margin-top: 10px;
+}
+.drawer-foot {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.locked-tip {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--pv-warning);
 }
 .material-ops {
   display: inline-flex;

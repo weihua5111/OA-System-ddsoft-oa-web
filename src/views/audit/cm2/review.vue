@@ -22,11 +22,23 @@ import {
 } from 'naive-ui';
 import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import '../demo/ext/depth-advice-C02';
 import PanelCard from '../components/PanelCard.vue';
 import LightTag from '../components/LightTag.vue';
 import { cm2CoreApi } from '../api/cm2-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import type { CompReview, OpinionType, ReviewType, ScopeRule } from '../demo/ext/cm2-core';
+import { cm2State } from '../demo/ext/cm2-core';
+import type { CompReview, OpinionType, ReviewMaterial, ReviewType, ScopeRule } from '../demo/ext/cm2-core';
+import {
+  DepthEditModal,
+  type DepthField,
+  TraceDrawer,
+  addTrace,
+  genId,
+  traceKey,
+  useC02Depth
+} from '../demo/ext/depth-C02';
 
 defineOptions({ name: 'Cm2Review' });
 
@@ -189,6 +201,11 @@ async function submitOpinion(): Promise<void> {
       clauseRef: detail.clauseRef.trim(),
       riskPoint: detail.riskPoint.trim()
     });
+    addTrace(
+      traceKey('cm2-review', detail.item.id),
+      '出具合规意见',
+      `${detail.opinion}：${detail.opinionText.trim().slice(0, 80)}`
+    );
     toastOk('合规意见已出具并留痕');
     detail.show = false;
     await load();
@@ -256,6 +273,7 @@ async function registerReceipt(): Promise<void> {
   if (!detail.item) return;
   try {
     const no = await cm2CoreApi.review.receipt(detail.item.id);
+    addTrace(traceKey('cm2-review', detail.item.id), '登记回执', `回执编号 ${no}`);
     toastOk(`回执已登记：${no}`);
     await load();
   } catch (e) {
@@ -267,6 +285,7 @@ async function acceptReview(): Promise<void> {
   if (!detail.item) return;
   try {
     await cm2CoreApi.review.accept(detail.item.id);
+    addTrace(traceKey('cm2-review', detail.item.id), '受理审查', '状态变更为审查中，SLA 开始计算');
     toastOk('已受理，进入审查');
     detail.show = false;
     await load();
@@ -280,6 +299,8 @@ async function acceptReview(): Promise<void> {
 async function toggleRule(id: string): Promise<void> {
   try {
     await cm2CoreApi.review.scopeToggle(id);
+    const rule = cm2State.scopeRules.find(x => x.id === id);
+    addTrace(traceKey('cm2-scope', id), rule?.enabled ? '停用咨询规则' : '启用咨询规则', rule?.name || id);
     await load();
   } catch (e) {
     toastError(e);
@@ -307,6 +328,166 @@ const opinionOptions: Array<{ label: string; value: OpinionType }> = [
   { label: '附条件', value: '附条件' },
   { label: '不通过', value: '不通过' }
 ];
+
+// ---------------- C02 深度：审查事项 / 范围规则维护、轨迹 ----------------
+
+const REVIEW_EXPORT_COLUMNS = [
+  { title: '编号', key: 'no' },
+  { title: '标题', key: 'title' },
+  { title: '类型', key: 'type' },
+  { title: '单位', key: 'unit' },
+  { title: '强制咨询', format: (r: CompReview) => (r.mandatory ? '是' : '否') },
+  { title: '提交时间', key: 'submitAt' },
+  { title: '状态', key: 'status' },
+  { title: '意见类型', key: 'opinion' },
+  { title: '回执编号', key: 'receiptNo' }
+];
+
+const reviewDepth = useC02Depth<CompReview>({
+  entity: 'cm2-review',
+  label: '合规审查事项',
+  stateList: cm2State.reviews,
+  baseName: '合规审查台账',
+  wordTitle: '合规审查台账（全量）',
+  columns: REVIEW_EXPORT_COLUMNS,
+  fetchAll: () => cm2CoreApi.review.list({}),
+  reload: load
+});
+
+const scopeDepth = useC02Depth<ScopeRule>({
+  entity: 'cm2-scope',
+  label: '强制咨询规则',
+  stateList: cm2State.scopeRules,
+  baseName: '强制咨询范围规则',
+  wordTitle: '强制咨询范围规则',
+  columns: [
+    { title: '规则', key: 'name' },
+    { title: '类型', key: 'type' },
+    { title: '触发阈值', key: 'threshold' },
+    { title: '说明', key: 'note' },
+    { title: '启用', format: (s: ScopeRule) => (s.enabled ? '是' : '否') }
+  ],
+  reload: load
+});
+
+const reviewFields: DepthField[] = [
+  { key: 'no', label: '审查编号', required: true },
+  { key: 'title', label: '审查事项', required: true, full: true },
+  { key: 'unit', label: '报送单位', required: true },
+  { key: 'type', label: '审查类型', type: 'select', options: reviewTypes.map(t => ({ label: t, value: t })) },
+  { key: 'submitAt', label: '提交日期', type: 'date', required: true },
+  { key: 'dueAt', label: 'SLA 截止', type: 'date', required: true },
+  { key: 'mandatory', label: '强制咨询', type: 'switch' }
+];
+
+const scopeFields: DepthField[] = [
+  { key: 'name', label: '规则名称', required: true, full: true },
+  { key: 'type', label: '适用类型', type: 'select', options: reviewTypes.map(t => ({ label: t, value: t })) },
+  { key: 'threshold', label: '触发阈值', required: true, placeholder: '如：金额 ≥ 5000 万元' },
+  { key: 'enabled', label: '立即启用', type: 'switch' },
+  { key: 'note', label: '规则说明', type: 'textarea', full: true }
+];
+
+function saveReview(form: Record<string, unknown>): void {
+  const isEdit = Boolean(reviewDepth.editing.value);
+  const id = reviewDepth.editing.value?.id || genId('CM2-RV');
+  const base: CompReview = reviewDepth.editing.value || {
+    id,
+    no: '',
+    title: '',
+    unit: '',
+    type: '重大决策',
+    mandatory: false,
+    submitAt: '',
+    dueAt: '',
+    overdue: false,
+    status: '待受理',
+    opinion: '',
+    materials: [],
+    opinionText: '',
+    clauseRef: '',
+    riskPoint: '',
+    receiptNo: ''
+  };
+  const row: CompReview = {
+    ...base,
+    id,
+    no: String(form.no || base.no || id),
+    title: String(form.title || ''),
+    unit: String(form.unit || ''),
+    type: (form.type as ReviewType) || base.type,
+    mandatory: Boolean(form.mandatory),
+    submitAt: String(form.submitAt || dayjs().format('YYYY-MM-DD')),
+    dueAt: String(form.dueAt || dayjs().add(5, 'day').format('YYYY-MM-DD'))
+  };
+  const idx = cm2State.reviews.findIndex(x => x.id === id);
+  if (idx >= 0) cm2State.reviews[idx] = row;
+  else cm2State.reviews.unshift(row);
+  addTrace(traceKey('cm2-review', id), isEdit ? '编辑审查事项' : '新增审查事项', `${row.no}「${row.title}」`);
+  toastOk(isEdit ? '审查事项已更新（演示内存态）' : '审查事项已登记（演示内存态）');
+  reviewDepth.modalShow.value = false;
+  load();
+}
+
+function saveScope(form: Record<string, unknown>): void {
+  const isEdit = Boolean(scopeDepth.editing.value);
+  const id = scopeDepth.editing.value?.id || genId('CM2-SC');
+  const row: ScopeRule = {
+    id,
+    name: String(form.name || ''),
+    type: (form.type as ReviewType) || '重大决策',
+    enabled: Boolean(form.enabled),
+    threshold: String(form.threshold || ''),
+    note: String(form.note || '')
+  };
+  const idx = cm2State.scopeRules.findIndex(x => x.id === id);
+  if (idx >= 0) cm2State.scopeRules[idx] = row;
+  else cm2State.scopeRules.unshift(row);
+  addTrace(traceKey('cm2-scope', id), isEdit ? '编辑咨询规则' : '新增咨询规则', row.name);
+  toastOk(isEdit ? '规则已更新（演示内存态）' : '规则已新增（演示内存态）');
+  scopeDepth.modalShow.value = false;
+  load();
+}
+
+// 材料清单子表维护
+const newMaterial = ref('');
+
+function syncMaterials(item: CompReview): void {
+  const stored = cm2State.reviews.find(x => x.id === item.id);
+  if (stored) stored.materials = item.materials.map(m => ({ ...m }));
+}
+
+function addMaterial(): void {
+  const item = detail.item;
+  if (!item) return;
+  const name = newMaterial.value.trim();
+  if (!name) {
+    toastError('请输入材料名称');
+    return;
+  }
+  const material: ReviewMaterial = { name, ready: false };
+  item.materials.push(material);
+  syncMaterials(item);
+  addTrace(traceKey('cm2-review', item.id), '新增审查材料', name);
+  newMaterial.value = '';
+}
+
+function toggleMaterial(index: number): void {
+  const item = detail.item;
+  if (!item) return;
+  const m = item.materials[index];
+  m.ready = !m.ready;
+  syncMaterials(item);
+  addTrace(traceKey('cm2-review', item.id), m.ready ? '标记材料齐备' : '标记材料缺件', m.name);
+}
+
+function removeMaterial(index: number): void {
+  const item = detail.item;
+  if (!item) return;
+  const [removed] = item.materials.splice(index, 1);
+  syncMaterials(item);
+  addTrace(traceKey('cm2-review', item.id), '移除审查材料', removed.name);
+}
 
 function reviewStatusTone(status: CompReview['status']): 'red' | 'green' | 'info' | 'neutral' {
   if (status === '超时') return 'red';
@@ -358,9 +539,26 @@ const reviewColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 80,
+    width: 220,
+    fixed: 'right' as const,
     render: (r: CompReview) =>
-      h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情')
+      h('div', { class: 'ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => reviewDepth.openEdit(r) }, () => '编辑'),
+        h(
+          NButton,
+          { text: true, type: 'primary', size: 'tiny', onClick: () => reviewDepth.openTraces(r.id) },
+          () => '轨迹'
+        ),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => reviewDepth.remove(r.id, r.no) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除审查事项「${r.title}」？仅影响演示内存数据。`
+          }
+        )
+      ])
   }
 ];
 
@@ -372,17 +570,38 @@ const scopeColumns = [
   {
     title: '启用',
     key: 'enabled',
-    width: 90,
+    width: 80,
     render: (s: ScopeRule) => h(NSwitch, { value: s.enabled, size: 'small', 'onUpdate:value': () => toggleRule(s.id) })
+  },
+  {
+    title: '操作',
+    key: 'ops',
+    width: 140,
+    fixed: 'right' as const,
+    render: (s: ScopeRule) =>
+      h('div', { class: 'ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => scopeDepth.openEdit(s) }, () => '编辑'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => scopeDepth.remove(s.id, s.name) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除规则「${s.name}」？仅影响演示内存数据。`
+          }
+        )
+      ])
   }
 ];
 </script>
 
 <template>
   <AuditPage title="合规审查与强制咨询" desc="重大决策、规章制度、重大合同与境外项目合规审查及强制咨询范围管理">
+    <PageAiAdvice page-key="cm2/review" />
     <template #actions>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-      <NButton size="small" @click="exportLedger">审查台账（CSV）</NButton>
+      <NButton size="small" @click="exportLedger">导出 CSV</NButton>
+      <NButton size="small" @click="reviewDepth.exportWordAll">导出 Word 台账</NButton>
+      <NButton size="small" type="primary" @click="reviewDepth.openCreate">新增审查事项</NButton>
     </template>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
@@ -409,7 +628,11 @@ const scopeColumns = [
 
       <NTabs v-model:value="activeTab" type="line">
         <NTabPane v-for="t in reviewTypes" :key="t" :name="t" :tab="t">
-          <PanelCard :title="`${t}审查`" :extra="`${filtered.length} 件`">
+          <PanelCard :title="`${t}审查`">
+            <template #extra>
+              <span class="panel-count">{{ filtered.length }} 件</span>
+              <NButton size="tiny" type="primary" @click="reviewDepth.openCreate">新增</NButton>
+            </template>
             <NDataTable
               class="dt"
               :columns="reviewColumns"
@@ -421,14 +644,22 @@ const scopeColumns = [
               :row-class-name="(r: CompReview) => (r.overdue ? 'overdue-row' : '')"
             >
               <template #empty>
-                <NEmpty description="暂无该类审查事项" size="small" />
+                <NEmpty description="暂无该类审查事项，可登记新的审查申请" size="small">
+                  <template #extra>
+                    <NButton size="small" type="primary" @click="reviewDepth.openCreate">新增审查事项</NButton>
+                  </template>
+                </NEmpty>
               </template>
             </NDataTable>
           </PanelCard>
         </NTabPane>
 
         <NTabPane name="scope" tab="强制咨询范围">
-          <PanelCard title="强制咨询规则" extra="启用后对应事项签约 / 上会前必经合规审查">
+          <PanelCard title="强制咨询规则">
+            <template #extra>
+              <span class="panel-count">启用后对应事项签约 / 上会前必经合规审查</span>
+              <NButton size="tiny" type="primary" @click="scopeDepth.openCreate">新增规则</NButton>
+            </template>
             <NDataTable
               class="dt"
               :columns="scopeColumns"
@@ -439,7 +670,11 @@ const scopeColumns = [
               :row-key="(s: ScopeRule) => s.id"
             >
               <template #empty>
-                <NEmpty description="暂无强制咨询规则" size="small" />
+                <NEmpty description="暂无强制咨询规则，可按事项类型与金额阈值配置" size="small">
+                  <template #extra>
+                    <NButton size="small" type="primary" @click="scopeDepth.openCreate">新增规则</NButton>
+                  </template>
+                </NEmpty>
               </template>
             </NDataTable>
           </PanelCard>
@@ -483,13 +718,29 @@ const scopeColumns = [
           <span class="mono">提交 {{ detail.item.submitAt }}</span>
         </div>
 
-        <div class="box-title">材料清单</div>
+        <div class="box-title">材料清单（{{ detail.item.materials.length }}）</div>
         <ul class="material-list">
-          <li v-for="m in detail.item.materials" :key="m.name" :class="{ missing: !m.ready }">
-            <span>{{ m.name }}</span>
-            <LightTag :tone="m.ready ? 'green' : 'red'" :text="m.ready ? '齐备' : '缺件'" />
+          <li v-for="(m, idx) in detail.item.materials" :key="`${m.name}-${idx}`" :class="{ missing: !m.ready }">
+            <span class="material-name">{{ m.name }}</span>
+            <span class="material-ops">
+              <NButton size="tiny" text :type="m.ready ? 'warning' : 'success'" @click="toggleMaterial(idx)">
+                {{ m.ready ? '标记缺件' : '标记齐备' }}
+              </NButton>
+              <NButton size="tiny" text type="error" @click="removeMaterial(idx)">移除</NButton>
+              <LightTag :tone="m.ready ? 'green' : 'red'" :text="m.ready ? '齐备' : '缺件'" />
+            </span>
           </li>
         </ul>
+        <NEmpty v-if="!detail.item.materials.length" description="暂无材料，可在下方补充审查材料清单" size="small" />
+        <div class="material-add">
+          <NInput
+            v-model:value="newMaterial"
+            size="small"
+            placeholder="新增材料名称，如：法律意见书 / 风险评估报告"
+            @keyup.enter="addMaterial"
+          />
+          <NButton size="small" type="primary" @click="addMaterial">添加材料</NButton>
+        </div>
 
         <div class="box-title">承办意见</div>
         <div class="form-grid">
@@ -530,6 +781,19 @@ const scopeColumns = [
 
         <template #footer>
           <div class="m-foot">
+            <NButton size="small" @click="reviewDepth.openEdit(detail.item)">编辑事项</NButton>
+            <NButton size="small" @click="reviewDepth.openTraces(detail.item.id)">操作轨迹</NButton>
+            <NPopconfirm
+              @positive-click="
+                reviewDepth.remove(detail.item.id, detail.item.no);
+                detail.show = false;
+              "
+            >
+              <template #trigger>
+                <NButton size="small" type="error">删除</NButton>
+              </template>
+              确认删除该审查事项？仅影响演示内存数据。
+            </NPopconfirm>
             <NPopconfirm v-if="detail.item.status === '待受理'" @positive-click="acceptReview">
               <template #trigger>
                 <NButton size="small">受理</NButton>
@@ -608,10 +872,62 @@ const scopeColumns = [
         </div>
       </template>
     </NModal>
+
+    <DepthEditModal
+      v-model:show="reviewDepth.modalShow.value"
+      :title="reviewDepth.editing.value ? '编辑审查事项' : '新增审查事项'"
+      :fields="reviewFields"
+      :row="reviewDepth.editing.value"
+      @save="saveReview"
+    />
+    <DepthEditModal
+      v-model:show="scopeDepth.modalShow.value"
+      :title="scopeDepth.editing.value ? '编辑咨询规则' : '新增咨询规则'"
+      :fields="scopeFields"
+      :row="scopeDepth.editing.value"
+      @save="saveScope"
+    />
+    <TraceDrawer
+      v-model:show="reviewDepth.traceShow.value"
+      :traces="reviewDepth.traceRows.value"
+      title="合规审查操作轨迹"
+    />
+    <TraceDrawer
+      v-model:show="scopeDepth.traceShow.value"
+      :traces="scopeDepth.traceRows.value"
+      title="咨询规则操作轨迹"
+    />
   </AuditPage>
 </template>
 
 <style scoped>
+.ops {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.panel-count {
+  font-size: 11px;
+  color: var(--pv-muted);
+  white-space: nowrap;
+}
+.material-name {
+  flex: 1;
+  min-width: 0;
+}
+.material-ops {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+.material-add {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
 .stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -639,14 +955,6 @@ const scopeColumns = [
 .stat-label {
   font-size: 12px;
   color: var(--pv-muted);
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

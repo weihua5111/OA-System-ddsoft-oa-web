@@ -3,15 +3,28 @@
 // 20261225-chenweihua：企业全景画像（W32-01/02/03/04，R1 §1.1）：六维 Tab + 画像概览三卡（经营概览/健康度预警/重大投资）。
 // 依赖：api-grc.ts（演示/接口双态）；被依赖：导航「画像与情报」；GRC 驾驶舱无直接依赖。
 // 约束：画像数据均来自既有域/情报表聚合，展示层不做二次口径计算；健康度等级与亮灯取 W29-05 结果。
-import { computed, h, onMounted, ref } from 'vue';
-import { NButton, NDataTable, NEmpty, NSelect, NSpin, NTabPane, NTabs } from 'naive-ui';
+import { computed, h, onMounted, reactive, ref } from 'vue';
+import {
+  NButton,
+  NDataTable,
+  NEmpty,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTabPane,
+  NTabs
+} from 'naive-ui';
 import AuditPage from './components/AuditPage.vue';
 import PanelCard from './components/PanelCard.vue';
 import LightTag from './components/LightTag.vue';
 import RiskBar from './components/RiskBar.vue';
 import AiAdvice from './components/AiAdvice.vue';
 import { grcApi } from './api-grc';
-import { errText } from './feedback';
+import { errText, toastError, toastOk } from './feedback';
+import { downloadWord, escapeHtml, fileStamp } from './demo/ext/depth-C06';
 import type { AiAdviceData, EnterpriseProfile } from './types-grc';
 
 const loading = ref(false);
@@ -106,6 +119,123 @@ const scorecardColumns = scorecardCols.map((title, idx) => ({
   minWidth: 118,
   render: (row: Array<string | number>) => h('span', { class: 'num' }, String(row[idx]))
 }));
+
+// ---------------- C06：关注点 / 领导标签维护 + 画像导出 ----------------
+
+const concernModal = reactive({ show: false, saving: false, text: '' });
+
+function openConcernCreate(): void {
+  concernModal.text = '';
+  concernModal.show = true;
+}
+
+async function submitConcern(): Promise<void> {
+  const ent = cur.value;
+  if (!ent) return;
+  if (!concernModal.text.trim()) {
+    toastError('请填写关注点内容');
+    return;
+  }
+  concernModal.saving = true;
+  try {
+    await grcApi.profile.addConcern(ent.id, concernModal.text.trim());
+    toastOk('体检关注点已追加（演示内存态，刷新复位）');
+    concernModal.show = false;
+  } catch (e) {
+    toastError(e);
+  } finally {
+    concernModal.saving = false;
+  }
+}
+
+async function removeConcern(index: number): Promise<void> {
+  const ent = cur.value;
+  if (!ent) return;
+  try {
+    await grcApi.profile.removeConcern(ent.id, index);
+    toastOk('关注点已删除（演示内存态）');
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+const tagModal = reactive({
+  show: false,
+  saving: false,
+  leaderName: '',
+  form: { dim: '业绩', tag: '', score: 80 }
+});
+
+function openTagCreate(leaderName: string): void {
+  tagModal.leaderName = leaderName;
+  tagModal.form = { dim: '业绩', tag: '', score: 80 };
+  tagModal.show = true;
+}
+
+async function submitTag(): Promise<void> {
+  const ent = cur.value;
+  if (!ent) return;
+  if (!tagModal.form.tag.trim()) {
+    toastError('请填写标签内容');
+    return;
+  }
+  tagModal.saving = true;
+  try {
+    await grcApi.profile.addTag(ent.id, tagModal.leaderName, { ...tagModal.form, tag: tagModal.form.tag.trim() });
+    toastOk(`已为 ${tagModal.leaderName} 追加标签（演示内存态）`);
+    tagModal.show = false;
+  } catch (e) {
+    toastError(e);
+  } finally {
+    tagModal.saving = false;
+  }
+}
+
+async function removeTag(leaderName: string, index: number): Promise<void> {
+  const ent = cur.value;
+  if (!ent) return;
+  try {
+    await grcApi.profile.removeTag(ent.id, leaderName, index);
+    toastOk('领导标签已删除（演示内存态）');
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+function exportProfileWord(): void {
+  const ent = cur.value;
+  if (!ent) {
+    toastError('请先选择企业');
+    return;
+  }
+  const c = ent.checkup;
+  const body = `
+    <h2>${escapeHtml(ent.name)} 企业全景画像（演示导出）</h2>
+    <p>导出时间：${new Date().toLocaleString('zh-CN', { hour12: false })}；数据来源：前端演示内存态，刷新复位。</p>
+    <h3>一、健康度体检</h3>
+    <p>综合得分 <b>${c.score}</b>（${escapeHtml(c.grade)}），红灯 ${c.red} 项 / 黄灯 ${c.yellow} 项 / 绿灯 ${c.green} 项。</p>
+    <ul>${c.concerns.map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ul>
+    <h3>二、企业领导者标签</h3>
+    ${ent.leaders
+      .map(
+        l =>
+          `<p><b>${escapeHtml(l.name)}（${escapeHtml(l.position)}）</b></p><ul>${l.tags
+            .map(t => `<li>${escapeHtml(t.dim)}：${escapeHtml(t.tag)}（${t.score}）</li>`)
+            .join('')}</ul>`
+      )
+      .join('')}
+    <h3>三、年度成绩单</h3>
+    <table border="1" cellspacing="0" cellpadding="4"><thead><tr>${scorecardCols
+      .map(x => `<th>${escapeHtml(x)}</th>`)
+      .join('')}</tr></thead><tbody>${scorecardRows.value
+      .map(r => `<tr>${r.map(x => `<td>${escapeHtml(String(x))}</td>`).join('')}</tr>`)
+      .join('')}</tbody></table>
+    <h3>四、社会责任</h3>
+    <p>就业 ${escapeHtml(ent.esg.employment)}；税收 ${escapeHtml(ent.esg.tax)}；公益 ${escapeHtml(ent.esg.charity)}；安全事故 ${ent.esg.safetyAccident} 起；环保处罚 ${ent.esg.envPenalty} 起；${escapeHtml(ent.esg.energy)}。</p>
+  `;
+  downloadWord(`企业全景画像-${ent.name}-${fileStamp()}.doc`, `${ent.name} 全景画像`, body);
+  toastOk('画像 Word 已导出（基于当前企业全量数据）');
+}
 </script>
 
 <template>
@@ -121,6 +251,7 @@ const scorecardColumns = scorecardCols.map((title, idx) => ({
         :options="options"
         placeholder="选择企业"
       />
+      <NButton size="small" @click="exportProfileWord">导出画像（Word）</NButton>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
@@ -201,9 +332,18 @@ const scorecardColumns = scorecardCols.map((title, idx) => ({
                 <span>黄 {{ cur.checkup.yellow }}</span>
                 <span>绿 {{ cur.checkup.green }}</span>
               </div>
-              <ul class="concerns">
-                <li v-for="c in cur.checkup.concerns" :key="c">{{ c }}</li>
+              <ul class="concerns concern-edit">
+                <li v-for="(c, idx) in cur.checkup.concerns" :key="`${c}-${idx}`">
+                  <span>{{ c }}</span>
+                  <NPopconfirm @positive-click="removeConcern(idx)">
+                    <template #trigger>
+                      <NButton size="tiny" text type="error">删除</NButton>
+                    </template>
+                    确认删除该关注点？（演示内存态）
+                  </NPopconfirm>
+                </li>
               </ul>
+              <NButton size="tiny" dashed block @click="openConcernCreate">追加关注点</NButton>
             </div>
           </PanelCard>
 
@@ -310,11 +450,24 @@ const scorecardColumns = scorecardCols.map((title, idx) => ({
                     </span>
                   </div>
                   <div class="checkup-r">
-                    <span class="block-h">关注点（亮红灯/黄灯事项）</span>
-                    <ul class="concerns">
-                      <li v-for="c in cur.checkup.concerns" :key="c">{{ c }}</li>
+                    <div class="block-h-row">
+                      <span class="block-h">关注点（亮红灯/黄灯事项）</span>
+                      <NButton size="tiny" secondary @click="openConcernCreate">追加</NButton>
+                    </div>
+                    <ul class="concerns concern-edit">
+                      <li v-for="(c, idx) in cur.checkup.concerns" :key="`${c}-${idx}`">
+                        <span>{{ c }}</span>
+                        <NPopconfirm @positive-click="removeConcern(idx)">
+                          <template #trigger>
+                            <NButton size="tiny" text type="error">删除</NButton>
+                          </template>
+                          确认删除该关注点？（演示内存态）
+                        </NPopconfirm>
+                      </li>
                     </ul>
-                    <div class="note">阈值三参考与波动率规则在「健康度阈值」页维护，本页只展示结果。</div>
+                    <div class="note">
+                      阈值三参考与波动率规则在「健康度阈值与外部情报」页维护；本页关注点可手工追加/删除（演示内存态，刷新复位）。
+                    </div>
                   </div>
                 </div>
               </div>
@@ -327,14 +480,23 @@ const scorecardColumns = scorecardCols.map((title, idx) => ({
                     <span class="leader-pos">{{ l.position }}</span>
                   </div>
                   <div class="leader-tags">
-                    <div v-for="tg in l.tags" :key="tg.dim" class="lt-item">
+                    <div v-for="(tg, ti) in l.tags" :key="`${tg.dim}-${ti}`" class="lt-item">
                       <span class="lt-dim">{{ tg.dim }}</span>
                       <span class="lt-tag">{{ tg.tag }}</span>
                       <span class="lt-score">{{ tg.score }}</span>
+                      <NPopconfirm @positive-click="removeTag(l.name, ti)">
+                        <template #trigger>
+                          <NButton size="tiny" text type="error">×</NButton>
+                        </template>
+                        确认删除标签「{{ tg.dim }}·{{ tg.tag }}」？（演示内存态）
+                      </NPopconfirm>
                     </div>
+                    <NButton size="tiny" dashed @click="openTagCreate(l.name)">+ 标签</NButton>
                   </div>
                 </div>
-                <div class="note">标签化评估按业绩/素质/能力/廉洁四维度登记，佐证材料随评估记录归档（W32-03）。</div>
+                <div class="note">
+                  标签化评估按业绩/素质/能力/廉洁四维度登记，可在本页追加/删除（演示内存态）；佐证材料随评估记录归档（W32-03）。
+                </div>
               </div>
 
               <!-- 社会责任 -->
@@ -382,6 +544,62 @@ const scorecardColumns = scorecardCols.map((title, idx) => ({
       </template>
       <NEmpty v-else description="暂无企业画像数据" />
     </NSpin>
+
+    <NModal v-model:show="concernModal.show" preset="card" title="追加体检关注点" style="width: 480px">
+      <div class="c06-form">
+        <label>
+          关注点内容
+          <i>*</i>
+        </label>
+        <NInput
+          v-model:value="concernModal.text"
+          type="textarea"
+          :rows="3"
+          placeholder="如：应收账款周转放缓，关注回款风险"
+        />
+      </div>
+      <template #footer>
+        <div class="c06-foot">
+          <NButton size="small" @click="concernModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="concernModal.saving" @click="submitConcern">保存</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <NModal
+      v-model:show="tagModal.show"
+      preset="card"
+      :title="`为 ${tagModal.leaderName} 追加评估标签`"
+      style="width: 480px"
+    >
+      <div class="c06-form">
+        <div class="c06-row">
+          <label>评估维度</label>
+          <NSelect
+            v-model:value="tagModal.form.dim"
+            size="small"
+            :options="['业绩', '素质', '能力', '廉洁'].map(x => ({ label: x, value: x }))"
+          />
+        </div>
+        <div class="c06-row">
+          <label>
+            标签内容
+            <i>*</i>
+          </label>
+          <NInput v-model:value="tagModal.form.tag" size="small" placeholder="如：经营稳健 / 群众认可度高" />
+        </div>
+        <div class="c06-row">
+          <label>评分（0–100）</label>
+          <NInputNumber v-model:value="tagModal.form.score" size="small" :min="0" :max="100" style="width: 100%" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="c06-foot">
+          <NButton size="small" @click="tagModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="tagModal.saving" @click="submitTag">保存</NButton>
+        </div>
+      </template>
+    </NModal>
   </AuditPage>
 </template>
 
@@ -754,5 +972,40 @@ const scorecardColumns = scorecardCols.map((title, idx) => ({
   .checkup {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+.concern-edit li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.block-h-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.c06-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.c06-form label {
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.c06-form label i {
+  color: rgb(var(--error-color));
+  font-style: normal;
+  margin-left: 2px;
+}
+.c06-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.c06-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }
 </style>

@@ -657,6 +657,105 @@ export function docCreate(cmd: {
   return id;
 }
 
+type DocCmd = {
+  title: string;
+  categoryId: string;
+  level: DocLevel;
+  author: string;
+  summary: string;
+  tags: string;
+};
+
+function parseTags(tags: string): string[] {
+  return tags
+    .split(/[,，、]/)
+    .map(t => t.trim())
+    .filter(Boolean);
+}
+
+function findCategory(list: DocCategory[], id: string): DocCategory | undefined {
+  for (const c of list) {
+    if (c.id === id) return c;
+    const hit = findCategory(c.children, id);
+    if (hit) return hit;
+  }
+  return undefined;
+}
+
+function removeCategoryNode(list: DocCategory[], id: string): boolean {
+  const idx = list.findIndex(c => c.id === id);
+  if (idx >= 0) {
+    list.splice(idx, 1);
+    return true;
+  }
+  return list.some(c => removeCategoryNode(c.children, id));
+}
+
+export function docUpdate(id: string, cmd: DocCmd): void {
+  const d = resKnowledgeState.docs.find(x => x.id === id);
+  if (!d) throw new Error('AUD-KB-404 文档不存在');
+  const title = (cmd.title || '').trim();
+  if (!title) throw new Error('AUD-KB-400 文档标题不能为空');
+  const cat = docCategories.flatMap(c => [c, ...c.children]).find(c => c.id === cmd.categoryId);
+  d.title = title;
+  d.categoryId = cmd.categoryId;
+  d.categoryName = cat?.name || d.categoryName;
+  d.level = cmd.level || d.level;
+  d.author = cmd.author || d.author;
+  d.summary = cmd.summary || '';
+  d.tags = parseTags(cmd.tags || '');
+  d.updatedAt = now();
+}
+
+export function docRemove(id: string): void {
+  const idx = resKnowledgeState.docs.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-KB-404 文档不存在');
+  resKnowledgeState.docs.splice(idx, 1);
+}
+
+export function docVersionAdd(id: string, note: string): string {
+  const d = resKnowledgeState.docs.find(x => x.id === id);
+  if (!d) throw new Error('AUD-KB-404 文档不存在');
+  const text = (note || '').trim();
+  if (!text) throw new Error('AUD-KB-400 请填写版本修订说明');
+  const m = d.version.match(/V(\d+)\.(\d+)/);
+  const next = m ? `V${m[1]}.${Number(m[2]) + 1}` : `V${d.history.length + 1}.0`;
+  d.history.unshift({ version: next, date: dayjs().format('YYYY-MM-DD'), note: text });
+  d.version = next;
+  d.updatedAt = now();
+  return next;
+}
+
+export function categorySave(cmd: { id?: string; parentId?: string; name: string }): string {
+  const name = (cmd.name || '').trim();
+  if (!name) throw new Error('AUD-KB-400 分类名称不能为空');
+  if (cmd.id) {
+    const c = findCategory(docCategories, cmd.id);
+    if (!c) throw new Error('AUD-KB-404 分类不存在');
+    c.name = name;
+    return c.id;
+  }
+  const cat: DocCategory = { id: uid('CAT-2026'), name, children: [] };
+  if (cmd.parentId) {
+    const parent = findCategory(docCategories, cmd.parentId);
+    if (!parent) throw new Error('AUD-KB-404 上级分类不存在');
+    parent.children.push(cat);
+  } else {
+    docCategories.push(cat);
+  }
+  return cat.id;
+}
+
+export function categoryRemove(id: string): void {
+  const c = findCategory(docCategories, id);
+  if (!c) throw new Error('AUD-KB-404 分类不存在');
+  if (c.children.length) throw new Error('AUD-KB-409 该分类下存在子分类，请先删除或迁移子分类');
+  if (resKnowledgeState.docs.some(d => d.categoryId === id)) {
+    throw new Error('AUD-KB-409 该分类下仍有文档，请先迁移或删除文档');
+  }
+  removeCategoryNode(docCategories, id);
+}
+
 // ---------------- RAG 问答 ----------------
 
 export function ragSessions(): RagSession[] {
@@ -728,6 +827,14 @@ export function ragFeedback(sessionId: string, messageIndex: number, feedback: '
 
 export function ragRemoveSession(id: string): void {
   resKnowledgeState.sessions = resKnowledgeState.sessions.filter(x => x.id !== id);
+}
+
+export function ragRenameSession(id: string, title: string): void {
+  const s = resKnowledgeState.sessions.find(x => x.id === id);
+  if (!s) throw new Error('AUD-KB-404 会话不存在');
+  const text = (title || '').trim();
+  if (!text) throw new Error('AUD-KB-400 会话名称不能为空');
+  s.title = text.slice(0, 60);
 }
 
 // ---------------- 成果库 ----------------
@@ -829,4 +936,33 @@ export function achievementReject(id: string): void {
   if (a.status === 'PROMOTED') throw new Error('AUD-KB-409 已推广成果不能退回未采纳');
   a.status = 'REJECTED';
   a.adoptionRate = 0;
+}
+
+export function achievementUpdate(
+  id: string,
+  cmd: { type: AchType; title: string; year: number; owner: string; dept: string; valueText: string; summary: string }
+): void {
+  const a = resKnowledgeState.achievements.find(x => x.id === id);
+  if (!a) throw new Error('AUD-KB-404 成果记录不存在');
+  if (a.status !== 'IN_PROGRESS')
+    throw new Error('AUD-KB-409 仅跟进中的成果可编辑；已采纳 / 推广 / 未采纳记录保留留痕');
+  const title = (cmd.title || '').trim();
+  if (!title) throw new Error('AUD-KB-400 成果标题不能为空');
+  a.type = cmd.type || a.type;
+  a.title = title;
+  a.year = Number(cmd.year) || a.year;
+  a.owner = cmd.owner || a.owner;
+  a.dept = cmd.dept || a.dept;
+  a.valueText = cmd.valueText || '';
+  a.summary = cmd.summary || '';
+}
+
+export function achievementRemove(id: string): void {
+  const idx = resKnowledgeState.achievements.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-KB-404 成果记录不存在');
+  const status = resKnowledgeState.achievements[idx].status;
+  if (status === 'ADOPTED' || status === 'PROMOTED') {
+    throw new Error('AUD-KB-409 已采纳 / 已推广成果不可删除，可标记未采纳或保留档案');
+  }
+  resKnowledgeState.achievements.splice(idx, 1);
 }

@@ -16,6 +16,15 @@
 
 import { nextId } from '../core/id';
 import { penSamplePoints } from '../core/specific/geom';
+import { CHART_MATERIAL_META, type ChartMaterialMeta, chartDefaultProps } from '../core/chart/presets';
+import {
+  type B2UiMaterialMeta,
+  B2_UI_MATERIAL_META,
+  BASIC_UI_MATERIAL_META,
+  type BasicUiMaterialMeta,
+  b2UiDefaultProps,
+  basicUiDefaultProps
+} from '../core/ui/meta';
 import type { MaterialCategory, MaterialItem } from '../types/material';
 import type { ComponentSchema, ComponentType } from '../types/schema';
 import type { ComponentStyle } from '../types/paint';
@@ -30,7 +39,8 @@ const ID_PREFIX: Partial<Record<ComponentType, string>> = {
   sticky: 'st',
   frame: 'fr',
   group: 'gp',
-  pen: 'pn'
+  pen: 'pn',
+  chart: 'ch'
 };
 
 /** 中性填充，与浅色/深色主题都不冲突；用户拖入后第一件事通常是改色 */
@@ -103,6 +113,45 @@ function item(
     defaultSize: { ...size },
     create: (left, top) => base({ ...meta, left, top, width: size.width, height: size.height, ...options })
   };
+}
+
+/**
+ * 20261227 STUDIO-AI-02：图表族 12 类素材工厂。
+ * 统一 type='chart'，各自携带对应 chartType 与示例数据；默认 props 来自 core/chart/presets。
+ */
+function chartMaterial(meta: ChartMaterialMeta): MaterialItem {
+  return item(
+    { category: 'chart', name: meta.name, label: meta.label, icon: meta.icon, type: 'chart' },
+    { width: meta.width, height: meta.height },
+    {
+      style: { fill: { type: 'solid', color: FILL_SURFACE, opacity: 1 }, stroke: { color: STROKE_MUTED, width: 1 } },
+      extra: { radius: 8, props: chartDefaultProps(meta.chartType) }
+    }
+  );
+}
+
+/**
+ * 20261227-chenweihua（STUDIO-AI-02-B1-WP2）：Naive UI 常用 B1 组件素材工厂。
+ * 默认 props 来自 core/ui/meta（与 Catalog propsSchema / 渲染器读取同一份默认值）。
+ */
+function basicUiMaterial(meta: BasicUiMaterialMeta): MaterialItem {
+  return item(
+    { category: meta.category, name: meta.name, label: meta.label, icon: meta.icon, type: meta.type },
+    { width: meta.width, height: meta.height },
+    { style: meta.style ?? {}, extra: { props: basicUiDefaultProps(meta.type) } }
+  );
+}
+
+/**
+ * 20261227-chenweihua（STUDIO-AI-02-B2-WP3）：Naive UI B2 缺件素材工厂。
+ * 默认 props 来自 core/ui/meta（b2UiDefaultProps），与 Catalog / 渲染器同一份真源。
+ */
+function b2UiMaterial(meta: B2UiMaterialMeta): MaterialItem {
+  return item(
+    { category: meta.category, name: meta.name, label: meta.label, icon: meta.icon, type: meta.type },
+    { width: meta.width, height: meta.height },
+    { style: meta.style ?? {}, extra: { props: b2UiDefaultProps(meta.type) } }
+  );
 }
 
 /**
@@ -895,6 +944,12 @@ export const MATERIALS: MaterialItem[] = [
     { width: 130, height: 120 },
     { style: { fill: { type: 'solid', color: '#ffe4e6', opacity: 1 }, stroke: { color: '#e11d48', width: 2 } } }
   ),
+  // 图表族（ECharts 统一 chart 组件，12 类 chartType；20261227 STUDIO-AI-02）
+  ...CHART_MATERIAL_META.map(chartMaterial),
+  // Naive UI 常用 B1 组件（28 类；20261227-chenweihua STUDIO-AI-02-B1-WP2）
+  ...BASIC_UI_MATERIAL_META.map(basicUiMaterial),
+  // Naive UI B2 缺件（13 类；20261227-chenweihua STUDIO-AI-02-B2-WP3）
+  ...B2_UI_MATERIAL_META.map(b2UiMaterial),
   // 形状（design/editor 迁移）
   ...BUSINESS_MATERIALS
 ];
@@ -902,8 +957,10 @@ export const MATERIALS: MaterialItem[] = [
 /** 分类显示顺序与标题。融合口径下四类同列，没有"当前模式"这一层过滤 */
 export const MATERIAL_GROUPS: { category: MaterialCategory; label: string }[] = [
   { category: 'basic', label: '基础' },
+  { category: 'display', label: '展示' },
   { category: 'form', label: '表单' },
   { category: 'layout', label: '布局' },
+  { category: 'chart', label: '图表' },
   { category: 'whiteboard', label: '白板' },
   { category: 'shape', label: '形状' },
   { category: 'biz', label: '业务组件' }

@@ -11,15 +11,18 @@ import {
   NDrawerContent,
   NEmpty,
   NInput,
+  NPopconfirm,
   NSelect,
   NSpin,
   NTag
 } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import { procCoreApi } from '../api/proc-core-ext-api';
-import { errText, toastError } from '../feedback';
+import { errText, toastError, toastOk } from '../feedback';
 import type { FlowOption, ProcDeviation, ProcNode, ProcVariant } from '../demo/ext/proc-core';
+import { DepthFormDrawer, DepthTrailTimeline, downloadCsv, uid, useDepthTrail } from '../demo/ext/depth-C09';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditProcMiningView' });
@@ -151,6 +154,208 @@ function detailDeviations(v: ProcVariant): ProcDeviation[] {
   return deviations.value.filter(d => d.flowCode === v.flowCode);
 }
 
+const { trailMap, log: logTrail } = useDepthTrail();
+
+// ---------------- 变体视图配置维护（页面演示内存态，刷新复位） ----------------
+
+const variantModal = reactive({
+  show: false,
+  saving: false,
+  editId: '',
+  model: {
+    variantName: '',
+    flowCode: 'PURCHASE' as ProcVariant['flowCode'],
+    ownerOrg: '',
+    caseCount: 0,
+    ratio: 0,
+    avgDurationMin: 0,
+    abnormal: false,
+    anomalyTag: '正常',
+    eventDate: '',
+    note: ''
+  }
+});
+const variantFields = computed(() => [
+  { key: 'variantName', label: '变体名称', required: true },
+  {
+    key: 'flowCode',
+    label: '所属流程',
+    type: 'select' as const,
+    required: true,
+    options: flowOptions.value.map(f => ({ label: f.name, value: f.code }))
+  },
+  { key: 'ownerOrg', label: '所属单位', required: true },
+  { key: 'caseCount', label: '案例数', type: 'number' as const, min: 0 },
+  { key: 'ratio', label: '占比(%)', type: 'number' as const, min: 0, max: 100 },
+  { key: 'avgDurationMin', label: '平均耗时(分钟)', type: 'number' as const, min: 0 },
+  { key: 'anomalyTag', label: '异常标记' },
+  { key: 'eventDate', label: '事件日期', required: true, placeholder: '2027-01-22' },
+  { key: 'abnormal', label: '标记为异常变体', type: 'switch' as const },
+  { key: 'note', label: '变体说明', type: 'textarea' as const }
+]);
+
+function openVariantCreate(): void {
+  variantModal.editId = '';
+  variantModal.model = {
+    variantName: '',
+    flowCode: (query.flowCode || 'PURCHASE') as ProcVariant['flowCode'],
+    ownerOrg: '',
+    caseCount: 0,
+    ratio: 0,
+    avgDurationMin: 0,
+    abnormal: false,
+    anomalyTag: '正常',
+    eventDate: new Date().toISOString().slice(0, 10),
+    note: ''
+  };
+  variantModal.show = true;
+}
+
+function openVariantEdit(v: ProcVariant): void {
+  variantModal.editId = v.id;
+  variantModal.model = { ...v };
+  variantModal.show = true;
+}
+
+function submitVariant(): void {
+  const m = variantModal.model;
+  if (!m.variantName.trim() || !m.ownerOrg.trim() || !m.eventDate) {
+    toastError('变体名称、所属单位与事件日期必填');
+    return;
+  }
+  if (variantModal.editId) {
+    const target = variants.value.find(x => x.id === variantModal.editId);
+    if (target) Object.assign(target, { ...m, variantName: m.variantName.trim() });
+    logTrail(variantModal.editId, '编辑变体配置', m.variantName);
+    toastOk('变体配置已更新（演示内存态）');
+  } else {
+    const item: ProcVariant = { id: uid('VAR'), ...m, variantName: m.variantName.trim() };
+    variants.value.unshift(item);
+    logTrail(item.id, '新增流程变体', item.variantName);
+    toastOk('变体已新增（演示内存态，刷新复位）');
+  }
+  variantModal.show = false;
+}
+
+function removeVariant(v: ProcVariant): void {
+  variants.value = variants.value.filter(x => x.id !== v.id);
+  logTrail(v.id, '删除变体', v.variantName);
+  if (detail.item?.id === v.id) detail.show = false;
+  toastOk('变体已删除（演示内存态）');
+}
+
+function exportVariantsCsv(): void {
+  const list = filtered.value;
+  if (!list.length) {
+    toastError('当前筛选结果为空，无可导出变体');
+    return;
+  }
+  const n = downloadCsv(
+    `流程挖掘变体-${new Date().toISOString().slice(0, 10)}.csv`,
+    ['变体名称', '流程', '所属单位', '案例数', '占比(%)', '平均耗时(分钟)', '异常标记', '事件日期', '说明'],
+    list.map(v => [
+      v.variantName,
+      flowName(v.flowCode),
+      v.ownerOrg,
+      v.caseCount,
+      v.ratio,
+      v.avgDurationMin,
+      v.anomalyTag,
+      v.eventDate,
+      v.note
+    ])
+  );
+  toastOk(`已导出 ${n} 条变体（CSV，基于当前筛选全量）`);
+}
+
+// ---------------- 节点配置维护 ----------------
+
+const nodeModal = reactive({
+  show: false,
+  saving: false,
+  editName: '',
+  model: { name: '', frequency: 0, avgDurationMin: 0, bottleneck: false, note: '' }
+});
+const nodeFields = [
+  { key: 'name', label: '节点名称', required: true },
+  { key: 'frequency', label: '发生频次', type: 'number' as const, min: 0 },
+  { key: 'avgDurationMin', label: '平均耗时(分钟)', type: 'number' as const, min: 0 },
+  { key: 'bottleneck', label: '标记为瓶颈节点', type: 'switch' as const },
+  { key: 'note', label: '节点说明', type: 'textarea' as const }
+];
+
+function openNodeCreate(): void {
+  nodeModal.editName = '';
+  nodeModal.model = { name: '', frequency: 0, avgDurationMin: 0, bottleneck: false, note: '' };
+  nodeModal.show = true;
+}
+
+function openNodeEdit(n: ProcNode): void {
+  nodeModal.editName = n.name;
+  nodeModal.model = { ...n };
+  nodeModal.show = true;
+}
+
+function submitNode(): void {
+  const m = nodeModal.model;
+  if (!m.name.trim()) {
+    toastError('节点名称必填');
+    return;
+  }
+  if (nodeModal.editName) {
+    const target = nodes.value.find(x => x.name === nodeModal.editName);
+    if (target) Object.assign(target, { ...m, name: m.name.trim() });
+    logTrail(`node:${m.name}`, '编辑节点配置', m.name);
+    toastOk('节点配置已更新（演示内存态）');
+  } else {
+    if (nodes.value.some(x => x.name === m.name.trim())) {
+      toastError('同名节点已存在');
+      return;
+    }
+    nodes.value.push({ ...m, name: m.name.trim() });
+    logTrail(`node:${m.name}`, '新增节点', m.name);
+    toastOk('节点已新增（演示内存态）');
+  }
+  nodeModal.show = false;
+}
+
+function removeNode(n: ProcNode): void {
+  nodes.value = nodes.value.filter(x => x.name !== n.name);
+  toastOk('节点已删除（演示内存态）');
+}
+
+// ---------------- 偏差整改确认 ----------------
+
+const confirmedDeviations = ref<Set<string>>(new Set());
+
+function confirmDeviation(d: ProcDeviation): void {
+  confirmedDeviations.value.add(d.id);
+  logTrail(d.id, '确认偏差整改', d.title);
+  toastOk(`已确认偏差「${d.title}」纳入整改跟踪（演示内存态）`);
+}
+
+function exportDeviationsCsv(): void {
+  if (!deviations.value.length) {
+    toastError('暂无偏差记录可导出');
+    return;
+  }
+  const n = downloadCsv(
+    `流程偏差分析-${new Date().toISOString().slice(0, 10)}.csv`,
+    ['流程', '类型', '风险等级', '标题', '涉及例数', '描述', '整改建议', '整改确认'],
+    deviations.value.map(d => [
+      flowName(d.flowCode),
+      d.kind,
+      d.severity,
+      d.title,
+      d.count,
+      d.desc,
+      d.suggestion,
+      confirmedDeviations.value.has(d.id) ? '已确认' : '待确认'
+    ])
+  );
+  toastOk(`已导出 ${n} 项偏差分析（CSV）`);
+}
+
 const variantColumns = [
   {
     title: '变体路径',
@@ -195,9 +400,21 @@ const variantColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 90,
+    width: 170,
+    fixed: 'right' as const,
     render: (v: ProcVariant) =>
-      h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(v) }, () => '详情')
+      h('div', { class: 'ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(v) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openVariantEdit(v) }, () => '编辑'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeVariant(v) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除变体「${v.variantName}」？仅作用于当前演示内存态。`
+          }
+        )
+      ])
   }
 ];
 </script>
@@ -207,6 +424,7 @@ const variantColumns = [
     title="流程挖掘视图"
     desc="基于流程日志还原采购 / 报销 / 合同 / 付款链路：变体占比、耗时分布与瓶颈偏差识别"
   >
+    <PageAiAdvice page-key="processmining/view" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -255,6 +473,8 @@ const variantColumns = [
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
+      <NButton size="small" secondary :disabled="!filtered.length" @click="exportVariantsCsv">导出变体 CSV</NButton>
+      <NButton size="small" type="primary" @click="openVariantCreate">新增变体配置</NButton>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
@@ -280,11 +500,25 @@ const variantColumns = [
     <div v-if="err" class="err">加载失败：{{ err }}</div>
 
     <PanelCard title="流程节点链（按当前流程）" :extra="`共 ${nodes.length} 个节点，红色为瓶颈`">
+      <template #extra>
+        <NButton size="tiny" type="primary" ghost @click="openNodeCreate">新增节点</NButton>
+      </template>
       <NSpin :show="loading">
         <div v-if="nodes.length" class="node-chain">
           <div v-for="(n, i) in nodes" :key="n.name" class="node-step">
             <div class="node-box" :class="{ hot: n.bottleneck }">
-              <div class="node-name">{{ n.name }}</div>
+              <div class="node-name">
+                {{ n.name }}
+                <span class="node-ops">
+                  <NButton text type="primary" size="tiny" @click="openNodeEdit(n)">配置</NButton>
+                  <NPopconfirm @positive-click="removeNode(n)">
+                    <template #trigger>
+                      <NButton text type="error" size="tiny">删除</NButton>
+                    </template>
+                    确认删除节点「{{ n.name }}」？仅作用于当前演示内存态。
+                  </NPopconfirm>
+                </span>
+              </div>
               <div class="node-meta">
                 <span>频次 {{ n.frequency }}</span>
                 <span>均耗 {{ n.avgDurationMin }} 分钟</span>
@@ -294,7 +528,9 @@ const variantColumns = [
             <div v-if="i < nodes.length - 1" class="node-arrow">→</div>
           </div>
         </div>
-        <NEmpty v-else description="暂无节点数据" size="small" />
+        <NEmpty v-else description="暂无节点数据，可点击右上角新增" size="small">
+          <NButton size="tiny" type="primary" @click="openNodeCreate">新增节点</NButton>
+        </NEmpty>
       </NSpin>
     </PanelCard>
 
@@ -310,7 +546,9 @@ const variantColumns = [
           :row-key="(v: ProcVariant) => v.id"
         >
           <template #empty>
-            <NEmpty description="暂无流程变体" size="small" />
+            <NEmpty description="暂无流程变体，可点击右上角新增配置" size="small">
+              <NButton size="tiny" type="primary" @click="openVariantCreate">新增变体配置</NButton>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -324,6 +562,11 @@ const variantColumns = [
     </PanelCard>
 
     <PanelCard title="瓶颈与偏差分析" :extra="`按当前流程归集 ${deviations.length} 项`">
+      <template #extra>
+        <NButton size="tiny" secondary :disabled="!deviations.length" @click="exportDeviationsCsv">
+          导出偏差 CSV
+        </NButton>
+      </template>
       <NSpin :show="loading">
         <div v-if="deviations.length" class="dev-list">
           <div v-for="d in deviations" :key="d.id" class="dev-row">
@@ -338,6 +581,13 @@ const variantColumns = [
               <span class="dev-kind">{{ d.kind }}</span>
               <span class="dev-title">{{ d.title }}</span>
               <span class="dev-count">涉及 {{ d.count }} 例</span>
+              <NTag v-if="confirmedDeviations.has(d.id)" size="small" type="success" :bordered="false">已确认整改</NTag>
+              <NPopconfirm v-else @positive-click="confirmDeviation(d)">
+                <template #trigger>
+                  <NButton size="tiny" type="primary" ghost>确认纳入整改</NButton>
+                </template>
+                确认将该偏差纳入整改跟踪？确认状态仅保存在当前演示内存态。
+              </NPopconfirm>
             </div>
             <p class="dev-desc">{{ d.desc }}</p>
             <p class="dev-suggest">整改建议：{{ d.suggestion }}</p>
@@ -392,8 +642,41 @@ const variantColumns = [
           </div>
           <div v-if="!detailDeviations(detail.item).length"><NEmpty description="暂无偏差记录" size="small" /></div>
         </div>
+        <div class="d-block">
+          <label>维护留痕</label>
+          <DepthTrailTimeline :items="trailMap.get(detail.item.id) || []" />
+        </div>
+        <template #footer>
+          <div class="drawer-footer">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton size="small" type="primary" @click="openVariantEdit(detail.item)">编辑变体</NButton>
+            <NPopconfirm @positive-click="removeVariant(detail.item)">
+              <template #trigger>
+                <NButton size="small" type="error" ghost>删除</NButton>
+              </template>
+              确认删除该变体？仅作用于当前演示内存态。
+            </NPopconfirm>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
+
+    <DepthFormDrawer
+      v-model:show="variantModal.show"
+      :title="variantModal.editId ? '编辑流程变体' : '新增流程变体配置'"
+      :fields="variantFields"
+      :model="variantModal.model"
+      :saving="variantModal.saving"
+      @submit="submitVariant"
+    />
+    <DepthFormDrawer
+      v-model:show="nodeModal.show"
+      :title="nodeModal.editName ? '编辑流程节点' : '新增流程节点'"
+      :fields="nodeFields"
+      :model="nodeModal.model"
+      :saving="nodeModal.saving"
+      @submit="submitNode"
+    />
   </AuditPage>
 </template>
 
@@ -457,6 +740,19 @@ const variantColumns = [
   font-size: 13px;
   font-weight: 600;
   color: var(--pv-text);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.node-edit {
+  flex: none;
+}
+.node-ops {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
 }
 .node-meta {
   display: flex;
@@ -478,14 +774,6 @@ const variantColumns = [
 }
 .num {
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
   white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
@@ -665,5 +953,17 @@ const variantColumns = [
 .dev-item p {
   margin: 2px 0 0;
   color: var(--pv-text-2);
+}
+.ops {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.drawer-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
 }
 </style>

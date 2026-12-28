@@ -5,11 +5,14 @@
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NModal, NPopconfirm, NSelect, NSpin } from 'naive-ui';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import { gapBToast } from '../components/gap/gapB-kit';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { icsCoreApi } from '../api/ics-core-ext-api';
 import { controlDashboardApi } from '../api/control-dashboard-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { exportRowsAuto } from '../demo/ext/depth-C11';
 import type {
   Appraise,
   CycleNode,
@@ -42,15 +45,18 @@ function currentPeriod(): string {
   return `${d.getFullYear()}Q${Math.floor(d.getMonth() / 3) + 1}`;
 }
 
-const period = ref(currentPeriod());
+function periodRank(p: string): number {
+  const m = /^(\d{4})Q([1-4])$/.exec(p);
+  return m ? Number(m[1]) * 10 + Number(m[2]) : 0;
+}
 
-/** 最近 6 个季度选项（含当前季度），避免写死期间 */
-const periods = computed(() => {
+/** 最近 6 个季度（含当前季度），作为无数据期间时的可选范围 */
+function recentPeriods(count = 6): string[] {
   const list: string[] = [];
   const now = new Date();
   let y = now.getFullYear();
   let q = Math.floor(now.getMonth() / 3) + 1;
-  for (let i = 0; i < 6; i += 1) {
+  for (let i = 0; i < count; i += 1) {
     list.push(`${y}Q${q}`);
     q -= 1;
     if (q === 0) {
@@ -59,7 +65,36 @@ const periods = computed(() => {
     }
   }
   return list;
+}
+
+const period = ref(currentPeriod());
+
+/** 季度选项 = 最近 6 季度 ∪ 跟踪/评价数据中实际存在的期间，去重后按年季倒序 */
+const periods = computed(() => {
+  const set = new Set<string>(recentPeriods(6));
+  tracks.value.forEach(t => {
+    if (t.period) set.add(t.period);
+  });
+  return [...set].filter(p => /^\d{4}Q[1-4]$/.test(p)).sort((a, b) => periodRank(b) - periodRank(a));
 });
+
+/**
+ * 默认期间数据驱动：当前季度在跟踪数据中存在则用当前季度；
+ * 否则取跟踪数据中最新期间（演示种子为 2027Q1），避免首屏因当前季度无数据而 0 行。
+ */
+function ensurePeriod(): void {
+  const dataPeriods = [...new Set(tracks.value.map(t => t.period).filter(Boolean))].sort(
+    (a, b) => periodRank(b) - periodRank(a)
+  );
+  const cur = currentPeriod();
+  if (dataPeriods.includes(cur)) {
+    period.value = cur;
+  } else if (dataPeriods.length) {
+    period.value = dataPeriods[0];
+  } else if (!periods.value.includes(period.value) && periods.value.length) {
+    period.value = periods.value[0];
+  }
+}
 
 const filtered = computed(() => tracks.value.filter(t => t.period === period.value));
 
@@ -104,6 +139,7 @@ async function load(): Promise<void> {
     appraises.value = ap;
     evals.value = ev;
     trendPoints.value = trend.points || [];
+    ensurePeriod();
   } catch (e) {
     err.value = errText(e);
   } finally {
@@ -162,6 +198,13 @@ async function urge(t: QuarterTrack): Promise<void> {
 
 // 催报确认（页面级单一弹窗，替代逐行 NPopconfirm）
 const urgeItem = ref<QuarterTrack | null>(null);
+
+// B 批：删除季度跟踪事项仅作用于当前页面内存态（刷新复位，不调后端）
+function gapBDeleteTrack(r: QuarterTrack): void {
+  const idx = tracks.value.findIndex(t => t.id === r.id);
+  if (idx >= 0) tracks.value.splice(idx, 1);
+  gapBToast(`跟踪事项「${r.objTitle}」已删除`);
+}
 
 function askUrge(t: QuarterTrack): void {
   urgeItem.value = t;
@@ -346,7 +389,7 @@ const trackColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 170,
+    width: 226,
     // 20261226：行内操作改为轻量 button（千行时 NButton 组件实例开销大），交互语义不变
     render: (r: QuarterTrack) =>
       h('div', { class: 'ops' }, [
@@ -361,7 +404,15 @@ const trackColumns = [
                 default: () => `确认提交「${r.objTitle}」的季度跟踪？提交后进入确认环节。`
               }
             ),
-        h('button', { type: 'button', class: 'op-btn op-warn', onClick: () => askUrge(r) }, '催报')
+        h('button', { type: 'button', class: 'op-btn op-warn', onClick: () => askUrge(r) }, '催报'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => gapBDeleteTrack(r) },
+          {
+            trigger: () => h('button', { type: 'button', class: 'op-btn op-danger' }, '删除'),
+            default: () => `确认删除跟踪事项「${r.objTitle}」？仅删除当前页面内存态记录，刷新后复位。`
+          }
+        )
       ])
   }
 ];
@@ -424,12 +475,46 @@ function exportReport(): void {
   URL.revokeObjectURL(url);
   toastOk('季度跟踪报告已导出为 Markdown 文件');
 }
+
+const C11_TRACK_TITLE_MAP = {
+  id: '编号',
+  period: '季度',
+  objType: '对象类型',
+  objTitle: '跟踪事项',
+  org: '单位',
+  progress: '进度(%)',
+  lamp: '灯态',
+  lampReason: '灯态原因',
+  status: '状态',
+  overdue: '是否超期',
+  hoursOverdue: '超期小时',
+  urgeFlag: '是否催报',
+  nextPlan: '下季计划',
+  ownerName: '责任人',
+  updatedAt: '更新时间'
+};
+
+function exportTrackCsv(): void {
+  if (!filtered.value.length) {
+    toastError('当前季度暂无跟踪数据，无法导出');
+    return;
+  }
+  exportRowsAuto({
+    fileBase: `ICS季度跟踪台账-${period.value}`,
+    title: `内控季度跟踪台账（${period.value}）`,
+    rows: filtered.value as unknown as Record<string, unknown>[],
+    titleMap: C11_TRACK_TITLE_MAP
+  });
+  toastOk(`已导出 ${filtered.value.length} 条跟踪记录（CSV）`);
+}
 </script>
 
 <template>
   <AuditPage title="季度跟踪监测与内控驾驶舱" desc="红黄绿灯跟踪、催报逾期提示与九大内控运营数据块下钻">
+    <PageAiAdvice page-key="ics/monitor" />
     <template #actions>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportTrackCsv">导出跟踪 CSV</NButton>
       <NButton size="small" type="primary" @click="exportReport">导出季度报告（Markdown）</NButton>
     </template>
 
@@ -507,13 +592,7 @@ function exportReport(): void {
                 class="trend-dot"
               />
               <text v-if="trendLabels.length" :x="PAD" :y="SVG_H - 2" class="trend-label">{{ trendLabels[0] }}</text>
-              <text
-                v-if="trendLabels.length > 1"
-                :x="SVG_W - PAD"
-                :y="SVG_H - 2"
-                text-anchor="end"
-                class="trend-label"
-              >
+              <text v-if="trendLabels.length > 1" :x="SVG_W - PAD" :y="SVG_H - 2" text-anchor="end" class="trend-label">
                 {{ trendLabels[trendLabels.length - 1] }}
               </text>
             </svg>
@@ -647,14 +726,6 @@ function exportReport(): void {
   font-size: 12px;
   color: var(--pv-text-2);
 }
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
-}
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
   font-size: 12px;
@@ -691,6 +762,9 @@ function exportReport(): void {
 }
 .dt :deep(.op-warn) {
   color: rgb(var(--warning-color));
+}
+.dt :deep(.op-danger) {
+  color: var(--pv-error);
 }
 .dt :deep(.sm-tag) {
   display: inline-flex;
@@ -795,7 +869,7 @@ function exportReport(): void {
   fill: rgb(var(--info-color));
 }
 .trend-label {
-  font-size: 9px;
+  font-size: 12px;
   fill: var(--pv-muted);
 }
 .form-block {

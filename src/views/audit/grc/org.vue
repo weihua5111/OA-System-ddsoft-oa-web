@@ -4,12 +4,38 @@
 // 组织架构树（董事会 / 审计与风险委员会 / 内控主责部门 / 业务部门 / 所属单位，带职责数徽标）+
 // 选中节点职责清单 + 岗位人员表（关键词筛选 + 分页）+ 详情抽屉 + 编辑职责弹窗。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { grcMainApi } from '../api/grc-core-main-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import type { OrgNode, OrgPosition } from '../demo/ext/grc-core-main';
+import {
+  C01TraceTimeline,
+  addTrace,
+  exportCsv,
+  fileStamp,
+  overlayList,
+  overlayNewId,
+  overlayPage,
+  overlayRemove,
+  overlayUpsert,
+  traceScope
+} from '../demo/ext/depth-C01';
+import type { C01Column } from '../demo/ext/depth-C01';
+import type { OrgNode, OrgNodeType, OrgPosition } from '../demo/ext/grc-core-main';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditGrcOrg' });
@@ -23,6 +49,9 @@ const positions = ref<OrgPosition[]>([]);
 const total = ref(0);
 
 const query = reactive({ keyword: '', pageNum: 1, pageSize: 8 });
+
+/** 当前选中节点的岗位覆盖层键（按节点隔离） */
+const positionKey = computed(() => `c01-org-position:${selectedId.value}`);
 
 const pageCount = computed(() => Math.max(1, Math.ceil(total.value / query.pageSize)));
 const rangeText = computed(() => {
@@ -60,7 +89,7 @@ async function load(): Promise<void> {
   err.value = '';
   try {
     const list = await grcMainApi.org.tree();
-    tree.value = list || [];
+    tree.value = overlayList('c01-org-node', list || []);
     if (!selectedId.value && tree.value.length) selectedId.value = tree.value[0].id;
     if (selectedId.value) await loadDetail(selectedId.value);
   } catch (e) {
@@ -90,8 +119,9 @@ async function loadPositions(): Promise<void> {
       pageNum: query.pageNum,
       pageSize: query.pageSize
     });
-    positions.value = page.rows || [];
-    total.value = page.total || 0;
+    const merged = overlayPage(positionKey.value, page.rows || [], page.total || 0);
+    positions.value = merged.rows;
+    total.value = merged.total;
   } catch (e) {
     toastError(e);
     positions.value = [];
@@ -141,6 +171,7 @@ async function submitDuties(): Promise<void> {
   modal.saving = true;
   try {
     await grcMainApi.org.updateDuties(selected.value.id, duties);
+    addTrace(traceScope('grc-org', selected.value.id), '编辑职责清单', `保存 ${duties.length} 条职责条目`);
     toastOk('职责已保存');
     modal.show = false;
     await loadDetail(selected.value.id);
@@ -151,16 +182,232 @@ async function submitDuties(): Promise<void> {
   }
 }
 
-const nodeTypeLabel = (t: OrgNode['type']): string => {
-  const map: Record<OrgNode['type'], string> = {
-    BOARD: '决策层',
-    COMMITTEE: '专门委员会',
-    OWNER_DEPT: '主责部门',
-    BIZ_DEPT: '业务部门',
-    UNIT: '所属单位'
-  };
-  return map[t] || t;
+// ---------------- 组织节点维护（新增 / 编辑 / 删除，演示内存覆盖层） ----------------
+
+const nodeModal = reactive({
+  show: false,
+  saving: false,
+  editId: '',
+  form: { code: '', name: '', type: 'OWNER_DEPT' as OrgNodeType, parentId: '', summary: '' }
+});
+
+const nodeTypeMap: Record<OrgNodeType, string> = {
+  BOARD: '决策层',
+  COMMITTEE: '专门委员会',
+  OWNER_DEPT: '主责部门',
+  BIZ_DEPT: '业务部门',
+  UNIT: '所属单位'
 };
+
+const nodeTypeOptions = (Object.keys(nodeTypeMap) as OrgNodeType[]).map(v => ({ label: nodeTypeMap[v], value: v }));
+
+function openNodeCreate(parent?: OrgNode): void {
+  nodeModal.editId = '';
+  nodeModal.form = {
+    code: '',
+    name: '',
+    type: 'OWNER_DEPT',
+    parentId: parent?.id ?? selectedId.value,
+    summary: ''
+  };
+  nodeModal.show = true;
+}
+
+function openNodeEdit(node: OrgNode): void {
+  nodeModal.editId = node.id;
+  nodeModal.form = {
+    code: node.code,
+    name: node.name,
+    type: node.type,
+    parentId: node.parentId,
+    summary: node.summary
+  };
+  nodeModal.show = true;
+}
+
+async function submitNode(): Promise<void> {
+  const f = nodeModal.form;
+  if (!f.code.trim()) {
+    toastError('请填写组织编号');
+    return;
+  }
+  if (!f.name.trim()) {
+    toastError('请填写组织名称');
+    return;
+  }
+  if (!f.summary.trim()) {
+    toastError('请填写组织职责概述');
+    return;
+  }
+  nodeModal.saving = true;
+  try {
+    const existed = Boolean(nodeModal.editId);
+    const prev = tree.value.find(n => n.id === nodeModal.editId);
+    const node: OrgNode = {
+      id: nodeModal.editId || overlayNewId('ORG'),
+      parentId: f.parentId || '',
+      code: f.code.trim(),
+      name: f.name.trim(),
+      type: f.type,
+      summary: f.summary.trim(),
+      duties: prev?.duties ?? [],
+      people: prev?.people ?? []
+    };
+    overlayUpsert('c01-org-node', node, existed);
+    addTrace(
+      traceScope('grc-org', node.id),
+      existed ? '编辑组织节点' : '新增组织节点',
+      `${node.code} ${node.name}（${nodeTypeMap[node.type]}）`
+    );
+    toastOk(existed ? '组织节点已更新（演示内存态，刷新复位）' : '组织节点已新增（演示内存态，刷新复位）');
+    nodeModal.show = false;
+    selectedId.value = node.id;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    nodeModal.saving = false;
+  }
+}
+
+async function removeNode(node: OrgNode): Promise<void> {
+  overlayRemove('c01-org-node', node.id);
+  addTrace(traceScope('grc-org', node.id), '删除组织节点', `${node.code} ${node.name}`);
+  toastOk('组织节点已删除（演示内存态，刷新复位）');
+  if (selectedId.value === node.id) selectedId.value = '';
+  await load();
+}
+
+// ---------------- 岗位人员维护（新增 / 编辑 / 删除） ----------------
+
+const posModal = reactive({
+  show: false,
+  saving: false,
+  editId: '',
+  form: { name: '', title: '', dept: '', dutyText: '', contact: '', status: 'ACTIVE' as OrgPosition['status'] }
+});
+
+function openPosCreate(): void {
+  posModal.editId = '';
+  posModal.form = {
+    name: '',
+    title: '',
+    dept: selected.value?.name ?? '',
+    dutyText: '',
+    contact: '',
+    status: 'ACTIVE'
+  };
+  posModal.show = true;
+}
+
+function openPosEdit(p: OrgPosition): void {
+  posModal.editId = p.id;
+  posModal.form = {
+    name: p.name,
+    title: p.title,
+    dept: p.dept,
+    dutyText: p.dutyText,
+    contact: p.contact,
+    status: p.status
+  };
+  posModal.show = true;
+}
+
+function syncPeople(p: OrgPosition): void {
+  if (!selected.value) return;
+  const idx = selected.value.people.findIndex(x => x.id === p.id);
+  if (idx >= 0) selected.value.people.splice(idx, 1, p);
+  else selected.value.people.push(p);
+}
+
+function submitPos(): void {
+  if (!selected.value) {
+    toastError('请先选择组织节点');
+    return;
+  }
+  const f = posModal.form;
+  if (!f.name.trim()) {
+    toastError('请填写姓名');
+    return;
+  }
+  if (!f.title.trim()) {
+    toastError('请填写职务');
+    return;
+  }
+  if (!f.dept.trim()) {
+    toastError('请填写所属部门');
+    return;
+  }
+  if (!f.dutyText.trim()) {
+    toastError('请填写职责说明');
+    return;
+  }
+  const existed = Boolean(posModal.editId);
+  const pos: OrgPosition = {
+    id: posModal.editId || overlayNewId('POS'),
+    nodeId: selected.value.id,
+    name: f.name.trim(),
+    title: f.title.trim(),
+    dept: f.dept.trim(),
+    dutyText: f.dutyText.trim(),
+    contact: f.contact.trim(),
+    status: f.status
+  };
+  overlayUpsert(positionKey.value, pos, existed);
+  syncPeople(pos);
+  addTrace(
+    traceScope('grc-org', selected.value.id),
+    existed ? '编辑岗位人员' : '新增岗位人员',
+    `${pos.name} · ${pos.title}`
+  );
+  toastOk(existed ? '岗位信息已更新' : '岗位人员已新增');
+  posModal.show = false;
+  loadPositions();
+}
+
+function removePos(p: OrgPosition): void {
+  overlayRemove(positionKey.value, p.id);
+  if (selected.value) {
+    const idx = selected.value.people.findIndex(x => x.id === p.id);
+    if (idx >= 0) selected.value.people.splice(idx, 1);
+  }
+  addTrace(traceScope('grc-org', selectedId.value), '删除岗位人员', `${p.name} · ${p.title}`);
+  toastOk('岗位人员已删除');
+  loadPositions();
+}
+
+// ---------------- 导出 ----------------
+
+const positionExportColumns: C01Column<OrgPosition>[] = [
+  { title: '姓名', key: 'name' },
+  { title: '职务', key: 'title' },
+  { title: '部门', key: 'dept' },
+  { title: '职责说明', key: 'dutyText' },
+  { title: '联系方式', key: 'contact' },
+  { title: '状态', key: 'status', format: p => (p.status === 'ACTIVE' ? '在职' : '离职') }
+];
+
+async function exportPositions(): Promise<void> {
+  if (!selected.value) {
+    toastError('请先选择组织节点');
+    return;
+  }
+  try {
+    const page = await grcMainApi.org.positions(selected.value.id, {
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: 500
+    });
+    const rows = overlayList(positionKey.value, page.rows || []);
+    const count = exportCsv(`岗位人员台账-${selected.value.code}-${fileStamp()}`, positionExportColumns, rows);
+    addTrace(traceScope('grc-org', selected.value.id), '导出岗位台账 CSV', `导出 ${count} 条`);
+    toastOk(`已导出 ${count} 条岗位人员（CSV）`);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+const nodeTypeLabel = (t: OrgNodeType): string => nodeTypeMap[t] || t;
 
 const positionColumns = [
   { title: '姓名', key: 'name', width: 100 },
@@ -186,6 +433,24 @@ const positionColumns = [
       h(NTag, { size: 'tiny', bordered: false, type: p.status === 'ACTIVE' ? 'success' : 'default' }, () =>
         p.status === 'ACTIVE' ? '在职' : '离职'
       )
+  },
+  {
+    title: '操作',
+    key: 'ops',
+    width: 110,
+    fixed: 'right' as const,
+    render: (p: OrgPosition) =>
+      h('div', { class: 'ops-cell' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openPosEdit(p) }, () => '编辑'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removePos(p) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除岗位人员「${p.name} · ${p.title}」？删除仅在当前演示会话生效。`
+          }
+        )
+      ])
   }
 ];
 </script>
@@ -195,6 +460,7 @@ const positionColumns = [
     title="内控组织与职责"
     desc="内控治理层级、职责分工与岗位人员安排，覆盖决策层、专门委员会、主责部门、业务部门与所属单位"
   >
+    <PageAiAdvice page-key="grc/org" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -210,6 +476,8 @@ const positionColumns = [
         <NButton size="small" @click="openDetail">详情</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="openNodeCreate()">新增组织</NButton>
+      <NButton size="small" :disabled="!selected" @click="exportPositions">导出岗位</NButton>
       <NButton size="small" :disabled="!selected" @click="openEdit">编辑职责</NButton>
     </template>
 
@@ -217,9 +485,17 @@ const positionColumns = [
       <div v-if="err" class="err">加载失败：{{ err }}</div>
 
       <div class="layout">
-        <PanelCard title="组织架构" extra="点击节点查看职责与岗位">
+        <PanelCard title="组织架构">
+          <template #extra>
+            <span class="extra-tip">点击节点查看职责与岗位</span>
+            <NButton size="tiny" type="primary" ghost @click="openNodeCreate()">新增节点</NButton>
+          </template>
           <div class="tree">
-            <div v-if="!flatTree.length && !loading"><NEmpty description="暂无组织节点" size="small" /></div>
+            <div v-if="!flatTree.length && !loading" class="tree-empty">
+              <NEmpty description="暂无组织节点" size="small">
+                <NButton size="tiny" type="primary" @click="openNodeCreate()">新增组织节点</NButton>
+              </NEmpty>
+            </div>
             <button
               v-for="item in flatTree"
               :key="item.node.id"
@@ -235,9 +511,23 @@ const positionColumns = [
         </PanelCard>
 
         <div class="right-col">
-          <PanelCard v-if="selected" :title="selected.name" :extra="nodeTypeLabel(selected.type)">
+          <PanelCard v-if="selected" :title="selected.name">
+            <template #extra>
+              <NTag size="small" :bordered="false" type="info">{{ nodeTypeLabel(selected.type) }}</NTag>
+              <NButton size="tiny" @click="openEdit">编辑职责</NButton>
+              <NButton size="tiny" @click="openNodeEdit(selected)">编辑组织</NButton>
+              <NPopconfirm @positive-click="removeNode(selected)">
+                <template #trigger>
+                  <NButton size="tiny" type="error" ghost>删除组织</NButton>
+                </template>
+                确认删除组织节点「{{ selected.name }}」？其岗位与职责配置将一并从当前演示会话移除（刷新复位）。
+              </NPopconfirm>
+            </template>
             <div class="summary">{{ selected.summary }}</div>
-            <div class="duty-head">职责清单</div>
+            <div class="duty-head">
+              <span>职责清单（{{ selected.duties.length }}）</span>
+              <NButton text type="primary" size="tiny" @click="openEdit">维护职责</NButton>
+            </div>
             <div v-if="selected.duties.length" class="duty-list">
               <div v-for="(d, i) in selected.duties" :key="i" class="duty-item">
                 <span class="duty-no">{{ i + 1 }}</span>
@@ -247,7 +537,12 @@ const positionColumns = [
             <div v-else><NEmpty description="暂无职责条目" size="small" /></div>
           </PanelCard>
 
-          <PanelCard title="岗位人员" :extra="rangeText">
+          <PanelCard title="岗位人员">
+            <template #extra>
+              <span class="extra-tip">{{ rangeText }}</span>
+              <NButton size="tiny" type="primary" @click="openPosCreate">新增岗位</NButton>
+              <NButton size="tiny" @click="exportPositions">导出 CSV</NButton>
+            </template>
             <NDataTable
               class="dt"
               :columns="positionColumns"
@@ -255,11 +550,13 @@ const positionColumns = [
               :bordered="false"
               size="small"
               :pagination="false"
-              :scroll-x="860"
+              :scroll-x="980"
               :row-key="(r: OrgPosition) => r.id"
             >
               <template #empty>
-                <NEmpty description="暂无岗位人员" size="small" />
+                <NEmpty description="暂无岗位人员" size="small">
+                  <NButton size="tiny" type="primary" @click="openPosCreate">新增岗位人员</NButton>
+                </NEmpty>
               </template>
             </NDataTable>
             <div class="pager">
@@ -304,13 +601,42 @@ const positionColumns = [
           <NEmpty v-if="!selected.duties.length" description="暂无职责条目" size="small" />
         </div>
         <div class="d-block">
-          <label>岗位人员（{{ selected.people.length }}）</label>
-          <div v-for="p in selected.people" :key="p.id" class="person-row">
-            <span class="person-name">{{ p.name }}</span>
-            <span class="muted">{{ p.title }} · {{ p.dept }}</span>
+          <div class="d-label-row">
+            <label>岗位人员（{{ selected.people.length }}）</label>
+            <NButton size="tiny" type="primary" ghost @click="openPosCreate">新增岗位</NButton>
           </div>
-          <NEmpty v-if="!selected.people.length" description="暂无岗位人员" size="small" />
+          <div v-for="p in selected.people" :key="p.id" class="person-row">
+            <div class="person-main">
+              <span class="person-name">{{ p.name }}</span>
+              <span class="muted">{{ p.title }} · {{ p.dept }} · {{ p.contact || '未留联系方式' }}</span>
+              <span class="muted person-duty">{{ p.dutyText }}</span>
+            </div>
+            <div class="person-ops">
+              <NButton text type="primary" size="tiny" @click="openPosEdit(p)">编辑</NButton>
+              <NPopconfirm @positive-click="removePos(p)">
+                <template #trigger>
+                  <NButton text type="error" size="tiny">删除</NButton>
+                </template>
+                确认删除「{{ p.name }}」？仅当前演示会话生效。
+              </NPopconfirm>
+            </div>
+          </div>
+          <NEmpty v-if="!selected.people.length" description="暂无岗位人员" size="small">
+            <NButton size="tiny" type="primary" @click="openPosCreate">新增岗位人员</NButton>
+          </NEmpty>
         </div>
+        <div class="d-block">
+          <label>本会话操作留痕</label>
+          <C01TraceTimeline :id="selected.id" entity="grc-org" />
+        </div>
+        <template #footer>
+          <div class="m-foot">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton size="small" @click="exportPositions">导出岗位 CSV</NButton>
+            <NButton size="small" @click="openEdit">编辑职责</NButton>
+            <NButton size="small" type="primary" @click="openPosCreate">新增岗位</NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
 
@@ -324,6 +650,96 @@ const positionColumns = [
         <div class="m-foot">
           <NButton size="small" @click="modal.show = false">取消</NButton>
           <NButton size="small" type="primary" :loading="modal.saving" @click="submitDuties">保存</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <!-- 新增 / 编辑组织节点 -->
+    <NModal
+      v-model:show="nodeModal.show"
+      preset="card"
+      :title="nodeModal.editId ? '编辑组织节点' : '新增组织节点'"
+      style="width: 560px"
+    >
+      <div class="form-grid">
+        <label>
+          组织编号
+          <i>*</i>
+        </label>
+        <NInput v-model:value="nodeModal.form.code" size="small" placeholder="如 ORG-OWNER-01" />
+        <label>
+          组织名称
+          <i>*</i>
+        </label>
+        <NInput v-model:value="nodeModal.form.name" size="small" placeholder="如 内控合规部" />
+        <label>组织类型</label>
+        <NSelect v-model:value="nodeModal.form.type" size="small" :options="nodeTypeOptions" />
+        <label>上级节点</label>
+        <NSelect
+          v-model:value="nodeModal.form.parentId"
+          size="small"
+          clearable
+          placeholder="不选则为一级节点"
+          :options="tree.map(n => ({ label: `${n.code} ${n.name}`, value: n.id }))"
+        />
+        <label>
+          职责概述
+          <i>*</i>
+        </label>
+        <NInput v-model:value="nodeModal.form.summary" type="textarea" :rows="3" size="small" />
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="nodeModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="nodeModal.saving" @click="submitNode">保存</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <!-- 新增 / 编辑岗位人员 -->
+    <NModal
+      v-model:show="posModal.show"
+      preset="card"
+      :title="posModal.editId ? '编辑岗位人员' : '新增岗位人员'"
+      style="width: 560px"
+    >
+      <div class="form-grid">
+        <label>
+          姓名
+          <i>*</i>
+        </label>
+        <NInput v-model:value="posModal.form.name" size="small" />
+        <label>
+          职务
+          <i>*</i>
+        </label>
+        <NInput v-model:value="posModal.form.title" size="small" placeholder="如 内控经理" />
+        <label>
+          所属部门
+          <i>*</i>
+        </label>
+        <NInput v-model:value="posModal.form.dept" size="small" />
+        <label>联系方式</label>
+        <NInput v-model:value="posModal.form.contact" size="small" placeholder="手机号 / 分机" />
+        <label>在职状态</label>
+        <NSelect
+          v-model:value="posModal.form.status"
+          size="small"
+          :options="[
+            { label: '在职', value: 'ACTIVE' },
+            { label: '离职', value: 'INACTIVE' }
+          ]"
+        />
+        <label>
+          职责说明
+          <i>*</i>
+        </label>
+        <NInput v-model:value="posModal.form.dutyText" type="textarea" :rows="3" size="small" />
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="posModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="posModal.saving" @click="submitPos">保存</NButton>
         </div>
       </template>
     </NModal>
@@ -543,14 +959,6 @@ const positionColumns = [
   justify-content: flex-end;
   gap: 12px;
 }
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
-}
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
   font-size: 12px;
@@ -559,5 +967,63 @@ const positionColumns = [
 }
 .dt :deep(.n-data-table-tr:last-child .n-data-table-td) {
   border-bottom: 0;
+}
+.extra-tip {
+  font-size: 12px;
+  color: var(--pv-muted);
+  white-space: nowrap;
+}
+.tree-empty {
+  padding: 12px 0;
+}
+.ops-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.d-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.d-label-row label {
+  margin: 0;
+}
+.person-row {
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.person-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.person-duty {
+  line-height: 1.5;
+}
+.person-ops {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 2px;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 10px 12px;
+  align-items: center;
+  font-size: 12px;
+}
+.form-grid label {
+  color: var(--pv-text-2);
+}
+.form-grid label i {
+  color: var(--pv-error);
+  font-style: normal;
+  margin-left: 2px;
 }
 </style>

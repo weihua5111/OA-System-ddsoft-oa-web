@@ -6,6 +6,7 @@
 // 约束：徽标数值一律取数据层既有口径，不在组件内另建统计口径；导航分组、顺序与路由路径与拆分前保持一致。
 import { computed, reactive } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { useSidebarCollapsed } from '@/composables/use-sidebar-collapsed';
 import { auditMetrics } from '../demo/audit';
 import { adb } from '../demo/authorization';
 import { QUOTA_WARN_RATIO, qdb, usedRatioOf } from '../demo/quota';
@@ -46,6 +47,9 @@ interface NavGroup {
 
 const route = useRoute();
 const router = useRouter();
+
+/** 20261228-chenweihua：左侧栏整体收起/展开（与 PvPartnerTopbar 共享状态，按钮已移至顶栏面包屑左侧） */
+const sideCollapsed = useSidebarCollapsed('partner');
 
 /** 侧边栏徽标：直接读各域状态，保证与页面筛选口径一致（不另建统计口径） */
 const complianceBadge = computed(
@@ -294,7 +298,7 @@ const icons: Record<string, string> = {
 </script>
 
 <template>
-  <aside class="pv-side">
+  <aside class="pv-side" :class="{ 'is-collapsed': sideCollapsed }">
     <div class="brand">
       <div class="brand-mark">
         <svg viewBox="0 0 32 32" width="24" height="24">
@@ -398,6 +402,10 @@ const icons: Record<string, string> = {
   border-right: 1px solid var(--pv-border-soft);
   position: relative;
   z-index: 5;
+}
+/* 20261228-chenweihua：收起后侧栏完全隐藏、不占列；收起/展开按钮在顶栏面包屑左侧内联显示 */
+.pv-side.is-collapsed {
+  display: none;
 }
 .brand {
   display: flex;

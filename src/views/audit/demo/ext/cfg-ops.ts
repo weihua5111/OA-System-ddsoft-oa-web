@@ -4,6 +4,7 @@
  */
 import { reactive } from 'vue';
 import type { PageData } from '../../types';
+import { nowText } from './depth-C12';
 
 // ---------------- 类型定义 ----------------
 
@@ -607,19 +608,34 @@ export function holidayList(): Holiday[] {
   return [...cfgOpsState.holidays];
 }
 
+function holidayDays(start: string, end: string): number {
+  const s = new Date(`${start}T00:00:00`).getTime();
+  const e = new Date(`${end}T00:00:00`).getTime();
+  if (!Number.isFinite(s) || !Number.isFinite(e) || e < s) return 1;
+  return Math.round((e - s) / 86400000) + 1;
+}
+
 export function holidaySave(cmd: { id?: string; name: string; start: string; end: string }): void {
   const name = (cmd.name || '').trim();
   if (!name) throw new Error('AUD-CFG-400 节假日名称不能为空');
   if (!cmd.start || !cmd.end) throw new Error('AUD-CFG-400 起止日期不能为空');
+  const days = holidayDays(cmd.start, cmd.end);
   if (cmd.id) {
     const h = cfgOpsState.holidays.find(x => x.id === cmd.id);
     if (!h) throw new Error('AUD-CFG-404 节假日不存在');
     h.name = name;
     h.start = cmd.start;
     h.end = cmd.end;
+    h.days = days;
     return;
   }
-  cfgOpsState.holidays.push({ id: nextId('HD'), name, start: cmd.start, end: cmd.end, days: 1 });
+  cfgOpsState.holidays.push({ id: nextId('HD'), name, start: cmd.start, end: cmd.end, days });
+}
+
+export function holidayRemove(id: string): void {
+  const idx = cfgOpsState.holidays.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-CFG-404 节假日不存在');
+  cfgOpsState.holidays.splice(idx, 1);
 }
 
 export function milestoneList(): Milestone[] {
@@ -630,6 +646,42 @@ export function milestoneToggle(id: string): void {
   const m = cfgOpsState.milestones.find(x => x.id === id);
   if (!m) throw new Error('AUD-CFG-404 时点设置不存在');
   m.enabled = !m.enabled;
+}
+
+export function milestoneSave(cmd: {
+  id?: string;
+  name: string;
+  date: string;
+  description: string;
+  enabled?: boolean;
+}): string {
+  const name = (cmd.name || '').trim();
+  if (!name) throw new Error('AUD-CFG-400 时点名称不能为空');
+  if (!cmd.date) throw new Error('AUD-CFG-400 请选择时点日期');
+  if (cmd.id) {
+    const m = cfgOpsState.milestones.find(x => x.id === cmd.id);
+    if (!m) throw new Error('AUD-CFG-404 时点设置不存在');
+    m.name = name;
+    m.date = cmd.date;
+    m.description = cmd.description.trim();
+    if (typeof cmd.enabled === 'boolean') m.enabled = cmd.enabled;
+    return m.id;
+  }
+  const id = nextId('MS');
+  cfgOpsState.milestones.push({
+    id,
+    name,
+    date: cmd.date,
+    description: cmd.description.trim(),
+    enabled: cmd.enabled ?? true
+  });
+  return id;
+}
+
+export function milestoneRemove(id: string): void {
+  const idx = cfgOpsState.milestones.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-CFG-404 时点设置不存在');
+  cfgOpsState.milestones.splice(idx, 1);
 }
 
 // ---------------- 消息模板 / 订阅 ----------------
@@ -676,7 +728,7 @@ export function templateSave(cmd: {
     t.title = title;
     t.body = cmd.body;
     t.variables = vars;
-    t.updatedAt = '2026-12-25 10:30';
+    t.updatedAt = nowText();
     return t.id;
   }
   const id = nextId('NT');
@@ -688,10 +740,23 @@ export function templateSave(cmd: {
     body: cmd.body,
     variables: vars,
     status: 'ENABLE',
-    updatedAt: '2026-12-25 10:30',
+    updatedAt: nowText(),
     ownerName: '当前用户'
   });
   return id;
+}
+
+export function templateRemove(id: string): void {
+  const idx = cfgOpsState.templates.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-CFG-404 消息模板不存在');
+  cfgOpsState.templates.splice(idx, 1);
+}
+
+export function templateToggle(id: string): void {
+  const t = cfgOpsState.templates.find(x => x.id === id);
+  if (!t) throw new Error('AUD-CFG-404 消息模板不存在');
+  t.status = t.status === 'ENABLE' ? 'DISABLE' : 'ENABLE';
+  t.updatedAt = nowText();
 }
 
 export function subscriptionList(): Subscription[] {
@@ -702,6 +767,43 @@ export function subscriptionToggle(id: string): void {
   const s = cfgOpsState.subscriptions.find(x => x.id === id);
   if (!s) throw new Error('AUD-CFG-404 订阅配置不存在');
   s.enabled = !s.enabled;
+}
+
+export function subscriptionSave(cmd: {
+  id?: string;
+  eventType: string;
+  roleName: string;
+  channel: NotifyChannel;
+  enabled?: boolean;
+}): string {
+  const eventType = (cmd.eventType || '').trim();
+  const roleName = (cmd.roleName || '').trim();
+  if (!eventType) throw new Error('AUD-CFG-400 事件类型不能为空');
+  if (!roleName) throw new Error('AUD-CFG-400 接收角色不能为空');
+  if (cmd.id) {
+    const s = cfgOpsState.subscriptions.find(x => x.id === cmd.id);
+    if (!s) throw new Error('AUD-CFG-404 订阅配置不存在');
+    s.eventType = eventType;
+    s.roleName = roleName;
+    s.channel = cmd.channel;
+    if (typeof cmd.enabled === 'boolean') s.enabled = cmd.enabled;
+    return s.id;
+  }
+  const id = nextId('SUB');
+  cfgOpsState.subscriptions.push({
+    id,
+    eventType,
+    roleName,
+    channel: cmd.channel,
+    enabled: cmd.enabled ?? true
+  });
+  return id;
+}
+
+export function subscriptionRemove(id: string): void {
+  const idx = cfgOpsState.subscriptions.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-CFG-404 订阅配置不存在');
+  cfgOpsState.subscriptions.splice(idx, 1);
 }
 
 export function notifySend(id: string): { success: boolean; message: string } {
@@ -738,6 +840,49 @@ export function jobToggle(id: string): void {
   j.status = j.status === 'PAUSED' ? 'RUNNING' : 'PAUSED';
 }
 
+const CRON_RE = /^(\S+\s+){4}\S+$/;
+
+export function jobSave(cmd: {
+  id?: string;
+  name: string;
+  cron: string;
+  description: string;
+  ownerName?: string;
+}): string {
+  const name = (cmd.name || '').trim();
+  const cron = (cmd.cron || '').trim();
+  if (!name) throw new Error('AUD-CFG-400 任务名称不能为空');
+  if (!CRON_RE.test(cron)) throw new Error('AUD-CFG-400 Cron 表达式应为 5 段（分 时 日 月 周）');
+  if (cmd.id) {
+    const j = cfgOpsState.jobs.find(x => x.id === cmd.id);
+    if (!j) throw new Error('AUD-CFG-404 定时任务不存在');
+    j.name = name;
+    j.cron = cron;
+    j.description = cmd.description.trim();
+    if (cmd.ownerName?.trim()) j.ownerName = cmd.ownerName.trim();
+    return j.id;
+  }
+  const id = nextId('JOB');
+  cfgOpsState.jobs.push({
+    id,
+    name,
+    cron,
+    lastRun: '—',
+    nextRun: '待调度',
+    duration: '—',
+    status: 'PAUSED',
+    description: cmd.description.trim(),
+    ownerName: cmd.ownerName?.trim() || '当前用户'
+  });
+  return id;
+}
+
+export function jobRemove(id: string): void {
+  const idx = cfgOpsState.jobs.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-CFG-404 定时任务不存在');
+  cfgOpsState.jobs.splice(idx, 1);
+}
+
 export function jobTrigger(id: string): { success: boolean; message: string } {
   const j = cfgOpsState.jobs.find(x => x.id === id);
   if (!j) throw new Error('AUD-CFG-404 定时任务不存在');
@@ -745,10 +890,10 @@ export function jobTrigger(id: string): { success: boolean; message: string } {
   const log: JobLog = {
     id: nextId('JLOG'),
     jobId: j.id,
-    startedAt: '2026-12-25 10:30:00',
+    startedAt: nowText(),
     duration: '12.6s',
     result: '成功',
-    message: '手动触发执行完成，结果已写入执行日志。'
+    message: '手动触发执行完成，结果已写入执行日志（演示内存态）。'
   };
   cfgOpsState.jobLogs.unshift(log);
   j.lastRun = log.startedAt;
@@ -789,6 +934,22 @@ export function appToggle(id: string): void {
   a.status = a.status === 'ACTIVE' ? 'DISABLED' : 'ACTIVE';
 }
 
+export function appUpdate(cmd: { id: string; appName: string; description: string }): void {
+  const a = cfgOpsState.apps.find(x => x.id === cmd.id);
+  if (!a) throw new Error('AUD-CFG-404 应用不存在');
+  const appName = cmd.appName.trim();
+  if (!appName) throw new Error('AUD-CFG-400 应用名称不能为空');
+  a.appName = appName;
+  a.description = cmd.description.trim();
+}
+
+export function appRemove(id: string): void {
+  const idx = cfgOpsState.apps.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-CFG-404 应用不存在');
+  cfgOpsState.apps.splice(idx, 1);
+  cfgOpsState.webhooks = cfgOpsState.webhooks.filter(w => w.appId !== id);
+}
+
 export function webhookList(): Webhook[] {
   return [...cfgOpsState.webhooks];
 }
@@ -797,6 +958,50 @@ export function webhookToggle(id: string): void {
   const w = cfgOpsState.webhooks.find(x => x.id === id);
   if (!w) throw new Error('AUD-CFG-404 Webhook 不存在');
   w.enabled = !w.enabled;
+}
+
+export function webhookSave(cmd: {
+  id?: string;
+  name: string;
+  appId: string;
+  eventType: string;
+  url: string;
+  enabled?: boolean;
+}): string {
+  const name = cmd.name.trim();
+  const eventType = cmd.eventType.trim();
+  const url = cmd.url.trim();
+  if (!name) throw new Error('AUD-CFG-400 订阅名称不能为空');
+  if (!cmd.appId) throw new Error('AUD-CFG-400 请选择所属应用');
+  if (!eventType) throw new Error('AUD-CFG-400 事件类型不能为空');
+  if (!/^https?:\/\/.+/.test(url)) throw new Error('AUD-CFG-400 回调地址需以 http(s):// 开头');
+  if (cmd.id) {
+    const w = cfgOpsState.webhooks.find(x => x.id === cmd.id);
+    if (!w) throw new Error('AUD-CFG-404 Webhook 不存在');
+    w.name = name;
+    w.appId = cmd.appId;
+    w.eventType = eventType;
+    w.url = url;
+    if (typeof cmd.enabled === 'boolean') w.enabled = cmd.enabled;
+    return w.id;
+  }
+  const id = nextId('WH');
+  cfgOpsState.webhooks.push({
+    id,
+    name,
+    appId: cmd.appId,
+    eventType,
+    url,
+    enabled: cmd.enabled ?? true,
+    secretMask: 'whsec-****'
+  });
+  return id;
+}
+
+export function webhookRemove(id: string): void {
+  const idx = cfgOpsState.webhooks.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-CFG-404 Webhook 不存在');
+  cfgOpsState.webhooks.splice(idx, 1);
 }
 
 export function deliveryPage(params: {
@@ -820,6 +1025,6 @@ export function deliveryReplay(id: string): { success: boolean; message: string 
   if (d.status === 'SUCCESS') throw new Error('AUD-CFG-409 已成功投递的记录无需重放');
   d.status = 'RETRY';
   d.attempts += 1;
-  d.at = '2026-12-25 10:30:00';
-  return { success: true, message: '已加入重放队列，下一轮投递将自动重试。' };
+  d.at = nowText();
+  return { success: true, message: '已加入重放队列，下一轮投递将自动重试（演示内存态）。' };
 }

@@ -1,18 +1,22 @@
 /**
  * admin/ledger/index.vue —— 五形态共用台账页。
  *
+ * 20261228-chenweihua：页面新增统计卡、关键字本地筛选、状态 chips、日期范围筛选、
+ * 详情跳转与统一空态；重开弹窗与分页行为保持。
+ *
  * 覆盖点：
  *   - 挂载即按 booking 拉第一页，参数形状 { pageNum, pageSize, bizForm } 固定
- *   - cols 的 ops 列 render：终态可重开 / 非终态不可 / 无状态不可（canReopen 的两级守卫）
- *   - 切换 bizForm 只换差异列与标题，并把页码重置回 1
- *   - load 的三条出口：成功、data 为 null（?? [] / ?? 0 回落）、reject（清空 + 留日志）
+ *   - 状态 chips / 日期筛选走接口入参，关键字在当前页本地过滤，清空筛选重置并重查
+ *   - 切换 bizForm 换差异列与标题，并把页码重置回 1
+ *   - 行操作列：终态订单有「查看详情 + 重开」，其它只有「查看详情」；详情跳转带订单 id
+ *   - load 的出口：成功、data 为 null（空态）、业务错误、reject（清空 + 留日志）
  *   - 分页 prev/next 的两个边界守卫（首页不可退、末页不可进）
  *   - 重开弹窗：守卫、原因必填、成功（关窗 + 刷新）/ 业务错误（留窗）/ reject（复位 loading）
  */
 import { flushPromises } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fail, mountRsv, ok, pageOk, resetRouter } from './reservation-harness';
+import { fail, mountRsv, ok, pageOk, resetRouter, routerPush } from './reservation-harness';
 
 vi.mock('naive-ui', async () => (await import('./reservation-harness')).naiveStubs);
 vi.mock('@/service/api/reservation', async () => (await import('./reservation-harness')).autoSpyReservationApi());
@@ -45,6 +49,10 @@ function tableCols(wrapper: Wrapper) {
     key: string;
     render?: (row: Record<string, unknown>) => unknown;
   }>;
+}
+
+function rowButtons(wrapper: Wrapper, rowIndex: number) {
+  return wrapper.findAll('.n-data-table__row')[rowIndex].findAllComponents({ name: 'NButton' });
 }
 
 const ROWS = [
@@ -86,29 +94,127 @@ describe('admin/ledger 台账页', () => {
     await flushPromises();
 
     expect(a.fetchOrderPage).toHaveBeenCalledTimes(1);
-    // pageNum 从 1 起、pageSize 固定 20、bizForm 取当前页签
     expect(a.fetchOrderPage).toHaveBeenCalledWith({ pageNum: 1, pageSize: 20, bizForm: 'booking' });
-    expect(wrapper.find('.lg__total').text()).toBe('45');
+    expect(wrapper.find('.lg__total').text()).toContain('45');
     expect(wrapper.findAll('.n-data-table__row')).toHaveLength(3);
     // pageCount = ceil(45 / 20) = 3
     expect(wrapper.find('.lg__page').text()).toBe('1 / 3');
+    // 4 张统计卡：总条数 / 进行中 / 已完成 / 已取消爽约
+    const stats = wrapper.findAll('.rsv-stat__value').map(v => v.text());
+    expect(stats).toEqual(['45', '1', '0', '1']);
   });
 
-  it('ops 列 render：仅终态订单出「重开」按钮，其它返回 undefined', async () => {
+  it('行操作列：终态订单有「查看详情 + 重开」，其它只有「查看详情」', async () => {
     const a = await api();
     a.fetchOrderPage.mockResolvedValue(pageOk(ROWS, 3) as never);
 
     const wrapper = await mountPage();
     await flushPromises();
 
+    expect(rowButtons(wrapper, 0).map(b => b.text())).toEqual(['查看详情', '重开']);
+    expect(rowButtons(wrapper, 1).map(b => b.text())).toEqual(['查看详情']);
+    expect(rowButtons(wrapper, 2).map(b => b.text())).toEqual(['查看详情']);
+
+    // 列 render 始终返回操作容器，重开按钮只对终态出现
     const ops = tableCols(wrapper).find(c => c.key === '__ops')!;
     expect(ops.render!({ status: 'cancelled' })).toBeTruthy();
-    // 非终态 / 无状态都渲染成空，避免给用户一个点了会报错的按钮
-    expect(ops.render!({ status: 'submitted' })).toBeUndefined();
-    expect(ops.render!({})).toBeUndefined();
+    expect(ops.render!({ status: 'submitted' })).toBeTruthy();
+    expect(ops.render!({})).toBeTruthy();
+  });
 
-    // 三行里只有第一行（cancelled）出现「重开」
-    expect(wrapper.findAllComponents({ name: 'NButton' }).filter(b => b.text() === '重开')).toHaveLength(1);
+  it('点「查看详情」按仓库路由跳 /reservation/order-detail?id=', async () => {
+    const a = await api();
+    a.fetchOrderPage.mockResolvedValue(pageOk(ROWS, 3) as never);
+
+    const wrapper = await mountPage();
+    await flushPromises();
+
+    await rowButtons(wrapper, 0)
+      .filter(b => b.text() === '查看详情')[0]
+      .trigger('click');
+    expect(routerPush).toHaveBeenCalledWith({ path: '/reservation/order-detail', query: { id: '11' } });
+  });
+
+  it('状态 chips 走接口 status 入参，计数来自当前页状态分布', async () => {
+    const a = await api();
+    a.fetchOrderPage.mockResolvedValue(pageOk(ROWS, 3) as never);
+
+    const wrapper = await mountPage();
+    await flushPromises();
+
+    const chips = wrapper.findAll('.lg__chip');
+    expect(chips[0].text()).toContain('全部');
+    expect(chips[0].text()).toContain('3');
+    // 行里出现 cancelled / submitted 两种状态
+    expect(chips).toHaveLength(3);
+    const cancelledChip = chips.find(c => c.text().includes('已取消'))!;
+    expect(cancelledChip.text()).toContain('1');
+
+    await cancelledChip.trigger('click');
+    await flushPromises();
+    expect(a.fetchOrderPage).toHaveBeenLastCalledWith({
+      pageNum: 1,
+      pageSize: 20,
+      bizForm: 'booking',
+      status: 'cancelled'
+    });
+  });
+
+  it('日期筛选走 dateFrom/dateTo 入参，清空后 formatted-value 回落 null 且不再带该参数', async () => {
+    const a = await api();
+    a.fetchOrderPage.mockResolvedValue(pageOk(ROWS, 3) as never);
+
+    const wrapper = await mountPage();
+    await flushPromises();
+
+    const pickers = wrapper.findAllComponents({ name: 'NDatePicker' });
+    pickers[0].vm.$emit('update:formatted-value', '2026-10-01');
+    await flushPromises();
+    expect(a.fetchOrderPage).toHaveBeenLastCalledWith({
+      pageNum: 1,
+      pageSize: 20,
+      bizForm: 'booking',
+      dateFrom: '2026-10-01'
+    });
+
+    pickers[1].vm.$emit('update:formatted-value', '2026-10-31');
+    await flushPromises();
+    expect(a.fetchOrderPage).toHaveBeenLastCalledWith({
+      pageNum: 1,
+      pageSize: 20,
+      bizForm: 'booking',
+      dateFrom: '2026-10-01',
+      dateTo: '2026-10-31'
+    });
+
+    pickers[0].vm.$emit('update:formatted-value', null);
+    await flushPromises();
+    expect(pickers[0].props('formattedValue')).toBeNull();
+    const lastArg = a.fetchOrderPage.mock.calls.at(-1)![0] as Record<string, unknown>;
+    expect(lastArg.dateFrom).toBeUndefined();
+    expect(lastArg.dateTo).toBe('2026-10-31');
+  });
+
+  it('关键字本地过滤不发新请求，清空筛选重置条件并重查', async () => {
+    const a = await api();
+    a.fetchOrderPage.mockResolvedValue(pageOk(ROWS, 45) as never);
+
+    const wrapper = await mountPage();
+    await flushPromises();
+    expect(a.fetchOrderPage).toHaveBeenCalledTimes(1);
+
+    await wrapper.find('.lg__search').setValue('李四');
+    await flushPromises();
+    expect(a.fetchOrderPage).toHaveBeenCalledTimes(1);
+    expect(wrapper.findAll('.n-data-table__row')).toHaveLength(1);
+    expect(wrapper.find('.lg__filtered').text()).toContain('1');
+
+    await btn(wrapper, '清空筛选').trigger('click');
+    await flushPromises();
+    expect(a.fetchOrderPage).toHaveBeenCalledTimes(2);
+    expect(a.fetchOrderPage).toHaveBeenLastCalledWith({ pageNum: 1, pageSize: 20, bizForm: 'booking' });
+    expect(wrapper.findAll('.n-data-table__row')).toHaveLength(3);
+    expect((wrapper.find('.lg__search').element as HTMLTextAreaElement).value).toBe('');
   });
 
   it('切换 bizForm 换差异列与标题，并把页码重置回 1', async () => {
@@ -120,7 +226,7 @@ describe('admin/ledger 台账页', () => {
 
     const tabs = wrapper.findComponent({ name: 'NTabs' });
     // 先翻到第 2 页，验证切形态会重置页码
-    btn(wrapper, '→').trigger('click');
+    await btn(wrapper, '→').trigger('click');
     await flushPromises();
     expect(wrapper.find('.lg__page').text()).toBe('2 / 3');
 
@@ -160,7 +266,7 @@ describe('admin/ledger 台账页', () => {
     ]);
   });
 
-  it('响应 data 为 null 时 rows/total 回落空与 0，页码仍为 1', async () => {
+  it('响应 data 为 null 时 rows/total 回落空与 0，展示空态且页码仍为 1', async () => {
     const a = await api();
     a.fetchOrderPage.mockResolvedValue(ok(null) as never);
 
@@ -168,13 +274,14 @@ describe('admin/ledger 台账页', () => {
     await flushPromises();
 
     expect(wrapper.findAll('.n-data-table__row')).toHaveLength(0);
-    expect(wrapper.find('.n-data-table__empty').exists()).toBe(true);
-    expect(wrapper.find('.lg__total').text()).toBe('0');
+    expect(wrapper.findComponent({ name: 'NDataTable' }).exists()).toBe(false);
+    expect(wrapper.find('.rsv-empty__title').text()).toBe('暂无台账记录');
+    expect(wrapper.find('.lg__total').text()).toContain('0');
     // pageCount = max(1, ceil(0/20)) = 1，不能出现 "1 / 0"
     expect(wrapper.find('.lg__page').text()).toBe('1 / 1');
   });
 
-  it('业务错误（res.error）不抛异常，按空数据处理', async () => {
+  it('业务错误（res.error）进入加载失败空态，不记控制台错误，可点重新加载', async () => {
     const a = await api();
     a.fetchOrderPage.mockResolvedValue(fail('no auth') as never);
 
@@ -182,10 +289,15 @@ describe('admin/ledger 台账页', () => {
     await flushPromises();
 
     expect(wrapper.findAll('.n-data-table__row')).toHaveLength(0);
+    expect(wrapper.find('.rsv-empty__title').text()).toBe('台账加载失败');
     expect(errSpy).not.toHaveBeenCalled();
+
+    await wrapper.find('.rsv-empty__action button').trigger('click');
+    await flushPromises();
+    expect(a.fetchOrderPage).toHaveBeenCalledTimes(2);
   });
 
-  it('接口 reject 时清空列表并留日志', async () => {
+  it('接口 reject 时清空列表、置失败态并留日志', async () => {
     const a = await api();
     a.fetchOrderPage.mockRejectedValue(new Error('offline'));
 
@@ -193,7 +305,8 @@ describe('admin/ledger 台账页', () => {
     await flushPromises();
 
     expect(wrapper.findAll('.n-data-table__row')).toHaveLength(0);
-    expect(wrapper.find('.lg__total').text()).toBe('0');
+    expect(wrapper.find('.lg__total').text()).toContain('0');
+    expect(wrapper.find('.rsv-empty__title').text()).toBe('台账加载失败');
     expect(errSpy).toHaveBeenCalledWith('[ledger] load failed:', expect.any(Error));
   });
 
@@ -210,11 +323,11 @@ describe('admin/ledger 台账页', () => {
     await flushPromises();
     expect(a.fetchOrderPage).toHaveBeenCalledTimes(1);
 
-    btn(wrapper, '→').trigger('click');
+    await btn(wrapper, '→').trigger('click');
     await flushPromises();
     expect(a.fetchOrderPage).toHaveBeenLastCalledWith({ pageNum: 2, pageSize: 20, bizForm: 'booking' });
 
-    btn(wrapper, '→').trigger('click');
+    await btn(wrapper, '→').trigger('click');
     await flushPromises();
     expect(wrapper.find('.lg__page').text()).toBe('3 / 3');
 
@@ -224,7 +337,7 @@ describe('admin/ledger 台账页', () => {
     expect(a.fetchOrderPage).toHaveBeenCalledTimes(3);
 
     // 「←」回到第 2 页
-    btn(wrapper, '←').trigger('click');
+    await btn(wrapper, '←').trigger('click');
     await flushPromises();
     expect(wrapper.find('.lg__page').text()).toBe('2 / 3');
   });
@@ -249,7 +362,7 @@ describe('admin/ledger 台账页', () => {
     // 未填原因时确认按钮不可点
     expect(btn(wrapper, '确认重开').props('disabled')).toBe(true);
 
-    await wrapper.find('.n-input').setValue('客户要求恢复');
+    await wrapper.find('.n-modal .n-input').setValue('客户要求恢复');
     await flushPromises();
     expect(btn(wrapper, '确认重开').props('disabled')).toBe(false);
 
@@ -271,7 +384,7 @@ describe('admin/ledger 台账页', () => {
     await flushPromises();
 
     await btn(wrapper, '重开').trigger('click');
-    await wrapper.find('.n-input').setValue('原因');
+    await wrapper.find('.n-modal .n-input').setValue('原因');
     await flushPromises();
     await btn(wrapper, '确认重开').trigger('click');
     await flushPromises();
@@ -290,7 +403,7 @@ describe('admin/ledger 台账页', () => {
     await flushPromises();
 
     await btn(wrapper, '重开').trigger('click');
-    await wrapper.find('.n-input').setValue('原因');
+    await wrapper.find('.n-modal .n-input').setValue('原因');
     await flushPromises();
     await btn(wrapper, '确认重开').trigger('click');
     await flushPromises();
@@ -315,7 +428,7 @@ describe('admin/ledger 台账页', () => {
     await flushPromises();
 
     await btn(wrapper, '重开').trigger('click');
-    await wrapper.find('.n-input').setValue('原因');
+    await wrapper.find('.n-modal .n-input').setValue('原因');
     await flushPromises();
 
     // loading 期间按钮被 stub 渲染成 disabled，这里直接派发事件驱动状态
@@ -340,7 +453,6 @@ describe('admin/ledger 台账页', () => {
     await flushPromises();
 
     // 弹窗打开时确认按钮已在 DOM 中，先取出页面 setup 里的 confirmReopen
-    // （弹窗一关按钮就被卸载，届时无法再从 DOM 触发）
     const handler = (wrapper.vm as unknown as { $: { setupState: Record<string, () => void> } }).$.setupState
       .confirmReopen;
 
@@ -375,5 +487,18 @@ describe('admin/ledger 台账页', () => {
     modal.vm.$emit('update:show', false);
     await flushPromises();
     expect(wrapper.find('.n-modal').exists()).toBe(false);
+  });
+
+  it('页头刷新按钮重新拉取当前页', async () => {
+    const a = await api();
+    a.fetchOrderPage.mockResolvedValue(pageOk(ROWS, 3) as never);
+
+    const wrapper = await mountPage();
+    await flushPromises();
+    expect(a.fetchOrderPage).toHaveBeenCalledTimes(1);
+
+    await btn(wrapper, '刷新').trigger('click');
+    await flushPromises();
+    expect(a.fetchOrderPage).toHaveBeenCalledTimes(2);
   });
 });

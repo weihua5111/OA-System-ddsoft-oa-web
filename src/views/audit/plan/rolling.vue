@@ -6,9 +6,14 @@ import { computed, defineOptions, h, onMounted, ref } from 'vue';
 import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NPopconfirm, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
+import AiAdvice from '../components/AiAdvice.vue';
 import { planningApi } from '../api/planning-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { OBJ_CATEGORY_MAP } from '../demo/ext/planning-ext';
+import { c04Advice, downloadCsv } from '../demo/ext/depth-C04';
+import GapAToolbar from '../components/gap/GapAToolbar.vue';
+import GapAFormModal from '../components/gap/GapAFormModal.vue';
+import { gapAId, useGapAForm } from '../components/gap/gapA-kit';
 import type { ObjCategory, RollingCell, RollingSummary } from '../demo/ext/planning-ext';
 
 defineOptions({ name: 'AuditPlanRolling' });
@@ -113,6 +118,82 @@ async function toggle(row: RollingRow, year: string, from: RollingCell): Promise
 
 type RollingRow = (typeof rows)['value'][number];
 
+// 20261227 L2-A：滚动计划对象行的新增/编辑/删除演示内存态（单元格流转与后端 toggle 逻辑不变，刷新复位）
+const rollingCategoryOptions = (Object.keys(OBJ_CATEGORY_MAP) as ObjCategory[]).map(k => ({
+  label: OBJ_CATEGORY_MAP[k],
+  value: k
+}));
+const {
+  selectedId: gapASelectedId,
+  show: gapAShow,
+  editingId: gapAEditingId,
+  model: gapAModel,
+  fields: gapAFields,
+  rowOptions: gapAOptions,
+  openCreate: openGapACreate,
+  openEdit: openGapAEdit,
+  submit: submitGapA,
+  removeSelected: removeGapA
+} = useGapAForm<RollingRow>(rows, {
+  label: '滚动计划对象',
+  idPrefix: 'PLAN-OBJ',
+  fields: [
+    { key: 'objectName', label: '审计对象名称', required: true, span: true, placeholder: '请输入被审计对象名称' },
+    { key: 'category', label: '对象类别', type: 'select', options: rollingCategoryOptions },
+    {
+      key: 'required',
+      label: '是否必审',
+      type: 'select',
+      options: [
+        { label: '必审', value: 'true' },
+        { label: '非必审', value: 'false' }
+      ]
+    },
+    { key: 'riskScore', label: '风险评分（0-100）', type: 'number', min: 0, max: 100 }
+  ],
+  optionLabel: row => row.objectName,
+  toForm: row => ({
+    objectName: row.objectName,
+    category: row.category,
+    required: row.required ? 'true' : 'false',
+    riskScore: row.riskScore
+  }),
+  build: values =>
+    ({
+      objectId: gapAId('PLAN-OBJ'),
+      objectName: String(values.objectName ?? ''),
+      category: (values.category as ObjCategory) || 'UNIT',
+      required: values.required === 'true',
+      riskScore: Number(values.riskScore ?? 0),
+      cells: {}
+    }) as RollingRow,
+  toPatch: values => ({
+    objectName: String(values.objectName ?? ''),
+    category: (values.category as ObjCategory) || 'UNIT',
+    required: values.required === 'true',
+    riskScore: Number(values.riskScore ?? 0)
+  })
+});
+
+function exportCsv(): void {
+  if (!rows.value.length) {
+    toastError('暂无滚动计划数据可导出');
+    return;
+  }
+  downloadCsv(
+    '三年滚动计划矩阵.csv',
+    ['审计对象', '类别', '是否必审', '风险分', ...YEARS.map(y => `${y} 年状态`)],
+    rows.value.map(r => [
+      r.objectName,
+      OBJ_CATEGORY_MAP[r.category],
+      r.required ? '是' : '否',
+      r.riskScore,
+      ...YEARS.map(y => CELL_MAP[r.cells[y] || 'NONE'].label)
+    ])
+  );
+  toastOk(`已导出 ${rows.value.length} 个对象的三年覆盖矩阵（CSV）`);
+}
+
 const columns = [
   {
     title: '审计对象',
@@ -171,8 +252,10 @@ const columns = [
     title="三年滚动计划"
     desc="审计对象在 2026–2028 三年的排期与覆盖安排；点击单元格切换状态，支撑年度计划接续编排"
   >
+    <AiAdvice :advice="c04Advice('plan/rolling')" page-key="plan/rolling" />
     <template #actions>
       <NButton size="small" @click="trailShow = true">流转记录（{{ trail.length }}）</NButton>
+      <NButton size="small" :disabled="!rows.length" @click="exportCsv">导出 CSV</NButton>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
@@ -249,6 +332,27 @@ const columns = [
         </ul>
       </NDrawerContent>
     </NDrawer>
+    <!-- 20261227 L2-A：计划对象台账维护（演示内存态，刷新复位；矩阵单元格点击流转保持原逻辑） -->
+    <GapAToolbar
+      v-model:selected-id="gapASelectedId"
+      label="滚动计划对象"
+      :options="gapAOptions"
+      create-text="新增计划对象"
+      edit-text="编辑对象"
+      delete-text="删除对象"
+      confirm-text="确认删除选中的滚动计划对象行？删除后仅在当前页面内存移除，刷新页面后复位，不影响既有计划数据与流转轨迹。"
+      @create="openGapACreate"
+      @edit="openGapAEdit"
+      @delete="removeGapA"
+    />
+    <GapAFormModal
+      v-model:show="gapAShow"
+      :title="gapAEditingId ? '编辑滚动计划对象' : '新增滚动计划对象'"
+      :fields="gapAFields"
+      :model="gapAModel"
+      :submit-text="gapAEditingId ? '保存修改' : '新增对象'"
+      @submit="submitGapA"
+    />
   </AuditPage>
 </template>
 
@@ -304,14 +408,6 @@ const columns = [
   height: 12px;
   border-radius: var(--pv-radius-sm);
   display: inline-block;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

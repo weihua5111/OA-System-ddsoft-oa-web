@@ -45,7 +45,7 @@ interface Props {
 }
 
 const barChart = ref<HTMLCanvasElement | null>(null);
-let chartInstance: Chart | null = null;
+let chartInstance: Chart<'bar', (string | number)[], string> | null = null;
 
 const months = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
 

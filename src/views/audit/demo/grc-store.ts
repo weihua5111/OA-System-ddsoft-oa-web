@@ -2170,7 +2170,186 @@ const appraiseRows: AppraiseRow[] = [
   }
 ];
 
+// ================= 20261227 C06 深度补齐：可维护配置种子（演示内存态，刷新复位） =================
+
+export interface PenRule {
+  id: string;
+  name: string;
+  target: string;
+  metric: string;
+  threshold: string;
+  enabled: boolean;
+  updatedAt: string;
+}
+
+const penRules: PenRule[] = [
+  {
+    id: 'PR-01',
+    name: '资金流向穿透规则',
+    target: '大额资金往来 / 关联方资金拆借',
+    metric: '单笔 ≥ 5000 万元或累计 ≥ 1 亿元',
+    threshold: 'T+1 预警',
+    enabled: true,
+    updatedAt: '2026-12-20 10:00'
+  },
+  {
+    id: 'PR-02',
+    name: '对外担保穿透规则',
+    target: '对参股及表外主体担保',
+    metric: '担保余额 / 净资产 > 30%',
+    threshold: '红灯预警',
+    enabled: true,
+    updatedAt: '2026-12-20 10:05'
+  },
+  {
+    id: 'PR-03',
+    name: '股权投资穿透规则',
+    target: '多层嵌套股权投资',
+    metric: '嵌套层级 ≥ 3 层且无实际经营',
+    threshold: '黄灯关注',
+    enabled: true,
+    updatedAt: '2026-12-21 09:30'
+  },
+  {
+    id: 'PR-04',
+    name: '采购招标穿透规则',
+    target: '大宗采购与招投标',
+    metric: '中标率异常 / 围标串标嫌疑',
+    threshold: '线索转稽查',
+    enabled: true,
+    updatedAt: '2026-12-21 14:10'
+  },
+  {
+    id: 'PR-05',
+    name: '资产处置穿透规则',
+    target: '重大资产转让 / 评估减值',
+    metric: '转让价低于评估值 10% 以上',
+    threshold: '红灯预警',
+    enabled: true,
+    updatedAt: '2026-12-22 16:20'
+  },
+  {
+    id: 'PR-06',
+    name: '债务违约穿透规则',
+    target: '债券 / 借款逾期与交叉违约',
+    metric: '逾期本金 ≥ 1000 万元',
+    threshold: 'T+0 预警',
+    enabled: false,
+    updatedAt: '2026-12-22 17:00'
+  }
+];
+
+export interface PlatformPlugin {
+  id: string;
+  name: string;
+  category: string;
+  version: string;
+  vendor: string;
+  enabled: boolean;
+  desc: string;
+}
+
+const platformPlugins: PlatformPlugin[] = [
+  {
+    id: 'PLG-01',
+    name: '审计底稿自动归集插件',
+    category: '审计作业',
+    version: '2.4.1',
+    vendor: 'DDSOFT',
+    enabled: true,
+    desc: '按项目自动归集底稿、凭证与函证材料'
+  },
+  {
+    id: 'PLG-02',
+    name: '穿透式监管数据连接器',
+    category: '数据接入',
+    version: '1.8.0',
+    vendor: 'DDSOFT',
+    enabled: true,
+    desc: '对接资金、担保、股权、采购、资产六类源系统'
+  },
+  {
+    id: 'PLG-03',
+    name: '风险预警规则引擎',
+    category: '风险预警',
+    version: '3.1.2',
+    vendor: 'DDSOFT',
+    enabled: true,
+    desc: '阈值 / 趋势 / 关联规则可视化编排'
+  },
+  {
+    id: 'PLG-04',
+    name: '文档 AI 抽取 OCR',
+    category: 'AI 能力',
+    version: '5.0.3',
+    vendor: '合规智能',
+    enabled: false,
+    desc: '合同、发票、函证图像字段抽取（待升级）'
+  }
+];
+
+export interface PlatformModel {
+  id: string;
+  name: string;
+  provider: string;
+  model: string;
+  // r3：可选的 WorkAI 后台已持久化模型 ID；填写后平台页可走真实连通性测试接口。
+  remoteId?: string;
+  scene: string;
+  enabled: boolean;
+  status: 'CONNECTED' | 'UNTESTED' | 'ERROR';
+  lastTestAt: string;
+}
+
+const platformModels: PlatformModel[] = [
+  {
+    id: 'MDL-01',
+    name: '审计 Copilot 主模型',
+    provider: 'OpenAI 兼容',
+    model: 'ddsoft-audit-pro',
+    scene: '审计问答 / 底稿生成',
+    enabled: true,
+    status: 'CONNECTED',
+    lastTestAt: '2026-12-26 09:12'
+  },
+  {
+    id: 'MDL-02',
+    name: '文档抽取模型',
+    provider: '本地推理',
+    model: 'doc-extractor-v3',
+    scene: '合同 / 函证字段抽取',
+    enabled: true,
+    status: 'CONNECTED',
+    lastTestAt: '2026-12-26 09:15'
+  },
+  {
+    id: 'MDL-03',
+    name: '风险情报摘要模型',
+    provider: 'OpenAI 兼容',
+    model: 'qwen-plus',
+    scene: '外部情报摘要 / 分类',
+    enabled: false,
+    status: 'UNTESTED',
+    lastTestAt: ''
+  }
+];
+
+export interface DocScene {
+  key: string;
+  name: string;
+  enabled: boolean;
+}
+
+const docScenes: DocScene[] = [
+  { key: 'CONTRACT', name: '合同审查', enabled: true },
+  { key: 'INVOICE', name: '发票核验', enabled: true },
+  { key: 'LETTER', name: '函证回函', enabled: true },
+  { key: 'REPORT', name: '审计报告', enabled: true },
+  { key: 'VOUCHER', name: '会计凭证', enabled: false }
+];
+
 export const grcState = reactive({
+  docScenes,
   indicatorLinks,
   penetrationTree,
   enterpriseProfiles,
@@ -2188,7 +2367,10 @@ export const grcState = reactive({
   reports,
   letters,
   patrolTickets,
-  appraiseRows
+  appraiseRows,
+  penRules,
+  platformPlugins,
+  platformModels
 });
 
 /** 20261225-chenweihua：演示态动作（与后端应用服务同名语义，仅改演示内存） */
@@ -2277,4 +2459,569 @@ export function linkageSummary(): {
 /** 20261225-chenweihua：穿透树扁平化 + 统计 */
 export function flattenPenetration(node: PenetrationNode = grcState.penetrationTree): PenetrationNode[] {
   return [node, ...node.children.flatMap(c => flattenPenetration(c))];
+}
+
+// ================= 20261227 C06 深度补齐：可维护对象写操作（演示内存态，刷新复位） =================
+
+function c06Now(): string {
+  const d = new Date();
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+function c06Id(prefix: string, len: number): string {
+  return `${prefix}-${Date.now().toString(36)}-${len + 1}`;
+}
+
+function linkRiskScore(light: Light): number {
+  if (light === 'RED') return 82;
+  if (light === 'YELLOW') return 56;
+  return 22;
+}
+
+// ---------- 指标 × 风险 联动映射维护 ----------
+
+export type LinkCmd = Omit<
+  IndicatorRiskLink,
+  'id' | 'light' | 'trend' | 'riskScore' | 'warnTicketNo' | 'metricContract'
+> & { metricContract?: string };
+
+export function linkageCreate(cmd: LinkCmd): IndicatorRiskLink {
+  if (!cmd.indicatorCode.trim() || !cmd.indicatorName.trim()) throw new Error('联动映射：指标编码与名称必填');
+  if (!cmd.linkedRiskCode.trim()) throw new Error('联动映射：关联风险编码必填');
+  if (!(cmd.redAt > cmd.yellowAt) && cmd.direction === 'HIGH_BAD') {
+    throw new Error('HIGH_BAD 方向要求红灯阈值大于黄灯阈值');
+  }
+  if (!(cmd.redAt < cmd.yellowAt) && cmd.direction === 'LOW_BAD') {
+    throw new Error('LOW_BAD 方向要求红灯阈值小于黄灯阈值');
+  }
+  const light = lightOf(cmd.value, cmd.yellowAt, cmd.redAt, cmd.direction);
+  const row: IndicatorRiskLink = {
+    ...cmd,
+    id: c06Id('IL', grcState.indicatorLinks.length),
+    light,
+    trend: [],
+    riskScore: linkRiskScore(light),
+    warnTicketNo: '',
+    metricContract: cmd.metricContract || 'C06-MANUAL'
+  };
+  grcState.indicatorLinks.unshift(row);
+  return row;
+}
+
+export function linkageUpdate(id: string, patch: Partial<LinkCmd>): void {
+  const row = grcState.indicatorLinks.find(x => x.id === id);
+  if (!row) throw new Error('联动映射不存在');
+  Object.assign(row, patch);
+  const light = lightOf(row.value, row.yellowAt, row.redAt, row.direction);
+  row.light = light;
+  row.riskScore = linkRiskScore(light);
+}
+
+export function linkageRemove(id: string): void {
+  const idx = grcState.indicatorLinks.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('联动映射不存在');
+  grcState.indicatorLinks.splice(idx, 1);
+}
+
+// ---------- 穿透规则维护 ----------
+
+export function penRuleSave(cmd: Partial<PenRule> & { name: string }): PenRule {
+  if (!cmd.name.trim()) throw new Error('规则名称必填');
+  if (cmd.id) {
+    const row = grcState.penRules.find(r => r.id === cmd.id);
+    if (!row) throw new Error('穿透规则不存在');
+    Object.assign(row, cmd, { updatedAt: c06Now() });
+    return row;
+  }
+  const row: PenRule = {
+    id: c06Id('PR', grcState.penRules.length),
+    name: cmd.name,
+    target: cmd.target ?? '',
+    metric: cmd.metric ?? '',
+    threshold: cmd.threshold ?? '',
+    enabled: cmd.enabled ?? true,
+    updatedAt: c06Now()
+  };
+  grcState.penRules.unshift(row);
+  return row;
+}
+
+export function penRuleToggle(id: string, enabled: boolean): void {
+  const row = grcState.penRules.find(r => r.id === id);
+  if (row) {
+    row.enabled = enabled;
+    row.updatedAt = c06Now();
+  }
+}
+
+export function penRuleRemove(id: string): void {
+  const idx = grcState.penRules.findIndex(r => r.id === id);
+  if (idx >= 0) grcState.penRules.splice(idx, 1);
+}
+
+// ---------- 穿透树节点 / 线索维护 ----------
+
+function findNodeWithParent(
+  root: PenetrationNode,
+  id: string,
+  parent: PenetrationNode | null = null
+): { node: PenetrationNode; parent: PenetrationNode | null; index: number } | null {
+  if (root.id === id) return { node: root, parent, index: -1 };
+  for (let i = 0; i < root.children.length; i += 1) {
+    const hit = findNodeWithParent(root.children[i], id, root);
+    if (hit) return hit;
+  }
+  return null;
+}
+
+export function penAddNode(
+  parentId: string | null,
+  cmd: { name: string; level: PenetrationNode['level']; orgName: string }
+): PenetrationNode {
+  if (!cmd.name.trim()) throw new Error('节点名称必填');
+  const node: PenetrationNode = {
+    id: c06Id('PEN', flattenPenetration().length),
+    name: cmd.name,
+    level: cmd.level,
+    orgName: cmd.orgName || cmd.name,
+    riskScore: 0,
+    riskLevel: '未评级',
+    metrics: [],
+    issues: [],
+    children: []
+  };
+  if (!parentId) {
+    grcState.penetrationTree.children.push(node);
+  } else {
+    const hit = findNodeWithParent(grcState.penetrationTree, parentId);
+    if (!hit) throw new Error('父节点不存在');
+    hit.node.children.push(node);
+  }
+  return node;
+}
+
+export function penUpdateNode(id: string, patch: Partial<Pick<PenetrationNode, 'name' | 'level' | 'orgName'>>): void {
+  const hit = findNodeWithParent(grcState.penetrationTree, id);
+  if (!hit) throw new Error('穿透节点不存在');
+  Object.assign(hit.node, patch);
+}
+
+export function penRemoveNode(id: string): void {
+  if (id === grcState.penetrationTree.id) throw new Error('集团根节点不可删除');
+  const hit = findNodeWithParent(grcState.penetrationTree, id);
+  if (!hit || !hit.parent) throw new Error('穿透节点不存在');
+  const idx = hit.parent.children.findIndex(c => c.id === id);
+  if (idx >= 0) hit.parent.children.splice(idx, 1);
+}
+
+export function penAddIssue(
+  nodeId: string,
+  cmd: { title: string; severity: PenetrationNode['issues'][number]['severity']; owner: string; due: string }
+): void {
+  const hit = findNodeWithParent(grcState.penetrationTree, nodeId);
+  if (!hit) throw new Error('穿透节点不存在');
+  if (!cmd.title.trim()) throw new Error('线索标题必填');
+  hit.node.issues.push({
+    id: c06Id('PIS', hit.node.issues.length),
+    title: cmd.title,
+    severity: cmd.severity,
+    status: '待核查',
+    owner: cmd.owner || '穿透监管岗',
+    due: cmd.due || '待定'
+  });
+}
+
+export function penUpdateIssueStatus(nodeId: string, issueId: string, status: string): void {
+  const hit = findNodeWithParent(grcState.penetrationTree, nodeId);
+  const issue = hit?.node.issues.find(i => i.id === issueId);
+  if (!issue) throw new Error('线索不存在');
+  issue.status = status;
+}
+
+export function penRemoveIssue(nodeId: string, issueId: string): void {
+  const hit = findNodeWithParent(grcState.penetrationTree, nodeId);
+  if (!hit) return;
+  const idx = hit.node.issues.findIndex(i => i.id === issueId);
+  if (idx >= 0) hit.node.issues.splice(idx, 1);
+}
+
+// ---------- 企业画像：标签 / 关注点维护 ----------
+
+export function entTagAdd(entId: string, leaderName: string, tag: { dim: string; tag: string; score: number }): void {
+  const ent = grcState.enterpriseProfiles.find(e => e.id === entId);
+  const leader = ent?.leaders.find(l => l.name === leaderName);
+  if (!leader) throw new Error('领导画像不存在');
+  if (!tag.tag.trim()) throw new Error('标签内容必填');
+  leader.tags.push({ dim: tag.dim || '综合', tag: tag.tag.trim(), score: Number(tag.score) || 0 });
+}
+
+export function entTagRemove(entId: string, leaderName: string, tagIndex: number): void {
+  const leader = grcState.enterpriseProfiles.find(e => e.id === entId)?.leaders.find(l => l.name === leaderName);
+  if (leader && tagIndex >= 0 && tagIndex < leader.tags.length) leader.tags.splice(tagIndex, 1);
+}
+
+export function entConcernAdd(entId: string, text: string): void {
+  const ent = grcState.enterpriseProfiles.find(e => e.id === entId);
+  if (!ent) throw new Error('企业画像不存在');
+  if (!text.trim()) throw new Error('关注事项内容必填');
+  ent.checkup.concerns.push(text.trim());
+  ent.checkup.yellow += 1;
+}
+
+export function entConcernRemove(entId: string, index: number): void {
+  const ent = grcState.enterpriseProfiles.find(e => e.id === entId);
+  if (ent && index >= 0 && index < ent.checkup.concerns.length) {
+    ent.checkup.concerns.splice(index, 1);
+    ent.checkup.yellow = Math.max(0, ent.checkup.yellow - 1);
+  }
+}
+
+// ---------- 健康度阈值维护 ----------
+
+export function thresholdUpdate(id: string, patch: Partial<ThresholdRow>): void {
+  const row = grcState.healthThresholds.find(t => t.id === id);
+  if (!row) throw new Error('阈值指标不存在');
+  Object.assign(row, patch);
+  if (patch.volatilityPct !== undefined || patch.volatilityLimit !== undefined) {
+    const pct = Number(row.volatilityPct) || 0;
+    const limit = Number(row.volatilityLimit) || 0;
+    if (limit > 0) {
+      if (pct >= limit) row.light = 'RED';
+      else if (pct >= limit * 0.8) row.light = 'YELLOW';
+      else row.light = 'GREEN';
+    }
+  }
+}
+
+// ---------- 外部情报事件维护 + 转预警 ----------
+
+export type IntelCmd = Omit<IntelEvent, 'id' | 'no' | 'verifyStatus' | 'aiSummary' | 'aiConfidence'> &
+  Partial<Pick<IntelEvent, 'aiSummary' | 'aiConfidence'>>;
+
+export function intelCreate(cmd: IntelCmd): IntelEvent {
+  if (!cmd.title.trim() || !cmd.orgName.trim()) throw new Error('情报标题与主体必填');
+  const row: IntelEvent = {
+    ...cmd,
+    id: c06Id('INT', grcState.intelEvents.length),
+    no: `QB-2026-${String(grcState.intelEvents.length + 1).padStart(3, '0')}`,
+    verifyStatus: 'PENDING',
+    aiSummary: cmd.aiSummary || '人工录入情报，待 AI 摘要与核验。',
+    aiConfidence: cmd.aiConfidence ?? 0
+  };
+  grcState.intelEvents.unshift(row);
+  return row;
+}
+
+export function intelUpdate(id: string, patch: Partial<IntelCmd>): void {
+  const row = grcState.intelEvents.find(e => e.id === id);
+  if (!row) throw new Error('情报事件不存在');
+  Object.assign(row, patch);
+}
+
+export function intelRemove(id: string): void {
+  const idx = grcState.intelEvents.findIndex(e => e.id === id);
+  if (idx >= 0) grcState.intelEvents.splice(idx, 1);
+}
+
+export function intelToWarning(id: string): string {
+  const row = grcState.intelEvents.find(e => e.id === id);
+  if (!row) throw new Error('情报事件不存在');
+  if (row.warnTicketNo) return row.warnTicketNo;
+  row.warnTicketNo = `YJ-${Date.now().toString(36).toUpperCase()}`;
+  return row.warnTicketNo;
+}
+
+// ---------- 债务台账维护 ----------
+
+export type DebtCmd = Omit<DebtItem, 'id'>;
+
+export function debtCreate(cmd: DebtCmd): DebtItem {
+  if (!cmd.orgName.trim() || !cmd.category.trim()) throw new Error('债务主体与类别必填');
+  const row: DebtItem = { ...cmd, id: c06Id('DEBT', grcState.debtItems.length) };
+  grcState.debtItems.unshift(row);
+  return row;
+}
+
+export function debtUpdate(id: string, patch: Partial<DebtCmd>): void {
+  const row = grcState.debtItems.find(d => d.id === id);
+  if (!row) throw new Error('债务记录不存在');
+  Object.assign(row, patch);
+}
+
+export function debtRemove(id: string): void {
+  const idx = grcState.debtItems.findIndex(d => d.id === id);
+  if (idx >= 0) grcState.debtItems.splice(idx, 1);
+}
+
+// ---------- 文档 AI 抽取任务维护 ----------
+
+export function docCreate(cmd: { name: string; docType: string; scene: string }): DocItem {
+  if (!cmd.name.trim()) throw new Error('文档名称必填');
+  const row: DocItem = {
+    id: c06Id('DOC', grcState.documents.length),
+    name: cmd.name,
+    docType: cmd.docType || '合同',
+    scene: cmd.scene || '合同审查',
+    classifiedType: cmd.docType || '待分类',
+    classifyConfidence: 0,
+    status: 'PARSED',
+    fields: [],
+    reviews: []
+  };
+  grcState.documents.unshift(row);
+  return row;
+}
+
+export function docRemove(id: string): void {
+  const idx = grcState.documents.findIndex(d => d.id === id);
+  if (idx >= 0) grcState.documents.splice(idx, 1);
+}
+
+export function docFieldUpdate(docId: string, key: string, value: string): void {
+  const field = grcState.documents.find(d => d.id === docId)?.fields.find(f => f.key === key);
+  if (field) {
+    field.value = value;
+    field.confirmed = false;
+  }
+}
+
+export function docSceneToggle(key: string, enabled: boolean): void {
+  const scene = grcState.docScenes.find(s => s.key === key);
+  if (scene) scene.enabled = enabled;
+}
+
+// ---------- 合作方信用评级维护 ----------
+
+export type PartnerCmd = Omit<PartnerCredit, 'id' | 'dims' | 'peers' | 'contagion' | 'reportSteps'> &
+  Partial<Pick<PartnerCredit, 'dims' | 'peers' | 'contagion' | 'reportSteps'>>;
+
+function defaultReportSteps(): PartnerCredit['reportSteps'] {
+  return [
+    { step: '评级初评', status: 'DONE' },
+    { step: '风险复核', status: 'DOING' },
+    { step: '评审委员会审议', status: 'TODO' },
+    { step: '评级发布与额度联动', status: 'TODO' }
+  ];
+}
+
+export function partnerCreate(cmd: PartnerCmd): PartnerCredit {
+  if (!cmd.name.trim()) throw new Error('合作方名称必填');
+  const row: PartnerCredit = {
+    id: c06Id('PTR', grcState.partners.length),
+    name: cmd.name,
+    industry: cmd.industry || '—',
+    orgScale: cmd.orgScale || '中型',
+    dims: cmd.dims ?? [
+      { name: '财务状况', score: 70, weight: 30 },
+      { name: '履约记录', score: 75, weight: 30 },
+      { name: '治理与合规', score: 72, weight: 20 },
+      { name: '外部环境', score: 70, weight: 20 }
+    ],
+    totalScore: cmd.totalScore ?? 72,
+    grade: cmd.grade || 'BBB',
+    validTo: cmd.validTo || '2027-12-31',
+    limit: cmd.limit ?? 0,
+    used: cmd.used ?? 0,
+    inTransit: cmd.inTransit ?? 0,
+    exceeded: cmd.exceeded ?? false,
+    actionStatus: cmd.actionStatus || '正常合作',
+    peers: cmd.peers ?? [],
+    contagion: cmd.contagion ?? { prob: 0, migration: '无', horizon: '12 个月', factors: [] },
+    reportSteps: cmd.reportSteps ?? defaultReportSteps(),
+    reportType: cmd.reportType || '定期',
+    reportPeriod: cmd.reportPeriod || '2026 年度'
+  };
+  grcState.partners.unshift(row);
+  return row;
+}
+
+export function partnerUpdate(id: string, patch: Partial<PartnerCmd>): void {
+  const row = grcState.partners.find(p => p.id === id);
+  if (!row) throw new Error('合作方不存在');
+  Object.assign(row, patch);
+}
+
+export function partnerRemove(id: string): void {
+  const idx = grcState.partners.findIndex(p => p.id === id);
+  if (idx >= 0) grcState.partners.splice(idx, 1);
+}
+
+export function partnerAdvanceStep(id: string): void {
+  const row = grcState.partners.find(p => p.id === id);
+  if (!row) return;
+  const doing = row.reportSteps.find(s => s.status === 'DOING');
+  if (doing) {
+    doing.status = 'DONE';
+    const next = row.reportSteps.find(s => s.status === 'TODO');
+    if (next) next.status = 'DOING';
+  } else {
+    const first = row.reportSteps.find(s => s.status === 'TODO');
+    if (first) first.status = 'DOING';
+  }
+}
+
+// ---------- 库存情景模拟维护 ----------
+
+export function inventoryScenarioAdd(cmd: { name: string; baseline: number; shocked: number }): void {
+  if (!cmd.name.trim()) throw new Error('情景名称必填');
+  if (!(cmd.baseline > 0)) throw new Error('基准库存必须大于 0');
+  const deltaPct = Math.round(((cmd.shocked - cmd.baseline) / cmd.baseline) * 1000) / 10;
+  grcState.inventoryData.scenario.push({
+    name: cmd.name.trim(),
+    baseline: Number(cmd.baseline),
+    shocked: Number(cmd.shocked),
+    deltaPct
+  });
+}
+
+export function inventoryScenarioRemove(index: number): void {
+  if (index >= 0 && index < grcState.inventoryData.scenario.length) {
+    grcState.inventoryData.scenario.splice(index, 1);
+  }
+}
+
+// ---------- 战略投资项目维护 / 阈值校准 ----------
+
+export type InvestCmd = Omit<InvestProject, 'id'>;
+
+export function investCreate(cmd: InvestCmd): InvestProject {
+  if (!cmd.name.trim()) throw new Error('项目名称必填');
+  const row: InvestProject = { ...cmd, id: c06Id('INV', grcState.investProjects.length) };
+  grcState.investProjects.unshift(row);
+  return row;
+}
+
+export function investUpdate(id: string, patch: Partial<InvestCmd>): void {
+  const row = grcState.investProjects.find(p => p.id === id);
+  if (!row) throw new Error('投资项目不存在');
+  Object.assign(row, patch);
+}
+
+export function investRemove(id: string): void {
+  const idx = grcState.investProjects.findIndex(p => p.id === id);
+  if (idx >= 0) grcState.investProjects.splice(idx, 1);
+}
+
+export function evaThresholdUpdate(name: string, patch: { value?: number; suggestion?: string }): void {
+  const row = grcState.evaRun.thresholds.find(t => t.name === name);
+  if (!row) throw new Error('阈值不存在');
+  if (patch.value !== undefined && Number.isFinite(patch.value)) row.value = patch.value;
+  if (patch.suggestion !== undefined) row.suggestion = patch.suggestion;
+}
+
+// ---------- 平台中心：报告 / 提示函 / 巡检工单维护 ----------
+
+export function reportCreate(cmd: Omit<ReportRow, 'id' | 'no' | 'updatedAt'>): ReportRow {
+  if (!cmd.title.trim()) throw new Error('报告标题必填');
+  const row: ReportRow = {
+    ...cmd,
+    id: c06Id('RPT', grcState.reports.length),
+    no: `BG-2026-${String(grcState.reports.length + 1).padStart(3, '0')}`,
+    updatedAt: c06Now()
+  };
+  grcState.reports.unshift(row);
+  return row;
+}
+
+export function letterCreate(cmd: Omit<LetterRow, 'id' | 'no'>): LetterRow {
+  if (!cmd.subject.trim() || !cmd.targetOrg.trim()) throw new Error('提示函主题与接收单位必填');
+  const row: LetterRow = {
+    ...cmd,
+    id: c06Id('LTR', grcState.letters.length),
+    no: `TS-2026-${String(grcState.letters.length + 1).padStart(3, '0')}`
+  };
+  grcState.letters.unshift(row);
+  return row;
+}
+
+export function ticketCreate(cmd: Omit<PatrolTicket, 'id' | 'no' | 'runAt'>): PatrolTicket {
+  if (!cmd.ruleName.trim() || !cmd.target.trim()) throw new Error('巡检规则与对象必填');
+  const row: PatrolTicket = {
+    ...cmd,
+    id: c06Id('PTK', grcState.patrolTickets.length),
+    no: `XC-202612-${String(grcState.patrolTickets.length + 36).padStart(3, '0')}`,
+    runAt: c06Now()
+  };
+  grcState.patrolTickets.unshift(row);
+  return row;
+}
+
+// ---------- 平台插件 / 模型配置维护 ----------
+
+export function pluginSave(cmd: Partial<PlatformPlugin> & { name: string }): PlatformPlugin {
+  if (!cmd.name.trim()) throw new Error('插件名称必填');
+  if (cmd.id) {
+    const row = grcState.platformPlugins.find(p => p.id === cmd.id);
+    if (!row) throw new Error('插件不存在');
+    Object.assign(row, cmd);
+    return row;
+  }
+  const row: PlatformPlugin = {
+    id: c06Id('PLG', grcState.platformPlugins.length),
+    name: cmd.name,
+    category: cmd.category || '其他',
+    version: cmd.version || '1.0.0',
+    vendor: cmd.vendor || 'DDSOFT',
+    enabled: cmd.enabled ?? true,
+    desc: cmd.desc || ''
+  };
+  grcState.platformPlugins.push(row);
+  return row;
+}
+
+export function pluginToggle(id: string, enabled: boolean): void {
+  const row = grcState.platformPlugins.find(p => p.id === id);
+  if (row) row.enabled = enabled;
+}
+
+export function pluginRemove(id: string): void {
+  const idx = grcState.platformPlugins.findIndex(p => p.id === id);
+  if (idx >= 0) grcState.platformPlugins.splice(idx, 1);
+}
+
+export function modelSave(cmd: Partial<PlatformModel> & { name: string; model: string }): PlatformModel {
+  if (!cmd.name.trim() || !cmd.model.trim()) throw new Error('模型名称与模型标识必填');
+  if (cmd.id) {
+    const row = grcState.platformModels.find(m => m.id === cmd.id);
+    if (!row) throw new Error('模型配置不存在');
+    Object.assign(row, cmd);
+    return row;
+  }
+  const row: PlatformModel = {
+    id: c06Id('MDL', grcState.platformModels.length),
+    name: cmd.name,
+    provider: cmd.provider || 'OpenAI 兼容',
+    model: cmd.model,
+    remoteId: cmd.remoteId || '',
+    scene: cmd.scene || '通用',
+    enabled: cmd.enabled ?? true,
+    status: 'UNTESTED',
+    lastTestAt: ''
+  };
+  grcState.platformModels.push(row);
+  return row;
+}
+
+export function modelToggle(id: string, enabled: boolean): void {
+  const row = grcState.platformModels.find(m => m.id === id);
+  if (row) row.enabled = enabled;
+}
+
+export function modelRemove(id: string): void {
+  const idx = grcState.platformModels.findIndex(m => m.id === id);
+  if (idx >= 0) grcState.platformModels.splice(idx, 1);
+}
+
+export function modelTest(id: string): string {
+  const row = grcState.platformModels.find(m => m.id === id);
+  if (!row) throw new Error('模型配置不存在');
+  // 演示态校验：仅做配置完整性检查并回写状态，不发起真实网络请求（真实测试需配置 remoteId 走 /workai 接口）
+  if (!row.provider || !row.model) {
+    row.status = 'ERROR';
+    throw new Error('模型提供方或模型标识不完整');
+  }
+  row.status = 'CONNECTED';
+  row.lastTestAt = c06Now();
+  return row.lastTestAt;
 }

@@ -1,16 +1,21 @@
 <script setup lang="ts">
 // 20261225-chenweihua：G2-审计报告编辑器（动态 id）。
-// 左侧章节导航，右侧分节可编辑内容；字数统计、发现引用清单、保存草稿、提交审核、模拟导出。
+// 左侧章节导航，右侧分节可编辑内容；字数统计、发现引用清单、保存草稿、提交审核、真实 Word/Markdown 导出。
 import { computed, defineOptions, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NButton, NEmpty, NInput, NModal, NSpin, NTag } from 'naive-ui';
+import { NButton, NEmpty, NInput, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import AiAdvice from '../components/AiAdvice.vue';
 import { findingReportApi } from '../api/finding-report-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { REPORT_STATUS_MAP } from '../demo/ext/finding-report';
-import type { AuditReport } from '../demo/ext/finding-report';
+import type { AuditReport, Finding } from '../demo/ext/finding-report';
+import { c05Advice } from '../demo/ext/depth-C05';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 
 defineOptions({ name: 'AuditReportEditor' });
+
+const aiAdvice = c05Advice('report/editor');
 
 interface TrailEntry {
   time: string;
@@ -56,6 +61,63 @@ const activeSection = computed(() => report.value?.sections.find(s => s.key === 
 
 const findings = computed(() => report.value?.findingRefs || []);
 
+// ---------------- 报告-发现关联维护 ----------------
+
+const findingOptions = ref<Finding[]>([]);
+const linkModal = reactive({ show: false, saving: false, findingId: null as string | null });
+const linkable = computed(() =>
+  findingOptions.value
+    .filter(f => !findings.value.includes(f.id))
+    .map(f => ({ label: `${f.id} ${f.title}`, value: f.id }))
+);
+
+async function loadFindingOptions(): Promise<void> {
+  try {
+    const page = await findingReportApi.finding.page({ pageNum: 1, pageSize: AUDIT_EXPORT_PAGE_SIZE });
+    findingOptions.value = page.rows || [];
+  } catch {
+    findingOptions.value = [];
+  }
+}
+
+function findingTitle(id: string): string {
+  return findingOptions.value.find(f => f.id === id)?.title || '';
+}
+
+function openLink(): void {
+  linkModal.findingId = null;
+  linkModal.show = true;
+}
+
+async function submitLink(): Promise<void> {
+  if (!report.value || !linkModal.findingId) {
+    toastError('请选择要关联的审计发现');
+    return;
+  }
+  linkModal.saving = true;
+  try {
+    await findingReportApi.report.linkFinding(report.value.id, linkModal.findingId, true);
+    toastOk('发现已关联到报告');
+    linkModal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    linkModal.saving = false;
+  }
+}
+
+async function unlinkFinding(findingId: string): Promise<void> {
+  if (!report.value) return;
+  try {
+    await findingReportApi.report.linkFinding(report.value.id, findingId, false);
+    toastOk('已解除发现关联');
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
 async function load(): Promise<void> {
   loading.value = true;
   err.value = '';
@@ -77,7 +139,10 @@ async function load(): Promise<void> {
   }
 }
 
-onMounted(load);
+onMounted(() => {
+  load();
+  loadFindingOptions();
+});
 
 function selectSection(key: string): void {
   activeKey.value = key;
@@ -216,6 +281,7 @@ function goFinding(id: string): void {
     :title="report ? report.title : '报告编辑器'"
     desc="按章节撰写报告正文，关联审计发现；保存草稿后提交三级复核"
   >
+    <AiAdvice v-if="aiAdvice" :advice="aiAdvice" page-key="report/editor" />
     <template #actions>
       <NButton size="small" @click="router.push('/audit/report/list')">返回报告列表</NButton>
       <NButton size="small" @click="exportWord">导出 Word</NButton>
@@ -232,7 +298,10 @@ function goFinding(id: string): void {
       </NButton>
     </template>
 
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
+    <div v-if="err" class="err">
+      加载失败：{{ err }}
+      <NButton size="tiny" type="primary" text @click="load">重试</NButton>
+    </div>
 
     <NSpin :show="loading">
       <div v-if="notFound && !loading" class="missing">
@@ -260,9 +329,47 @@ function goFinding(id: string): void {
             </button>
           </div>
           <div class="nav-side">
-            <div class="side-title">关联发现（{{ findings.length }}）</div>
-            <button v-for="f in findings" :key="f" class="side-link" @click="goFinding(f)">{{ f }}</button>
-            <div v-if="!findings.length"><NEmpty description="暂无关联发现" size="small" /></div>
+            <div class="side-head">
+              <span class="side-title">关联发现（{{ findings.length }}）</span>
+              <NButton
+                v-if="report.status !== 'ISSUED' && report.status !== 'ARCHIVED'"
+                size="tiny"
+                type="primary"
+                text
+                @click="openLink"
+              >
+                关联
+              </NButton>
+            </div>
+            <div v-for="f in findings" :key="f" class="side-finding">
+              <button class="side-link" :title="findingTitle(f)" @click="goFinding(f)">
+                {{ f }}
+                <span v-if="findingTitle(f)" class="side-finding-title">{{ findingTitle(f) }}</span>
+              </button>
+              <NPopconfirm
+                v-if="report.status !== 'ISSUED' && report.status !== 'ARCHIVED'"
+                @positive-click="unlinkFinding(f)"
+              >
+                <template #trigger>
+                  <NButton size="tiny" text type="error">解除</NButton>
+                </template>
+                解除该发现与本报告的引用关联？
+              </NPopconfirm>
+            </div>
+            <div v-if="!findings.length">
+              <NEmpty description="暂无关联发现" size="small">
+                <template #extra>
+                  <NButton
+                    v-if="report.status !== 'ISSUED' && report.status !== 'ARCHIVED'"
+                    size="tiny"
+                    type="primary"
+                    @click="openLink"
+                  >
+                    关联发现
+                  </NButton>
+                </template>
+              </NEmpty>
+            </div>
           </div>
         </aside>
 
@@ -312,6 +419,22 @@ function goFinding(id: string): void {
         <div class="m-foot">
           <NButton size="small" @click="submitModal.show = false">取消</NButton>
           <NButton size="small" type="primary" :loading="submitModal.saving" @click="confirmSubmit">确认提交</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <NModal v-model:show="linkModal.show" preset="card" title="关联审计发现" style="width: 520px">
+      <NSelect
+        v-model:value="linkModal.findingId"
+        size="small"
+        filterable
+        placeholder="选择审计发现（编号 + 标题）"
+        :options="linkable"
+      />
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="linkModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="linkModal.saving" @click="submitLink">确认关联</NButton>
         </div>
       </template>
     </NModal>
@@ -392,8 +515,30 @@ function goFinding(id: string): void {
   padding-top: 12px;
   border-top: 1px solid var(--pv-border-soft);
 }
+.side-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
 .side-title {
   font-size: 12px;
+  color: var(--pv-muted);
+}
+.side-finding {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.side-finding .side-link {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.side-finding-title {
   color: var(--pv-muted);
 }
 .side-link {

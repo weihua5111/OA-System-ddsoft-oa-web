@@ -63,6 +63,16 @@ export const projectApi = {
       via(
         () => demo.projectCreate(cmd),
         () => http<string>({ url: `${BASE}/audit-projects/create`, method: 'post', data: cmd })
+      ),
+    update: (id: string, cmd: Parameters<typeof demo.projectUpdate>[1]) =>
+      via(
+        () => demo.projectUpdate(id, cmd),
+        () => http({ url: `${BASE}/audit-projects/${id}/update`, method: 'post', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.projectRemove(id),
+        () => http({ url: `${BASE}/audit-projects/${id}`, method: 'delete' })
       )
   },
 
@@ -145,10 +155,15 @@ export const projectApi = {
         () => demo.preItemComplete(id),
         () => http({ url: `${BASE}/audit-projects/pre-items/${id}/complete`, method: 'post' })
       ),
-    update: (id: string, cmd: { conclusion: string; conclusionText: string; attachments: number }) =>
+    update: (id: string, cmd: Parameters<typeof demo.preItemUpdate>[1]) =>
       via(
         () => demo.preItemUpdate(id, cmd),
         () => http({ url: `${BASE}/audit-projects/pre-items/${id}/update`, method: 'post', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.preItemRemove(id),
+        () => http({ url: `${BASE}/audit-projects/pre-items/${id}`, method: 'delete' })
       )
   },
 
@@ -219,6 +234,11 @@ export const projectApi = {
       via(
         () => demo.programUpdate(id, cmd),
         () => http({ url: `${BASE}/audit-projects/programs/${id}/update`, method: 'post', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.programRemove(id),
+        () => http({ url: `${BASE}/audit-projects/programs/${id}`, method: 'delete' })
       )
   },
 
@@ -245,6 +265,11 @@ export const projectApi = {
       via(
         () => demo.taskUpdate(id, cmd),
         () => http({ url: `${BASE}/audit-projects/tasks/${id}/update`, method: 'post', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.taskRemove(id),
+        () => http({ url: `${BASE}/audit-projects/tasks/${id}`, method: 'delete' })
       )
   },
 
@@ -263,6 +288,11 @@ export const projectApi = {
       via(
         () => demo.milestoneAdvance(id, cmd),
         () => http({ url: `${BASE}/audit-projects/milestones/${id}/advance`, method: 'post', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.milestoneRemove(id),
+        () => http({ url: `${BASE}/audit-projects/milestones/${id}`, method: 'delete' })
       )
   },
 

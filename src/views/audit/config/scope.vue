@@ -2,12 +2,28 @@
 // 20261225-chenweihua：W11 项目隔离策略与外部账号。策略卡片 + 开关 + 编辑弹窗；外部账号列表（状态/关键词/分页），
 // 启用停用、延期；底部访问日志摘要。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NEmpty, NInput, NModal, NSelect, NSpin, NSwitch, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDatePicker,
+  NEmpty,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NSwitch,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
+import AiAdvice from '../components/AiAdvice.vue';
 import { cfgAccessApi } from '../api/cfg-access-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { c12Advice, downloadCsv, fileStamp, pushTrace, todayText } from '../demo/ext/depth-C12';
+import type { DepthTrace } from '../demo/ext/depth-C12';
 import type { ExternalAccount, ScopePolicy } from '../demo/ext/cfg-access';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditConfigScope' });
@@ -18,11 +34,26 @@ const policies = ref<ScopePolicy[]>([]);
 const accounts = ref<ExternalAccount[]>([]);
 const total = ref(0);
 const logs = ref<Awaited<ReturnType<typeof cfgAccessApi.log.list>>>([]);
+const traces = ref<DepthTrace[]>([]);
+function addTrace(action: string, note?: string): void {
+  pushTrace(traces.value, action, { note });
+}
 
 const query = reactive({ status: null as string | null, keyword: '', pageNum: 1, pageSize: 8 });
 
-const policyModal = reactive({ show: false, id: '', form: { name: '', description: '' } });
-const extendModal = reactive({ show: false, id: '', account: '', months: 12 });
+const policyModal = reactive({
+  show: false,
+  mode: 'create' as 'create' | 'edit',
+  id: '',
+  saving: false,
+  form: { name: '', code: '', ruleType: 'ORG' as ScopePolicy['ruleType'], description: '', ownerName: '' }
+});
+const extendModal = reactive({ show: false, id: '', account: '', months: 12, saving: false });
+const accountModal = reactive({
+  show: false,
+  saving: false,
+  form: { account: '', unit: '', contact: '', source: '外部协作', expireAt: '' as string | null }
+});
 
 const pageCount = computed(() => Math.max(1, Math.ceil(total.value / query.pageSize)));
 const rangeText = computed(() => {
@@ -80,6 +111,7 @@ function search(): void {
 async function togglePolicy(p: ScopePolicy): Promise<void> {
   try {
     await cfgAccessApi.policy.toggle(p.id);
+    addTrace(p.enabled ? '停用隔离策略' : '启用隔离策略', p.name);
     toastOk(p.enabled ? '策略已停用' : '策略已启用');
     await loadPolicies();
   } catch (e) {
@@ -87,21 +119,61 @@ async function togglePolicy(p: ScopePolicy): Promise<void> {
   }
 }
 
-function openPolicyModal(p: ScopePolicy): void {
+function openPolicyCreate(): void {
+  policyModal.mode = 'create';
+  policyModal.id = '';
+  policyModal.form = { name: '', code: '', ruleType: 'ORG', description: '', ownerName: '' };
+  policyModal.show = true;
+}
+
+function openPolicyEdit(p: ScopePolicy): void {
+  policyModal.mode = 'edit';
   policyModal.id = p.id;
-  policyModal.form = { name: p.name, description: p.description };
+  policyModal.form = {
+    name: p.name,
+    code: p.code,
+    ruleType: p.ruleType,
+    description: p.description,
+    ownerName: p.ownerName
+  };
   policyModal.show = true;
 }
 
 async function submitPolicy(): Promise<void> {
-  if (!policyModal.form.name.trim()) {
+  const f = policyModal.form;
+  if (!f.name.trim()) {
     toastError('请填写策略名称');
     return;
   }
+  if (policyModal.mode === 'create' && !/^[A-Z][A-Z0-9_]{1,31}$/.test(f.code.trim().toUpperCase())) {
+    toastError('策略编码需为大写字母开头，2-32 位大写字母/数字/下划线');
+    return;
+  }
+  policyModal.saving = true;
   try {
-    await cfgAccessApi.policy.update(policyModal.id, policyModal.form);
-    toastOk('策略已保存');
+    if (policyModal.mode === 'create') {
+      await cfgAccessApi.policy.create({ ...f, code: f.code.trim().toUpperCase() });
+      addTrace('新增隔离策略', f.name);
+      toastOk('策略已创建（前端演示内存态，刷新复位）');
+    } else {
+      await cfgAccessApi.policy.update(policyModal.id, { name: f.name, description: f.description });
+      addTrace('编辑隔离策略', f.name);
+      toastOk('策略已保存');
+    }
     policyModal.show = false;
+    await loadPolicies();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    policyModal.saving = false;
+  }
+}
+
+async function removePolicy(p: ScopePolicy): Promise<void> {
+  try {
+    await cfgAccessApi.policy.remove(p.id);
+    addTrace('删除隔离策略', p.name);
+    toastOk('策略已删除');
     await loadPolicies();
   } catch (e) {
     toastError(e);
@@ -111,6 +183,7 @@ async function submitPolicy(): Promise<void> {
 async function toggleAccount(a: ExternalAccount): Promise<void> {
   try {
     await cfgAccessApi.ext.toggle(a.id);
+    addTrace(a.status === 'ACTIVE' ? '停用外部账号' : '启用外部账号', a.account);
     toastOk(a.status === 'ACTIVE' ? '账号已停用' : '账号已启用');
     await loadAccounts();
   } catch (e) {
@@ -126,14 +199,110 @@ function openExtend(a: ExternalAccount): void {
 }
 
 async function submitExtend(): Promise<void> {
+  extendModal.saving = true;
   try {
     await cfgAccessApi.ext.extend(extendModal.id, extendModal.months);
+    addTrace('外部账号延期', `${extendModal.account} +${extendModal.months} 个月`);
     toastOk('账号已延期并恢复启用');
     extendModal.show = false;
     await loadAccounts();
   } catch (e) {
     toastError(e);
+  } finally {
+    extendModal.saving = false;
   }
+}
+
+function openAccountCreate(): void {
+  accountModal.form = { account: '', unit: '', contact: '', source: '外部协作', expireAt: todayText() };
+  accountModal.show = true;
+}
+
+async function submitAccountCreate(): Promise<void> {
+  const f = accountModal.form;
+  if (!f.account.trim()) {
+    toastError('请填写外部账号');
+    return;
+  }
+  if (!f.unit.trim()) {
+    toastError('请填写所属单位');
+    return;
+  }
+  if (!f.expireAt) {
+    toastError('请选择到期日期');
+    return;
+  }
+  accountModal.saving = true;
+  try {
+    await cfgAccessApi.ext.create({ ...f, expireAt: f.expireAt });
+    addTrace('新增外部账号', `${f.account}（${f.unit}）`);
+    toastOk('外部账号已创建（前端演示内存态，刷新复位）');
+    accountModal.show = false;
+    await loadAccounts();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    accountModal.saving = false;
+  }
+}
+
+async function removeAccount(a: ExternalAccount): Promise<void> {
+  try {
+    await cfgAccessApi.ext.remove(a.id);
+    addTrace('删除外部账号', a.account);
+    toastOk('账号已删除');
+    await loadAccounts();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function exportAccounts(): Promise<void> {
+  try {
+    const p = await cfgAccessApi.ext.page({
+      status: query.status || undefined,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
+    });
+    if (!p.rows.length) {
+      toastError('当前筛选结果为空，无可导出数据');
+      return;
+    }
+    downloadCsv(
+      `外部账号清单-${fileStamp()}.csv`,
+      ['账号', '所属单位', '联系人', '来源', '到期日', '状态', '创建时间'],
+      p.rows.map(a => [
+        a.account,
+        a.unit,
+        a.contact,
+        a.source,
+        a.expireAt,
+        ACCOUNT_STATUS_MAP[a.status].label,
+        a.createdAt
+      ])
+    );
+    toastOk(`已导出 ${p.rows.length} 个外部账号（CSV）`);
+  } catch (e) {
+    toastError(e, '导出失败');
+  }
+}
+
+function exportPolicies(): void {
+  downloadCsv(
+    `隔离策略清单-${fileStamp()}.csv`,
+    ['策略名称', '编码', '类型', '状态', '责任人', '更新时间', '说明'],
+    policies.value.map(p => [
+      p.name,
+      p.code,
+      POLICY_TYPE_MAP[p.ruleType] || p.ruleType,
+      p.enabled ? '启用' : '停用',
+      p.ownerName,
+      p.updatedAt,
+      p.description
+    ])
+  );
+  toastOk(`已导出 ${policies.value.length} 条隔离策略（CSV）`);
 }
 
 type AccessLog = Awaited<ReturnType<typeof cfgAccessApi.log.list>>[number];
@@ -168,19 +337,28 @@ const accountColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 180,
+    width: 240,
     render: (a: ExternalAccount) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openExtend(a) }, () => '延期'),
         h(
-          NButton,
+          NPopconfirm,
+          { onPositiveClick: () => toggleAccount(a) },
           {
-            text: true,
-            type: a.status === 'ACTIVE' ? 'warning' : 'success',
-            size: 'tiny',
-            onClick: () => toggleAccount(a)
-          },
-          () => (a.status === 'ACTIVE' ? '停用' : '启用')
+            trigger: () =>
+              h(NButton, { text: true, type: a.status === 'ACTIVE' ? 'warning' : 'success', size: 'tiny' }, () =>
+                a.status === 'ACTIVE' ? '停用' : '启用'
+              ),
+            default: () => `确认${a.status === 'ACTIVE' ? '停用' : '启用'}外部账号「${a.account}」？`
+          }
+        ),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeAccount(a) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除外部账号「${a.account}」？删除后不可恢复，访问日志仍保留。`
+          }
         )
       ])
   }
@@ -202,7 +380,11 @@ const logColumns = [
 </script>
 
 <template>
-  <AuditPage title="项目隔离策略与外部账号" desc="组织 / 项目 / 数据多层隔离策略；外部单位账号有效期管控与访问日志摘要">
+  <AuditPage
+    title="项目隔离策略与外部账号"
+    desc="组织 / 项目 / 数据多层隔离策略；外部单位账号有效期管控与访问日志摘要（演示写操作仅保存在当前页面内存，刷新复位）"
+  >
+    <AiAdvice :advice="c12Advice('config/scope')" page-key="config/scope" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -230,12 +412,23 @@ const logColumns = [
         <NButton size="small" type="primary" @click="search">查询</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="loadAll">刷新</NButton>
+      <NButton size="small" @click="exportPolicies">导出策略</NButton>
+      <NButton size="small" @click="exportAccounts">导出账号</NButton>
+      <NButton size="small" type="primary" @click="openAccountCreate">新增外部账号</NButton>
+      <NButton size="small" type="primary" @click="openPolicyCreate">新增策略</NButton>
     </template>
 
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
+    <div v-if="err" class="err">
+      加载失败：{{ err }}
+      <NButton size="tiny" type="primary" @click="loadAll">重试</NButton>
+    </div>
 
     <NSpin :show="loading">
-      <PanelCard title="隔离策略" extra="开关控制策略生效范围">
+      <PanelCard title="隔离策略">
+        <template #extra>
+          <NButton size="tiny" @click="exportPolicies">导出</NButton>
+          <NButton size="tiny" type="primary" @click="openPolicyCreate">新增策略</NButton>
+        </template>
         <div class="policy-grid">
           <div v-for="p in policies" :key="p.id" class="policy-card">
             <div class="policy-head">
@@ -245,18 +438,33 @@ const logColumns = [
               </div>
               <NSwitch :value="p.enabled" size="small" @update:value="togglePolicy(p)" />
             </div>
-            <p class="policy-desc">{{ p.description }}</p>
+            <p class="policy-desc">{{ p.description || '暂无说明' }}</p>
             <div class="policy-meta">
+              <span>编码：{{ p.code }}</span>
               <span>责任人：{{ p.ownerName }}</span>
               <span>更新：{{ p.updatedAt }}</span>
-              <NButton text type="primary" size="tiny" @click="openPolicyModal(p)">编辑</NButton>
+              <NButton text type="primary" size="tiny" @click="openPolicyEdit(p)">编辑</NButton>
+              <NPopconfirm @positive-click="removePolicy(p)">
+                <template #trigger>
+                  <NButton text type="error" size="tiny">删除</NButton>
+                </template>
+                确认删除策略「{{ p.name }}」？删除后相关隔离规则不再生效。
+              </NPopconfirm>
             </div>
           </div>
-          <div v-if="!policies.length"><NEmpty description="暂无隔离策略" size="small" /></div>
+          <NEmpty v-if="!policies.length" description="暂无隔离策略" size="small">
+            <template #extra>
+              <NButton size="small" type="primary" @click="openPolicyCreate">新增策略</NButton>
+            </template>
+          </NEmpty>
         </div>
       </PanelCard>
 
-      <PanelCard title="外部账号管理" extra="到期账号自动停用，到期前 7 天提醒">
+      <PanelCard title="外部账号管理">
+        <template #extra>
+          <NButton size="tiny" @click="exportAccounts">导出</NButton>
+          <NButton size="tiny" type="primary" @click="openAccountCreate">新增账号</NButton>
+        </template>
         <NDataTable
           class="dt"
           :columns="accountColumns"
@@ -267,7 +475,11 @@ const logColumns = [
           :row-key="(r: ExternalAccount) => r.id"
         >
           <template #empty>
-            <NEmpty description="暂无外部账号" size="small" />
+            <NEmpty description="暂无符合条件的外部账号" size="small">
+              <template #extra>
+                <NButton size="small" type="primary" @click="openAccountCreate">新增外部账号</NButton>
+              </template>
+            </NEmpty>
           </template>
         </NDataTable>
 
@@ -298,16 +510,70 @@ const logColumns = [
           </template>
         </NDataTable>
       </PanelCard>
+
+      <PanelCard title="本次会话操作轨迹">
+        <div v-if="!traces.length" class="trace-empty">
+          暂无写操作记录；策略与账号的新增、编辑、启停、延期、删除后在此留痕（仅本次会话）。
+        </div>
+        <ul v-else class="trace-list">
+          <li v-for="(t, i) in traces" :key="i">
+            <span class="trace-at">{{ t.at }}</span>
+            <span class="trace-action">{{ t.action }}</span>
+            <span v-if="t.note" class="trace-note">{{ t.note }}</span>
+            <span class="trace-op">{{ t.operator }}</span>
+          </li>
+        </ul>
+      </PanelCard>
     </NSpin>
 
-    <NModal v-model:show="policyModal.show" preset="card" title="编辑隔离策略" style="width: 520px">
+    <NModal
+      v-model:show="policyModal.show"
+      preset="card"
+      :title="policyModal.mode === 'create' ? '新增隔离策略' : '编辑隔离策略'"
+      style="width: 560px"
+    >
       <div class="form">
         <div class="f-row">
           <label>
             策略名称
             <i>*</i>
           </label>
-          <NInput v-model:value="policyModal.form.name" size="small" maxlength="64" />
+          <NInput
+            v-model:value="policyModal.form.name"
+            size="small"
+            maxlength="64"
+            placeholder="如：审计项目数据隔离"
+          />
+        </div>
+        <div class="f-row">
+          <label>
+            策略编码
+            <i>*</i>
+          </label>
+          <NInput
+            v-model:value="policyModal.form.code"
+            size="small"
+            maxlength="32"
+            :disabled="policyModal.mode === 'edit'"
+            placeholder="大写字母开头，如 ORG_AUDIT"
+          />
+        </div>
+        <div class="f-row">
+          <label>隔离类型</label>
+          <NSelect
+            v-model:value="policyModal.form.ruleType"
+            size="small"
+            :disabled="policyModal.mode === 'edit'"
+            :options="[
+              { label: '组织隔离', value: 'ORG' },
+              { label: '项目隔离', value: 'PROJECT' },
+              { label: '数据隔离', value: 'DATA' }
+            ]"
+          />
+        </div>
+        <div class="f-row">
+          <label>责任人</label>
+          <NInput v-model:value="policyModal.form.ownerName" size="small" maxlength="32" />
         </div>
         <div class="f-row span2">
           <label>策略说明</label>
@@ -316,8 +582,70 @@ const logColumns = [
       </div>
       <template #footer>
         <div class="m-foot">
-          <NButton size="small" @click="policyModal.show = false">取消</NButton>
-          <NButton size="small" type="primary" @click="submitPolicy">保存</NButton>
+          <NButton size="small" :disabled="policyModal.saving" @click="policyModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="policyModal.saving" @click="submitPolicy">保存</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <NModal v-model:show="accountModal.show" preset="card" title="新增外部账号" style="width: 520px">
+      <div class="form">
+        <div class="f-row">
+          <label>
+            外部账号
+            <i>*</i>
+          </label>
+          <NInput v-model:value="accountModal.form.account" size="small" maxlength="64" placeholder="如 ext_audit_01" />
+        </div>
+        <div class="f-row">
+          <label>
+            所属单位
+            <i>*</i>
+          </label>
+          <NInput
+            v-model:value="accountModal.form.unit"
+            size="small"
+            maxlength="100"
+            placeholder="如：XX会计师事务所"
+          />
+        </div>
+        <div class="f-row">
+          <label>联系人</label>
+          <NInput v-model:value="accountModal.form.contact" size="small" maxlength="32" />
+        </div>
+        <div class="f-row">
+          <label>来源</label>
+          <NSelect
+            v-model:value="accountModal.form.source"
+            size="small"
+            :options="[
+              { label: '外部协作', value: '外部协作' },
+              { label: '第三方审计', value: '第三方审计' },
+              { label: '监管检查', value: '监管检查' },
+              { label: '外包服务', value: '外包服务' }
+            ]"
+          />
+        </div>
+        <div class="f-row">
+          <label>
+            到期日期
+            <i>*</i>
+          </label>
+          <NDatePicker
+            v-model:formatted-value="accountModal.form.expireAt"
+            type="date"
+            size="small"
+            value-format="yyyy-MM-dd"
+            style="width: 100%"
+          />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" :disabled="accountModal.saving" @click="accountModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="accountModal.saving" @click="submitAccountCreate">
+            创建
+          </NButton>
         </div>
       </template>
     </NModal>
@@ -343,8 +671,8 @@ const logColumns = [
       </div>
       <template #footer>
         <div class="m-foot">
-          <NButton size="small" @click="extendModal.show = false">取消</NButton>
-          <NButton size="small" type="primary" @click="submitExtend">确认延期</NButton>
+          <NButton size="small" :disabled="extendModal.saving" @click="extendModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="extendModal.saving" @click="submitExtend">确认延期</NButton>
         </div>
       </template>
     </NModal>
@@ -399,14 +727,6 @@ const logColumns = [
   align-items: center;
   gap: 12px;
   margin-bottom: 12px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -493,5 +813,42 @@ const logColumns = [
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+}
+.trace-empty {
+  font-size: 12px;
+  color: var(--pv-muted);
+  padding: 4px 0;
+}
+.trace-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.trace-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+  padding: 6px 8px;
+  border-radius: var(--pv-radius-sm);
+  background: var(--pv-fill);
+}
+.trace-at {
+  color: var(--pv-muted);
+  font-variant-numeric: tabular-nums;
+}
+.trace-action {
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.trace-note {
+  color: var(--pv-text-2);
+}
+.trace-op {
+  margin-left: auto;
+  color: var(--pv-muted);
 }
 </style>

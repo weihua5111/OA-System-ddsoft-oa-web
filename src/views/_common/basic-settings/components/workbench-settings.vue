@@ -55,7 +55,7 @@ const config = reactive<WorkbenchCardConfig>({ ...getWorkbenchCardConfig() });
 
 /** 仅保留值为 boolean 的卡片开关字段，避免联合类型把对象/数组字段带入 NSwitch 绑定 */
 type CardSwitchKey = {
-  [K in keyof WorkbenchCardConfig]: WorkbenchCardConfig[K] extends boolean ? K : never;
+  [K in keyof WorkbenchCardConfig]-?: WorkbenchCardConfig[K] extends boolean ? K : never;
 }[keyof WorkbenchCardConfig];
 
 /** 卡片配置项说明列表（仅含布尔开关字段；轮播图/栏目等扩展字段单独在对应行渲染） */

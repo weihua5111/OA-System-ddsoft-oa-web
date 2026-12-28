@@ -150,6 +150,16 @@ export const planningApi = {
         () => demo.planCreate(cmd),
         () => http<string>({ url: `${BASE}/planning/plan/create`, method: 'post', data: cmd })
       ),
+    update: (id: string, cmd: PlanCmd) =>
+      via(
+        () => demo.planUpdate(id, cmd),
+        () => http({ url: `${BASE}/planning/plan/${id}/update`, method: 'post', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.planRemove(id),
+        () => http({ url: `${BASE}/planning/plan/${id}`, method: 'delete' })
+      ),
     submitReview: (id: string) =>
       via(
         () => demo.planSubmitReview(id),
@@ -201,6 +211,11 @@ export const planningApi = {
       via(
         () => demo.adjustReject(id, opinion),
         () => http({ url: `${BASE}/planning/adjust/${id}/reject`, method: 'post', data: { opinion } })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.adjustRemove(id),
+        () => http({ url: `${BASE}/planning/adjust/${id}`, method: 'delete' })
       )
   },
 

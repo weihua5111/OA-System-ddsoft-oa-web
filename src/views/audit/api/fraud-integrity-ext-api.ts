@@ -8,16 +8,20 @@ import * as demo from '../demo/ext/fraud-integrity';
 import type {
   CommitmentSign,
   CommitmentVersion,
+  CommitmentVersionCmd,
   ConflictApproveAction,
   ConflictCreateCmd,
   ConflictDecl,
   ConflictQuery,
+  ConflictUpdateCmd,
   GiftCreateCmd,
   GiftItem,
   GiftQuery,
   GiftStatus,
+  GiftUpdateCmd,
   GraphEdge,
   GraphNode,
+  GraphNodeCmd,
   SignCommitmentCmd
 } from '../demo/ext/fraud-integrity';
 import type { PageData } from '../types';
@@ -47,6 +51,21 @@ export const fraudIntegrityApi = {
       via(
         () => demo.conflictApprove(id, action, note),
         () => http({ url: `${base}/conflict/${id}/approve`, method: 'post', data: { action, note } })
+      ),
+    update: (id: string, cmd: ConflictUpdateCmd) =>
+      via(
+        () => demo.conflictUpdate(id, cmd),
+        () => http({ url: `${base}/conflict/${id}/update`, method: 'post', data: cmd })
+      ),
+    submit: (id: string) =>
+      via(
+        () => demo.conflictSubmit(id),
+        () => http({ url: `${base}/conflict/${id}/submit`, method: 'post' })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.conflictRemove(id),
+        () => http({ url: `${base}/conflict/${id}`, method: 'delete' })
       )
   },
 
@@ -80,6 +99,16 @@ export const fraudIntegrityApi = {
       via(
         () => demo.giftReturn(id),
         () => http({ url: `${base}/gift/${id}/return`, method: 'post' })
+      ),
+    update: (id: string, cmd: GiftUpdateCmd) =>
+      via(
+        () => demo.giftUpdate(id, cmd),
+        () => http({ url: `${base}/gift/${id}/update`, method: 'post', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.giftRemove(id),
+        () => http({ url: `${base}/gift/${id}`, method: 'delete' })
       )
   },
 
@@ -103,6 +132,26 @@ export const fraudIntegrityApi = {
       via(
         () => demo.signCommitment(cmd),
         () => http({ url: `${base}/commitment/sign`, method: 'post', data: cmd })
+      ),
+    versionCreate: (cmd: CommitmentVersionCmd) =>
+      via(
+        () => demo.commitmentVersionCreate(cmd),
+        () => http<string>({ url: `${base}/commitment/version/create`, method: 'post', data: cmd })
+      ),
+    versionUpdate: (id: string, cmd: CommitmentVersionCmd) =>
+      via(
+        () => demo.commitmentVersionUpdate(id, cmd),
+        () => http({ url: `${base}/commitment/version/${id}/update`, method: 'post', data: cmd })
+      ),
+    versionRemove: (id: string) =>
+      via(
+        () => demo.commitmentVersionRemove(id),
+        () => http({ url: `${base}/commitment/version/${id}`, method: 'delete' })
+      ),
+    signRemove: (id: string) =>
+      via(
+        () => demo.signRemove(id),
+        () => http({ url: `${base}/commitment/sign/${id}`, method: 'delete' })
       )
   },
 
@@ -121,6 +170,31 @@ export const fraudIntegrityApi = {
       via(
         () => demo.graphLocate(keyword),
         () => http<string | null>({ url: `${base}/graph/locate`, method: 'get', params: { keyword } })
+      ),
+    nodeAdd: (cmd: GraphNodeCmd) =>
+      via(
+        () => demo.graphNodeAdd(cmd),
+        () => http<string>({ url: `${base}/graph/node`, method: 'post', data: cmd })
+      ),
+    nodeUpdate: (id: string, cmd: GraphNodeCmd) =>
+      via(
+        () => demo.graphNodeUpdate(id, cmd),
+        () => http({ url: `${base}/graph/node/${id}/update`, method: 'post', data: cmd })
+      ),
+    nodeRemove: (id: string) =>
+      via(
+        () => demo.graphNodeRemove(id),
+        () => http({ url: `${base}/graph/node/${id}`, method: 'delete' })
+      ),
+    edgeAdd: (cmd: { from: string; to: string; label: string }) =>
+      via(
+        () => demo.graphEdgeAdd(cmd),
+        () => http({ url: `${base}/graph/edge`, method: 'post', data: cmd })
+      ),
+    edgeRemove: (from: string, to: string, label: string) =>
+      via(
+        () => demo.graphEdgeRemove(from, to, label),
+        () => http({ url: `${base}/graph/edge`, method: 'delete', params: { from, to, label } })
       )
   }
 };

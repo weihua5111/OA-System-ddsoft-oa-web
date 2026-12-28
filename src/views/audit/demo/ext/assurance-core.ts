@@ -27,7 +27,7 @@ export interface MapDomain {
   cells: Record<MapLine, MapCell>;
 }
 
-export type PlanStatus = 'DRAFT' | 'APPROVED' | 'PUBLISHED' | 'DONE';
+export type PlanStatus = 'DRAFT' | 'APPROVED' | 'PUBLISHED' | 'DONE' | 'VOID';
 
 export interface AssurancePlan {
   id: string;
@@ -1429,4 +1429,328 @@ export function gapClose(id: string): void {
   const g = findGap(id);
   g.status = 'CLOSED';
   g.updatedAt = now();
+}
+
+// ============================================================================
+// 20261227-C10 深度补齐：台账 / 单元格 / 子表的新增、编辑、删除与状态维护。
+// 全部操作仅改写前端演示内存库（reactive），刷新页面后由 resetAssuranceCoreDemo 复位；
+// 不修改既有种子 ID，新增记录使用 c10- 前缀，避免与跨模块引用冲突。
+// ============================================================================
+
+function c10Id(prefix: string): string {
+  return `${prefix}-c10-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e4).toString(36)}`;
+}
+
+// ---- 保证地图：领域与覆盖单元格维护 ----
+
+export interface MapDomainCmd {
+  name: string;
+  ownerOrg: string;
+}
+
+export function mapDomainCreate(cmd: MapDomainCmd): string {
+  if (!cmd.name.trim()) throw new Error('请填写风险领域名称');
+  const id = c10Id('md');
+  const cell = (): MapCell => ({
+    status: 'MISSING',
+    dept: cmd.ownerOrg || '待明确',
+    frequency: '未设置',
+    lastCheck: '—',
+    note: ''
+  });
+  assuranceCoreState.mapDomains.push({
+    id,
+    name: cmd.name.trim(),
+    ownerOrg: cmd.ownerOrg.trim() || '待明确',
+    cells: { FIRST: cell(), SECOND: cell(), THIRD: cell() }
+  });
+  return id;
+}
+
+export function mapDomainRemove(id: string): void {
+  const idx = assuranceCoreState.mapDomains.findIndex(d => d.id === id);
+  if (idx < 0) throw new Error('风险领域不存在或已删除');
+  assuranceCoreState.mapDomains.splice(idx, 1);
+}
+
+export interface MapCellCmd {
+  status: MapStatus;
+  dept: string;
+  frequency: string;
+  lastCheck: string;
+  note: string;
+}
+
+export function mapCellUpdate(domainId: string, line: MapLine, cmd: MapCellCmd): void {
+  const d = assuranceCoreState.mapDomains.find(x => x.id === domainId);
+  if (!d) throw new Error('风险领域不存在');
+  if (!cmd.dept.trim()) throw new Error('请填写承担部门');
+  if (!cmd.frequency.trim()) throw new Error('请填写检查频次');
+  d.cells[line] = {
+    status: cmd.status,
+    dept: cmd.dept.trim(),
+    frequency: cmd.frequency.trim(),
+    lastCheck: cmd.lastCheck || '—',
+    note: cmd.note.trim()
+  };
+}
+
+// ---- 年度保证计划：编辑 / 删除 / 作废 ----
+
+export type PlanUpdateCmd = PlanCmd;
+
+export function planUpdate(id: string, cmd: PlanUpdateCmd): void {
+  const p = findPlan(id);
+  if (p.status === 'DONE') throw new Error('已完成计划为只读台账，不可编辑');
+  if (!cmd.title.trim()) throw new Error('请填写检查项目名称');
+  if (!cmd.startDate || !cmd.endDate) throw new Error('请选择计划起止时间');
+  if (cmd.endDate < cmd.startDate) throw new Error('结束日期不能早于开始日期');
+  Object.assign(p, {
+    title: cmd.title.trim(),
+    leadDept: cmd.leadDept.trim() || p.leadDept,
+    year: cmd.year,
+    org: cmd.org.trim() || p.org,
+    startDate: cmd.startDate,
+    endDate: cmd.endDate,
+    scope: cmd.scope,
+    budget: Number(cmd.budget) || 0,
+    updatedAt: now()
+  });
+}
+
+export function planRemove(id: string): void {
+  const p = findPlan(id);
+  if (p.status !== 'DRAFT') throw new Error('仅草稿状态计划可删除，已审批计划请走作废流程');
+  const idx = assuranceCoreState.plans.findIndex(x => x.id === id);
+  assuranceCoreState.plans.splice(idx, 1);
+}
+
+export function planVoid(id: string): void {
+  const p = findPlan(id);
+  if (p.status === 'DONE') throw new Error('已完成计划不可作废');
+  if (p.status === 'DRAFT') {
+    const idx = assuranceCoreState.plans.findIndex(x => x.id === id);
+    assuranceCoreState.plans.splice(idx, 1);
+    return;
+  }
+  p.status = 'VOID';
+  p.updatedAt = now();
+}
+
+// ---- 依赖与利用：删除评估 / 解除利用记录 ----
+
+export interface RelianceCreateCmd {
+  sourceParty: string;
+  sourceType: RelianceItem['sourceType'];
+  matter: string;
+  evaluator: string;
+}
+
+export function relianceCreate(cmd: RelianceCreateCmd): string {
+  if (!cmd.sourceParty.trim()) throw new Error('请填写来源方');
+  if (!cmd.matter.trim()) throw new Error('请填写评估事项');
+  const id = c10Id('rl');
+  assuranceCoreState.reliance.unshift({
+    id,
+    code: `REL-C10-${String(assuranceCoreState.reliance.length + 1).padStart(2, '0')}`,
+    sourceParty: cmd.sourceParty.trim(),
+    sourceType: cmd.sourceType,
+    matter: cmd.matter.trim(),
+    scores: { independence: 75, competence: 75, objectivity: 75, relevance: 75, timeliness: 75 },
+    credibilityScore: 75,
+    conclusion: 'PARTIAL',
+    conclusionText: '新建评估记录，待完成五维打分与结论认定。',
+    adopted: [],
+    evaluator: cmd.evaluator.trim() || '审计部',
+    evaluatedAt: now()
+  });
+  return id;
+}
+
+export function relianceRemove(id: string): void {
+  const idx = assuranceCoreState.reliance.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('依赖评估记录不存在');
+  assuranceCoreState.reliance.splice(idx, 1);
+}
+
+export function relianceAdoptRemove(id: string, adoptId: string): void {
+  const r = findReliance(id);
+  const idx = r.adopted.findIndex(a => a.id === adoptId);
+  if (idx < 0) throw new Error('利用记录不存在');
+  r.adopted.splice(idx, 1);
+}
+
+// ---- 外部审计协同：机构维护 / 资料需求 / 会议 / 问询 ----
+
+export interface ExternalFirmCmd {
+  name: string;
+  code: string;
+  period: string;
+  contact: string;
+  contactPhone: string;
+  scope: string;
+  status: ExternalStatus;
+  reportDate: string;
+}
+
+export function externalCreate(cmd: ExternalFirmCmd): string {
+  if (!cmd.name.trim()) throw new Error('请填写外部审计机构名称');
+  const id = c10Id('ef');
+  assuranceCoreState.external.unshift({
+    id,
+    code: cmd.code.trim() || `EXT-${Date.now().toString(36).toUpperCase()}`,
+    name: cmd.name.trim(),
+    period: cmd.period.trim() || '2026 年度',
+    contact: cmd.contact.trim() || '待补充',
+    contactPhone: cmd.contactPhone.trim(),
+    status: cmd.status || 'ENGAGED',
+    scope: cmd.scope.trim(),
+    reportDate: cmd.reportDate || '—',
+    demands: [],
+    meetings: [],
+    questions: []
+  });
+  return id;
+}
+
+export function externalUpdate(id: string, cmd: ExternalFirmCmd): void {
+  const f = findExternal(id);
+  if (!cmd.name.trim()) throw new Error('请填写外部审计机构名称');
+  Object.assign(f, {
+    code: cmd.code.trim() || f.code,
+    name: cmd.name.trim(),
+    period: cmd.period.trim() || f.period,
+    contact: cmd.contact.trim() || f.contact,
+    contactPhone: cmd.contactPhone.trim(),
+    status: cmd.status,
+    scope: cmd.scope.trim(),
+    reportDate: cmd.reportDate || f.reportDate
+  });
+}
+
+export function externalRemove(id: string): void {
+  const idx = assuranceCoreState.external.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('外部审计机构不存在');
+  assuranceCoreState.external.splice(idx, 1);
+}
+
+export function externalDemandAdd(id: string, name: string, deadline: string): string {
+  const f = findExternal(id);
+  if (!name.trim()) throw new Error('请填写资料需求名称');
+  const did = c10Id('dm');
+  f.demands.push({ id: did, name: name.trim(), status: 'PENDING', deadline: deadline || '待定' });
+  return did;
+}
+
+export function externalDemandRemove(id: string, demandId: string): void {
+  const f = findExternal(id);
+  const idx = f.demands.findIndex(d => d.id === demandId);
+  if (idx < 0) throw new Error('资料需求不存在');
+  f.demands.splice(idx, 1);
+}
+
+export function externalMeetingRemove(id: string, meetingId: string): void {
+  const f = findExternal(id);
+  const idx = f.meetings.findIndex(m => m.id === meetingId);
+  if (idx < 0) throw new Error('会议记录不存在');
+  f.meetings.splice(idx, 1);
+}
+
+export interface QuestionCmd {
+  topic: string;
+  deadline: string;
+}
+
+export function externalQuestionAdd(id: string, cmd: QuestionCmd): string {
+  const f = findExternal(id);
+  if (!cmd.topic.trim()) throw new Error('请填写问询主题');
+  const qid = c10Id('qq');
+  f.questions.unshift({
+    id: qid,
+    topic: cmd.topic.trim(),
+    progress: 0,
+    deadline: cmd.deadline || '待定',
+    status: 'ONGOING'
+  });
+  return qid;
+}
+
+export function externalQuestionReply(id: string, questionId: string): void {
+  const f = findExternal(id);
+  const q = f.questions.find(x => x.id === questionId);
+  if (!q) throw new Error('问询记录不存在');
+  q.progress = 100;
+  q.status = 'REPLIED';
+}
+
+export function externalQuestionClose(id: string, questionId: string): void {
+  const f = findExternal(id);
+  const q = f.questions.find(x => x.id === questionId);
+  if (!q) throw new Error('问询记录不存在');
+  q.status = 'CLOSED';
+}
+
+export function externalQuestionRemove(id: string, questionId: string): void {
+  const f = findExternal(id);
+  const idx = f.questions.findIndex(q => q.id === questionId);
+  if (idx < 0) throw new Error('问询记录不存在');
+  f.questions.splice(idx, 1);
+}
+
+// ---- 保证缺口：新增 / 编辑 / 删除 ----
+
+export interface GapCmd {
+  domain: string;
+  existingCoverage: string;
+  gapDesc: string;
+  riskLevel: GapLevel;
+  suggestDept: string;
+  owner: string;
+  source: string;
+  relatedIssue: string;
+}
+
+export function gapCreate(cmd: GapCmd): string {
+  if (!cmd.domain.trim()) throw new Error('请填写缺口所属领域');
+  if (!cmd.gapDesc.trim()) throw new Error('请填写缺口描述');
+  const id = c10Id('gp');
+  assuranceCoreState.gaps.unshift({
+    id,
+    code: `GAP-C10-${String(assuranceCoreState.gaps.length + 1).padStart(2, '0')}`,
+    domain: cmd.domain.trim(),
+    existingCoverage: cmd.existingCoverage.trim(),
+    gapDesc: cmd.gapDesc.trim(),
+    riskLevel: cmd.riskLevel,
+    suggestDept: cmd.suggestDept.trim() || '审计部',
+    source: cmd.source.trim() || '保证地图评估',
+    relatedIssue: cmd.relatedIssue.trim() || '—',
+    owner: cmd.owner.trim() || '待分配',
+    status: 'OPEN',
+    updatedAt: now()
+  });
+  return id;
+}
+
+export function gapUpdate(id: string, cmd: GapCmd): void {
+  const g = findGap(id);
+  if (g.status === 'CLOSED') throw new Error('已关闭缺口为只读台账，不可编辑');
+  if (!cmd.domain.trim()) throw new Error('请填写缺口所属领域');
+  if (!cmd.gapDesc.trim()) throw new Error('请填写缺口描述');
+  Object.assign(g, {
+    domain: cmd.domain.trim(),
+    existingCoverage: cmd.existingCoverage.trim(),
+    gapDesc: cmd.gapDesc.trim(),
+    riskLevel: cmd.riskLevel,
+    suggestDept: cmd.suggestDept.trim() || g.suggestDept,
+    owner: cmd.owner.trim() || g.owner,
+    source: cmd.source.trim() || g.source,
+    relatedIssue: cmd.relatedIssue.trim() || '—',
+    updatedAt: now()
+  });
+}
+
+export function gapRemove(id: string): void {
+  const idx = assuranceCoreState.gaps.findIndex(g => g.id === id);
+  if (idx < 0) throw new Error('缺口记录不存在');
+  assuranceCoreState.gaps.splice(idx, 1);
 }

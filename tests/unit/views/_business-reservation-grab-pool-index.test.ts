@@ -234,6 +234,26 @@ describe('grab-pool 抢单池页', () => {
     expect(wrapper.findAllComponents({ name: 'NCard' })).toHaveLength(0);
   });
 
+  it('刷新按钮重拉池子；KPI 展示可抢/即将截止/已截止/平均剩余', async () => {
+    const { fetchGrabPool } = await api();
+    fetchGrabPool.mockResolvedValue(ok(POOL) as never);
+
+    const wrapper = await mountPage();
+    await flushPromises();
+
+    const stats = wrapper.findAll('.rsv-stat');
+    expect(stats).toHaveLength(4);
+    expect(stats[0].find('.rsv-stat__value').text()).toBe('3');
+    expect(stats[1].find('.rsv-stat__value').text()).toBe('0');
+    expect(stats[2].find('.rsv-stat__value').text()).toBe('1');
+    expect(stats[3].find('.rsv-stat__value').text()).toBe('00:33');
+
+    fetchGrabPool.mockClear();
+    await wrapper.find('.rsv-grab__refresh').trigger('click');
+    await flushPromises();
+    expect(fetchGrabPool).toHaveBeenCalledWith(50);
+  });
+
   it('卸载后两个定时器都被清掉，不再发起请求', async () => {
     const { fetchGrabPool } = await api();
     fetchGrabPool.mockResolvedValue(ok(POOL) as never);

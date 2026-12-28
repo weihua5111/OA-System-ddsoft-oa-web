@@ -4,7 +4,9 @@
 // 约束：搜索跳转与数据源切换只上抛事件，由外壳统一执行（同 partner/pm 顶栏）。
 import { ref } from 'vue';
 import { useThemeStore } from '@/store/modules/theme';
+import { useSidebarCollapsed } from '@/composables/use-sidebar-collapsed';
 import UserAvatar from '@/layouts/modules/global-header/components/user-avatar.vue';
+import SidebarCollapseToggle from '@/components/common/sidebar-collapse-toggle.vue';
 import { demoSupported } from '../demo/mode';
 
 defineProps<{ title: string; demoMode: boolean }>();
@@ -13,6 +15,9 @@ const emit = defineEmits<{
   toggleDemo: [on: boolean];
   openTheme: [];
 }>();
+
+/** 20261228-chenweihua：与 AnswerSidebar 共享收起状态，按钮内联放在顶栏面包屑左侧 */
+const sideCollapsed = useSidebarCollapsed('answer');
 
 const themeStore = useThemeStore();
 const keyword = ref('');
@@ -31,6 +36,12 @@ function onSearch(): void {
 
 <template>
   <header class="answer-top">
+    <SidebarCollapseToggle
+      inline
+      :collapsed="sideCollapsed"
+      label="知识问答导航"
+      @toggle="sideCollapsed = !sideCollapsed"
+    />
     <div class="crumb">
       <span class="crumb-root">知识问答</span>
       <span class="crumb-sep">/</span>
@@ -107,6 +118,8 @@ function onSearch(): void {
 .crumb {
   display: flex;
   flex: 0 1 auto;
+  /* 20261228-chenweihua：顶栏新增左侧收起按钮后，面包屑用 auto 间距把右侧操作区推到最右 */
+  margin-right: auto;
   gap: 6px;
   align-items: center;
   min-width: 0;

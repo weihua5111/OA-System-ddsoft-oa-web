@@ -18,14 +18,22 @@ import {
 } from 'naive-ui';
 import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import GapBCrudHost from '../components/gap/gapB-CrudHost.vue';
+import GapBRowOps from '../components/gap/gapB-RowOps.vue';
+import { type GapBField } from '../components/gap/gapB-kit';
 import HeatmapMatrix from '../components/HeatmapMatrix.vue';
 import { ermApi } from '../api/erm-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { ControlEffectiveness, RcsaDefect, RcsaTask } from '../demo/ext/erm';
 import type { HeatmapCell } from '../types';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'ErmRcsa' });
+
+// B 批：行内编辑/删除宿主（列 render 先于下方逻辑定义，ref 提前声明）
+const gapBHost = ref<InstanceType<typeof GapBCrudHost> | null>(null);
 
 function downloadBlob(filename: string, content: string, mime: string): void {
   const blob = new Blob([content], { type: mime });
@@ -110,7 +118,7 @@ const taskColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 190,
+    width: 282,
     render: (r: RcsaTask) => {
       const btns = [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情')
@@ -139,7 +147,17 @@ const taskColumns = [
           )
         );
       }
-      return h('div', { class: 'ops' }, btns);
+      btns.push(
+        h(GapBRowOps, {
+          row: r,
+          editText: '编辑',
+          deleteText: '删除',
+          confirmTitle: `确认删除 RCSA 评估任务「${r.code}」？删除仅作用于当前页面内存态，刷新后复位。`,
+          onEdit: (x: RcsaTask) => gapBHost.value?.openEdit(x),
+          onDelete: (x: RcsaTask) => gapBHost.value?.remove(x)
+        })
+      );
+      return h('div', { class: 'ops gapb-ops-cell' }, btns);
     }
   }
 ];
@@ -182,7 +200,7 @@ const stats = ref({ todo: 0, assessing: 0, reviewing: 0, done: 0 });
 
 async function loadStats(): Promise<void> {
   try {
-    const page = await ermApi.rcsa.page({ pageNum: 1, pageSize: 9999 });
+    const page = await ermApi.rcsa.page({ pageNum: 1, pageSize: AUDIT_EXPORT_PAGE_SIZE });
     const list = page.rows || [];
     stats.value = {
       todo: list.filter(r => r.status === 'TODO').length,
@@ -264,7 +282,7 @@ async function exportLedger(): Promise<void> {
       status: query.status || undefined,
       unitName: query.unitName || undefined,
       pageNum: 1,
-      pageSize: 9999
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
     });
     const list = page.rows || [];
     if (!list.length) {
@@ -538,6 +556,14 @@ const createModal = reactive({
   form: { period: '', unitName: '', ownerName: '' }
 });
 
+// B 批：RCSA 任务内存态编辑字段（删除/新增由 GapBCrudHost 承载，刷新复位）
+const gapBFields: GapBField[] = [
+  { key: 'code', label: '任务编号', required: true },
+  { key: 'period', label: '评估周期', required: true, placeholder: '如：2026 年下半年' },
+  { key: 'unitName', label: '被评估单位', required: true, span: 2 },
+  { key: 'ownerName', label: '评估负责人', required: true }
+];
+
 function openCreate(): void {
   createModal.form = { period: '', unitName: '', ownerName: '' };
   createModal.show = true;
@@ -572,6 +598,7 @@ async function submitCreate(): Promise<void> {
 
 <template>
   <AuditPage title="风险与控制自我评估（RCSA）" desc="固有风险与剩余风险评分、控制有效性评估、缺陷生成与跨模块联动">
+    <PageAiAdvice page-key="erm/rcsa" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -858,6 +885,16 @@ async function submitCreate(): Promise<void> {
         </template>
       </NDrawerContent>
     </NDrawer>
+    <!-- B 批：编辑 / 删除 RCSA 任务（内存态） -->
+    <GapBCrudHost
+      ref="gapBHost"
+      v-model:rows="rows"
+      v-model:total="total"
+      :fields="gapBFields"
+      id-prefix="RCSA"
+      title="RCSA评估任务"
+      edit-title="编辑RCSA评估任务（演示）"
+    />
   </AuditPage>
 </template>
 
@@ -917,14 +954,6 @@ async function submitCreate(): Promise<void> {
 .panel-extra {
   display: flex;
   gap: 8px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -1085,5 +1114,11 @@ async function submitCreate(): Promise<void> {
   margin: 0;
   color: var(--pv-text);
   line-height: 1.55;
+}
+.gapb-ops-cell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
 }
 </style>

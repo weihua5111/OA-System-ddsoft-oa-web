@@ -2,12 +2,27 @@
 // 20261225-chenweihua：FE-W29-03 企业风险画像。组织选择器联动六维雷达 + 画像 Tab（风险/内控/合规/审计/债务指标卡+条目列表）
 // + 两期次快照对比表（升降标注）。数据出口：quantAnalyticsApi.profile。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NEmpty, NSelect, NSpin, NTabPane, NTabs, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NEmpty,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag
+} from 'naive-ui';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import LightTag from '../components/LightTag.vue';
 import { quantAnalyticsApi } from '../api/quant-analytics-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { c08FilterDeleted, c08MarkDeleted, c08Now } from '../demo/ext/depth-C08';
 import type { ProfileEntry, ProfileOrg, ProfileSnapshot } from '../demo/ext/quant-analytics';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
@@ -51,6 +66,64 @@ const activeTab = ref('RISK');
 
 const curEntries = computed<ProfileEntry[]>(() => snapshot.value?.entries[activeTab.value] || []);
 const curDim = computed(() => snapshot.value?.dimensions.find(d => d.code === activeTab.value));
+
+/** 本会话手工维护的画像条目（按 组织|期次|维度 隔离，刷新复位） */
+const ctxKey = computed(() => `${orgId.value || ''}|${period.value || ''}|${activeTab.value}`);
+const addedMap = reactive<Record<string, ProfileEntry[]>>({});
+const displayEntries = computed<ProfileEntry[]>(() => [
+  ...(addedMap[ctxKey.value] || []),
+  ...c08FilterDeleted('quant.profileEntry', curEntries.value)
+]);
+
+const entryModal = reactive({ show: false, title: '', level: 'MEDIUM', score: 60, note: '' });
+const entryLogs = ref<Array<{ at: string; action: string; note: string }>>([]);
+
+function openEntryModal(): void {
+  entryModal.title = '';
+  entryModal.level = 'MEDIUM';
+  entryModal.score = 60;
+  entryModal.note = '';
+  entryModal.show = true;
+}
+
+function pushEntryLog(action: string, note: string): void {
+  entryLogs.value.unshift({ at: c08Now(), action, note });
+}
+
+function saveEntry(): void {
+  const title = entryModal.title.trim();
+  if (!title) {
+    toastError('请填写关注事项标题');
+    return;
+  }
+  if (!Number.isFinite(Number(entryModal.score)) || Number(entryModal.score) < 0 || Number(entryModal.score) > 100) {
+    toastError('得分须为 0–100 的数字');
+    return;
+  }
+  const entry: ProfileEntry = {
+    id: `PE-NEW-${Date.now()}`,
+    title,
+    level: entryModal.level,
+    score: Number(entryModal.score),
+    note: entryModal.note.trim() || '本会话手工登记（演示内存态）'
+  };
+  if (!addedMap[ctxKey.value]) addedMap[ctxKey.value] = [];
+  addedMap[ctxKey.value].unshift(entry);
+  entryModal.show = false;
+  pushEntryLog('新增画像条目', `${title}（${entry.level} / ${entry.score} 分）`);
+  toastOk('画像条目已新增（演示内存态，刷新复位）');
+}
+
+function removeEntry(e: ProfileEntry): void {
+  if (e.id.startsWith('PE-NEW-')) {
+    const list = addedMap[ctxKey.value] || [];
+    addedMap[ctxKey.value] = list.filter(x => x.id !== e.id);
+  } else {
+    c08MarkDeleted('quant.profileEntry', e.id);
+  }
+  pushEntryLog('删除画像条目', e.title);
+  toastOk('条目已删除（演示内存态，刷新复位）');
+}
 
 async function loadOrgs(): Promise<void> {
   const [o, p] = await Promise.all([quantAnalyticsApi.profile.orgs(), quantAnalyticsApi.profile.periods()]);
@@ -122,15 +195,15 @@ function csvCell(v: string | number): string {
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
-/** 导出当前 Tab 画像条目 CSV */
+/** 导出当前 Tab 画像条目 CSV（含本会话维护结果） */
 function exportEntries(): void {
-  if (!curEntries.value.length) {
+  if (!displayEntries.value.length) {
     toastError('当前维度暂无画像条目可导出');
     return;
   }
   const lines = [
     ['维度', '关注事项', '等级', '得分', '说明'].map(csvCell).join(','),
-    ...curEntries.value.map(e =>
+    ...displayEntries.value.map(e =>
       [curDim.value?.name || activeTab.value, e.title, e.level, e.score, e.note].map(csvCell).join(',')
     )
   ];
@@ -212,12 +285,27 @@ const entryColumns = [
     key: 'note',
     minWidth: 180,
     render: (e: ProfileEntry) => h('div', { class: 'ellipsis', title: e.note }, e.note)
+  },
+  {
+    title: '操作',
+    key: 'ops',
+    width: 80,
+    render: (e: ProfileEntry) =>
+      h(
+        NPopconfirm,
+        { onPositiveClick: () => removeEntry(e) },
+        {
+          trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+          default: () => `确认删除画像条目「${e.title}」？演示内存态，刷新复位。`
+        }
+      )
   }
 ];
 </script>
 
 <template>
   <AuditPage title="企业风险画像" desc="按组织与期次聚合风险/内控/合规/审计/债务/运营六维画像，并支持两期快照升降对比">
+    <PageAiAdvice page-key="quant/profile" />
     <template #actions>
       <AuditFilterBar>
         <NSelect
@@ -321,6 +409,7 @@ const entryColumns = [
       <PanelCard :title="`画像条目 · ${curOrg?.name || '-'}`">
         <template #extra>
           <span class="pc-note">期次 {{ period || '-' }}</span>
+          <NButton size="tiny" type="primary" ghost @click="openEntryModal">新增条目</NButton>
           <NButton size="tiny" ghost type="primary" @click="exportEntries">导出当前维度 CSV</NButton>
         </template>
         <NSpin :show="snapshotLoading">
@@ -335,12 +424,12 @@ const entryColumns = [
                   </div>
                   <div class="metric-card">
                     <div class="metric-label">条目数量</div>
-                    <div class="metric-value">{{ curEntries.length }}</div>
+                    <div class="metric-value">{{ displayEntries.length }}</div>
                     <div class="metric-sub">纳入画像跟踪的关注事项</div>
                   </div>
                   <div class="metric-card">
                     <div class="metric-label">高等级事项</div>
-                    <div class="metric-value">{{ curEntries.filter(e => e.level === 'HIGH').length }}</div>
+                    <div class="metric-value">{{ displayEntries.filter(e => e.level === 'HIGH').length }}</div>
                     <div class="metric-sub">建议优先复核</div>
                   </div>
                 </div>
@@ -348,22 +437,77 @@ const entryColumns = [
                 <NDataTable
                   class="dt"
                   :columns="entryColumns"
-                  :data="curEntries"
+                  :data="displayEntries"
                   :bordered="false"
                   size="small"
                   :pagination="false"
                   :row-key="(r: ProfileEntry) => r.id"
                 >
                   <template #empty>
-                    <NEmpty description="该维度暂无画像条目" size="small" />
+                    <NEmpty description="该维度暂无画像条目" size="small">
+                      <template #extra>
+                        <NButton size="small" type="primary" @click="openEntryModal">新增画像条目</NButton>
+                      </template>
+                    </NEmpty>
                   </template>
                 </NDataTable>
+                <div v-if="entryLogs.length" class="op-log">
+                  <div v-for="(log, i) in entryLogs" :key="`${log.at}-${i}`" class="trace-row">
+                    <span class="trace-time">{{ log.at }}</span>
+                    <span class="trace-action">{{ log.action }}</span>
+                    <span class="trace-note">{{ log.note }}</span>
+                  </div>
+                </div>
               </div>
             </NTabPane>
           </NTabs>
         </NSpin>
       </PanelCard>
     </NSpin>
+
+    <NModal v-model:show="entryModal.show" preset="card" class="c08-modal" title="新增画像条目">
+      <div class="form-grid">
+        <div class="f-row span2">
+          <label>
+            关注事项
+            <i>*</i>
+          </label>
+          <NInput v-model:value="entryModal.title" size="small" placeholder="如：关联交易定价公允性待核实" />
+        </div>
+        <div class="f-row">
+          <label>风险等级</label>
+          <NSelect
+            v-model:value="entryModal.level"
+            size="small"
+            :options="[
+              { label: '高', value: 'HIGH' },
+              { label: '中', value: 'MEDIUM' },
+              { label: '低', value: 'LOW' }
+            ]"
+          />
+        </div>
+        <div class="f-row">
+          <label>得分</label>
+          <NInputNumber v-model:value="entryModal.score" size="small" :min="0" :max="100" class="full-width" />
+        </div>
+        <div class="f-row span2">
+          <label>说明</label>
+          <NInput
+            v-model:value="entryModal.note"
+            size="small"
+            type="textarea"
+            :rows="2"
+            placeholder="画像依据与复核建议"
+          />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="entryModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" @click="saveEntry">保存条目</NButton>
+        </div>
+      </template>
+    </NModal>
   </AuditPage>
 </template>
 
@@ -431,14 +575,6 @@ const entryColumns = [
 }
 .cmp-arrow {
   color: var(--pv-muted);
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

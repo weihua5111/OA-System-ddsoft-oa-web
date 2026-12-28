@@ -4,14 +4,18 @@
 // 通过 / 退回 / 交下一级；审核记录时间线。样例报告 RPT-2026-01。
 import { computed, defineOptions, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NButton, NEmpty, NInput, NPopconfirm, NSpin, NTag } from 'naive-ui';
+import { NButton, NCheckbox, NEmpty, NInput, NPopconfirm, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import AiAdvice from '../components/AiAdvice.vue';
 import { findingReportApi } from '../api/finding-report-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { REPORT_STATUS_MAP } from '../demo/ext/finding-report';
 import type { AuditReport, ReviewRecord } from '../demo/ext/finding-report';
+import { c05Advice, downloadWordDoc, fileStamp } from '../demo/ext/depth-C05';
 
 defineOptions({ name: 'AuditReviewDetail' });
+
+const aiAdvice = c05Advice('review/detail');
 
 const route = useRoute();
 const router = useRouter();
@@ -83,6 +87,23 @@ async function submitOpinion(decision: 'APPROVE' | 'REJECT' | 'NEXT'): Promise<v
     saving.value = false;
   }
 }
+
+function decisionText(d: ReviewRecord['opinions'][number]['decision']): string {
+  if (d === 'REJECT') return '退回修改';
+  if (d === 'APPROVE') return '复核通过';
+  return '交下一级';
+}
+
+function exportReview(): void {
+  if (!report.value || !review.value) return;
+  const r = report.value;
+  const rv = review.value;
+  downloadWordDoc(`三级复核记录-${r.id}-${fileStamp()}.doc`, `审计报告三级复核记录 ${r.id}`, {
+    header: ['复核时间', '复核角色', '复核人', '结论', '复核意见'],
+    rows: rv.opinions.map(o => [o.time, o.role, o.actor, decisionText(o.decision), o.comment])
+  });
+  toastOk('已导出复核记录（Word .doc）');
+}
 </script>
 
 <template>
@@ -90,13 +111,18 @@ async function submitOpinion(decision: 'APPROVE' | 'REJECT' | 'NEXT'): Promise<v
     :title="report ? `报告复核 · ${report.title}` : '报告复核'"
     desc="三级复核：项目主审 → 部门负责人 → 总审计师；检查清单、审核意见与复核流转记录"
   >
+    <AiAdvice v-if="aiAdvice" :advice="aiAdvice" page-key="review/detail" />
     <template #actions>
       <NButton size="small" @click="router.push('/audit/report/list')">返回报告列表</NButton>
       <NButton size="small" @click="router.push(`/audit/report/editor/${reportId}`)">查看编辑器</NButton>
+      <NButton size="small" :disabled="!review" @click="exportReview">导出复核记录</NButton>
     </template>
 
     <NSpin :show="loading">
-      <div v-if="err" class="err">加载失败：{{ err }}</div>
+      <div v-if="err" class="err">
+        加载失败：{{ err }}
+        <NButton size="tiny" type="primary" text @click="load">重试</NButton>
+      </div>
       <div v-if="notFound && !loading" class="missing">
         <NEmpty description="未找到对应记录" />
         <div class="missing-actions">
@@ -141,7 +167,7 @@ async function submitOpinion(decision: 'APPROVE' | 'REJECT' | 'NEXT'): Promise<v
             <div class="panel-title">审核要点检查清单</div>
             <div class="check-list">
               <label v-for="item in review.checklist" :key="item.key" class="check-row">
-                <input type="checkbox" :checked="item.checked" @change="toggleCheck(item.key)" />
+                <NCheckbox :checked="item.checked" @update:checked="toggleCheck(item.key)" />
                 <span class="check-label">{{ item.label }}</span>
               </label>
             </div>
@@ -157,10 +183,7 @@ async function submitOpinion(decision: 'APPROVE' | 'REJECT' | 'NEXT'): Promise<v
               placeholder="填写复核意见、修改建议或退回理由"
             />
             <div class="opinion-ops">
-              <NPopconfirm
-                :disabled="!checklistAllChecked"
-                @positive-click="submitOpinion('NEXT')"
-              >
+              <NPopconfirm :disabled="!checklistAllChecked" @positive-click="submitOpinion('NEXT')">
                 <template #trigger>
                   <NButton size="small" :disabled="!checklistAllChecked" :loading="saving">交下一级复核</NButton>
                 </template>

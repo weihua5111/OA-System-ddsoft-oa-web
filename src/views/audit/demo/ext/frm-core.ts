@@ -158,7 +158,7 @@ function seedPrinciples(): FwPrinciple[] {
           score: 4,
           evidenceStatus: 'READY',
           evidenceCount: 5,
-          remark: 'SoD 清单库 28 条已发布'
+          remark: 'SoD 清单库 50 条已纳入（47 条发布 / 3 条草稿）'
         },
         {
           componentCode: 'b4',
@@ -721,6 +721,96 @@ export function updatePrinciple(
   p.score = cmd.score;
   p.evidenceStatus = cmd.evidenceStatus;
   p.remark = cmd.remark;
+}
+
+export interface PrincipleCmd {
+  id?: string;
+  frameworkCode: string;
+  componentCode: string;
+  nameZh: string;
+  nameEn?: string;
+  score?: number;
+  evidenceStatus?: EvidenceStatus;
+  evidenceCount?: number;
+  remark?: string;
+}
+
+export function principleSave(cmd: PrincipleCmd): string {
+  const nameZh = (cmd.nameZh || '').trim();
+  if (!nameZh) throw new Error('AUD-FRM-400 体检项名称不能为空');
+  const comp = frmState.components.find(c => c.code === cmd.componentCode && c.frameworkCode === cmd.frameworkCode);
+  if (!comp) throw new Error('AUD-FRM-400 请选择所属要素 / 组件');
+  const score = Number(cmd.score ?? 0);
+  if (Number.isNaN(score) || score < 0 || score > 5) throw new Error('AUD-FRM-400 评分须为 0–5 分');
+  const status: EvidenceStatus = cmd.evidenceStatus || 'MISSING';
+  if (!['READY', 'PARTIAL', 'MISSING'].includes(status)) throw new Error('AUD-FRM-400 非法证据状态');
+  if (cmd.id) {
+    const p = frmState.principles.find(x => x.id === cmd.id);
+    if (!p) throw new Error('AUD-FRM-404 原则条目不存在');
+    p.frameworkCode = cmd.frameworkCode;
+    p.componentCode = comp.code;
+    p.componentName = comp.name;
+    p.nameZh = nameZh;
+    p.nameEn = (cmd.nameEn || '').trim();
+    p.score = score;
+    p.evidenceStatus = status;
+    p.evidenceCount = Number(cmd.evidenceCount ?? p.evidenceCount) || 0;
+    p.remark = cmd.remark || '';
+    return p.id;
+  }
+  const id = `fp-d${Date.now().toString(36)}`;
+  frmState.principles.push({
+    id,
+    frameworkCode: cmd.frameworkCode,
+    componentCode: comp.code,
+    componentName: comp.name,
+    nameZh,
+    nameEn: (cmd.nameEn || '').trim(),
+    score,
+    evidenceStatus: status,
+    evidenceCount: Number(cmd.evidenceCount) || 0,
+    remark: cmd.remark || ''
+  });
+  return id;
+}
+
+export function principleRemove(id: string): void {
+  const idx = frmState.principles.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-FRM-404 原则条目不存在');
+  frmState.principles.splice(idx, 1);
+}
+
+export interface ComponentCmd {
+  code?: string;
+  frameworkCode: string;
+  name: string;
+  nameEn?: string;
+}
+
+export function componentSave(cmd: ComponentCmd): string {
+  const name = (cmd.name || '').trim();
+  if (!name) throw new Error('AUD-FRM-400 要素名称不能为空');
+  if (cmd.code) {
+    const c = frmState.components.find(x => x.code === cmd.code);
+    if (!c) throw new Error('AUD-FRM-404 要素不存在');
+    c.name = name;
+    c.nameEn = (cmd.nameEn || '').trim();
+    frmState.principles.forEach(p => {
+      if (p.componentCode === c.code) p.componentName = name;
+    });
+    return c.code;
+  }
+  const code = `CMP-${cmd.frameworkCode}-${Date.now().toString(36)}`;
+  frmState.components.push({ code, frameworkCode: cmd.frameworkCode, name, nameEn: (cmd.nameEn || '').trim() });
+  return code;
+}
+
+export function componentRemove(code: string): void {
+  const idx = frmState.components.findIndex(x => x.code === code);
+  if (idx < 0) throw new Error('AUD-FRM-404 要素不存在');
+  const used = frmState.principles.filter(p => p.componentCode === code).length;
+  if (used > 0) throw new Error(`AUD-FRM-409 该要素下仍有 ${used} 项体检原则，请先迁移或删除`);
+  frmState.components.splice(idx, 1);
 }
 
 export function summaryOf(frameworkCode: string): {

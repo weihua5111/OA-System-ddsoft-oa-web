@@ -248,6 +248,7 @@ async function toggleWebhook(row: Webhook): Promise<void> {
 
 const keyForm = reactive({ keyName: '', appName: '', scopes: '资产读' });
 const webhookForm = reactive({ name: '', url: '', events: '单据生效' });
+const WEBHOOK_URL_PLACEHOLDER = 'https://...';
 
 function resetKeyForm(): void {
   Object.assign(keyForm, { keyName: '', appName: '', scopes: '资产读' });
@@ -455,7 +456,7 @@ function blocked(): void {
       <NForm label-placement="left" label-width="88" size="small">
         <NFormItem label="名称"><NInput v-model:value="webhookForm.name" placeholder="如：单据生效推送" /></NFormItem>
         <NFormItem label="推送地址">
-          <NInput :value="webhookForm.url" placeholder="https://..." @update:value="updateWebhookUrl" />
+          <NInput :value="webhookForm.url" :placeholder="WEBHOOK_URL_PLACEHOLDER" @update:value="updateWebhookUrl" />
         </NFormItem>
         <NFormItem label="订阅事件">
           <NSelect

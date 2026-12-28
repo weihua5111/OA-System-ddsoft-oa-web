@@ -4,6 +4,7 @@
  */
 import { reactive } from 'vue';
 import type { PageData } from '../../types';
+import { nowText } from './depth-C12';
 
 // ---------------- 类型定义 ----------------
 
@@ -551,6 +552,12 @@ export function providerTest(id: string): { success: boolean; latency: number; m
   return { success: true, latency, message: `连通正常，模型 ${p.model} 响应耗时 ${latency} ms。` };
 }
 
+export function providerRemove(id: string): void {
+  const idx = cfgPlatformState.providers.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-CFG-404 供应商不存在');
+  cfgPlatformState.providers.splice(idx, 1);
+}
+
 // ---------------- Agent ----------------
 
 export function agentList(): AiAgent[] {
@@ -561,6 +568,19 @@ export function agentToggle(id: string): void {
   const a = cfgPlatformState.agents.find(x => x.id === id);
   if (!a) throw new Error('AUD-CFG-404 Agent 不存在');
   a.enabled = !a.enabled;
+}
+
+export function agentSave(cmd: { id: string; threshold: number; promptSummary: string; enabled: boolean }): void {
+  const a = cfgPlatformState.agents.find(x => x.id === cmd.id);
+  if (!a) throw new Error('AUD-CFG-404 Agent 不存在');
+  const threshold = Number(cmd.threshold);
+  if (!Number.isFinite(threshold) || threshold < 0 || threshold > 1) {
+    throw new Error('AUD-CFG-400 匹配阈值需为 0-1 之间的数值');
+  }
+  if (!cmd.promptSummary.trim()) throw new Error('AUD-CFG-400 提示词摘要不能为空');
+  a.threshold = threshold;
+  a.promptSummary = cmd.promptSummary.trim();
+  a.enabled = cmd.enabled;
 }
 
 // ---------------- 评测集 / 用量成本 ----------------
@@ -596,6 +616,91 @@ export function backupList(): BackupRecord[] {
 
 export function releaseList(): ReleaseRecord[] {
   return [...cfgPlatformState.releases];
+}
+
+export function healthProbe(id: string): { latency: number; status: HealthStatus; message: string } {
+  const h = cfgPlatformState.health.find(x => x.id === id);
+  if (!h) throw new Error('AUD-CFG-404 健康服务不存在');
+  const latency = Math.round(20 + Math.random() * 180);
+  h.latency = latency;
+  if (h.status === 'DOWN') h.status = 'DEGRADED';
+  return { latency, status: h.status, message: `探测完成：${h.name} 耗时 ${latency} ms，当前状态 ${h.status}。` };
+}
+
+export function healthRestart(id: string): { message: string } {
+  const h = cfgPlatformState.health.find(x => x.id === id);
+  if (!h) throw new Error('AUD-CFG-404 健康服务不存在');
+  h.status = 'UP';
+  h.latency = Math.round(30 + Math.random() * 120);
+  h.uptime = '99.99%';
+  return { message: `服务「${h.name}」已在演示内存态重启并恢复正常（不操作真实进程）。` };
+}
+
+export function backupCreate(cmd: { type: BackupRecord['type']; name?: string }): string {
+  const id = nextId('BK');
+  const now = nowText();
+  const record: BackupRecord = {
+    id,
+    name: cmd.name?.trim() || `${cmd.type}-${now.replace(/[-: ]/g, '').slice(0, 14)}`,
+    type: cmd.type,
+    size:
+      cmd.type === '全量备份'
+        ? `${(1.2 + Math.random() * 0.8).toFixed(2)} GB`
+        : `${(120 + Math.random() * 180).toFixed(0)} MB`,
+    createdAt: now,
+    status: '成功'
+  };
+  cfgPlatformState.backups.unshift(record);
+  return id;
+}
+
+export function backupRemove(id: string): void {
+  const idx = cfgPlatformState.backups.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-CFG-404 备份记录不存在');
+  cfgPlatformState.backups.splice(idx, 1);
+}
+
+export function backupUpdate(id: string, cmd: { type: BackupRecord['type']; name?: string }): void {
+  const record = cfgPlatformState.backups.find(x => x.id === id);
+  if (!record) throw new Error('AUD-CFG-404 备份记录不存在');
+  record.type = cmd.type;
+  if (cmd.name?.trim()) record.name = cmd.name.trim();
+}
+
+export function releaseCreate(cmd: { version: string; title: string; note: string; by: string }): string {
+  const version = cmd.version.trim();
+  const title = cmd.title.trim();
+  if (!version) throw new Error('AUD-CFG-400 版本号不能为空');
+  if (!title) throw new Error('AUD-CFG-400 发布标题不能为空');
+  const id = nextId('REL');
+  cfgPlatformState.releases.unshift({
+    id,
+    version,
+    title,
+    releasedAt: nowText(),
+    by: cmd.by.trim() || '当前用户',
+    note: cmd.note.trim()
+  });
+  return id;
+}
+
+export function releaseRemove(id: string): void {
+  const idx = cfgPlatformState.releases.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-CFG-404 发布记录不存在');
+  cfgPlatformState.releases.splice(idx, 1);
+}
+
+export function releaseUpdate(id: string, cmd: { version: string; title: string; note: string; by: string }): void {
+  const record = cfgPlatformState.releases.find(x => x.id === id);
+  if (!record) throw new Error('AUD-CFG-404 发布记录不存在');
+  const version = cmd.version.trim();
+  const title = cmd.title.trim();
+  if (!version) throw new Error('AUD-CFG-400 版本号不能为空');
+  if (!title) throw new Error('AUD-CFG-400 发布标题不能为空');
+  record.version = version;
+  record.title = title;
+  record.note = cmd.note.trim();
+  record.by = cmd.by.trim() || record.by;
 }
 
 // ---------------- 租户 / 国际化 ----------------
@@ -646,6 +751,41 @@ export function tenantToggle(id: string): void {
   if (!t) throw new Error('AUD-CFG-404 租户不存在');
   if (t.status === 'EXPIRED') throw new Error('AUD-CFG-409 租户已到期，须先续期再启用');
   t.status = t.status === 'ACTIVE' ? 'DISABLED' : 'ACTIVE';
+}
+
+export function tenantUpdate(cmd: {
+  id: string;
+  name: string;
+  package: string;
+  expireAt: string;
+  ownerName: string;
+}): void {
+  const t = cfgPlatformState.tenants.find(x => x.id === cmd.id);
+  if (!t) throw new Error('AUD-CFG-404 租户不存在');
+  const name = cmd.name.trim();
+  if (!name) throw new Error('AUD-CFG-400 租户名称不能为空');
+  if (!cmd.expireAt) throw new Error('AUD-CFG-400 请选择到期日');
+  t.name = name;
+  t.package = cmd.package;
+  t.expireAt = cmd.expireAt;
+  t.ownerName = cmd.ownerName.trim() || t.ownerName;
+  if (t.status === 'EXPIRED' && new Date(`${cmd.expireAt}T23:59:59`).getTime() > Date.now()) {
+    t.status = 'ACTIVE';
+  }
+}
+
+export function tenantRemove(id: string): void {
+  const idx = cfgPlatformState.tenants.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-CFG-404 租户不存在');
+  cfgPlatformState.tenants.splice(idx, 1);
+}
+
+export function tenantRenew(id: string, expireAt: string): void {
+  const t = cfgPlatformState.tenants.find(x => x.id === id);
+  if (!t) throw new Error('AUD-CFG-404 租户不存在');
+  if (!expireAt) throw new Error('AUD-CFG-400 请选择续期到期日');
+  t.expireAt = expireAt;
+  if (new Date(`${expireAt}T23:59:59`).getTime() > Date.now()) t.status = 'ACTIVE';
 }
 
 export function i18nGet(): I18nSetting {

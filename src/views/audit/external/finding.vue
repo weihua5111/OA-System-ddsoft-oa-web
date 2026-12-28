@@ -1,11 +1,30 @@
 // 20261225-chenweihua：外审发现（FE-W01-10）。外审 / 监管 / 复核发现台账，整改状态流转与转问题台账。
 <script setup lang="ts">
 import { computed, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDatePicker, NDrawer, NEmpty, NInput, NInputNumber, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDatePicker,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import GapAToolbar from '../components/gap/GapAToolbar.vue';
+import { useGapAForm } from '../components/gap/gapA-kit';
+import '../demo/ext/depth-advice-C03';
 import { defEvalExtApi } from '../api/def-eval-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { ExternalFinding, FindingCmd, FindingQuery, FindingStatusCmd } from '../types/def-eval-ext';
+import { c03Csv, c03HtmlReport, c03Table } from '../demo/ext/depth-C03';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 const SOURCE_MAP: Record<string, string> = { EXTERNAL_AUDIT: '外审发现', REGULATOR: '监管检查', REVIEW: '内部复核' };
@@ -186,27 +205,111 @@ async function submit(): Promise<void> {
 
 const nextStatus: Record<string, string> = { OPEN: 'RECTIFYING', RECTIFYING: 'RESOLVED', RESOLVED: 'CLOSED' };
 
-async function advanceStatus(f: ExternalFinding): Promise<void> {
+async function advanceStatus(f: ExternalFinding): Promise<boolean> {
   const next = nextStatus[f.status];
-  if (!next) return;
+  if (!next) return false;
   const cmd: FindingStatusCmd = { status: next, note: '' };
   try {
     await defEvalExtApi.external.findingStatus(f.id, cmd);
     toastOk(`已流转至「${STATUS_MAP[next]}」`);
     await load();
+    return true;
+  } catch (e) {
+    toastError(e);
+    return false;
+  }
+}
+
+async function toIssue(f: ExternalFinding): Promise<boolean> {
+  try {
+    const r = await defEvalExtApi.external.findingToIssue(f.id);
+    toastOk(`已提交转问题台账，状态：${ISSUE_MAP[r.toIssueStatus]}`);
+    await load();
+    return true;
+  } catch (e) {
+    toastError(e);
+    return false;
+  }
+}
+
+/** 按当前筛选导出外审发现台账全量 CSV */
+async function exportFindings(): Promise<void> {
+  try {
+    const page = await defEvalExtApi.external.findingPage({
+      keyword: filters.keyword?.trim() || undefined,
+      status: filters.status || undefined,
+      sourceType: filters.sourceType || undefined,
+      toIssueStatus: filters.toIssueStatus || undefined,
+      pageNum: 1,
+      pageSize: 1000
+    });
+    const list = page.rows || [];
+    if (!list.length) {
+      toastError('当前筛选条件下没有可导出的外审发现');
+      return;
+    }
+    c03Csv(
+      '外部审计发现台账',
+      [
+        '发现编号',
+        '发现标题',
+        '来源',
+        '期间起',
+        '期间止',
+        '金额(元)',
+        '金额类型',
+        '整改状态',
+        '转台账状态',
+        '问题ID',
+        '责任部门',
+        '责任人',
+        '关闭时间',
+        '问题摘要',
+        '备注'
+      ],
+      list.map(f => [
+        f.findingCode,
+        f.title,
+        SOURCE_MAP[f.sourceType as string] || f.sourceType,
+        f.periodStart || '',
+        f.periodEnd || '',
+        f.amount ?? '',
+        f.amountType || '',
+        STATUS_MAP[f.status as string] || f.status,
+        ISSUE_MAP[f.toIssueStatus as string] || f.toIssueStatus,
+        f.issueId || '',
+        f.ownerDept || '',
+        f.ownerName || '',
+        f.closedAt || '',
+        f.description || '',
+        f.remark || ''
+      ])
+    );
+    toastOk(`已导出 ${list.length} 条外审发现（当前筛选全量）`);
   } catch (e) {
     toastError(e);
   }
 }
 
-async function toIssue(f: ExternalFinding): Promise<void> {
-  try {
-    const r = await defEvalExtApi.external.findingToIssue(f.id);
-    toastOk(`已提交转问题台账，状态：${ISSUE_MAP[r.toIssueStatus]}`);
-    await load();
-  } catch (e) {
-    toastError(e);
-  }
+/** 导出单条外审发现详情（HTML，可用 Word 打开） */
+function exportOneFinding(f: ExternalFinding): void {
+  const body = c03Table(
+    ['项目', '内容'],
+    [
+      ['发现编号 / 标题', `${f.findingCode} / ${f.title}`],
+      ['来源', SOURCE_MAP[f.sourceType as string] || f.sourceType],
+      ['期间', `${f.periodStart || ''} ~ ${f.periodEnd || ''}`],
+      ['金额 / 类型', `${f.amount ?? ''} / ${f.amountType || ''}`],
+      ['整改状态', STATUS_MAP[f.status as string] || f.status],
+      ['转台账状态 / 问题ID', `${ISSUE_MAP[f.toIssueStatus as string] || f.toIssueStatus} / ${f.issueId || ''}`],
+      ['责任部门 / 责任人', `${f.ownerDept || ''} / ${f.ownerName || ''}`],
+      ['关闭时间', f.closedAt || ''],
+      ['问题摘要', f.description || ''],
+      ['备注', f.remark || '']
+    ]
+  );
+  c03HtmlReport(`外审发现-${f.findingCode}`, f.title, body);
+  toastOk('发现详情已导出（HTML，可用 Word 打开）');
 }
 
 // ---------------- 详情抽屉 ----------------
@@ -218,15 +321,48 @@ function openDetail(f: ExternalFinding): void {
   drawer.show = true;
 }
 
+/** 抽屉底部操作：流转成功后关闭抽屉，避免展示过期行数据 */
+async function drawerAdvance(): Promise<void> {
+  const f = drawer.finding;
+  if (!f) return;
+  const ok = await advanceStatus(f);
+  if (ok) drawer.show = false;
+}
+
+async function drawerToIssue(): Promise<void> {
+  const f = drawer.finding;
+  if (!f) return;
+  const ok = await toIssue(f);
+  if (ok) drawer.show = false;
+}
+
+function drawerEdit(): void {
+  const f = drawer.finding;
+  if (!f) return;
+  drawer.show = false;
+  openEdit(f);
+}
+
 const columns = [
-  { title: '编号', key: 'findingCode', width: 128, render: (f: ExternalFinding) => h('span', { class: 'mono' }, f.findingCode) },
+  {
+    title: '编号',
+    key: 'findingCode',
+    width: 128,
+    render: (f: ExternalFinding) => h('span', { class: 'mono' }, f.findingCode)
+  },
   {
     title: '发现标题',
     key: 'title',
     minWidth: 180,
-    render: (f: ExternalFinding) => h('button', { class: 'link', type: 'button', onClick: () => openDetail(f) }, () => f.title)
+    render: (f: ExternalFinding) =>
+      h('button', { class: 'link', type: 'button', onClick: () => openDetail(f) }, () => f.title)
   },
-  { title: '来源', key: 'sourceType', width: 96, render: (f: ExternalFinding) => SOURCE_MAP[f.sourceType] || f.sourceType },
+  {
+    title: '来源',
+    key: 'sourceType',
+    width: 96,
+    render: (f: ExternalFinding) => SOURCE_MAP[f.sourceType] || f.sourceType
+  },
   {
     title: '期间',
     key: 'period',
@@ -234,7 +370,12 @@ const columns = [
     render: (f: ExternalFinding) =>
       h('span', { class: 'num' }, [f.periodStart || '-', f.periodEnd ? ` ~ ${f.periodEnd}` : ''])
   },
-  { title: '金额（元）', key: 'amount', width: 100, render: (f: ExternalFinding) => h('span', { class: 'num' }, f.amount ?? '-') },
+  {
+    title: '金额（元）',
+    key: 'amount',
+    width: 100,
+    render: (f: ExternalFinding) => h('span', { class: 'num' }, f.amount ?? '-')
+  },
   {
     title: '整改状态',
     key: 'status',
@@ -290,10 +431,22 @@ const columns = [
       ])
   }
 ];
+// 20261227 L2-A：外部检查发现删除入口（演示内存态；既有登记/编辑/状态流转与转缺陷流程不变）
+const {
+  selectedId: gapASelectedId,
+  rowOptions: gapAOptions,
+  removeSelected: removeGapA
+} = useGapAForm<ExternalFinding>(rows, {
+  label: '外部检查发现',
+  idPrefix: 'EXT-FIND',
+  fields: [],
+  optionLabel: row => `${row.findingCode} ${row.title}`
+});
 </script>
 
 <template>
   <AuditPage title="外审发现" desc="外审 / 监管 / 复核发现登记、整改跟踪与转问题台账">
+    <PageAiAdvice page-key="external/finding" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -336,6 +489,7 @@ const columns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportFindings">导出</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增发现</NButton>
     </template>
 
@@ -441,54 +595,88 @@ const columns = [
       </template>
     </NModal>
 
-    <!-- 详情抽屉 -->
+    <!-- 详情抽屉：footer 插槽必须挂在 NDrawerContent 上，NDrawer 本身不渲染 footer -->
     <NDrawer v-model:show="drawer.show" :width="420" placement="right">
-      <div v-if="drawer.finding" class="detail">
-        <div class="d-title">{{ drawer.finding.title }}</div>
-        <div class="mono">{{ drawer.finding.findingCode }}</div>
-        <div class="d-grid">
-          <div>
-            <label>来源</label>
-            <div>{{ SOURCE_MAP[drawer.finding.sourceType] || drawer.finding.sourceType }}</div>
-          </div>
-          <div>
-            <label>整改状态</label>
-            <div>{{ STATUS_MAP[drawer.finding.status] || drawer.finding.status }}</div>
-          </div>
-          <div>
-            <label>转台账</label>
-            <div>{{ ISSUE_MAP[drawer.finding.toIssueStatus] || drawer.finding.toIssueStatus }}</div>
-          </div>
-          <div>
-            <label>金额（元）</label>
-            <div>{{ drawer.finding.amount ?? '-' }}</div>
-          </div>
-          <div>
-            <label>期间</label>
-            <div>{{ drawer.finding.periodStart || '-' }} ~ {{ drawer.finding.periodEnd || '-' }}</div>
-          </div>
-          <div>
-            <label>责任人</label>
+      <NDrawerContent v-if="drawer.finding" closable>
+        <div class="detail">
+          <div class="d-title">{{ drawer.finding.title }}</div>
+          <div class="mono">{{ drawer.finding.findingCode }}</div>
+          <div class="d-grid">
             <div>
-              {{ drawer.finding.ownerName || '-' }}
-              <span v-if="drawer.finding.ownerDept">/ {{ drawer.finding.ownerDept }}</span>
+              <label>来源</label>
+              <div>{{ SOURCE_MAP[drawer.finding.sourceType] || drawer.finding.sourceType }}</div>
+            </div>
+            <div>
+              <label>整改状态</label>
+              <div>{{ STATUS_MAP[drawer.finding.status] || drawer.finding.status }}</div>
+            </div>
+            <div>
+              <label>转台账</label>
+              <div>{{ ISSUE_MAP[drawer.finding.toIssueStatus] || drawer.finding.toIssueStatus }}</div>
+            </div>
+            <div>
+              <label>金额（元）</label>
+              <div>{{ drawer.finding.amount ?? '-' }}</div>
+            </div>
+            <div>
+              <label>期间</label>
+              <div>{{ drawer.finding.periodStart || '-' }} ~ {{ drawer.finding.periodEnd || '-' }}</div>
+            </div>
+            <div>
+              <label>责任人</label>
+              <div>
+                {{ drawer.finding.ownerName || '-' }}
+                <span v-if="drawer.finding.ownerDept">/ {{ drawer.finding.ownerDept }}</span>
+              </div>
+            </div>
+            <div class="span2">
+              <label>问题摘要</label>
+              <div>{{ drawer.finding.description || '-' }}</div>
+            </div>
+            <div v-if="drawer.finding.closedAt" class="span2">
+              <label>关闭时间</label>
+              <div>{{ drawer.finding.closedAt }}</div>
+            </div>
+            <div v-if="drawer.finding.remark" class="span2">
+              <label>备注</label>
+              <div>{{ drawer.finding.remark }}</div>
             </div>
           </div>
-          <div class="span2">
-            <label>问题摘要</label>
-            <div>{{ drawer.finding.description || '-' }}</div>
-          </div>
-          <div v-if="drawer.finding.closedAt" class="span2">
-            <label>关闭时间</label>
-            <div>{{ drawer.finding.closedAt }}</div>
-          </div>
-          <div v-if="drawer.finding.remark" class="span2">
-            <label>备注</label>
-            <div>{{ drawer.finding.remark }}</div>
-          </div>
         </div>
-      </div>
+        <template #footer>
+          <div v-if="drawer.finding" class="drawer-footer">
+            <NButton size="small" @click="exportOneFinding(drawer.finding)">导出</NButton>
+            <NButton size="small" type="primary" ghost @click="drawerEdit">编辑</NButton>
+            <NPopconfirm v-if="nextStatus[drawer.finding.status]" @positive-click="drawerAdvance">
+              <template #trigger>
+                <NButton size="small" type="warning">
+                  流转至「{{ STATUS_MAP[nextStatus[drawer.finding.status]] }}」
+                </NButton>
+              </template>
+              确认将该外审发现流转至「{{ STATUS_MAP[nextStatus[drawer.finding.status]] }}」？流转后不可逆向回退。
+            </NPopconfirm>
+            <NPopconfirm v-if="drawer.finding.toIssueStatus === 'NONE'" @positive-click="drawerToIssue">
+              <template #trigger>
+                <NButton size="small" type="primary">转缺陷台账</NButton>
+              </template>
+              确认将该发现转入问题台账？转入后生成待跟踪问题记录。
+            </NPopconfirm>
+            <NButton size="small" quaternary @click="drawer.show = false">关闭</NButton>
+          </div>
+        </template>
+      </NDrawerContent>
     </NDrawer>
+    <!-- 20261227 L2-A：外部发现删除（演示内存态，刷新复位） -->
+    <GapAToolbar
+      v-model:selected-id="gapASelectedId"
+      label="外部检查发现"
+      :options="gapAOptions"
+      :show-create="false"
+      :show-edit="false"
+      delete-text="删除发现"
+      confirm-text="确认删除选中的外部检查发现？删除后仅在当前页面内存移除，刷新页面后复位，不影响既有发现登记、状态流转与转缺陷记录。"
+      @delete="removeGapA"
+    />
   </AuditPage>
 </template>
 
@@ -509,14 +697,6 @@ const columns = [
 .mono {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 11px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -636,5 +816,12 @@ const columns = [
 }
 .d-grid div > div {
   color: var(--pv-text-2);
+}
+.drawer-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  justify-content: flex-end;
 }
 </style>

@@ -17,11 +17,16 @@ import {
   NTabs,
   NTag
 } from 'naive-ui';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import GapAToolbar from '../components/gap/GapAToolbar.vue';
+import { useGapAForm } from '../components/gap/gapA-kit';
 import AuditPage from '../components/AuditPage.vue';
+import AuditGlyph from '../components/AuditGlyph.vue';
 import PanelCard from '../components/PanelCard.vue';
 import LightTag from '../components/LightTag.vue';
 import { icsCoreApi } from '../api/ics-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { exportRowsAuto } from '../demo/ext/depth-C11';
 import type { Appraise, CoverageRow, EvalRow, Interview } from '../demo/ext/ics-core';
 
 defineOptions({ name: 'IcsEvaluate' });
@@ -71,6 +76,58 @@ async function load(): Promise<void> {
   } finally {
     loading.value = false;
   }
+}
+
+const C11_TITLE_MAP = {
+  id: '编号',
+  code: '评价编号',
+  title: '评价事项',
+  org: '单位',
+  type: '评价类型',
+  status: '状态',
+  grade: '评级',
+  period: '评价期间',
+  score: '得分',
+  reportNo: '报告编号',
+  fileNo: '回执编号',
+  submittedAt: '报送时间',
+  approvedAt: '批准时间',
+  approver: '批准人',
+  meetingNo: '会议编号',
+  remark: '备注',
+  issueCount: '问题数',
+  year: '年度',
+  covered: '是否覆盖',
+  planDate: '计划时间',
+  actualDate: '实际时间',
+  interviewee: '被约谈人',
+  position: '职务',
+  reason: '约谈事由',
+  statusText: '状态',
+  deadline: '整改期限',
+  penalty: '处理措施',
+  feedback: '反馈意见',
+  createdAt: '登记时间',
+  ownerName: '责任人'
+};
+
+function exportRows(fileBase: string, title: string, rows: unknown[]): void {
+  exportRowsAuto({ fileBase, title, rows: rows as Record<string, unknown>[], titleMap: C11_TITLE_MAP });
+  toastOk(`已导出 ${rows.length} 条记录（CSV）`);
+}
+
+function exportCurrentTab(): void {
+  if (activeTab.value === 'spot') exportRows('ICS上级抽查评价', '上级抽查评价台账', spotEvals.value);
+  else if (activeTab.value === 'ext') exportRows('ICS外部审计协同', '外部审计协同评价台账', extEvals.value);
+  else exportRows('ICS单位自评', '单位自评评价台账', selfEvals.value);
+}
+
+function exportCoverage(): void {
+  exportRows('ICS三年全覆盖矩阵', '内控评价三年全覆盖矩阵', coverage.value);
+}
+
+function exportInterviews(): void {
+  exportRows('ICS履职考核约谈记录', '履职考核与责任约谈记录', interviews.value);
 }
 
 onMounted(load);
@@ -267,9 +324,9 @@ const selfColumns = [
           : null,
         r.fileNo ? h('div', {}, `备案回执：${r.fileNo} · ${r.fileAt}`) : null,
         r.fileReturn ? h('div', { class: 'return-reason' }, `退回原因：${r.fileReturn}`) : null,
-        (resubmitLogs[r.id] || []).slice(-1).map(log =>
-          h('div', { class: 'resubmit-log' }, `补正重报 ${log.at}：${log.note}`)
-        ),
+        (resubmitLogs[r.id] || [])
+          .slice(-1)
+          .map(log => h('div', { class: 'resubmit-log' }, `补正重报 ${log.at}：${log.note}`)),
         !r.decisionMeetingNo && !r.fileNo && !r.fileReturn ? h('div', {}, '待批准后报送备案') : null
       ])
   },
@@ -291,11 +348,7 @@ const selfColumns = [
       }
       if (r.status === '退回') {
         btns.push(
-          h(
-            NButton,
-            { text: true, type: 'warning', size: 'tiny', onClick: () => openResubmit(r) },
-            () => '补正重报'
-          )
+          h(NButton, { text: true, type: 'warning', size: 'tiny', onClick: () => openResubmit(r) }, () => '补正重报')
         );
       }
       return h('div', { class: 'ops' }, btns);
@@ -357,7 +410,7 @@ const coverageColumns = computed(() => [
     align: 'center' as const,
     render: (r: CoverageRow) =>
       r.years[y]?.covered
-        ? h('span', { class: 'cov-check' }, `✓ ${r.years[y].type}`)
+        ? h('span', { class: 'cov-check' }, [h(AuditGlyph, { name: 'check', size: 14 }), ' ', r.years[y].type])
         : h('span', { class: 'cov-empty' }, '—')
   })),
   {
@@ -400,11 +453,26 @@ const appraiseColumns = [
   { title: '排名', key: 'rankNo', width: 80, render: (r: Appraise) => h('span', { class: 'num' }, String(r.rankNo)) },
   { title: '结果运用', key: 'resultUse', minWidth: 160 }
 ];
+// 20261227 L2-A：内控评价记录删除入口（演示内存态；审批/归档/整改催办流程不变）
+const {
+  selectedId: gapASelectedId,
+  rowOptions: gapAOptions,
+  removeSelected: removeGapA
+} = useGapAForm<EvalRow>(evals, {
+  label: '内控评价记录',
+  idPrefix: 'ICS-EVAL',
+  fields: [],
+  optionLabel: row => `${row.code} ${row.org}`
+});
 </script>
 
 <template>
   <AuditPage title="监督评价与三年全覆盖" desc="单位自评、上级抽查、外部审计协同；三年覆盖台账、履职考核与责任约谈联动">
+    <PageAiAdvice page-key="ics/evaluate" />
     <template #actions>
+      <NButton size="small" @click="exportCurrentTab">导出当前评价 CSV</NButton>
+      <NButton size="small" @click="exportCoverage">导出覆盖矩阵</NButton>
+      <NButton size="small" @click="exportInterviews">导出约谈记录</NButton>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
@@ -471,7 +539,7 @@ const appraiseColumns = [
                 :bordered="false"
                 size="small"
                 :pagination="false"
-                :row-key="(r) => r.sampleNo"
+                :row-key="r => r.sampleNo"
               >
                 <template #empty>
                   <NEmpty description="暂无抽查样本" size="small" />
@@ -637,7 +705,9 @@ const appraiseColumns = [
       <template #footer>
         <div class="m-foot">
           <NButton size="small" @click="resubmitModal.show = false">取消</NButton>
-          <NButton size="small" type="primary" :loading="resubmitModal.saving" @click="submitResubmit">确认重新报送</NButton>
+          <NButton size="small" type="primary" :loading="resubmitModal.saving" @click="submitResubmit">
+            确认重新报送
+          </NButton>
         </div>
       </template>
     </NModal>
@@ -645,7 +715,9 @@ const appraiseColumns = [
     <!-- 约谈催办 -->
     <NModal v-model:show="urgeModal.show" preset="card" title="发送约谈催办" :style="{ width: '480px' }">
       <div v-if="urgeModal.item" class="modal-body">
-        <p class="modal-target">{{ urgeModal.item.no }} · {{ urgeModal.item.objUnit }} · {{ urgeModal.item.objPerson }}</p>
+        <p class="modal-target">
+          {{ urgeModal.item.no }} · {{ urgeModal.item.objUnit }} · {{ urgeModal.item.objPerson }}
+        </p>
         <div class="form-block">
           <label>
             催办意见
@@ -667,6 +739,17 @@ const appraiseColumns = [
         </div>
       </template>
     </NModal>
+    <!-- 20261227 L2-A：评价记录删除（演示内存态，刷新复位） -->
+    <GapAToolbar
+      v-model:selected-id="gapASelectedId"
+      label="内控评价记录"
+      :options="gapAOptions"
+      :show-create="false"
+      :show-edit="false"
+      delete-text="删除评价记录"
+      confirm-text="确认删除选中的内控评价记录？删除后仅在当前页面内存移除，刷新页面后复位，不影响既有评价、审批与归档数据。"
+      @delete="removeGapA"
+    />
   </AuditPage>
 </template>
 
@@ -691,14 +774,6 @@ const appraiseColumns = [
   font-size: 12px;
   color: var(--pv-muted);
 }
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
-}
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
   font-size: 12px;
@@ -707,9 +782,6 @@ const appraiseColumns = [
 }
 .dt :deep(.n-data-table-tr:last-child .n-data-table-td) {
   border-bottom: 0;
-}
-.dt.inner :deep(.n-data-table-th) {
-  background: transparent;
 }
 .dt :deep(.mono) {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;

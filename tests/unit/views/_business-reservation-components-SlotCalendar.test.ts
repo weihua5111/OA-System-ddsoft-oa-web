@@ -38,7 +38,8 @@ describe('SlotCalendar', () => {
     });
     const groups = wrapper.findAll('.rsv-slotcal__group');
     expect(groups).toHaveLength(1); // 只有上午有数据
-    expect(groups[0].find('.rsv-slotcal__grouplabel').text()).toBe('AM');
+    // 20261228-chenweihua：分组文案已中文化为「上午/下午」
+    expect(groups[0].find('.rsv-slotcal__grouplabel').text()).toBe('上午');
   });
 
   it('下午时段归到 PM 组', () => {
@@ -47,7 +48,7 @@ describe('SlotCalendar', () => {
     });
     const groups = wrapper.findAll('.rsv-slotcal__group');
     expect(groups).toHaveLength(1);
-    expect(groups[0].find('.rsv-slotcal__grouplabel').text()).toBe('PM');
+    expect(groups[0].find('.rsv-slotcal__grouplabel').text()).toBe('下午');
   });
 
   it('时间显示为 HH:mm-HH:mm；余量为 0 时显示 0 且按钮禁用', () => {

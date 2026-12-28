@@ -3,14 +3,53 @@
 // 项目库筛选（状态 / 关键词）+ 全过程节点链（立项→决算）+ 超概算预警（超 10% 红色）+ 委外协审列表；详情抽屉。
 // 数据出口：specialCoreApi.eng。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDatePicker,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
-import { specialCoreApi } from '../api/special-core-ext-api';
-import { errText, toastError } from '../feedback';
-import { ENG_STATUS_MAP, ENG_STATUS_OPTIONS, type EngProject, type EngStatus } from '../demo/ext/special-core';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import { c10SpecialCoreApi, specialCoreApi } from '../api/special-core-ext-api';
+import { errText, toastError, toastOk } from '../feedback';
+import { createTraceMap, exportTableCsv, fileStamp, requireFields } from '../demo/ext/depth-C10';
+import {
+  ENG_STATUS_MAP,
+  ENG_STATUS_OPTIONS,
+  type EngNode,
+  type EngProject,
+  type EngStatus
+} from '../demo/ext/special-core';
+import SpecialMethodPanel from './parts/SpecialMethodPanel.vue';
+import EngBench from './bench/eng/EngBench.vue';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditSpecialEng' });
+
+const trails = createTraceMap();
+
+const ENG_NEXT_ACTIONS: Record<EngStatus, { value: EngStatus; label: string }[]> = {
+  ONGOING: [
+    { value: 'SETTLED', label: '结算完成' },
+    { value: 'SUSPENDED', label: '暂停' }
+  ],
+  SETTLED: [
+    { value: 'FINALED', label: '决算完成' },
+    { value: 'ONGOING', label: '退回在建' }
+  ],
+  FINALED: [],
+  SUSPENDED: [{ value: 'ONGOING', label: '恢复在建' }]
+};
 
 const loading = ref(false);
 const err = ref('');
@@ -101,6 +140,211 @@ function nodeStatusClass(status: 'DONE' | 'DOING' | 'PENDING'): string {
   return 'node-pending';
 }
 
+async function refreshDetail(id: string): Promise<void> {
+  if (detail.show && detail.item?.id === id) detail.item = await specialCoreApi.eng.detail(id);
+}
+
+// ---------------- 项目新增 / 编辑 / 删除 / 流转 ----------------
+
+const formModal = reactive({
+  show: false,
+  saving: false,
+  editingId: '',
+  form: { code: '', name: '', location: '', investWan: 0, budgetWan: 0, owner: '', startedAt: null as string | null }
+});
+
+function openCreate(): void {
+  formModal.editingId = '';
+  formModal.form = { code: '', name: '', location: '', investWan: 0, budgetWan: 0, owner: '', startedAt: null };
+  formModal.show = true;
+}
+
+function openEdit(r: EngProject): void {
+  formModal.editingId = r.id;
+  formModal.form = {
+    code: r.code,
+    name: r.name,
+    location: r.location,
+    investWan: r.investWan,
+    budgetWan: r.budgetWan,
+    owner: r.owner,
+    startedAt: r.startedAt
+  };
+  formModal.show = true;
+}
+
+async function submitForm(): Promise<void> {
+  const f = formModal.form;
+  const msg = requireFields([
+    { label: '项目名称', value: f.name },
+    { label: '项目地点', value: f.location }
+  ]);
+  if (msg) {
+    toastError(msg);
+    return;
+  }
+  if (Number(f.investWan) < 0 || Number(f.budgetWan) < 0) {
+    toastError('投资额与概算不能为负数');
+    return;
+  }
+  formModal.saving = true;
+  try {
+    if (formModal.editingId) {
+      await c10SpecialCoreApi.eng.update(formModal.editingId, { ...f, startedAt: f.startedAt || undefined });
+      trails.push(formModal.editingId, '编辑工程项目', { note: f.name });
+      toastOk('工程项目已更新');
+      await refreshDetail(formModal.editingId);
+    } else {
+      const id = await c10SpecialCoreApi.eng.create({ ...f, startedAt: f.startedAt || undefined });
+      trails.ensure(id, [{ time: '', operator: '当前用户', action: '新增工程项目', note: f.name }]);
+      toastOk('工程项目已创建（演示内存态，刷新复位）');
+    }
+    formModal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    formModal.saving = false;
+  }
+}
+
+async function removeRow(r: EngProject): Promise<void> {
+  try {
+    await c10SpecialCoreApi.eng.remove(r.id);
+    toastOk(`项目 ${r.code} 已删除（演示内存态）`);
+    if (detail.item?.id === r.id) detail.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function changeStatus(r: EngProject, status: EngStatus): Promise<void> {
+  try {
+    await c10SpecialCoreApi.eng.status(r.id, status);
+    trails.push(r.id, `状态流转为${ENG_STATUS_MAP[status]}`);
+    toastOk(`状态已更新为${ENG_STATUS_MAP[status]}`);
+    await load();
+    await refreshDetail(r.id);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+function exportCsv(): void {
+  if (!filtered.value.length) {
+    toastError('当前筛选结果为空，无可导出数据');
+    return;
+  }
+  exportTableCsv(
+    `工程审计项目台账-${fileStamp()}.csv`,
+    [
+      { title: '编号', key: 'code' },
+      { title: '项目名称', key: 'name' },
+      { title: '地点', key: 'location' },
+      { title: '投资额(万元)', key: 'investWan' },
+      { title: '概算(万元)', key: 'budgetWan' },
+      { title: '实际(万元)', key: 'actualWan' },
+      { title: '超概算(%)', key: 'overPct' },
+      { title: '形象进度(%)', key: 'progress' },
+      { title: '状态', render: (r: EngProject) => ENG_STATUS_MAP[r.status] },
+      { title: '负责人', key: 'owner' },
+      { title: '开工日期', key: 'startedAt' }
+    ],
+    filtered.value
+  );
+  toastOk(`已按当前筛选导出 ${filtered.value.length} 个项目（CSV）`);
+}
+
+// ---------------- 节点 / 外协子表 ----------------
+
+const nodeModal = reactive({
+  show: false,
+  saving: false,
+  id: '',
+  form: { name: '', status: 'PENDING' as EngNode['status'], date: '' }
+});
+
+function openNodeCreate(r: EngProject): void {
+  nodeModal.id = r.id;
+  nodeModal.form = { name: '', status: 'PENDING', date: '' };
+  nodeModal.show = true;
+}
+
+async function submitNode(): Promise<void> {
+  if (!nodeModal.form.name.trim()) {
+    toastError('请填写节点名称');
+    return;
+  }
+  nodeModal.saving = true;
+  try {
+    await c10SpecialCoreApi.eng.nodeAdd(nodeModal.id, { ...nodeModal.form });
+    trails.push(nodeModal.id, '新增全过程节点', { note: nodeModal.form.name });
+    toastOk('节点已新增');
+    nodeModal.show = false;
+    await refreshDetail(nodeModal.id);
+  } catch (e) {
+    toastError(e);
+  } finally {
+    nodeModal.saving = false;
+  }
+}
+
+async function removeNode(r: EngProject, index: number): Promise<void> {
+  try {
+    await c10SpecialCoreApi.eng.nodeRemove(r.id, index);
+    trails.push(r.id, '删除全过程节点');
+    toastOk('节点已删除');
+    await refreshDetail(r.id);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+const reviewerModal = reactive({
+  show: false,
+  saving: false,
+  id: '',
+  form: { org: '', contractWan: 0, progress: 0, scope: '' }
+});
+
+function openReviewerCreate(r: EngProject): void {
+  reviewerModal.id = r.id;
+  reviewerModal.form = { org: '', contractWan: 0, progress: 0, scope: '' };
+  reviewerModal.show = true;
+}
+
+async function submitReviewer(): Promise<void> {
+  const f = reviewerModal.form;
+  if (!f.org.trim()) {
+    toastError('请填写外协/评审单位名称');
+    return;
+  }
+  reviewerModal.saving = true;
+  try {
+    await c10SpecialCoreApi.eng.reviewerAdd(reviewerModal.id, { ...f });
+    trails.push(reviewerModal.id, '新增委外协审机构', { note: f.org });
+    toastOk('外协机构已登记');
+    reviewerModal.show = false;
+    await refreshDetail(reviewerModal.id);
+  } catch (e) {
+    toastError(e);
+  } finally {
+    reviewerModal.saving = false;
+  }
+}
+
+async function removeReviewer(r: EngProject, index: number): Promise<void> {
+  try {
+    await c10SpecialCoreApi.eng.reviewerRemove(r.id, index);
+    trails.push(r.id, '删除委外协审机构');
+    toastOk('外协记录已删除');
+    await refreshDetail(r.id);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
 const engColumns = [
   { title: '编号', key: 'code', width: 110, render: (r: EngProject) => h('span', { class: 'mono' }, r.code) },
   {
@@ -155,10 +399,34 @@ const engColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 90,
+    width: 230,
+    fixed: 'right' as const,
     render: (r: EngProject) =>
       h('div', { class: 'ops' }, [
-        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情')
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
+        r.status !== 'FINALED'
+          ? h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑')
+          : null,
+        ...ENG_NEXT_ACTIONS[r.status].map(a =>
+          h(
+            NPopconfirm,
+            { onPositiveClick: () => changeStatus(r, a.value) },
+            {
+              trigger: () => h(NButton, { text: true, type: 'warning', size: 'tiny' }, () => a.label),
+              default: () => `确认将项目状态流转为「${ENG_STATUS_MAP[a.value]}」？非法流转将被阻断。`
+            }
+          )
+        ),
+        r.status !== 'FINALED'
+          ? h(
+              NPopconfirm,
+              { onPositiveClick: () => removeRow(r) },
+              {
+                trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+                default: () => `确认删除项目 ${r.code}？仅作用于演示内存态。`
+              }
+            )
+          : null
       ])
   }
 ];
@@ -166,6 +434,8 @@ const engColumns = [
 
 <template>
   <AuditPage title="工程审计" desc="工程项目全过程节点核查、概算偏差预警与委外协审跟踪">
+    <PageAiAdvice page-key="special/eng" />
+    <EngBench />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -190,6 +460,8 @@ const engColumns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportCsv">导出 CSV</NButton>
+      <NButton size="small" type="primary" @click="openCreate">新增工程项目</NButton>
     </template>
 
     <div class="kpi-row">
@@ -225,7 +497,9 @@ const engColumns = [
           :row-key="(r: EngProject) => r.id"
         >
           <template #empty>
-            <NEmpty description="暂无工程项目" size="small" />
+            <NEmpty description="暂无工程项目，可新增工程审计台账" size="small">
+              <NButton size="small" type="primary" @click="openCreate">新增工程项目</NButton>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -271,36 +545,264 @@ const engColumns = [
         </div>
 
         <div class="d-block">
-          <label>全过程节点链</label>
+          <label>
+            全过程节点链（{{ detail.item.nodes.length }}）
+            <NButton
+              v-if="detail.item.status !== 'FINALED'"
+              size="tiny"
+              quaternary
+              type="primary"
+              @click="openNodeCreate(detail.item)"
+            >
+              新增节点
+            </NButton>
+          </label>
           <div class="node-chain">
             <div
-              v-for="node in detail.item.nodes"
-              :key="node.name"
+              v-for="(node, idx) in detail.item.nodes"
+              :key="`${node.name}-${idx}`"
               class="node-item"
               :class="nodeStatusClass(node.status)"
             >
               <span class="node-dot" />
               <span class="node-name">{{ node.name }}</span>
               <span class="node-date">{{ node.date || '—' }}</span>
+              <NPopconfirm v-if="detail.item.status !== 'FINALED'" @positive-click="removeNode(detail.item!, idx)">
+                <template #trigger>
+                  <NButton size="tiny" text type="error" class="node-del">删除</NButton>
+                </template>
+                确认删除节点「{{ node.name }}」？
+              </NPopconfirm>
             </div>
           </div>
         </div>
 
         <div class="d-block">
-          <label>委外协审机构</label>
+          <label>
+            委外协审机构（{{ detail.item.reviewers.length }}）
+            <NButton
+              v-if="detail.item.status !== 'FINALED'"
+              size="tiny"
+              quaternary
+              type="primary"
+              @click="openReviewerCreate(detail.item)"
+            >
+              登记外协
+            </NButton>
+          </label>
           <div v-if="detail.item.reviewers.length" class="reviewer-list">
-            <div v-for="rv in detail.item.reviewers" :key="rv.org" class="reviewer-row">
+            <div v-for="(rv, idx) in detail.item.reviewers" :key="`${rv.org}-${idx}`" class="reviewer-row">
               <div class="reviewer-head">
                 <span class="reviewer-org">{{ rv.org }}</span>
                 <span class="reviewer-amount">{{ rv.contractWan }} 万元 · 进度 {{ rv.progress }}%</span>
+                <NPopconfirm
+                  v-if="detail.item.status !== 'FINALED'"
+                  @positive-click="removeReviewer(detail.item!, idx)"
+                >
+                  <template #trigger>
+                    <NButton size="tiny" text type="error">移除</NButton>
+                  </template>
+                  确认移除该外协机构记录？
+                </NPopconfirm>
               </div>
               <div class="reviewer-scope">{{ rv.scope }}</div>
             </div>
           </div>
-          <div v-else><NEmpty description="暂无委外协审机构" size="small" /></div>
+          <NEmpty v-else description="暂无委外协审机构，可登记" size="small">
+            <NButton
+              v-if="detail.item.status !== 'FINALED'"
+              size="tiny"
+              type="primary"
+              @click="openReviewerCreate(detail.item)"
+            >
+              登记外协
+            </NButton>
+          </NEmpty>
         </div>
+
+        <div class="d-block">
+          <label>操作轨迹（演示内存态）</label>
+          <ul class="trace-list">
+            <li v-for="(t, i) in trails.map[detail.item.id] || []" :key="i">
+              <span class="trace-time">{{ t.time }}</span>
+              <span class="trace-action">{{ t.action }}</span>
+              <span class="trace-meta">
+                {{ t.operator }}
+                <template v-if="t.note">· {{ t.note }}</template>
+              </span>
+            </li>
+            <li v-if="!(trails.map[detail.item.id] || []).length" class="trace-empty">暂无写操作轨迹</li>
+          </ul>
+        </div>
+
+        <template #footer>
+          <div class="drawer-foot">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton
+              v-if="detail.item.status !== 'FINALED'"
+              size="small"
+              type="primary"
+              @click="openEdit(detail.item!)"
+            >
+              编辑项目
+            </NButton>
+            <NPopconfirm
+              v-for="a in ENG_NEXT_ACTIONS[detail.item.status]"
+              :key="a.value"
+              @positive-click="changeStatus(detail.item!, a.value)"
+            >
+              <template #trigger>
+                <NButton size="small" type="warning">{{ a.label }}</NButton>
+              </template>
+              确认流转为「{{ ENG_STATUS_MAP[a.value] }}」？
+            </NPopconfirm>
+            <NPopconfirm
+              v-if="detail.item.status !== 'FINALED'"
+              :positive-button-props="{ type: 'error' }"
+              @positive-click="removeRow(detail.item!)"
+            >
+              <template #trigger>
+                <NButton size="small" type="error" ghost>删除</NButton>
+              </template>
+              确认删除该项目？仅作用于演示内存态。
+            </NPopconfirm>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
+
+    <NModal
+      v-model:show="formModal.show"
+      preset="card"
+      :title="formModal.editingId ? '编辑工程项目' : '新增工程项目'"
+      style="width: 640px"
+    >
+      <div class="form-grid">
+        <div class="f-row">
+          <label>项目编号</label>
+          <NInput v-model:value="formModal.form.code" size="small" placeholder="留空自动生成" />
+        </div>
+        <div class="f-row">
+          <label>负责人</label>
+          <NInput v-model:value="formModal.form.owner" size="small" />
+        </div>
+        <div class="f-row span2">
+          <label>
+            项目名称
+            <i>*</i>
+          </label>
+          <NInput v-model:value="formModal.form.name" size="small" />
+        </div>
+        <div class="f-row span2">
+          <label>
+            建设地点
+            <i>*</i>
+          </label>
+          <NInput v-model:value="formModal.form.location" size="small" />
+        </div>
+        <div class="f-row">
+          <label>投资额(万元)</label>
+          <NInputNumber v-model:value="formModal.form.investWan" size="small" :min="0" style="width: 100%" />
+        </div>
+        <div class="f-row">
+          <label>概算(万元)</label>
+          <NInputNumber v-model:value="formModal.form.budgetWan" size="small" :min="0" style="width: 100%" />
+        </div>
+        <div class="f-row span2">
+          <label>开工日期</label>
+          <NDatePicker
+            v-model:formatted-value="formModal.form.startedAt"
+            type="date"
+            value-format="yyyy-MM-dd"
+            size="small"
+            style="width: 100%"
+          />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="formModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="formModal.saving" @click="submitForm">保存</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <NModal v-model:show="nodeModal.show" preset="card" title="新增全过程节点" style="width: 480px">
+      <div class="form-grid">
+        <div class="f-row span2">
+          <label>
+            节点名称
+            <i>*</i>
+          </label>
+          <NInput v-model:value="nodeModal.form.name" size="small" placeholder="如：竣工结算审计" />
+        </div>
+        <div class="f-row">
+          <label>节点状态</label>
+          <NSelect
+            v-model:value="nodeModal.form.status"
+            size="small"
+            :options="[
+              { label: '已完成', value: 'DONE' },
+              { label: '进行中', value: 'DOING' },
+              { label: '未开始', value: 'PENDING' }
+            ]"
+          />
+        </div>
+        <div class="f-row">
+          <label>完成日期</label>
+          <NDatePicker
+            v-model:formatted-value="nodeModal.form.date"
+            type="date"
+            value-format="yyyy-MM-dd"
+            size="small"
+            style="width: 100%"
+          />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="nodeModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="nodeModal.saving" @click="submitNode">保存</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <NModal v-model:show="reviewerModal.show" preset="card" title="登记委外协审机构" style="width: 520px">
+      <div class="form-grid">
+        <div class="f-row span2">
+          <label>
+            机构名称
+            <i>*</i>
+          </label>
+          <NInput v-model:value="reviewerModal.form.org" size="small" />
+        </div>
+        <div class="f-row">
+          <label>合同额(万元)</label>
+          <NInputNumber v-model:value="reviewerModal.form.contractWan" size="small" :min="0" style="width: 100%" />
+        </div>
+        <div class="f-row">
+          <label>进度(%)</label>
+          <NInputNumber
+            v-model:value="reviewerModal.form.progress"
+            size="small"
+            :min="0"
+            :max="100"
+            style="width: 100%"
+          />
+        </div>
+        <div class="f-row span2">
+          <label>审计范围</label>
+          <NInput v-model:value="reviewerModal.form.scope" type="textarea" size="small" :rows="2" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="reviewerModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="reviewerModal.saving" @click="submitReviewer">保存</NButton>
+        </div>
+      </template>
+    </NModal>
+    <SpecialMethodPanel type-key="special/eng" />
   </AuditPage>
 </template>
 
@@ -342,14 +844,6 @@ const engColumns = [
   border-radius: var(--pv-radius);
   padding: 12px 16px 16px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -572,5 +1066,73 @@ const engColumns = [
 .empty-inline {
   color: var(--pv-muted);
   font-size: 12px;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.f-row {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+}
+.f-row.span2 {
+  grid-column: 1 / -1;
+}
+.f-row label {
+  color: var(--pv-text-2);
+}
+.f-row label i {
+  color: var(--pv-error);
+  font-style: normal;
+}
+.m-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.drawer-foot {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.trace-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.trace-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--pv-muted);
+  padding: 6px 8px;
+  background: var(--pv-fill);
+  border-radius: var(--pv-radius-sm);
+}
+.trace-time {
+  font-variant-numeric: tabular-nums;
+  color: var(--pv-text-2);
+}
+.trace-action {
+  color: var(--pv-text);
+  font-weight: 600;
+}
+.trace-empty {
+  justify-content: center;
+}
+.node-item {
+  position: relative;
+}
+.node-del {
+  margin-top: 2px;
 }
 </style>

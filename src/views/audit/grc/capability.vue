@@ -2,11 +2,37 @@
 // 20261225-chenweihua：FE-W31-09 GRC 能力模型。
 // 能力域卡片（等级 + 得分条）+ 能力清单表（能力域 / 等级 + 分页）+ 详情抽屉。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { grcArchExtendApi } from '../api/grc-arch-extend-ext-api';
-import { errText, toastError } from '../feedback';
+import { errText, toastError, toastOk } from '../feedback';
+import {
+  C01TraceTimeline,
+  addTrace,
+  exportCsv,
+  fileStamp,
+  overlayList,
+  overlayNewId,
+  overlayPage,
+  overlayRemove,
+  overlayUpsert,
+  traceScope
+} from '../demo/ext/depth-C01';
+import type { C01Column } from '../demo/ext/depth-C01';
 import type { CapDomain, CapLevel, CapabilityItem } from '../demo/ext/grc-arch-extend';
 import { CAP_LEVEL_MAP, CAP_LEVEL_OPTIONS } from '../demo/ext/grc-arch-extend';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
@@ -64,8 +90,9 @@ async function load(): Promise<void> {
       pageNum: query.pageNum,
       pageSize: query.pageSize
     });
-    rows.value = page.rows || [];
-    total.value = page.total || 0;
+    const mergedPage = overlayPage('c01-capability', page.rows || [], page.total || 0);
+    rows.value = mergedPage.rows;
+    total.value = mergedPage.total;
   } catch (e) {
     err.value = errText(e);
     rows.value = [];
@@ -100,14 +127,161 @@ const detail = ref<CapabilityItem | null>(null);
 
 async function openDetail(item: CapabilityItem): Promise<void> {
   try {
-    detail.value = await grcArchExtendApi.capability.detail(item.id);
+    const fetched = await grcArchExtendApi.capability.detail(item.id);
+    const [merged] = overlayList('c01-capability', [fetched]);
+    detail.value = merged ?? fetched;
     detailShow.value = true;
   } catch (e) {
     toastError(e);
   }
 }
 
+// ---------------- 能力项新增 / 编辑 / 删除 / 导出 ----------------
+
+const editModal = reactive({
+  show: false,
+  editId: '',
+  form: { code: '', name: '', domain: '', level: 'L1' as CapLevel, ownerName: '', gap: '', plan: '' }
+});
+
+function openCreate(): void {
+  editModal.editId = '';
+  editModal.form = {
+    code: `CAP-LOCAL-${Date.now().toString(36).toUpperCase()}`,
+    name: '',
+    domain: domains.value[0]?.id ?? '',
+    level: 'L1',
+    ownerName: '',
+    gap: '',
+    plan: ''
+  };
+  editModal.show = true;
+}
+
+function openEdit(item: CapabilityItem): void {
+  editModal.editId = item.id;
+  editModal.form = {
+    code: item.code,
+    name: item.name,
+    domain: item.domain,
+    level: item.level,
+    ownerName: item.ownerName,
+    gap: item.gap,
+    plan: item.plan
+  };
+  editModal.show = true;
+}
+
+function submitEdit(): void {
+  const f = editModal.form;
+  if (!f.name.trim()) {
+    toastError('请填写能力项名称');
+    return;
+  }
+  if (!f.domain) {
+    toastError('请选择能力域');
+    return;
+  }
+  if (!f.ownerName.trim()) {
+    toastError('请填写责任人');
+    return;
+  }
+  const existed = Boolean(editModal.editId);
+  const origin = rows.value.find(r => r.id === editModal.editId) ?? detail.value;
+  const item: CapabilityItem = {
+    id: editModal.editId || overlayNewId('C01CAP'),
+    code: f.code.trim(),
+    name: f.name.trim(),
+    domain: f.domain,
+    level: f.level,
+    ownerName: f.ownerName.trim(),
+    gap: f.gap.trim(),
+    plan: f.plan.trim()
+  };
+  if (existed && origin) {
+    Object.assign(item, { id: origin.id });
+  }
+  overlayUpsert('c01-capability', item, existed);
+  addTrace(
+    traceScope('grc-capability', item.id),
+    existed ? '编辑能力项' : '新增能力项',
+    `${item.name}（${CAP_LEVEL_MAP[item.level]}）`
+  );
+  if (detail.value?.id === item.id) detail.value = item;
+  editModal.show = false;
+  toastOk(existed ? '能力项已更新（演示内存态）' : '能力项已登记（演示内存态，刷新复位）');
+  load();
+}
+
+async function removeItem(item: CapabilityItem): Promise<void> {
+  overlayRemove('c01-capability', item.id);
+  addTrace(traceScope('grc-capability', item.id), '删除能力项', item.name);
+  toastOk('能力项已删除（演示内存态，刷新复位）');
+  if (detail.value?.id === item.id) detailShow.value = false;
+  await load();
+}
+
+// ---------------- 批量勾选删除 ----------------
+
+const checkedKeys = ref<string[]>([]);
+const batchRemoving = ref(false);
+
+async function batchRemove(): Promise<void> {
+  const ids = [...checkedKeys.value];
+  if (!ids.length || batchRemoving.value) return;
+  batchRemoving.value = true;
+  let removed = 0;
+  let skipped = 0;
+  try {
+    for (const id of ids) {
+      const row = rows.value.find(r => r.id === id);
+      if (row) {
+        overlayRemove('c01-capability', id);
+        addTrace(traceScope('grc-capability', id), '批量删除能力项', row.name);
+        removed += 1;
+      } else {
+        skipped += 1;
+      }
+    }
+    checkedKeys.value = [];
+    toastOk(
+      `批量删除完成：成功 ${removed} 条${skipped ? `，跳过 ${skipped} 条（当前列表未找到）` : ''}（演示内存态，刷新复位）`
+    );
+    await load();
+  } finally {
+    batchRemoving.value = false;
+  }
+}
+
+const exportColumns: C01Column<CapabilityItem>[] = [
+  { title: '编号', key: 'code' },
+  { title: '能力项', key: 'name' },
+  { title: '能力域', key: 'domain', format: r => domainName(r.domain) },
+  { title: '等级', key: 'level', format: r => CAP_LEVEL_MAP[r.level] },
+  { title: '责任人', key: 'ownerName' },
+  { title: '当前差距', key: 'gap' },
+  { title: '提升计划', key: 'plan' }
+];
+
+async function exportItems(): Promise<void> {
+  try {
+    const page = await grcArchExtendApi.capability.itemPage({
+      domain: query.domain || undefined,
+      level: query.level || undefined,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: 500
+    });
+    const exportRows = overlayList('c01-capability', page.rows || []);
+    const count = exportCsv(`GRC能力模型台账-${fileStamp()}`, exportColumns, exportRows);
+    toastOk(`已按当前筛选导出 ${count} 个能力项（CSV）`);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
 const columns = [
+  { type: 'selection' as const },
   { title: '编号', key: 'code', width: 80, render: (item: CapabilityItem) => h('span', { class: 'mono' }, item.code) },
   {
     title: '能力项',
@@ -134,9 +308,21 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 80,
+    width: 170,
+    fixed: 'right' as const,
     render: (item: CapabilityItem) =>
-      h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(item) }, () => '详情')
+      h('div', { class: 'row-ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(item) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(item) }, () => '编辑'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeItem(item) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除能力项「${item.name}」？`
+          }
+        )
+      ])
   }
 ];
 </script>
@@ -146,6 +332,7 @@ const columns = [
     title="GRC 能力模型"
     desc="风险识别、控制设计、合规管理、审计监督、数据洞察、协同治理六大能力域与能力项等级差距"
   >
+    <PageAiAdvice page-key="grc/capability" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -179,6 +366,8 @@ const columns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportItems">导出 CSV</NButton>
+      <NButton size="small" type="primary" @click="openCreate">新增能力项</NButton>
     </template>
 
     <NSpin :show="loading">
@@ -200,6 +389,18 @@ const columns = [
       <NEmpty v-if="!domains.length" description="暂无能力域" size="small" />
 
       <div class="card">
+        <div class="batch-bar">
+          <NPopconfirm @positive-click="batchRemove">
+            <template #trigger>
+              <NButton size="small" type="error" ghost :disabled="!checkedKeys.length" :loading="batchRemoving">
+                批量删除
+                <template v-if="checkedKeys.length">（已选 {{ checkedKeys.length }} 项）</template>
+              </NButton>
+            </template>
+            确认删除勾选的 {{ checkedKeys.length }} 个能力项？删除后演示内存态刷新复位。
+          </NPopconfirm>
+          <span v-if="checkedKeys.length" class="batch-hint">仅删除当前勾选行，勾选状态在删除后清空</span>
+        </div>
         <NDataTable
           class="dt"
           :columns="columns"
@@ -208,6 +409,8 @@ const columns = [
           size="small"
           :pagination="false"
           :row-key="(r: CapabilityItem) => r.id"
+          :checked-row-keys="checkedKeys"
+          @update:checked-row-keys="(keys: Array<string | number>) => (checkedKeys = keys.map(String))"
         >
           <template #empty>
             <NEmpty description="暂无能力项记录" size="small" />
@@ -241,10 +444,74 @@ const columns = [
         </div>
         <div class="d-block">
           <label>提升计划</label>
-          <p>{{ detail.plan }}</p>
+          <p>{{ detail.plan || '—' }}</p>
         </div>
+        <div class="d-block">
+          <label>本会话操作留痕</label>
+          <C01TraceTimeline :id="detail.id" entity="grc-capability" />
+        </div>
+        <template #footer>
+          <div class="drawer-foot">
+            <NButton size="small" @click="detailShow = false">关闭</NButton>
+            <NButton size="small" @click="exportItems">导出</NButton>
+            <NButton size="small" type="primary" @click="openEdit(detail)">编辑能力项</NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
+
+    <NModal
+      v-model:show="editModal.show"
+      preset="card"
+      :title="editModal.editId ? '编辑能力项' : '新增能力项'"
+      :style="{ width: '600px' }"
+    >
+      <div class="form-grid">
+        <div class="f-row">
+          <label>编号</label>
+          <NInput v-model:value="editModal.form.code" size="small" />
+        </div>
+        <div class="f-row">
+          <label>
+            能力域
+            <i>*</i>
+          </label>
+          <NSelect v-model:value="editModal.form.domain" size="small" :options="domainOptions" />
+        </div>
+        <div class="f-row span2">
+          <label>
+            能力项名称
+            <i>*</i>
+          </label>
+          <NInput v-model:value="editModal.form.name" size="small" maxlength="80" />
+        </div>
+        <div class="f-row">
+          <label>成熟度等级</label>
+          <NSelect v-model:value="editModal.form.level" size="small" :options="CAP_LEVEL_OPTIONS" />
+        </div>
+        <div class="f-row">
+          <label>
+            责任人
+            <i>*</i>
+          </label>
+          <NInput v-model:value="editModal.form.ownerName" size="small" />
+        </div>
+        <div class="f-row span2">
+          <label>当前差距</label>
+          <NInput v-model:value="editModal.form.gap" type="textarea" :rows="2" size="small" />
+        </div>
+        <div class="f-row span2">
+          <label>提升计划</label>
+          <NInput v-model:value="editModal.form.plan" type="textarea" :rows="3" size="small" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="editModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" @click="submitEdit">保存</NButton>
+        </div>
+      </template>
+    </NModal>
   </AuditPage>
 </template>
 
@@ -288,6 +555,45 @@ const columns = [
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  gap: 12px;
+}
+.row-ops {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.drawer-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 12px;
+}
+.f-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.f-row.span2 {
+  grid-column: span 2;
+}
+.f-row label {
+  font-size: 12px;
+  color: var(--pv-text-2);
+}
+.f-row label i {
+  color: var(--pv-error);
+  font-style: normal;
+  margin-left: 2px;
+}
+.m-foot {
+  display: flex;
+  justify-content: flex-end;
   gap: 12px;
 }
 .card {
@@ -356,6 +662,17 @@ const columns = [
   color: var(--pv-muted);
   font-size: 12px;
 }
+.batch-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.batch-hint {
+  font-size: 12px;
+  color: var(--pv-muted);
+}
 .pager {
   display: flex;
   align-items: center;
@@ -410,14 +727,6 @@ const columns = [
   color: var(--pv-text);
   line-height: 1.6;
   white-space: pre-wrap;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

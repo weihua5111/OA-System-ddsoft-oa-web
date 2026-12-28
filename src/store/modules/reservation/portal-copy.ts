@@ -62,7 +62,8 @@ export const PORTAL_DEFAULT_COPY: Record<BizForm, CopyBundle> = {
       grab: '抢单',
       transfer: '转派',
       reason: '原因',
-      execute_submit: '提交'
+      execute_submit: '提交',
+      provider_confirm: '接单'
     },
     status: {
       draft: '草稿',
@@ -120,7 +121,8 @@ export const PORTAL_DEFAULT_COPY: Record<BizForm, CopyBundle> = {
       grab: '接单',
       transfer: '转派',
       reason: '原因',
-      execute_submit: '提交'
+      execute_submit: '提交',
+      provider_confirm: '接单'
     },
     status: {
       draft: '草稿',
@@ -178,7 +180,8 @@ export const PORTAL_DEFAULT_COPY: Record<BizForm, CopyBundle> = {
       grab: '接单',
       transfer: '转派',
       reason: '原因',
-      execute_submit: '提交'
+      execute_submit: '提交',
+      provider_confirm: '接单'
     },
     status: {
       draft: '草稿',
@@ -236,7 +239,8 @@ export const PORTAL_DEFAULT_COPY: Record<BizForm, CopyBundle> = {
       grab: '接单',
       transfer: '转派',
       reason: '原因',
-      execute_submit: '提交'
+      execute_submit: '提交',
+      provider_confirm: '接单'
     },
     status: {
       draft: '草稿',
@@ -294,7 +298,8 @@ export const PORTAL_DEFAULT_COPY: Record<BizForm, CopyBundle> = {
       grab: '接单',
       transfer: '转派',
       reason: '原因',
-      execute_submit: '提交'
+      execute_submit: '提交',
+      provider_confirm: '接单'
     },
     status: {
       draft: '草稿',
@@ -414,7 +419,8 @@ export const COMMON_COPY: CopyBundle = {
     accept: '受理',
     provider_reject: '受约人拒单',
     // 后台配置页通用按钮（AdminCrud / admin/* 专用页，全项目按钮名 0 中文命中）
-    add: '+ 新增',
+    // 20261228-chenweihua：加号由按钮图标（RsvIcon plus）提供，文案自身不再带「+ 」，否则显示成「+ + 新增」
+    add: '新增',
     add_child: '+ 子类',
     edit: '编辑',
     delete: '删除',

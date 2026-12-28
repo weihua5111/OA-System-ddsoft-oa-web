@@ -3,23 +3,37 @@
 // 案例列表（领域 / 年份 / 问题类型 + 关键词筛选分页）；详情抽屉含背景、审计思路、发现过程、处理结果与启示；
 // 收藏操作；新增案例弹窗。数据出口：talentKnowledgeApi.case。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NInputNumber,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import PanelCard from '../components/PanelCard.vue';
+import AiAdvice from '../components/AiAdvice.vue';
 import { talentKnowledgeApi } from '../api/talent-knowledge-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { c12Advice, downloadCsv, fileStamp, pushTrace } from '../demo/ext/depth-C12';
+import type { DepthTrace } from '../demo/ext/depth-C12';
 import type { AuditCase } from '../demo/ext/talent-knowledge';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
-// 类型适配：NInput 的 value/type 声明未覆盖 number 场景（运行时原生透传）；
-// 以下仅做模板类型收口，显示与赋值行为和原 v-model + type="number" 完全一致。
-const numberInputType = 'number' as string as 'text';
-const inputText = (v: unknown): string => (v === null || v === undefined ? '' : String(v));
-const setInputValue = (target: object, key: string, value: string): void => {
-  (target as Record<string, unknown>)[key] = value;
-};
-
 defineOptions({ name: 'KnowledgeCase' });
+
+const traces = ref<DepthTrace[]>([]);
+function addTrace(action: string, note?: string): void {
+  pushTrace(traces.value, action, { note });
+}
 
 const loading = ref(false);
 const err = ref('');
@@ -126,26 +140,111 @@ async function openDetail(item: AuditCase): Promise<void> {
   }
 }
 
-async function toggleFavorite(item: AuditCase): Promise<void> {
+async function refreshDetail(): Promise<void> {
+  if (!detail.item) return;
   try {
-    await talentKnowledgeApi.case.favorite(item.id);
-    await load();
-    if (detail.item?.id === item.id) detail.item.favorite = !detail.item.favorite;
+    detail.item = await talentKnowledgeApi.case.get(detail.item.id);
   } catch (e) {
     toastError(e);
   }
 }
 
-// ---------------- 新增案例 ----------------
+async function toggleFavorite(item: AuditCase): Promise<void> {
+  try {
+    await talentKnowledgeApi.case.favorite(item.id);
+    addTrace(item.favorite ? '取消收藏案例' : '收藏案例', item.code);
+    await load();
+    await refreshDetail();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function removeCase(item: AuditCase): Promise<void> {
+  try {
+    await talentKnowledgeApi.case.remove(item.id);
+    addTrace('删除审计案例', `${item.code} · ${item.name}`);
+    toastOk('案例已删除');
+    if (detail.item?.id === item.id) detail.show = false;
+    await Promise.all([loadMeta(), load()]);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+// ---------------- 批量勾选删除 ----------------
+
+const checkedKeys = ref<string[]>([]);
+
+async function batchRemoveCases(): Promise<void> {
+  const ids = [...checkedKeys.value];
+  if (!ids.length) return;
+  const results = await Promise.allSettled(ids.map(id => talentKnowledgeApi.case.remove(id)));
+  const ok = results.filter(r => r.status === 'fulfilled').length;
+  addTrace('批量删除审计案例', `成功 ${ok}/${ids.length} 条`);
+  toastOk(`已删除 ${ok} 个案例（前端演示内存态，刷新复位）`);
+  if (detail.item && ids.includes(detail.item.id)) detail.show = false;
+  checkedKeys.value = [];
+  await Promise.all([loadMeta(), load()]);
+}
+
+async function exportCases(): Promise<void> {
+  try {
+    const page = await talentKnowledgeApi.case.page({ ...query, pageNum: 1, pageSize: AUDIT_EXPORT_PAGE_SIZE });
+    if (!page.rows.length) {
+      toastError('当前筛选结果为空，无可导出案例');
+      return;
+    }
+    downloadCsv(
+      `审计案例库-${fileStamp()}.csv`,
+      [
+        '编号',
+        '案例名称',
+        '领域',
+        '问题类型',
+        '金额(万元)',
+        '年份',
+        '收藏',
+        '背景',
+        '审计思路',
+        '发现过程',
+        '处理结果',
+        '经验启示'
+      ],
+      page.rows.map(c => [
+        c.code,
+        c.name,
+        c.field,
+        c.issueType,
+        c.amountWan,
+        c.year,
+        c.favorite ? '是' : '否',
+        c.background,
+        c.approach,
+        c.discovery,
+        c.result,
+        c.lesson
+      ])
+    );
+    addTrace('导出案例库 CSV', `${page.rows.length} 条（按当前筛选全量）`);
+    toastOk(`已导出 ${page.rows.length} 个案例（CSV，含 BOM）`);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+// ---------------- 新增 / 编辑案例 ----------------
 
 const modal = reactive({
   show: false,
   saving: false,
+  id: '',
   form: {
     name: '',
     field: '',
     issueType: '',
     amountWan: 0,
+    year: new Date().getFullYear(),
     background: '',
     approach: '',
     discovery: '',
@@ -155,16 +254,35 @@ const modal = reactive({
 });
 
 function openCreate(): void {
+  modal.id = '';
   modal.form = {
     name: '',
     field: '',
     issueType: '',
     amountWan: 0,
+    year: new Date().getFullYear(),
     background: '',
     approach: '',
     discovery: '',
     result: '',
     lesson: ''
+  };
+  modal.show = true;
+}
+
+function openEdit(item: AuditCase): void {
+  modal.id = item.id;
+  modal.form = {
+    name: item.name,
+    field: item.field,
+    issueType: item.issueType,
+    amountWan: item.amountWan,
+    year: item.year,
+    background: item.background,
+    approach: item.approach,
+    discovery: item.discovery,
+    result: item.result,
+    lesson: item.lesson
   };
   modal.show = true;
 }
@@ -178,12 +296,25 @@ async function submit(): Promise<void> {
     toastError('涉及金额（万元）必须为不小于 0 的数字');
     return;
   }
+  if (!Number.isInteger(Number(modal.form.year)) || Number(modal.form.year) < 2000 || Number(modal.form.year) > 2100) {
+    toastError('案例年份须为 2000-2100 的整数');
+    return;
+  }
   modal.saving = true;
   try {
-    await talentKnowledgeApi.case.create(modal.form);
-    toastOk('案例已登记入库');
+    const cmd = { ...modal.form, amountWan: Number(modal.form.amountWan), year: Number(modal.form.year) };
+    if (modal.id) {
+      await talentKnowledgeApi.case.update(modal.id, cmd);
+      addTrace('编辑审计案例', modal.form.name);
+      toastOk('案例已更新');
+    } else {
+      await talentKnowledgeApi.case.create(cmd);
+      addTrace('新增审计案例', modal.form.name);
+      toastOk('案例已登记入库（演示内存态，刷新复位）');
+    }
     modal.show = false;
     await Promise.all([loadMeta(), load()]);
+    await refreshDetail();
   } catch (e) {
     toastError(e);
   } finally {
@@ -192,6 +323,7 @@ async function submit(): Promise<void> {
 }
 
 const columns: DataTableColumns<AuditCase> = [
+  { type: 'selection' as const, width: 42 },
   { title: '编号', key: 'code', width: 120, render: (r: AuditCase) => h('span', { class: 'mono' }, r.code) },
   {
     title: '案例名称',
@@ -229,9 +361,20 @@ const columns: DataTableColumns<AuditCase> = [
   {
     title: '操作',
     key: 'ops',
-    width: 100,
+    width: 190,
     render: (r: AuditCase) =>
-      h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情')
+      h('div', { class: 'ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeCase(r) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除案例「${r.name}」？删除后不可恢复。`
+          }
+        )
+      ])
   }
 ];
 </script>
@@ -239,8 +382,9 @@ const columns: DataTableColumns<AuditCase> = [
 <template>
   <AuditPage
     title="审计案例库"
-    desc="近年财务、采购、工程、投资、合规等领域典型审计案例，含审计思路、发现过程、处理结果与经验启示"
+    desc="近年财务、采购、工程、投资、合规等领域典型审计案例，含审计思路、发现过程、处理结果与经验启示（演示写操作仅保存在当前页面内存，刷新复位）"
   >
+    <AiAdvice :advice="c12Advice('knowledge/case')" page-key="knowledge/case" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -283,10 +427,35 @@ const columns: DataTableColumns<AuditCase> = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportCases">导出 CSV</NButton>
+      <NPopconfirm @positive-click="batchRemoveCases">
+        <template #trigger>
+          <NButton size="small" type="error" ghost :disabled="!checkedKeys.length">
+            批量删除
+            <template v-if="checkedKeys.length">（{{ checkedKeys.length }}）</template>
+          </NButton>
+        </template>
+        确认删除选中的 {{ checkedKeys.length }} 个审计案例？仅删除当前演示内存数据，不可恢复。
+      </NPopconfirm>
       <NButton size="small" type="primary" @click="openCreate">新增案例</NButton>
     </template>
 
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
+    <div v-if="err" class="err">
+      加载失败：{{ err }}
+      <NButton size="tiny" type="primary" @click="load">重试</NButton>
+    </div>
+
+    <PanelCard title="操作轨迹（当前会话，演示态刷新复位）" class="trace-panel">
+      <NEmpty v-if="!traces.length" description="暂无操作轨迹" size="small" />
+      <div v-for="(t, i) in traces" :key="i" class="trace-list">
+        <div class="trace-item">
+          <span class="trace-at">{{ t.at }}</span>
+          <span class="trace-action">{{ t.action }}</span>
+          <span class="trace-note">{{ t.note }}</span>
+          <span class="trace-op">{{ t.operator }}</span>
+        </div>
+      </div>
+    </PanelCard>
 
     <div class="card">
       <NSpin :show="loading">
@@ -298,9 +467,15 @@ const columns: DataTableColumns<AuditCase> = [
           size="small"
           :pagination="false"
           :row-key="(r: AuditCase) => r.id"
+          :checked-row-keys="checkedKeys"
+          @update:checked-row-keys="(keys: Array<string | number>) => (checkedKeys = keys.map(String))"
         >
           <template #empty>
-            <NEmpty description="暂无审计案例" size="small" />
+            <NEmpty description="暂无审计案例" size="small">
+              <template #extra>
+                <NButton size="small" type="primary" @click="openCreate">新增案例</NButton>
+              </template>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -318,6 +493,21 @@ const columns: DataTableColumns<AuditCase> = [
     <!-- 详情抽屉 -->
     <NDrawer v-model:show="detail.show" :width="620" placement="right">
       <NDrawerContent v-if="detail.item" closable>
+        <template #footer>
+          <div class="drawer-footer">
+            <NButton @click="detail.show = false">关闭</NButton>
+            <NButton type="primary" @click="openEdit(detail.item)">编辑案例</NButton>
+            <NButton :type="detail.item.favorite ? 'warning' : 'default'" @click="toggleFavorite(detail.item)">
+              {{ detail.item.favorite ? '取消收藏' : '收藏案例' }}
+            </NButton>
+            <NPopconfirm @positive-click="removeCase(detail.item)">
+              <template #trigger>
+                <NButton type="error">删除</NButton>
+              </template>
+              确认删除该案例？删除后不可恢复。
+            </NPopconfirm>
+          </div>
+        </template>
         <div class="d-head">
           <div class="d-name">{{ detail.item.name }}</div>
           <div class="d-meta">
@@ -351,16 +541,22 @@ const columns: DataTableColumns<AuditCase> = [
       </NDrawerContent>
     </NDrawer>
 
-    <!-- 新增案例弹窗 -->
+    <!-- 新增 / 编辑案例弹窗 -->
     <NDrawer v-model:show="modal.show" :width="620" placement="right">
-      <NDrawerContent title="新增审计案例" closable>
+      <NDrawerContent :title="modal.id ? '编辑审计案例' : '新增审计案例'" closable>
         <div class="form-grid">
           <div class="f-row span2">
             <label>
               案例名称
               <i>*</i>
             </label>
-            <NInput v-model:value="modal.form.name" size="small" placeholder="请输入案例名称" />
+            <NInput
+              v-model:value="modal.form.name"
+              size="small"
+              maxlength="80"
+              show-count
+              placeholder="请输入案例名称"
+            />
           </div>
           <div class="f-row">
             <label>领域</label>
@@ -372,12 +568,24 @@ const columns: DataTableColumns<AuditCase> = [
           </div>
           <div class="f-row">
             <label>金额(万元)</label>
-            <NInput
-              :value="inputText(modal.form.amountWan)"
+            <NInputNumber
+              v-model:value="modal.form.amountWan"
               size="small"
-              :type="numberInputType"
-              min="0"
-              @update:value="(v: string) => setInputValue(modal.form, 'amountWan', v)"
+              :min="0"
+              :max="99999999"
+              :show-button="false"
+              style="width: 100%"
+            />
+          </div>
+          <div class="f-row">
+            <label>年份</label>
+            <NInputNumber
+              v-model:value="modal.form.year"
+              size="small"
+              :min="2000"
+              :max="2100"
+              :show-button="false"
+              style="width: 100%"
             />
           </div>
           <div class="f-row span2">
@@ -425,14 +633,6 @@ const columns: DataTableColumns<AuditCase> = [
   border-radius: var(--pv-radius);
   padding: 12px 16px 16px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -555,5 +755,41 @@ const columns: DataTableColumns<AuditCase> = [
   display: flex;
   justify-content: flex-end;
   gap: 12px;
+}
+.drawer-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.trace-panel {
+  margin-top: 12px;
+}
+.trace-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.trace-item {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--pv-text-2);
+}
+.trace-at {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--pv-muted);
+}
+.trace-action {
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.trace-note {
+  flex: 1;
+  min-width: 120px;
+}
+.trace-op {
+  color: var(--pv-muted);
 }
 </style>

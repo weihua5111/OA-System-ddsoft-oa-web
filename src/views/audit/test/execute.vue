@@ -3,23 +3,15 @@
 // 接口：/audit/v1/test/**；样本表客户端分页渲染（页 20 条），百级样本轻量渲染；证据为记录型编号/链接（演示态无文件服务）。
 import { computed, h, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import {
-  NButton,
-  NDataTable,
-  NEmpty,
-  NInput,
-  NModal,
-  NPopconfirm,
-  NSelect,
-  NSpin,
-  NSwitch,
-  NTag
-} from 'naive-ui';
+import { NButton, NDataTable, NEmpty, NInput, NModal, NPopconfirm, NSelect, NSpin, NSwitch, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import '../demo/ext/depth-advice-C03';
 import SamplingCalculator from '../components/SamplingCalculator.vue';
 import { csaTestApi } from '../api/csa-test-api';
 import { errText, toastError, toastOk } from '../feedback';
 import {
+  SAMPLE_RESULT_MAP,
   TEST_CONCLUSION_MAP,
   TEST_CONCLUSION_OPTIONS,
   TEST_PLAN_STATUS_MAP,
@@ -34,6 +26,7 @@ import type {
   SampleItem,
   TestExecuteCmd
 } from '../types/csa-test';
+import { c03HtmlReport, c03Table } from '../demo/ext/depth-C03';
 
 const route = useRoute();
 const router = useRouter();
@@ -134,6 +127,53 @@ async function loadDetail(id: string): Promise<void> {
   } finally {
     loading.value = false;
   }
+}
+
+/** 导出当前测试的执行底稿（HTML，可用 Word 打开）：基本信息 + 样本结果 + 步骤执行 */
+function exportPaper(): void {
+  const t = current.value;
+  if (!t) {
+    toastError('请先选择并加载测试计划');
+    return;
+  }
+  const body = `<h2>一、测试基本信息</h2>${c03Table(
+    ['项目', '内容'],
+    [
+      ['测试编号', t.code],
+      ['控制', `${t.controlCode || ''} ${t.controlName || ''}`],
+      ['组织', t.orgName || ''],
+      ['测试期间', `${t.periodStart} ~ ${t.periodEnd}`],
+      ['测试类型 / 抽样方法', `${t.testType} / ${t.method}`],
+      ['总体量 / 样本量 / 置信水平', `${t.populationSize} / ${t.sampleSize} / ${t.confidenceLevel}`],
+      [
+        '状态 / 结论',
+        `${TEST_PLAN_STATUS_MAP[t.status as string] || t.status} / ${TEST_CONCLUSION_MAP[t.conclusion as string] || t.conclusion}`
+      ],
+      ['偏差数 / 缺陷候选', `${t.deviationCount} / ${t.deficiencyCandidate ? '是' : '否'}`],
+      ['测试人 / 复核人', `${t.testerName || ''} / ${t.reviewerName || ''}`],
+      ['结论说明', t.conclusionNote || '']
+    ]
+  )}<h2>二、样本执行结果（${samples.value.length} 条）</h2>${c03Table(
+    ['样本编号', '样本描述', '证据编号', '结果', '异常说明'],
+    samples.value.map(s => [
+      s.sampleNo,
+      s.sampleDesc,
+      s.evidenceId,
+      SAMPLE_RESULT_MAP[s.result] || s.result,
+      s.exceptionNote
+    ])
+  )}<h2>三、测试步骤执行（${steps.value.length} 步）</h2>${c03Table(
+    ['步骤', '测试程序', '预期结果', '实际结果', '结果'],
+    steps.value.map(s => [
+      s.stepNo,
+      s.procedure,
+      s.expectedResult,
+      s.actualResult,
+      SAMPLE_RESULT_MAP[s.result] || s.result
+    ])
+  )}`;
+  c03HtmlReport(`控制测试底稿-${t.code}`, `控制测试执行底稿 ${t.code}（前端演示数据）`, body);
+  toastOk('测试底稿已导出（HTML，可用 Word 打开）');
 }
 
 watch(selectedId, id => {
@@ -320,7 +360,12 @@ const RESULT_OPTIONS = [
 ];
 
 const sampleColumns = [
-  { title: '样本号', key: 'sampleNo', width: 90, render: (row: SampleRow) => h('span', { class: 'mono' }, row.sampleNo) },
+  {
+    title: '样本号',
+    key: 'sampleNo',
+    width: 90,
+    render: (row: SampleRow) => h('span', { class: 'mono' }, row.sampleNo)
+  },
   {
     title: '样本信息',
     key: 'sampleDesc',
@@ -383,15 +428,32 @@ const sampleColumns = [
       })
   },
   {
-    title: '操作',
+    title: '操作（行内编辑 / 保存 / 删除）',
     key: 'ops',
-    width: 90,
+    width: 176,
     render: (row: SampleRow) =>
       editable.value
-        ? h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => saveSample(row) }, () => '保存')
+        ? h('div', { class: 'gapb-ops-cell' }, [
+            h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => saveSample(row) }, () => '保存'),
+            h(
+              NPopconfirm,
+              { onPositiveClick: () => gapBDeleteSample(row) },
+              {
+                trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+                default: () => `确认从本次执行清单删除样本「${row.sampleNo}」？仅删除当前页面内存态记录，刷新后复位。`
+              }
+            )
+          ])
         : null
   }
 ];
+
+// B 批：删除样本仅作用于当前执行页内存态（不调后端、不影响抽样种子）
+function gapBDeleteSample(row: SampleRow): void {
+  const idx = samples.value.findIndex(s => s.id === row.id);
+  if (idx >= 0) samples.value.splice(idx, 1);
+  toastOk(`样本 ${row.sampleNo} 已从当前执行清单移除（演示内存态，刷新复位）`);
+}
 
 const stepColumns = [
   { title: '步骤', key: 'stepNo', width: 60, render: (s: StepRow) => h('span', { class: 'num' }, s.stepNo) },
@@ -399,9 +461,15 @@ const stepColumns = [
     title: '测试程序',
     key: 'procedure',
     minWidth: 220,
-    render: (s: StepRow) => h('div', [h('div', { class: 'cell-main' }, s.procedure), h('div', { class: 'cell-sub' }, s.expectedResult)])
+    render: (s: StepRow) =>
+      h('div', [h('div', { class: 'cell-main' }, s.procedure), h('div', { class: 'cell-sub' }, s.expectedResult)])
   },
-  { title: '预期结果', key: 'expectedResult', width: 160, render: (s: StepRow) => h('div', { class: 'cell-sub' }, s.expectedResult) },
+  {
+    title: '预期结果',
+    key: 'expectedResult',
+    width: 160,
+    render: (s: StepRow) => h('div', { class: 'cell-sub' }, s.expectedResult)
+  },
   {
     title: '实际结果 / 说明',
     key: 'actualResult',
@@ -438,6 +506,7 @@ const stepColumns = [
 
 <template>
   <AuditPage title="控制测试执行" desc="抽样计算器取数、样本与步骤执行记录、结论提交与复核签字">
+    <PageAiAdvice page-key="test/execute" />
     <template #actions>
       <NSelect
         v-model:value="selectedId"
@@ -449,6 +518,7 @@ const stepColumns = [
         @update:value="onSelectPlan"
       />
       <NButton size="small" :loading="loading" @click="loadDetail(selectedId)">刷新</NButton>
+      <NButton size="small" :disabled="!current" @click="exportPaper">导出底稿</NButton>
     </template>
 
     <div v-if="err" class="err">
@@ -522,7 +592,9 @@ const stepColumns = [
             <span class="pager-text">共 {{ samples.length }} 个样本</span>
             <NButton size="tiny" :disabled="samplePage.pageNum <= 1" @click="samplePage.pageNum -= 1">上一页</NButton>
             <span class="pager-cur">{{ samplePage.pageNum }} / {{ samplePageCount }}</span>
-            <NButton size="tiny" :disabled="samplePage.pageNum >= samplePageCount" @click="samplePage.pageNum += 1">下一页</NButton>
+            <NButton size="tiny" :disabled="samplePage.pageNum >= samplePageCount" @click="samplePage.pageNum += 1">
+              下一页
+            </NButton>
           </div>
         </div>
 
@@ -560,7 +632,10 @@ const stepColumns = [
             <span v-if="deviationCount" class="deviation-hint">偏差样本 {{ deviationCount }} 个</span>
           </div>
           <div class="note-row">
-            <label>结论理由<template v-if="conclusion === 'INEFFECTIVE'">（无效必填）</template></label>
+            <label>
+              结论理由
+              <template v-if="conclusion === 'INEFFECTIVE'">（无效必填）</template>
+            </label>
             <NInput
               v-model:value="conclusionNote"
               type="textarea"
@@ -574,7 +649,12 @@ const stepColumns = [
         </div>
 
         <div class="foot-bar">
-          <NPopconfirm v-if="editable" @positive-click="submitExecute" positive-text="确认提交" negative-text="再检查一下">
+          <NPopconfirm
+            v-if="editable"
+            positive-text="确认提交"
+            negative-text="再检查一下"
+            @positive-click="submitExecute"
+          >
             <template #trigger>
               <NButton type="primary" :loading="submitting">提交执行结果</NButton>
             </template>
@@ -597,7 +677,8 @@ const stepColumns = [
         </div>
         <div class="f-row span2">
           <label>
-            复核意见 <i>*</i>
+            复核意见
+            <i>*</i>
           </label>
           <NInput
             v-model:value="reviewModal.comment"
@@ -659,14 +740,6 @@ const stepColumns = [
   gap: 12px;
   font-size: 12px;
   color: var(--pv-muted);
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -783,5 +856,11 @@ const stepColumns = [
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+}
+.gapb-ops-cell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
 }
 </style>

@@ -1,13 +1,27 @@
 <script setup lang="ts">
 // 20261225-chenweihua：FE-W20-05 穿透协同（协同任务清单 + 会议/联合核查/督办记录 + 发起协同）。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import { penOpsApi } from '../api/pen-ops-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { SYNERGY_STATUS_MAP } from '../demo/ext/pen-ops';
 import type { PenSynergy, SynergyStatus } from '../demo/ext/pen-ops';
+import { DepthFormDrawer, DepthTrailTimeline, useDepthTrail } from '../demo/ext/depth-C09';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditPenSynergy' });
@@ -138,6 +152,141 @@ async function openDrawer(s: PenSynergy): Promise<void> {
   }
 }
 
+const { trailMap, log: logTrail } = useDepthTrail();
+
+const SYN_FLOW: Record<SynergyStatus, SynergyStatus | null> = { PENDING: 'DOING', DOING: 'DONE', DONE: null };
+const SYN_NEXT: Record<SynergyStatus, string> = { PENDING: '启动协同', DOING: '办结', DONE: '已办结' };
+
+async function changeStatus(s: PenSynergy): Promise<void> {
+  const next = SYN_FLOW[s.status];
+  if (!next) {
+    toastError('该协同任务已办结');
+    return;
+  }
+  try {
+    await penOpsApi.synergy.update(s.id, { status: next });
+    logTrail(s.id, '状态流转', `${SYNERGY_STATUS_MAP[s.status]} → ${SYNERGY_STATUS_MAP[next]}`);
+    toastOk(`已变更为「${SYNERGY_STATUS_MAP[next]}」`);
+    await load();
+    if (drawer.item?.id === s.id) await openDrawer({ id: s.id } as PenSynergy);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+const editModal = reactive({
+  show: false,
+  saving: false,
+  id: '',
+  model: { name: '', leadDept: '', coopDept: '', target: '', ownerName: '', status: 'PENDING' as SynergyStatus }
+});
+const editFields = [
+  { key: 'name', label: '协同事项', required: true },
+  { key: 'leadDept', label: '牵头部门', required: true },
+  { key: 'coopDept', label: '配合部门' },
+  { key: 'target', label: '穿透对象', required: true },
+  { key: 'ownerName', label: '负责人', required: true },
+  { key: 'status', label: '状态', type: 'select' as const, options: STATUS_OPTIONS }
+];
+
+function openEdit(s: PenSynergy): void {
+  editModal.id = s.id;
+  editModal.model = {
+    name: s.name,
+    leadDept: s.leadDept,
+    coopDept: s.coopDept,
+    target: s.target,
+    ownerName: s.ownerName,
+    status: s.status
+  };
+  editModal.show = true;
+}
+
+async function submitEdit(): Promise<void> {
+  editModal.saving = true;
+  try {
+    await penOpsApi.synergy.update(editModal.id, { ...editModal.model });
+    logTrail(editModal.id, '编辑协同任务', `更新「${editModal.model.name}」`);
+    toastOk('协同任务已更新（演示内存态）');
+    editModal.show = false;
+    await load();
+    if (drawer.item?.id === editModal.id) await openDrawer({ id: editModal.id } as PenSynergy);
+  } catch (e) {
+    toastError(e);
+  } finally {
+    editModal.saving = false;
+  }
+}
+
+async function removeSynergy(s: PenSynergy): Promise<void> {
+  try {
+    await penOpsApi.synergy.remove(s.id);
+    logTrail(s.id, '删除协同任务', `删除「${s.name}」`);
+    toastOk('协同任务已删除（演示内存态）');
+    if (drawer.item?.id === s.id) drawer.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+const recModal = reactive({
+  show: false,
+  saving: false,
+  id: '',
+  index: -1,
+  model: { type: '会议' as '会议' | '联合核查' | '督办', summary: '', operator: '' }
+});
+const recFields = [
+  {
+    key: 'type',
+    label: '记录类型',
+    type: 'select' as const,
+    required: true,
+    options: [
+      { label: '会议', value: '会议' },
+      { label: '联合核查', value: '联合核查' },
+      { label: '督办', value: '督办' }
+    ]
+  },
+  { key: 'operator', label: '记录人', required: true },
+  { key: 'summary', label: '记录内容', type: 'textarea' as const, required: true }
+];
+
+function openRecCreate(s: PenSynergy): void {
+  recModal.id = s.id;
+  recModal.index = -1;
+  recModal.model = { type: '会议', summary: '', operator: s.ownerName };
+  recModal.show = true;
+}
+
+async function submitRec(): Promise<void> {
+  recModal.saving = true;
+  try {
+    await penOpsApi.synergy.recordAdd(recModal.id, { ...recModal.model });
+    logTrail(recModal.id, '新增协同记录', `【${recModal.model.type}】${recModal.model.summary}`);
+    toastOk('协同记录已追加（演示内存态）');
+    recModal.show = false;
+    if (drawer.item?.id === recModal.id) await openDrawer({ id: recModal.id } as PenSynergy);
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    recModal.saving = false;
+  }
+}
+
+async function removeRec(s: PenSynergy, index: number): Promise<void> {
+  try {
+    await penOpsApi.synergy.recordRemove(s.id, index);
+    logTrail(s.id, '删除协同记录', `移除第 ${index + 1} 条记录`);
+    toastOk('协同记录已删除（演示内存态）');
+    if (drawer.item?.id === s.id) await openDrawer({ id: s.id } as PenSynergy);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
 function csvCell(v: string | number): string {
   const s = String(v);
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
@@ -209,9 +358,34 @@ const synergyColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 90,
+    width: 280,
+    fixed: 'right' as const,
     render: (s: PenSynergy) =>
-      h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDrawer(s) }, () => '详情')
+      h('div', { class: 'ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDrawer(s) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(s) }, () => '编辑'),
+        h(
+          NPopconfirm,
+          { disabled: s.status === 'DONE', onPositiveClick: () => changeStatus(s) },
+          {
+            trigger: () =>
+              h(
+                NButton,
+                { text: true, type: 'success', size: 'tiny', disabled: s.status === 'DONE' },
+                () => SYN_NEXT[s.status]
+              ),
+            default: () => `确认将「${s.name}」流转至下一状态？`
+          }
+        ),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeSynergy(s) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除协同任务「${s.name}」及其记录？`
+          }
+        )
+      ])
   }
 ];
 
@@ -220,6 +394,7 @@ onMounted(load);
 
 <template>
   <AuditPage title="穿透协同" desc="审计牵头与业务部门、风控部门联合开展穿透核查，会议 / 联合核查 / 督办记录全程留痕">
+    <PageAiAdvice page-key="penetration/synergy" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -374,22 +549,74 @@ onMounted(load);
               <p>{{ drawer.item.target }}</p>
             </div>
             <div class="d-block">
-              <label>协同记录</label>
+              <div class="block-head">
+                <label>协同记录（子表维护）</label>
+                <NButton size="tiny" type="primary" ghost @click="openRecCreate(drawer.item)">新增记录</NButton>
+              </div>
               <div v-if="drawer.item.records.length" class="rec-list">
                 <div v-for="(r, i) in drawer.item.records" :key="i" class="rec-row">
                   <div class="rec-head">
                     <NTag size="tiny" :bordered="false" type="info">{{ r.type }}</NTag>
                     <span class="rec-at">{{ r.at }}</span>
                     <span class="rec-op">{{ r.operator }}</span>
+                    <NPopconfirm @positive-click="removeRec(drawer.item, i)">
+                      <template #trigger>
+                        <NButton text type="error" size="tiny">删除</NButton>
+                      </template>
+                      确认删除该条协同记录？
+                    </NPopconfirm>
                   </div>
                   <p class="rec-note">{{ r.summary }}</p>
                 </div>
               </div>
-              <div v-else><NEmpty description="暂无协同记录" size="small" /></div>
+              <div v-else><NEmpty description="暂无协同记录，可点击右上角新增" size="small" /></div>
+            </div>
+            <div class="d-block">
+              <label>维护留痕</label>
+              <DepthTrailTimeline :items="trailMap.get(drawer.item.id) || []" />
             </div>
           </NSpin>
+          <template #footer>
+            <div class="drawer-footer">
+              <NButton size="small" @click="drawer.show = false">关闭</NButton>
+              <NButton size="small" type="primary" ghost @click="openRecCreate(drawer.item)">新增记录</NButton>
+              <NButton
+                size="small"
+                type="success"
+                ghost
+                :disabled="drawer.item.status === 'DONE'"
+                @click="changeStatus(drawer.item)"
+              >
+                {{ SYN_NEXT[drawer.item.status] }}
+              </NButton>
+              <NButton size="small" type="primary" @click="openEdit(drawer.item)">编辑</NButton>
+              <NPopconfirm @positive-click="removeSynergy(drawer.item)">
+                <template #trigger>
+                  <NButton size="small" type="error" ghost>删除</NButton>
+                </template>
+                确认删除该协同任务？
+              </NPopconfirm>
+            </div>
+          </template>
         </NDrawerContent>
       </NDrawer>
+
+      <DepthFormDrawer
+        v-model:show="editModal.show"
+        title="编辑协同任务"
+        :fields="editFields"
+        :model="editModal.model"
+        :saving="editModal.saving"
+        @submit="submitEdit"
+      />
+      <DepthFormDrawer
+        v-model:show="recModal.show"
+        title="新增协同记录"
+        :fields="recFields"
+        :model="recModal.model"
+        :saving="recModal.saving"
+        @submit="submitRec"
+      />
     </NSpin>
   </AuditPage>
 </template>
@@ -441,14 +668,6 @@ onMounted(load);
 .synergy-modal {
   width: 560px;
   max-width: calc(100vw - 32px);
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -592,5 +811,20 @@ onMounted(load);
   font-size: 12px;
   color: var(--pv-text-2);
   line-height: 1.55;
+}
+.block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.block-head label {
+  margin-bottom: 0;
+}
+.drawer-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
 }
 </style>

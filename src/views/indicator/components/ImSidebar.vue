@@ -5,6 +5,7 @@
 //       导航分组与路由路径覆盖 /indicator 全部子页（详情页 hideInMenu，不进导航）。
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { useSidebarCollapsed } from '@/composables/use-sidebar-collapsed';
 import { DS } from '../data/service';
 import { useIndicatorStore } from '../store';
 
@@ -22,6 +23,9 @@ interface NavGroup {
 const route = useRoute();
 const router = useRouter();
 const store = useIndicatorStore();
+
+/** 20261228-chenweihua：左侧栏整体收起/展开（与 ImTopbar 共享状态，按钮已移至顶栏面包屑左侧） */
+const sideCollapsed = useSidebarCollapsed('indicator');
 
 // 20261119-chenweihua：徽标与首页同源取数；version  bump（切视角/刷新/写操作）后同步重拉
 const alertCount = ref(0);
@@ -94,7 +98,7 @@ const icons: Record<string, string> = {
 </script>
 
 <template>
-  <aside class="im-side">
+  <aside class="im-side" :class="{ 'is-collapsed': sideCollapsed }">
     <div class="brand">
       <div class="brand-mark">
         <svg
@@ -157,6 +161,10 @@ const icons: Record<string, string> = {
   border-right: 1px solid var(--im-border-soft);
   position: relative;
   z-index: 5;
+}
+/* 20261228-chenweihua：收起后侧栏完全隐藏、不占列；收起/展开按钮在顶栏面包屑左侧内联显示 */
+.im-side.is-collapsed {
+  display: none;
 }
 .brand {
   display: flex;

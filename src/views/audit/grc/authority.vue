@@ -11,6 +11,7 @@ import {
   NDrawerContent,
   NEmpty,
   NInput,
+  NInputNumber,
   NModal,
   NPopconfirm,
   NSelect,
@@ -18,19 +19,26 @@ import {
   NTag
 } from 'naive-ui';
 import dayjs from 'dayjs';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { grcMainApi } from '../api/grc-core-main-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import type { Authority, AuthorityLevel, AuthorityStatus } from '../demo/ext/grc-core-main';
+import {
+  C01TraceTimeline,
+  addTrace,
+  exportCsv,
+  fileStamp,
+  overlayList,
+  overlayPage,
+  overlayRemove,
+  overlayUpsert,
+  traceScope
+} from '../demo/ext/depth-C01';
+import type { C01Column } from '../demo/ext/depth-C01';
+import type { Authority, AuthorityLevel, AuthorityOverrun, AuthorityStatus } from '../demo/ext/grc-core-main';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
-// 类型适配：NInput 的 value 声明仅接受 string，number 模型在运行时由输入框字符串回写；
-// 以下仅做模板类型收口，显示与赋值行为和原 v-model 完全一致。
-const inputText = (v: unknown): string => (v === null || v === undefined ? '' : String(v));
-const setInputValue = (target: object, key: string, value: string): void => {
-  (target as Record<string, unknown>)[key] = value;
-};
 const todayStr = (): string => dayjs().format('YYYY-MM-DD');
 
 defineOptions({ name: 'AuditGrcAuthority' });
@@ -103,8 +111,9 @@ async function load(): Promise<void> {
       }),
       grcMainApi.authority.overruns()
     ]);
-    rows.value = page.rows || [];
-    total.value = page.total || 0;
+    const mergedPage = overlayPage('c01-authority', page.rows || [], page.total || 0);
+    rows.value = mergedPage.rows;
+    total.value = mergedPage.total;
     overruns.value = (over || []) as OverrunRow[];
   } catch (e) {
     err.value = errText(e);
@@ -134,9 +143,26 @@ function reset(): void {
 
 const detail = reactive({ show: false, item: null as Authority | null });
 
+const modal = reactive({
+  show: false,
+  saving: false,
+  editId: '',
+  form: {
+    item: '',
+    level: 'DEPT' as AuthorityLevel,
+    approver: '',
+    amountLimit: 0,
+    scope: '',
+    startDate: '',
+    endDate: ''
+  }
+});
+
 async function openDetail(item: Authority): Promise<void> {
   try {
-    detail.item = await grcMainApi.authority.detail(item.id);
+    const fetched = await grcMainApi.authority.detail(item.id);
+    const [merged] = overlayList('c01-authority', [fetched]);
+    detail.item = merged ?? fetched;
     detail.show = true;
   } catch (e) {
     toastError(e);
@@ -146,11 +172,143 @@ async function openDetail(item: Authority): Promise<void> {
 async function revoke(item: Authority): Promise<void> {
   try {
     await grcMainApi.authority.revoke(item.id);
-    toastOk('授权已收回');
+    addTrace(traceScope('grc-authority', item.id), '收回授权', `${item.code} ${item.item}`);
+    toastOk('授权已收回并留痕');
+    if (detail.item?.id === item.id) await openDetail(item);
     await load();
   } catch (e) {
     toastError(e);
   }
+}
+
+// ---------------- 编辑 / 删除 / 导出 ----------------
+
+function openEdit(item: Authority): void {
+  modal.editId = item.id;
+  modal.form = {
+    item: item.item,
+    level: item.level,
+    approver: item.approver,
+    amountLimit: item.amountLimit,
+    scope: item.scope,
+    startDate: item.startDate,
+    endDate: item.endDate
+  };
+  modal.show = true;
+}
+
+async function removeAuthority(item: Authority): Promise<void> {
+  overlayRemove('c01-authority', item.id);
+  addTrace(traceScope('grc-authority', item.id), '删除授权事项', `${item.code} ${item.item}`);
+  toastOk('授权事项已删除（演示内存态，刷新复位）');
+  if (detail.item?.id === item.id) detail.show = false;
+  await load();
+}
+
+const exportColumns: C01Column<Authority>[] = [
+  { title: '编号', key: 'code' },
+  { title: '授权事项', key: 'item' },
+  { title: '授权层级', key: 'level', format: a => LEVEL_MAP[a.level] },
+  { title: '审批人', key: 'approver' },
+  { title: '金额上限(万元)', key: 'amountLimit' },
+  { title: '授权范围', key: 'scope' },
+  { title: '开始日期', key: 'startDate' },
+  { title: '截止日期', key: 'endDate' },
+  { title: '状态', key: 'status', format: a => STATUS_MAP[a.status] }
+];
+
+async function exportAuthorities(): Promise<void> {
+  try {
+    const page = await grcMainApi.authority.page({
+      level: query.level || undefined,
+      status: query.status || undefined,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: 500
+    });
+    const exportRows = overlayList('c01-authority', page.rows || []);
+    const count = exportCsv(`授权体系台账-${fileStamp()}`, exportColumns, exportRows);
+    addTrace(traceScope('grc-authority', '*'), '导出授权台账 CSV', `导出 ${count} 条`);
+    toastOk(`已按当前筛选导出 ${count} 条授权（CSV）`);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function exportOverruns(): Promise<void> {
+  const columns: C01Column<OverrunRow>[] = [
+    { title: '日期', key: 'date' },
+    { title: '授权事项', key: 'item' },
+    { title: '超授权金额(万元)', key: 'amount' },
+    { title: '审批人', key: 'approver' },
+    { title: '原因', key: 'reason' }
+  ];
+  const count = exportCsv(`超授权预警记录-${fileStamp()}`, columns, overruns.value);
+  toastOk(`已导出 ${count} 条预警记录（CSV）`);
+}
+
+// ---------------- 超授权记录子表维护 ----------------
+
+const overrunModal = reactive({
+  show: false,
+  form: { date: todayStr(), item: '', amount: 0, approver: '', reason: '' }
+});
+
+function openOverrunCreate(): void {
+  overrunModal.form = { date: todayStr(), item: detail.item?.item ?? '', amount: 0, approver: '', reason: '' };
+  overrunModal.show = true;
+}
+
+function persistAuthority(): void {
+  if (!detail.item) return;
+  overlayUpsert('c01-authority', detail.item, true);
+}
+
+function submitOverrun(): void {
+  const item = detail.item;
+  if (!item) return;
+  const f = overrunModal.form;
+  if (!f.item.trim()) {
+    toastError('请填写授权事项');
+    return;
+  }
+  if (!Number.isFinite(Number(f.amount)) || Number(f.amount) <= 0) {
+    toastError('超授权金额须为大于 0 的数字（万元）');
+    return;
+  }
+  if (!f.approver.trim()) {
+    toastError('请填写审批人');
+    return;
+  }
+  if (!f.reason.trim()) {
+    toastError('请填写超授权原因');
+    return;
+  }
+  const record: AuthorityOverrun = {
+    date: f.date,
+    item: f.item.trim(),
+    amount: Number(f.amount),
+    approver: f.approver.trim(),
+    reason: f.reason.trim()
+  };
+  item.overruns.unshift(record);
+  persistAuthority();
+  addTrace(
+    traceScope('grc-authority', item.id),
+    '登记超授权记录',
+    `${record.date} ${record.item} 超 ${record.amount} 万元`
+  );
+  overrunModal.show = false;
+  toastOk('预警记录已登记并留痕');
+}
+
+function removeOverrun(index: number): void {
+  const item = detail.item;
+  if (!item) return;
+  const [removed] = item.overruns.splice(index, 1);
+  persistAuthority();
+  addTrace(traceScope('grc-authority', item.id), '删除超授权记录', removed?.item ?? '');
+  toastOk('预警记录已删除');
 }
 
 // ---------------- 续期 ----------------
@@ -175,8 +333,10 @@ async function submitRenew(): Promise<void> {
   renew.saving = true;
   try {
     await grcMainApi.authority.renew(renew.id, renew.endDate);
-    toastOk('授权已续期');
+    addTrace(traceScope('grc-authority', renew.id), '授权续期', `新截止日期 ${renew.endDate}`);
+    toastOk('授权已续期并留痕');
     renew.show = false;
+    if (detail.item?.id === renew.id) await openDetail(detail.item);
     await load();
   } catch (e) {
     toastError(e);
@@ -185,23 +345,10 @@ async function submitRenew(): Promise<void> {
   }
 }
 
-// ---------------- 新增授权 ----------------
-
-const modal = reactive({
-  show: false,
-  saving: false,
-  form: {
-    item: '',
-    level: 'DEPT' as AuthorityLevel,
-    approver: '',
-    amountLimit: 0,
-    scope: '',
-    startDate: '',
-    endDate: ''
-  }
-});
+// ---------------- 新增 / 编辑授权 ----------------
 
 function openCreate(): void {
+  modal.editId = '';
   modal.form = {
     item: '',
     level: 'DEPT',
@@ -243,8 +390,28 @@ async function submitCreate(): Promise<void> {
   }
   modal.saving = true;
   try {
-    await grcMainApi.authority.create({ ...f, amountLimit: amount });
-    toastOk('授权已新增');
+    if (modal.editId) {
+      const origin = rows.value.find(a => a.id === modal.editId) ?? detail.item;
+      if (!origin) throw new Error('授权事项不存在或已被删除');
+      const updated: Authority = {
+        ...origin,
+        item: f.item.trim(),
+        level: f.level,
+        approver: f.approver.trim(),
+        amountLimit: amount,
+        scope: f.scope.trim(),
+        startDate: f.startDate,
+        endDate: f.endDate
+      };
+      overlayUpsert('c01-authority', updated, true);
+      addTrace(traceScope('grc-authority', updated.id), '编辑授权事项', `${updated.code} ${updated.item}`);
+      toastOk('授权已更新（演示内存态，刷新复位）');
+      if (detail.item?.id === updated.id) detail.item = updated;
+    } else {
+      await grcMainApi.authority.create({ ...f, amountLimit: amount });
+      addTrace(traceScope('grc-authority', '*'), '新增授权事项', `${f.item}（${LEVEL_MAP[f.level]}）`);
+      toastOk('授权已新增');
+    }
     modal.show = false;
     await load();
   } catch (e) {
@@ -294,10 +461,12 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 190,
+    width: 270,
+    fixed: 'right' as const,
     render: (a: Authority) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(a) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(a) }, () => '编辑'),
         h(
           NButton,
           { text: true, type: 'primary', size: 'tiny', disabled: a.status === 'REVOKED', onClick: () => openRenew(a) },
@@ -308,8 +477,16 @@ const columns = [
           { onPositiveClick: () => revoke(a) },
           {
             trigger: () =>
-              h(NButton, { text: true, type: 'error', size: 'tiny', disabled: a.status === 'REVOKED' }, () => '收回'),
+              h(NButton, { text: true, type: 'warning', size: 'tiny', disabled: a.status === 'REVOKED' }, () => '收回'),
             default: () => '确认收回该授权事项？收回后不可恢复。'
+          }
+        ),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeAuthority(a) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除授权事项「${a.item}」？删除仅在当前演示会话生效。`
           }
         )
       ])
@@ -319,6 +496,7 @@ const columns = [
 
 <template>
   <AuditPage title="授权体系" desc="分级授权事项、审批人、金额上限与期限管理，超授权事项纳入预警跟踪">
+    <PageAiAdvice page-key="grc/authority" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -352,11 +530,16 @@ const columns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportAuthorities">导出 CSV</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增授权</NButton>
     </template>
 
     <NSpin :show="loading">
-      <PanelCard title="超授权预警记录" :extra="`${overruns.length} 条预警`">
+      <PanelCard title="超授权预警记录">
+        <template #extra>
+          <span class="extra-tip">{{ overruns.length }} 条预警</span>
+          <NButton size="tiny" @click="exportOverruns">导出预警 CSV</NButton>
+        </template>
         <div v-if="overruns.length" class="overrun-list">
           <div v-for="(o, i) in overruns" :key="i" class="overrun-row">
             <NTag size="tiny" :bordered="false" type="error">预警</NTag>
@@ -367,7 +550,7 @@ const columns = [
             <span class="ov-reason" :title="o.reason">{{ o.reason }}</span>
           </div>
         </div>
-        <div v-else><NEmpty description="暂无超授权预警记录" size="small" /></div>
+        <NEmpty v-else description="暂无超授权预警记录" size="small" />
       </PanelCard>
 
       <div v-if="err" class="err">加载失败：{{ err }}</div>
@@ -380,10 +563,13 @@ const columns = [
           :bordered="false"
           size="small"
           :pagination="false"
+          :scroll-x="1280"
           :row-key="(r: Authority) => r.id"
         >
           <template #empty>
-            <NEmpty description="暂无授权事项" size="small" />
+            <NEmpty description="暂无符合条件的授权事项" size="small">
+              <NButton size="tiny" type="primary" @click="openCreate">新增授权</NButton>
+            </NEmpty>
           </template>
         </NDataTable>
         <div class="pager">
@@ -431,18 +617,50 @@ const columns = [
           <p>{{ detail.item.scope }}</p>
         </div>
         <div class="d-block">
-          <label>超授权记录（{{ detail.item.overruns.length }}）</label>
+          <div class="d-label-row">
+            <label>超授权记录（{{ detail.item.overruns.length }}）</label>
+            <NButton size="tiny" type="primary" ghost @click="openOverrunCreate">登记预警</NButton>
+          </div>
           <div v-if="detail.item.overruns.length" class="ov-table">
-            <div v-for="(o, i) in detail.item.overruns" :key="i" class="overrun-row">
+            <div v-for="(o, i) in detail.item.overruns" :key="`${o.date}-${i}`" class="overrun-row ov-detail-row">
               <NTag size="tiny" :bordered="false" type="error">预警</NTag>
               <span class="muted">{{ o.date }}</span>
               <span class="ov-item">{{ o.item }}</span>
               <span class="ov-amount">超授权 {{ o.amount }} 万元</span>
+              <span class="muted">审批：{{ o.approver }}</span>
               <span class="ov-reason" :title="o.reason">{{ o.reason }}</span>
+              <NPopconfirm @positive-click="removeOverrun(i)">
+                <template #trigger>
+                  <NButton text type="error" size="tiny">删除</NButton>
+                </template>
+                确认删除该条预警记录？
+              </NPopconfirm>
             </div>
           </div>
-          <NEmpty v-else description="本授权事项无超授权记录" size="small" />
+          <NEmpty v-else description="本授权事项无超授权记录，可点击右上角登记" size="small">
+            <NButton size="tiny" type="primary" @click="openOverrunCreate">登记超授权预警</NButton>
+          </NEmpty>
         </div>
+        <div class="d-block">
+          <label>本会话操作留痕</label>
+          <C01TraceTimeline :id="detail.item.id" entity="grc-authority" />
+        </div>
+        <template #footer>
+          <div class="drawer-foot">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton size="small" @click="exportAuthorities">导出台账</NButton>
+            <NButton size="small" @click="openEdit(detail.item)">编辑</NButton>
+            <NButton size="small" :disabled="detail.item.status === 'REVOKED'" @click="openRenew(detail.item)">
+              续期
+            </NButton>
+            <NPopconfirm @positive-click="revoke(detail.item)">
+              <template #trigger>
+                <NButton size="small" type="warning" :disabled="detail.item.status === 'REVOKED'">收回授权</NButton>
+              </template>
+              确认收回该授权事项？收回后不可恢复。
+            </NPopconfirm>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
 
@@ -468,8 +686,13 @@ const columns = [
       </template>
     </NModal>
 
-    <!-- 新增授权 -->
-    <NModal v-model:show="modal.show" preset="card" title="新增授权" style="width: 640px">
+    <!-- 新增 / 编辑授权 -->
+    <NModal
+      v-model:show="modal.show"
+      preset="card"
+      :title="modal.editId ? '编辑授权事项' : '新增授权'"
+      style="width: 640px"
+    >
       <div class="form-grid">
         <div class="f-row span2">
           <label>
@@ -488,11 +711,13 @@ const columns = [
         </div>
         <div class="f-row">
           <label>金额上限(万元)</label>
-          <NInput
-            :value="inputText(modal.form.amountLimit)"
+          <NInputNumber
+            v-model:value="modal.form.amountLimit"
             size="small"
+            :min="0"
+            :precision="2"
             placeholder="0 表示不涉及金额"
-            @update:value="(v: string) => setInputValue(modal.form, 'amountLimit', v)"
+            style="width: 100%"
           />
         </div>
         <div class="f-row" />
@@ -529,6 +754,55 @@ const columns = [
         <div class="m-foot">
           <NButton size="small" @click="modal.show = false">取消</NButton>
           <NButton size="small" type="primary" :loading="modal.saving" @click="submitCreate">保存</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <!-- 登记超授权预警 -->
+    <NModal v-model:show="overrunModal.show" preset="card" title="登记超授权预警记录" style="width: 520px">
+      <div class="form-block">
+        <label>
+          发生日期
+          <i>*</i>
+        </label>
+        <NDatePicker
+          v-model:formatted-value="overrunModal.form.date"
+          type="date"
+          value-format="yyyy-MM-dd"
+          size="small"
+          style="width: 100%"
+        />
+        <label>
+          授权事项
+          <i>*</i>
+        </label>
+        <NInput v-model:value="overrunModal.form.item" size="small" />
+        <label>
+          超授权金额（万元）
+          <i>*</i>
+        </label>
+        <NInputNumber
+          v-model:value="overrunModal.form.amount"
+          size="small"
+          :min="0"
+          :precision="2"
+          style="width: 100%"
+        />
+        <label>
+          审批人
+          <i>*</i>
+        </label>
+        <NInput v-model:value="overrunModal.form.approver" size="small" />
+        <label>
+          超授权原因
+          <i>*</i>
+        </label>
+        <NInput v-model:value="overrunModal.form.reason" type="textarea" :rows="2" size="small" />
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="overrunModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" @click="submitOverrun">登记</NButton>
         </div>
       </template>
     </NModal>
@@ -746,14 +1020,6 @@ const columns = [
   justify-content: flex-end;
   gap: 12px;
 }
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
-}
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
   font-size: 12px;
@@ -769,5 +1035,37 @@ const columns = [
   align-items: center;
   gap: 8px;
   white-space: nowrap;
+}
+.extra-tip {
+  font-size: 12px;
+  color: var(--pv-muted);
+  white-space: nowrap;
+}
+.d-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.d-label-row label {
+  margin: 0;
+}
+.drawer-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.ov-detail-row {
+  align-items: flex-start;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--pv-border-soft);
+}
+.form-block label i {
+  color: var(--pv-error);
+  font-style: normal;
+  margin-left: 2px;
 }
 </style>

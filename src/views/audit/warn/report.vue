@@ -3,14 +3,30 @@
 // 模板 / 周期 / 状态筛选；生成报告（loading → 预览面板：事件总数、分级分布、处置率、TOP 指标）；
 // 审核发布；订阅配置列表（开关启停 + 新增订阅弹窗）。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NEmpty, NInput, NModal, NPopconfirm, NSelect, NSpin, NSwitch, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDatePicker,
+  NEmpty,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NSwitch,
+  NTag
+} from 'naive-ui';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import AuditPage from '../components/AuditPage.vue';
 import { warnOpsApi } from '../api/warn-ops-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { type C08Trace, c08AppendTrace, c08Traces } from '../demo/ext/depth-C08';
 import type { WarnReport, WarnSubscription } from '../demo/ext/warn-ops';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditWarnReport' });
+
+const STORE = 'warn.report';
 
 const STATUS_MAP: Record<string, string> = { DRAFT: '草稿', GENERATED: '已生成', PUBLISHED: '已发布' };
 const STATUS_OPTIONS = Object.entries(STATUS_MAP).map(([value, label]) => ({ label, value }));
@@ -32,6 +48,101 @@ const selected = ref<WarnReport | null>(null);
 const generatingId = ref('');
 const publishingId = ref('');
 const togglingId = ref('');
+const removingId = ref('');
+const previewTraces = ref<C08Trace[]>([]);
+const reportModal = reactive({
+  show: false,
+  saving: false,
+  mode: 'create' as 'create' | 'edit',
+  id: '',
+  periodTs: null as number | null,
+  form: { title: '', template: '月度预警报告', period: '' }
+});
+
+function refreshPreviewTraces(): void {
+  previewTraces.value = selected.value ? c08Traces(STORE, selected.value.id) : [];
+}
+
+function openReportCreate(): void {
+  reportModal.mode = 'create';
+  reportModal.id = '';
+  reportModal.periodTs = null;
+  reportModal.form = { title: '', template: '月度预警报告', period: '' };
+  reportModal.show = true;
+}
+
+function openReportEdit(r: WarnReport): void {
+  reportModal.mode = 'edit';
+  reportModal.id = r.id;
+  reportModal.form = { title: r.title, template: r.template, period: r.period };
+  reportModal.periodTs = r.period ? new Date(`${r.period}-01T00:00:00`).getTime() : null;
+  reportModal.show = true;
+}
+
+function onPeriodChange(ts: number | null): void {
+  reportModal.periodTs = ts;
+  if (ts) {
+    const d = new Date(ts);
+    reportModal.form.period = `${d.getFullYear()}-${`${d.getMonth() + 1}`.padStart(2, '0')}`;
+  } else {
+    reportModal.form.period = '';
+  }
+}
+
+async function submitReport(): Promise<void> {
+  const f = reportModal.form;
+  if (!f.title.trim()) {
+    toastError('请填写报告标题');
+    return;
+  }
+  if (!f.period) {
+    toastError('请选择报告周期');
+    return;
+  }
+  reportModal.saving = true;
+  try {
+    if (reportModal.mode === 'create') {
+      const id = await warnOpsApi.report.create({ ...f });
+      c08AppendTrace(STORE, id, { action: '新建报告草稿', note: f.title.trim() });
+      toastOk('报告草稿已创建，可生成预览（演示内存态）');
+    } else {
+      await warnOpsApi.report.update(reportModal.id, { ...f });
+      c08AppendTrace(STORE, reportModal.id, { action: '编辑报告', note: f.title.trim() });
+      toastOk('报告已保存（仅草稿可编辑）');
+    }
+    reportModal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    reportModal.saving = false;
+  }
+}
+
+async function removeReport(r: WarnReport): Promise<void> {
+  removingId.value = r.id;
+  try {
+    await warnOpsApi.report.remove(r.id);
+    c08AppendTrace(STORE, r.id, { action: '删除报告', note: r.title });
+    toastOk('草稿报告已删除（已生成/发布报告受留痕保护）');
+    if (selected.value?.id === r.id) selected.value = null;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    removingId.value = '';
+  }
+}
+
+async function removeSub(s: WarnSubscription): Promise<void> {
+  try {
+    await warnOpsApi.report.subRemove(s.id);
+    toastOk(`订阅「${s.name}」已删除`);
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
 
 const query = reactive({
   keyword: '',
@@ -84,14 +195,17 @@ function reset(): void {
 
 async function openReport(r: WarnReport): Promise<void> {
   selected.value = r;
+  refreshPreviewTraces();
 }
 
 async function generate(r: WarnReport): Promise<void> {
   generatingId.value = r.id;
   try {
     const res = await warnOpsApi.report.generate(r.id);
+    c08AppendTrace(STORE, r.id, { action: '生成报告', note: `生成 ${r.period} 期报告` });
     toastOk('报告已生成，预览已刷新');
     selected.value = res;
+    refreshPreviewTraces();
     await load();
   } catch (e) {
     toastError(e);
@@ -104,8 +218,10 @@ async function publish(r: WarnReport): Promise<void> {
   publishingId.value = r.id;
   try {
     const res = await warnOpsApi.report.publish(r.id);
-    toastOk('报告已发布，订阅人将收到推送');
+    c08AppendTrace(STORE, r.id, { action: '发布报告', note: `发布 ${r.period} 期报告` });
+    toastOk('报告已发布，订阅人将收到推送（演示态不实际推送）');
     selected.value = res;
+    refreshPreviewTraces();
     await load();
   } catch (e) {
     toastError(e);
@@ -142,7 +258,7 @@ function buildReportHtml(r: WarnReport): string {
     : '<tr><td colspan="3">暂无 TOP 指标</td></tr>';
   return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>${escHtml(r.title)}</title>
 <style>body{font-family:"Microsoft YaHei",Arial,sans-serif;color:#1f2329;margin:32px;line-height:1.7}
-h1{font-size:22px;margin:0 0 8px}.meta{color:#8a9099;font-size:12px;margin-bottom:20px}
+h1{font-size:20px;margin:0 0 8px}.meta{color:#8a9099;font-size:12px;margin-bottom:20px}
 .kpis{display:flex;gap:16px;margin:16px 0}.kpi{border:1px solid #e5e6eb;border-radius:8px;padding:12px 20px;min-width:140px}
 .kpi b{font-size:24px;display:block}.kpi span{color:#8a9099;font-size:12px}
 table{border-collapse:collapse;width:100%;margin:12px 0;font-size:13px}th,td{border:1px solid #e5e6eb;padding:8px 10px;text-align:left}
@@ -280,7 +396,8 @@ const reportColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 180,
+    width: 250,
+    fixed: 'right' as const,
     render: (r: WarnReport) =>
       h('div', { class: 'ops' }, [
         h(
@@ -294,6 +411,7 @@ const reportColumns = [
           },
           () => (r.status === 'DRAFT' ? '生成' : '重新生成')
         ),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openReportEdit(r) }, () => '编辑'),
         r.status === 'GENERATED'
           ? h(
               NPopconfirm,
@@ -317,7 +435,16 @@ const reportColumns = [
               NButton,
               { text: true, type: 'success', size: 'tiny', disabled: true, title: '仅已生成报告可发布' },
               () => (r.status === 'PUBLISHED' ? '已发布' : '发布')
-            )
+            ),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeReport(r) },
+          {
+            trigger: () =>
+              h(NButton, { text: true, type: 'error', size: 'tiny', loading: removingId.value === r.id }, () => '删除'),
+            default: () => `确认删除草稿报告「${r.title}」？已生成/发布报告受留痕保护。`
+          }
+        )
       ])
   }
 ];
@@ -329,6 +456,7 @@ function reportRowClass(r: WarnReport): string {
 
 <template>
   <AuditPage title="预警报告" desc="预警事件周期 / 专项 / 对标报告：生成预览、分级分布、处置率与订阅配置">
+    <PageAiAdvice page-key="warn/report" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -371,6 +499,7 @@ function reportRowClass(r: WarnReport): string {
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" type="primary" @click="openReportCreate">新建报告</NButton>
     </template>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
@@ -389,7 +518,9 @@ function reportRowClass(r: WarnReport): string {
             :row-class-name="reportRowClass"
           >
             <template #empty>
-              <NEmpty description="暂无预警报告" size="small" />
+              <NEmpty description="暂无预警报告，可新建草稿后生成" size="small">
+                <NButton size="small" type="primary" @click="openReportCreate">新建报告</NButton>
+              </NEmpty>
             </template>
           </NDataTable>
         </NSpin>
@@ -405,6 +536,21 @@ function reportRowClass(r: WarnReport): string {
                 下载 HTML
               </NButton>
               <NButton size="tiny" ghost type="primary" :disabled="!selected" @click="printReport">打印 / PDF</NButton>
+              <NButton
+                size="tiny"
+                ghost
+                type="primary"
+                :disabled="!selected"
+                @click="selected && openReportEdit(selected)"
+              >
+                编辑
+              </NButton>
+              <NPopconfirm v-if="selected" @positive-click="removeReport(selected)">
+                <template #trigger>
+                  <NButton size="tiny" ghost type="error">删除</NButton>
+                </template>
+                确认删除该草稿报告？已生成/发布报告受留痕保护。
+              </NPopconfirm>
             </span>
           </div>
           <template v-if="selected">
@@ -451,8 +597,21 @@ function reportRowClass(r: WarnReport): string {
               </div>
               <NEmpty v-else description="生成后展示 TOP 指标" size="small" />
             </div>
+
+            <div class="block">
+              <label>操作留痕（演示内存态）</label>
+              <div v-for="(t, i) in previewTraces" :key="i" class="trace-row">
+                <span class="trace-time">{{ t.at }}</span>
+                <NTag size="tiny" :bordered="false" type="success">{{ t.action }}</NTag>
+                <span class="trace-by">{{ t.operator }}</span>
+                <span v-if="t.note" class="trace-note">{{ t.note }}</span>
+              </div>
+              <NEmpty v-if="!previewTraces.length" description="本次会话暂无写操作留痕" size="small" />
+            </div>
           </template>
-          <NEmpty v-else description="选择左侧报告查看预览" size="small" />
+          <NEmpty v-else description="选择左侧报告查看预览，或新建报告草稿" size="small">
+            <NButton size="small" type="primary" @click="openReportCreate">新建报告</NButton>
+          </NEmpty>
         </div>
 
         <div class="card">
@@ -467,8 +626,18 @@ function reportRowClass(r: WarnReport): string {
                 <div class="sub-meta">{{ s.channel }} · {{ s.period }}</div>
               </div>
               <NSwitch :value="s.enabled" size="small" :loading="togglingId === s.id" @update:value="toggleSub(s)" />
+              <NPopconfirm @positive-click="removeSub(s)">
+                <template #trigger>
+                  <NButton text size="tiny" type="error">删除</NButton>
+                </template>
+                确认删除订阅「{{ s.name }}」？
+              </NPopconfirm>
             </div>
-            <div v-if="!subs.length"><NEmpty description="暂无订阅" size="small" /></div>
+            <div v-if="!subs.length">
+              <NEmpty description="暂无订阅，可新增推送订阅" size="small">
+                <NButton size="tiny" type="primary" @click="openSubCreate">新增订阅</NButton>
+              </NEmpty>
+            </div>
           </div>
         </div>
       </div>
@@ -488,6 +657,47 @@ function reportRowClass(r: WarnReport): string {
         <div class="m-foot">
           <NButton size="small" @click="subModal.show = false">取消</NButton>
           <NButton size="small" type="primary" :loading="subModal.saving" @click="submitSub">保存</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <!-- 新建 / 编辑报告草稿 -->
+    <NModal
+      v-model:show="reportModal.show"
+      preset="card"
+      class="report-modal"
+      :title="reportModal.mode === 'create' ? '新建预警报告' : '编辑报告草稿'"
+    >
+      <div class="form-block">
+        <label>
+          报告标题
+          <i>*</i>
+        </label>
+        <NInput
+          v-model:value="reportModal.form.title"
+          size="small"
+          maxlength="80"
+          placeholder="如：2026 年 12 月预警监测月报"
+        />
+        <label>报告模板</label>
+        <NSelect v-model:value="reportModal.form.template" size="small" :options="TEMPLATE_OPTIONS" />
+        <label>
+          报告周期
+          <i>*</i>
+        </label>
+        <NDatePicker
+          :value="reportModal.periodTs"
+          type="month"
+          size="small"
+          class="full"
+          clearable
+          @update:value="onPeriodChange"
+        />
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="reportModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="reportModal.saving" @click="submitReport">保存草稿</NButton>
         </div>
       </template>
     </NModal>
@@ -564,14 +774,8 @@ function reportRowClass(r: WarnReport): string {
   font-size: 12px;
   color: var(--pv-muted);
 }
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
-}
+/* 20261227-chenweihua：--pv-fill 是半透明色，表头和选中行必须叠加在不透明的卡片底色上，
+   否则固定列的“操作”列横向滚动时会透出下层文字，与表头/单元格叠在一起 */
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
   font-size: 12px;
@@ -760,5 +964,36 @@ function reportRowClass(r: WarnReport): string {
   .layout {
     grid-template-columns: 1fr;
   }
+}
+.trace-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px dashed var(--pv-border-soft);
+  font-size: 12px;
+}
+.trace-time {
+  color: var(--pv-muted);
+  font-variant-numeric: tabular-nums;
+}
+.trace-by {
+  color: var(--pv-text-2);
+}
+.trace-note {
+  flex-basis: 100%;
+  color: var(--pv-text);
+}
+.report-modal {
+  width: 520px;
+  max-width: calc(100vw - 32px);
+}
+.form-block label i {
+  color: var(--pv-error);
+  font-style: normal;
+}
+.full {
+  width: 100%;
 }
 </style>

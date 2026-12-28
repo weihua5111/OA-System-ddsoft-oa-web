@@ -3,12 +3,28 @@
 // 董事列表（姓名/职务/任期/参会次数/出席率条/发表意见数）+ 年度履职明细（年度与董事筛选 + 分页）；
 // 履职评价详情抽屉。数据出口：boardCoreApi.duty。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import { boardCoreApi } from '../api/board-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { type DepthField, type DepthRow, DepthRowsEditor, downloadWord, fileStamp } from '../demo/ext/depth-C06';
 import type { DirectorDuty, DutyRecord } from '../demo/ext/board-core';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditBoardDuty' });
@@ -43,7 +59,7 @@ async function exportRecords(): Promise<void> {
       year: query.year,
       directorId: query.directorId,
       pageNum: 1,
-      pageSize: 9999
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
     });
     if (!p.rows.length) {
       toastError('当前筛选无履职明细可导出');
@@ -76,9 +92,18 @@ async function exportRecords(): Promise<void> {
 }
 
 interface DutyRow extends DutyRecord {
+  directorId: string;
   directorName: string;
   role: string;
 }
+
+const recordFields: DepthField[] = [
+  { key: 'year', label: '年度', type: 'number', required: true, min: 2000, max: 2100, width: 80 },
+  { key: 'attended', label: '参会次数', type: 'number', required: true, min: 0, width: 90 },
+  { key: 'total', label: '应参会', type: 'number', required: true, min: 0, width: 80 },
+  { key: 'opinions', label: '意见数', type: 'number', required: true, min: 0, width: 80 },
+  { key: 'remark', label: '年度说明', type: 'textarea', required: false }
+];
 
 const loading = ref(false);
 const err = ref('');
@@ -140,7 +165,15 @@ const recordColumns = [
     width: 90,
     render: (r: DutyRow) => h('span', { class: 'num' }, String(r.opinions))
   },
-  { title: '年度说明', key: 'remark', minWidth: 220, ellipsis: { tooltip: true } }
+  { title: '年度说明', key: 'remark', minWidth: 220, ellipsis: { tooltip: true } },
+  {
+    title: '操作',
+    key: 'op',
+    width: 90,
+    fixed: 'right' as const,
+    render: (r: DutyRow) =>
+      h(NButton, { size: 'tiny', secondary: true, onClick: () => openDetailById(r.directorId) }, () => '查看档案')
+  }
 ];
 
 async function load(): Promise<void> {
@@ -192,17 +225,157 @@ function reset(): void {
 const detail = reactive({ show: false, item: null as DirectorDuty | null });
 
 async function openDetail(item: DirectorDuty): Promise<void> {
+  await openDetailById(item.id);
+}
+
+async function openDetailById(id: string): Promise<void> {
   try {
-    detail.item = await boardCoreApi.duty.detail(item.id);
+    detail.item = await boardCoreApi.duty.detail(id);
     detail.show = true;
   } catch (e) {
     toastError(e);
   }
 }
+
+async function refreshAfterChange(): Promise<void> {
+  await Promise.all([load(), loadDirectors()]);
+  if (detail.item) {
+    try {
+      detail.item = await boardCoreApi.duty.detail(detail.item.id);
+    } catch {
+      detail.show = false;
+    }
+  }
+}
+
+async function loadDirectors(): Promise<void> {
+  directors.value = await boardCoreApi.duty.directors();
+}
+
+// ---------------- 董事档案新增 / 编辑 / 删除 ----------------
+
+const directorModal = reactive({
+  show: false,
+  saving: false,
+  editId: null as string | null,
+  form: { name: '', role: '董事', term: '', evalScore: 80, evalLevel: '良好', summary: '' }
+});
+
+const EVAL_LEVEL_OPTIONS = ['优秀', '良好', '合格', '待改进'].map(v => ({ label: v, value: v }));
+
+function openDirectorCreate(): void {
+  directorModal.editId = null;
+  directorModal.form = { name: '', role: '董事', term: '', evalScore: 80, evalLevel: '良好', summary: '' };
+  directorModal.show = true;
+}
+
+function openDirectorEdit(): void {
+  if (!detail.item) return;
+  const d = detail.item;
+  directorModal.editId = d.id;
+  directorModal.form = {
+    name: d.name,
+    role: d.role,
+    term: d.term,
+    evalScore: d.evalScore,
+    evalLevel: d.evalLevel,
+    summary: d.summary
+  };
+  directorModal.show = true;
+}
+
+async function submitDirector(): Promise<void> {
+  const f = directorModal.form;
+  if (!f.name.trim()) {
+    toastError('请填写董事姓名');
+    return;
+  }
+  if (!f.term.trim()) {
+    toastError('请填写任期');
+    return;
+  }
+  if (f.evalScore < 0 || f.evalScore > 100) {
+    toastError('评价评分须在 0–100 之间');
+    return;
+  }
+  directorModal.saving = true;
+  try {
+    const id = await boardCoreApi.duty.saveDirector({ id: directorModal.editId ?? undefined, ...f });
+    toastOk(directorModal.editId ? '董事档案已更新（演示内存态）' : '董事档案已新增（演示内存态）');
+    directorModal.show = false;
+    if (!directorModal.editId) {
+      await loadDirectors();
+      await openDetailById(id);
+    } else {
+      await refreshAfterChange();
+    }
+  } catch (e) {
+    toastError(e);
+  } finally {
+    directorModal.saving = false;
+  }
+}
+
+async function removeDirector(): Promise<void> {
+  if (!detail.item) return;
+  const id = detail.item.id;
+  try {
+    await boardCoreApi.duty.removeDirector(id);
+    toastOk('董事档案及其年度记录已删除（演示内存态）');
+    detail.show = false;
+    await Promise.all([load(), loadDirectors()]);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+// ---------------- 年度履职记录子表 ----------------
+
+async function saveRecord(payload: DepthRow, index: number | null): Promise<void> {
+  if (!detail.item) return;
+  await boardCoreApi.duty.saveRecord(detail.item.id, index, {
+    year: Number(payload.year),
+    attended: Number(payload.attended),
+    total: Number(payload.total),
+    opinions: Number(payload.opinions),
+    remark: String(payload.remark ?? '')
+  });
+  toastOk(index === null ? '年度履职记录已新增，董事汇总已重算' : '年度履职记录已更新，董事汇总已重算');
+  await refreshAfterChange();
+}
+
+async function removeRecord(index: number): Promise<void> {
+  if (!detail.item) return;
+  await boardCoreApi.duty.removeRecord(detail.item.id, index);
+  toastOk('年度履职记录已删除，董事汇总已重算');
+  await refreshAfterChange();
+}
+
+function exportDirectorWord(d: DirectorDuty): void {
+  const rows = d.records
+    .map(
+      r =>
+        `<tr><td>${r.year}</td><td>${r.attended}/${r.total}</td><td>${
+          r.total ? Math.round((r.attended / r.total) * 100) : 0
+        }%</td><td>${r.opinions}</td><td>${r.remark}</td></tr>`
+    )
+    .join('');
+  downloadWord(
+    `董事履职档案-${d.name}-${fileStamp()}.doc`,
+    `董事履职档案 · ${d.name}`,
+    `<p>职务：${d.role}\u3000任期：${d.term}\u3000评价：${d.evalLevel}（${d.evalScore} 分）</p>
+     <p>参会 ${d.meetingsAttended}/${d.meetingsTotal} 次，发表意见 ${d.opinionCount} 条。</p>
+     <h2>履职评价</h2><p>${d.summary}</p>
+     <h2>分年度履职记录</h2>
+     <table><thead><tr><th>年度</th><th>参会</th><th>出席率</th><th>意见数</th><th>说明</th></tr></thead><tbody>${rows}</tbody></table>`
+  );
+  toastOk('董事履职档案 Word 已开始下载');
+}
 </script>
 
 <template>
   <AuditPage title="董事履职记录" desc="董事出席会议、发表意见与履职评价情况归集，支撑董事会履职考核与专门委员会监督">
+    <PageAiAdvice page-key="board/duty" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -229,6 +402,7 @@ async function openDetail(item: DirectorDuty): Promise<void> {
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" @click="exportRecords">导出履职明细（CSV）</NButton>
+      <NButton size="small" type="primary" @click="openDirectorCreate">新增董事档案</NButton>
     </template>
 
     <div class="card">
@@ -325,17 +499,93 @@ async function openDetail(item: DirectorDuty): Promise<void> {
         </div>
 
         <div class="d-block">
-          <label>分年度履职记录</label>
-          <div v-for="r in detail.item.records" :key="r.year" class="rec-row">
-            <div class="rec-top">
-              <span class="rec-year">{{ r.year }}</span>
-              <span class="rec-stat">参会 {{ r.attended }}/{{ r.total }} · 意见 {{ r.opinions }}</span>
-            </div>
-            <div class="rec-remark">{{ r.remark }}</div>
-          </div>
+          <label>分年度履职记录（新增 / 编辑 / 删除后董事汇总自动重算）</label>
+          <DepthRowsEditor
+            :rows="detail.item.records"
+            :fields="recordFields"
+            title="年度履职记录"
+            add-label="新增年度记录"
+            empty-text="暂无年度履职记录，点击「新增年度记录」维护"
+            :on-save="saveRecord"
+            :on-remove="removeRecord"
+          />
         </div>
+        <template #footer>
+          <div class="drawer-foot">
+            <template v-if="detail.item">
+              <NButton size="small" secondary @click="exportDirectorWord(detail.item)">导出履职档案（Word）</NButton>
+              <NButton size="small" secondary @click="openDirectorEdit">编辑档案</NButton>
+              <NPopconfirm @positive-click="removeDirector">
+                <template #trigger>
+                  <NButton size="small" type="error" ghost>删除档案</NButton>
+                </template>
+                确认删除董事「{{ detail.item.name }}」及其全部年度履职记录？删除后不可恢复（演示内存态，刷新复位）。
+              </NPopconfirm>
+            </template>
+            <NButton size="small" type="primary" @click="detail.show = false">关闭</NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
+
+    <!-- 新增 / 编辑董事档案 -->
+    <NModal
+      v-model:show="directorModal.show"
+      preset="card"
+      :title="directorModal.editId ? '编辑董事档案' : '新增董事档案'"
+      style="width: 560px"
+    >
+      <div class="dir-form">
+        <div class="f-row">
+          <label>
+            姓名
+            <i>*</i>
+          </label>
+          <NInput v-model:value="directorModal.form.name" size="small" placeholder="董事姓名" />
+        </div>
+        <div class="f-row">
+          <label>
+            职务
+            <i>*</i>
+          </label>
+          <NInput v-model:value="directorModal.form.role" size="small" placeholder="如：董事长 / 独立董事" />
+        </div>
+        <div class="f-row">
+          <label>任期</label>
+          <NInput v-model:value="directorModal.form.term" size="small" placeholder="如：2024-06 至 2027-06" />
+        </div>
+        <div class="f-row">
+          <label>履职评分（0–100）</label>
+          <NInputNumber
+            v-model:value="directorModal.form.evalScore"
+            size="small"
+            :min="0"
+            :max="100"
+            style="width: 100%"
+          />
+        </div>
+        <div class="f-row">
+          <label>评价等级</label>
+          <NSelect v-model:value="directorModal.form.evalLevel" size="small" :options="EVAL_LEVEL_OPTIONS" />
+        </div>
+        <div class="f-row span2">
+          <label>履职评价摘要</label>
+          <NInput
+            v-model:value="directorModal.form.summary"
+            type="textarea"
+            size="small"
+            :rows="3"
+            placeholder="履职情况总体评价"
+          />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="directorModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="directorModal.saving" @click="submitDirector">保存</NButton>
+        </div>
+      </template>
+    </NModal>
   </AuditPage>
 </template>
 
@@ -431,14 +681,6 @@ async function openDetail(item: DirectorDuty): Promise<void> {
 }
 .rec-table {
   margin-top: 12px;
-}
-.rec-table :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .rec-table :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -547,5 +789,38 @@ async function openDetail(item: DirectorDuty): Promise<void> {
   margin-top: 4px;
   font-size: 12px;
   color: var(--pv-text-2);
+}
+.drawer-foot {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.dir-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+}
+.dir-form .f-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.dir-form .f-row.span2 {
+  grid-column: span 2;
+}
+.dir-form label {
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.dir-form label i {
+  color: rgb(var(--error-color));
+  font-style: normal;
+  margin-left: 2px;
+}
+.m-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }
 </style>

@@ -5,9 +5,11 @@ import {
   NButton,
   NCheckbox,
   NDataTable,
+  NDatePicker,
   NDrawer,
   NDrawerContent,
   NEmpty,
+  NInput,
   NModal,
   NPopconfirm,
   NSpin,
@@ -15,6 +17,8 @@ import {
 } from 'naive-ui';
 import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import '../demo/ext/depth-advice-C02';
 import PanelCard from '../components/PanelCard.vue';
 import { complianceApi } from '../api/compliance-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -25,6 +29,17 @@ import type {
   LawRemediationTask,
   LawStatus
 } from '../demo/ext/compliance-core';
+import {
+  DepthEditModal,
+  type DepthField,
+  TraceDrawer,
+  addTrace,
+  complianceState,
+  genId,
+  traceKey,
+  upsertRow,
+  useC02Depth
+} from '../demo/ext/depth-C02';
 
 defineOptions({ name: 'ComplianceLawChange' });
 
@@ -173,6 +188,175 @@ async function openTasks(law: LawChange): Promise<void> {
   }
 }
 
+// ---------------- C02 深度：新增/编辑/删除/导出/轨迹/整改任务维护 ----------------
+
+const EXPORT_COLUMNS = [
+  { title: '变更编号', key: 'code' },
+  { title: '法规名称', key: 'lawName' },
+  { title: '变更事项', key: 'title' },
+  { title: '发布机关', key: 'issuer' },
+  { title: '发布日期', key: 'issueDate' },
+  { title: '生效日期', key: 'effectiveDate' },
+  { title: '影响级别', format: (l: LawChange) => IMPACT_MAP[l.impactLevel].label },
+  { title: '状态', format: (l: LawChange) => STATUS_MAP[l.status].label },
+  { title: '摘要', key: 'summary' }
+];
+
+const {
+  traceShow,
+  traceRows,
+  openTraces,
+  remove: removeLaw,
+  exportCsvAll,
+  exportWordAll,
+  modalShow,
+  editing,
+  openCreate,
+  openEdit
+} = useC02Depth<LawChange>({
+  entity: 'law-change',
+  label: '法规变更',
+  stateList: complianceState.laws,
+  baseName: '法规变更跟踪',
+  wordTitle: '法规变更跟踪台账',
+  columns: EXPORT_COLUMNS,
+  fetchAll: () => complianceApi.law.list(),
+  reload: load
+});
+
+const lawFields: DepthField[] = [
+  { key: 'code', label: '变更编号', required: true, placeholder: '如 LAW-2026-01' },
+  { key: 'lawName', label: '法规名称', required: true },
+  { key: 'issuer', label: '发布机关' },
+  { key: 'issueDate', label: '发布日期', type: 'date' },
+  { key: 'effectiveDate', label: '生效日期', type: 'date', required: true },
+  {
+    key: 'impactLevel',
+    label: '影响级别',
+    type: 'select',
+    required: true,
+    options: [
+      { label: '高', value: 'HIGH' },
+      { label: '中', value: 'MEDIUM' },
+      { label: '低', value: 'LOW' }
+    ]
+  },
+  {
+    key: 'status',
+    label: '跟踪状态',
+    type: 'select',
+    options: (Object.keys(STATUS_MAP) as LawStatus[]).map(v => ({ label: STATUS_MAP[v].label, value: v }))
+  },
+  { key: 'title', label: '变更事项', required: true, full: true },
+  { key: 'summary', label: '变更摘要', type: 'textarea', full: true }
+];
+
+function saveLaw(form: Record<string, unknown>): void {
+  const isEdit = Boolean(editing.value);
+  const old = editing.value;
+  const row: LawChange = {
+    id: old?.id || genId('LAW'),
+    code: String(form.code || ''),
+    lawName: String(form.lawName || ''),
+    issuer: String(form.issuer || ''),
+    issueDate: String(form.issueDate || ''),
+    effectiveDate: String(form.effectiveDate || ''),
+    impactLevel: (form.impactLevel as ImpactLevel) || 'MEDIUM',
+    title: String(form.title || ''),
+    summary: String(form.summary || ''),
+    status: (form.status as LawStatus) || 'TRACKING',
+    matrix: old?.matrix || {
+      std: false,
+      process: false,
+      control: false,
+      contract: false,
+      system: false,
+      post: false,
+      training: false
+    },
+    tasks: old?.tasks || []
+  };
+  upsertRow(complianceState.laws, row);
+  addTrace(
+    traceKey('law-change', row.id),
+    isEdit ? '编辑法规变更' : '新增法规变更',
+    `${row.code} ${row.lawName}；状态 ${STATUS_MAP[row.status].label}`
+  );
+  toastOk(isEdit ? '法规变更已更新（演示内存态）' : '法规变更已新增（演示内存态）');
+  modalShow.value = false;
+  load();
+}
+
+const newTask = reactive({ title: '', ownerName: '', dueDate: null as string | null });
+
+async function refreshTasks(): Promise<void> {
+  if (!taskDrawer.law) return;
+  const detail = await complianceApi.law.detail(taskDrawer.law.id);
+  taskDrawer.law = detail;
+  taskDrawer.tasks = detail.tasks;
+}
+
+function addTask(): void {
+  if (!taskDrawer.law) return;
+  if (!newTask.title.trim()) {
+    toastError('请填写任务标题');
+    return;
+  }
+  const target = complianceState.laws.find(l => l.id === taskDrawer.law?.id);
+  if (!target) {
+    toastError('法规变更不存在');
+    return;
+  }
+  const task: LawRemediationTask = {
+    id: genId('LRT'),
+    title: newTask.title.trim(),
+    ownerName: newTask.ownerName.trim() || '待指派',
+    dueDate: newTask.dueDate || '',
+    status: 'TODO'
+  };
+  target.tasks.push(task);
+  addTrace(
+    traceKey('law-change', target.id),
+    '新增整改任务',
+    `${task.title}（责任人：${task.ownerName}，时限：${task.dueDate || '未指定'}）`
+  );
+  newTask.title = '';
+  newTask.ownerName = '';
+  newTask.dueDate = null;
+  toastOk('整改任务已新增（演示内存态）');
+  refreshTasks();
+}
+
+function cycleTask(t: LawRemediationTask): void {
+  if (!taskDrawer.law) return;
+  const target = complianceState.laws.find(l => l.id === taskDrawer.law?.id);
+  const task = target?.tasks.find(x => x.id === t.id);
+  if (!target || !task) return;
+  let next: LawRemediationTask['status'] = 'TODO';
+  if (task.status === 'TODO') next = 'IN_PROGRESS';
+  else if (task.status === 'IN_PROGRESS') next = 'DONE';
+  task.status = next;
+  let label = '待启动';
+  if (next === 'IN_PROGRESS') label = '进行中';
+  else if (next === 'DONE') label = '已完成';
+  addTrace(traceKey('law-change', target.id), '整改任务进度更新', `${task.title} → ${label}`);
+  toastOk(`任务状态更新为「${label}」`);
+  refreshTasks();
+}
+
+function removeTask(t: LawRemediationTask): void {
+  if (!taskDrawer.law) return;
+  const target = complianceState.laws.find(l => l.id === taskDrawer.law?.id);
+  if (!target) return;
+  const idx = target.tasks.findIndex(x => x.id === t.id);
+  if (idx >= 0) {
+    target.tasks.splice(idx, 1);
+    addTrace(traceKey('law-change', target.id), '删除整改任务', t.title);
+    toastOk('整改任务已删除');
+    refreshTasks();
+  }
+}
+
 const columns = [
   {
     title: '法规 / 变更事项',
@@ -231,11 +415,22 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 240,
+    width: 340,
+    fixed: 'right' as const,
     render: (l: LawChange) => {
       const ops = [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openMatrix(l) }, () => '影响评估矩阵'),
-        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openTasks(l) }, () => '整改任务')
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openTasks(l) }, () => '整改任务'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(l) }, () => '编辑'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openTraces(l.id) }, () => '轨迹'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeLaw(l.id, l.code) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除法规变更「${l.code}」？仅影响演示内存数据。`
+          }
+        )
       ];
       if (l.status === 'TRACKING') {
         ops.push(advanceButton({ law: l, status: 'ASSESSED', label: '标记已评估', type: 'success' }));
@@ -259,6 +454,12 @@ onMounted(load);
     title="法规变更跟踪"
     desc="监测法规发布与生效节点，按制度 / 流程 / 控制 / 合同 / 系统 / 岗位 / 培训七维开展影响评估，生成整改任务并跟踪闭环"
   >
+    <PageAiAdvice page-key="compliance/law-change" />
+    <div class="depth-btns">
+      <NButton size="small" type="primary" @click="openCreate">新增法规变更</NButton>
+      <NButton size="small" @click="exportCsvAll">导出 CSV</NButton>
+      <NButton size="small" @click="exportWordAll">导出 Word</NButton>
+    </div>
     <div v-if="err" class="err">加载失败：{{ err }}</div>
     <NSpin :show="loading">
       <div class="kpi-grid">
@@ -291,7 +492,11 @@ onMounted(load);
           :row-key="(r: LawChange) => r.id"
         >
           <template #empty>
-            <NEmpty description="暂无法规变更记录" size="small" />
+            <NEmpty description="暂无法规变更记录，可新增法规变更并跟踪影响" size="small">
+              <template #extra>
+                <NButton size="small" type="primary" @click="openCreate">新增法规变更</NButton>
+              </template>
+            </NEmpty>
           </template>
         </NDataTable>
       </PanelCard>
@@ -349,13 +554,68 @@ onMounted(load);
             </div>
             <div class="task-meta">
               <span>责任人：{{ t.ownerName }}</span>
-              <span>时限：{{ t.dueDate }}</span>
+              <span>时限：{{ t.dueDate || '未指定' }}</span>
+            </div>
+            <div class="task-ops">
+              <NButton size="tiny" type="primary" text @click="cycleTask(t)">
+                {{ t.status === 'TODO' ? '开始处理' : t.status === 'IN_PROGRESS' ? '标记完成' : '重新打开' }}
+              </NButton>
+              <NPopconfirm @positive-click="removeTask(t)">
+                <template #trigger>
+                  <NButton size="tiny" type="error" text>删除任务</NButton>
+                </template>
+                确认删除该整改任务？
+              </NPopconfirm>
             </div>
           </div>
-          <NEmpty v-if="!taskDrawer.tasks.length" description="尚未生成整改任务，请先完成影响评估矩阵。" size="small" />
+          <NEmpty
+            v-if="!taskDrawer.tasks.length"
+            description="尚未生成整改任务，可在下方手工新增，或先完成影响评估矩阵。"
+            size="small"
+          />
+        </div>
+
+        <div class="task-add">
+          <div class="sub-title">新增整改任务</div>
+          <NInput v-model:value="newTask.title" size="small" placeholder="任务标题，如：修订合同模板合规条款" />
+          <div class="task-add-row">
+            <NInput v-model:value="newTask.ownerName" size="small" placeholder="责任人" />
+            <NDatePicker
+              v-model:formatted-value="newTask.dueDate"
+              type="date"
+              value-format="yyyy-MM-dd"
+              size="small"
+              style="width: 170px"
+            />
+          </div>
+          <NButton size="small" type="primary" block @click="addTask">新增任务</NButton>
+        </div>
+
+        <div class="d-actions">
+          <NButton size="small" @click="openTraces(taskDrawer.law.id)">操作轨迹</NButton>
+          <NPopconfirm
+            @positive-click="
+              removeLaw(taskDrawer.law.id, taskDrawer.law.code);
+              taskDrawer.show = false;
+            "
+          >
+            <template #trigger>
+              <NButton size="small" type="error">删除法规变更</NButton>
+            </template>
+            确认删除该法规变更及其任务？仅影响演示内存数据。
+          </NPopconfirm>
         </div>
       </NDrawerContent>
     </NDrawer>
+
+    <DepthEditModal
+      v-model:show="modalShow"
+      :title="editing ? '编辑法规变更' : '新增法规变更'"
+      :fields="lawFields"
+      :row="editing"
+      @save="saveLaw"
+    />
+    <TraceDrawer v-model:show="traceShow" :traces="traceRows" title="法规变更操作轨迹" />
   </AuditPage>
 </template>
 
@@ -404,14 +664,6 @@ onMounted(load);
   white-space: nowrap;
   text-overflow: ellipsis;
   max-width: 420px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -516,5 +768,37 @@ onMounted(load);
   margin-top: 4px;
   font-size: 11px;
   color: var(--pv-muted);
+}
+.task-ops {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+.task-add {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 12px;
+  border: 1px dashed var(--pv-border-soft);
+  border-radius: var(--pv-radius);
+}
+.task-add-row {
+  display: flex;
+  gap: 8px;
+}
+.d-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--pv-border-soft);
+}
+.depth-btns {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
 }
 </style>

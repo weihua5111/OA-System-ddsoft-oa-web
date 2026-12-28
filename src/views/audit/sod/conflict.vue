@@ -2,9 +2,25 @@
 // 20261225-chenweihua：SoD 冲突清单（FE-W01-06）。冲突列表 + 扫描日志 + 人工复核 + 豁免（必填审批人与到期日）+ 整改清单导出；扫描进度可见。
 // 数据流：GET/POST /audit/v1/sod/conflict/**、/audit/v1/sod/scan/log、/audit/v1/sod/scan；演示态走本地内存库。
 import { computed, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NEmpty, NInput, NModal, NSelect, NSpin, NTabPane, NTabs, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NEmpty,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag
+} from 'naive-ui';
 import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import GapBConfirmButton from '../components/gap/gapB-ConfirmButton.vue';
+import { gapBToast } from '../components/gap/gapB-kit';
+import '../demo/ext/depth-advice-C03';
 import { processSodApi } from '../api/process-sod-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { ConflictQuery, SodConflict, SodScanLog } from '../types/process-sod';
@@ -30,6 +46,14 @@ const err = ref('');
 const rows = ref<SodConflict[]>([]);
 const total = ref(0);
 const logs = ref<SodScanLog[]>([]);
+
+// B 批：删除冲突记录仅作用于当前页面内存态（刷新复位，不调后端、不改扫描种子）
+function gapBDeleteConflict(c: SodConflict): void {
+  const idx = rows.value.findIndex(r => r.id === c.id);
+  if (idx >= 0) rows.value.splice(idx, 1);
+  if (typeof total.value === 'number' && total.value > 0) total.value -= 1;
+  gapBToast(`SoD 冲突「${c.ruleCode || c.id}」已删除`);
+}
 const query = reactive({
   keyword: '',
   status: null as string | null,
@@ -355,7 +379,7 @@ const conflictColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 150,
+    width: 214,
     render: (c: SodConflict) => {
       const btns: ReturnType<typeof h>[] = [];
       if (c.status === 'OPEN' || c.status === 'IGNORED') {
@@ -366,6 +390,15 @@ const conflictColumns = [
       if (c.status === 'OPEN') {
         btns.push(h(NButton, { text: true, type: 'warning', size: 'tiny', onClick: () => openWaive(c) }, () => '豁免'));
       }
+      btns.push(
+        h(GapBConfirmButton, {
+          text: '删除',
+          type: 'error',
+          size: 'tiny',
+          title: `确认删除冲突记录「${c.ruleCode || c.id}」？仅删除当前页面内存态记录，刷新后复位。`,
+          onConfirm: () => gapBDeleteConflict(c)
+        })
+      );
       return h('div', { class: 'ops' }, btns);
     }
   }
@@ -399,6 +432,7 @@ const logColumns = [
     title="SoD 冲突清单"
     desc="兼任冲突扫描结果：等级 / 状态 / 处置 / 豁免跟踪；支持人工复核、限期豁免与整改清单导出"
   >
+    <PageAiAdvice page-key="sod/conflict" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -430,7 +464,12 @@ const logColumns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-      <NButton size="small" :loading="scanning" type="warning" @click="runScan">立即扫描</NButton>
+      <NPopconfirm @positive-click="runScan">
+        <template #trigger>
+          <NButton size="small" :loading="scanning" type="warning">立即扫描</NButton>
+        </template>
+        确认按当前授权名册重新执行 SoD 兼任扫描？扫描将新增冲突记录并写入扫描日志。
+      </NPopconfirm>
       <NButton size="small" @click="exportList">导出整改清单</NButton>
     </template>
 
@@ -589,14 +628,6 @@ const logColumns = [
   border-radius: var(--pv-radius);
   padding: 16px 20px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

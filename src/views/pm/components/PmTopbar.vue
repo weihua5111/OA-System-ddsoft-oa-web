@@ -6,9 +6,11 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { pmSearchApi } from '@/service/api/pm';
 import { useThemeStore } from '@/store/modules/theme';
+import { useSidebarCollapsed } from '@/composables/use-sidebar-collapsed';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import type { PmSearchHit } from '@/types/api/pm';
 import UserAvatar from '@/layouts/modules/global-header/components/user-avatar.vue';
+import SidebarCollapseToggle from '@/components/common/sidebar-collapse-toggle.vue';
 import {
   CHANGE_STATUS_LABEL,
   ISSUE_STATUS_LABEL,
@@ -21,6 +23,8 @@ import {
 
 defineProps<{ title: string }>();
 const emit = defineEmits<{ (e: 'openTheme'): void }>();
+/** 20261228-chenweihua：与 PmSidebar 共享收起状态，按钮内联放在顶栏面包屑左侧 */
+const sideCollapsed = useSidebarCollapsed('pm');
 const modalStyle = { width: '560px', maxWidth: 'calc(100vw - 32px)' }; // 20261127-chenweihua：NModal 卡片会 teleport 到 body，宽度只能用行内 style 传给卡片，scoped CSS 命中不到
 
 const themeStore = useThemeStore();
@@ -159,6 +163,12 @@ onBeforeUnmount(() => {
 
 <template>
   <header class="pm-top">
+    <SidebarCollapseToggle
+      inline
+      :collapsed="sideCollapsed"
+      label="项目管理导航"
+      @toggle="sideCollapsed = !sideCollapsed"
+    />
     <div class="crumb">
       <span class="crumb-root">项目管理</span>
       <span class="crumb-sep">/</span>
@@ -301,6 +311,8 @@ onBeforeUnmount(() => {
 .crumb {
   display: flex;
   flex: 0 1 auto;
+  /* 20261228-chenweihua：顶栏左侧新增收起按钮后，面包屑用 auto 间距吸收剩余空间，让搜索框与右侧操作区仍靠右 */
+  margin-right: auto;
   align-items: center;
   gap: 6px;
   min-width: 0;
@@ -330,7 +342,7 @@ onBeforeUnmount(() => {
   gap: 8px;
   max-width: 320px;
   height: 32px;
-  margin-left: auto;
+  /* 20261228-chenweihua：剩余空间已由 .crumb 的 margin-right:auto 吸收，此处不能再留 auto，否则两个 auto 会平分空隙把搜索框顶偏 */
   padding: 0 8px 0 10px;
   border: 1px solid var(--pv-border);
   border-radius: var(--pv-radius);

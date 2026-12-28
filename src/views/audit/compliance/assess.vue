@@ -17,12 +17,24 @@ import {
   NTag
 } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import '../demo/ext/depth-advice-C02';
 import PanelCard from '../components/PanelCard.vue';
 import HeatmapMatrix from '../components/HeatmapMatrix.vue';
 import { complianceOpsApi } from '../api/compliance-ops-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { AssessLevel, AssessQuery, AssessStatus, ComplianceAssess } from '../demo/ext/compliance-ops';
 import type { HeatmapCell } from '../types';
+import {
+  DepthEditModal,
+  type DepthField,
+  TraceDrawer,
+  addTrace,
+  complianceOpsState,
+  traceKey,
+  useC02Depth
+} from '../demo/ext/depth-C02';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'ComplianceAssess' });
@@ -210,6 +222,11 @@ async function submitScore(): Promise<void> {
   scoreModal.saving = true;
   try {
     await complianceOpsApi.assess.saveScore(scoreModal.currentId, scoreModal.form);
+    addTrace(
+      traceKey('compliance-assess', scoreModal.currentId),
+      '录入风险评分',
+      `可能性 ${scoreModal.form.likelihood} × 影响 ${scoreModal.form.impact}，剩余风险 ${LEVEL_MAP[scoreModal.form.residualLevel].label}`
+    );
     toastOk('评分已录入');
     scoreModal.show = false;
     await Promise.all([load(), loadStats()]);
@@ -224,6 +241,7 @@ async function submitScore(): Promise<void> {
 async function review(row: ComplianceAssess): Promise<void> {
   try {
     await complianceOpsApi.assess.review(row.id);
+    addTrace(traceKey('compliance-assess', row.id), '复核通过', '评估结论经合规负责人复核');
     toastOk('评估已复核通过');
     await Promise.all([load(), loadStats()]);
     if (detail.item && detail.item.id === row.id) await openDetail(row);
@@ -235,6 +253,7 @@ async function review(row: ComplianceAssess): Promise<void> {
 async function complete(row: ComplianceAssess): Promise<void> {
   try {
     await complianceOpsApi.assess.complete(row.id);
+    addTrace(traceKey('compliance-assess', row.id), '评估完成', '评估结论归档');
     toastOk('评估已完成');
     await Promise.all([load(), loadStats()]);
     if (detail.item && detail.item.id === row.id) await openDetail(row);
@@ -249,6 +268,93 @@ function goComplianceRisk(): void {
 
 function goRiskList(): void {
   router.push('/audit/risk/list');
+}
+
+// ---------------- C02 深度：编辑/删除/导出/轨迹 ----------------
+
+const EXPORT_COLUMNS = [
+  { title: '编号', key: 'code' },
+  { title: '评估单元', key: 'unit' },
+  { title: '年度', key: 'year' },
+  { title: '一级风险域', key: 'riskDomain' },
+  { title: '可能性', key: 'likelihood' },
+  { title: '影响', key: 'impact' },
+  { title: '风险等级', format: (r: ComplianceAssess) => LEVEL_MAP[r.level].label },
+  { title: '剩余风险', format: (r: ComplianceAssess) => LEVEL_MAP[r.residualLevel].label },
+  { title: '状态', format: (r: ComplianceAssess) => STATUS_MAP[r.status].label },
+  { title: '责任人', key: 'ownerName' },
+  { title: '控制措施', key: 'controls' },
+  { title: '评估结论', key: 'conclusion' }
+];
+
+async function reloadAll(): Promise<void> {
+  await Promise.all([load(), loadStats()]);
+}
+
+const {
+  traceShow,
+  traceRows,
+  openTraces,
+  remove: removeAssess,
+  exportCsvAll,
+  exportWordAll,
+  modalShow,
+  editing,
+  openEdit
+} = useC02Depth<ComplianceAssess>({
+  entity: 'compliance-assess',
+  label: '合规风险评估',
+  stateList: complianceOpsState.assesses,
+  baseName: '合规风险评估台账',
+  wordTitle: '合规风险评估台账',
+  columns: EXPORT_COLUMNS,
+  fetchAll: () =>
+    complianceOpsApi.assess.page({
+      status: query.status,
+      level: query.level,
+      year: query.year,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
+    }),
+  reload: reloadAll
+});
+
+const editFields: DepthField[] = [
+  { key: 'unit', label: '评估单元/机构', required: true },
+  { key: 'year', label: '评估年度', type: 'number', min: 2000, max: 2099 },
+  { key: 'riskDomain', label: '一级风险域', required: true },
+  { key: 'ownerName', label: '责任人' },
+  { key: 'likelihood', label: '可能性(1-5)', type: 'number', min: 1, max: 5 },
+  { key: 'impact', label: '影响(1-5)', type: 'number', min: 1, max: 5 },
+  {
+    key: 'residualLevel',
+    label: '剩余风险等级',
+    type: 'select',
+    options: LEVEL_OPTIONS
+  },
+  { key: 'controls', label: '现有控制措施', type: 'textarea', full: true },
+  { key: 'conclusion', label: '评估结论', type: 'textarea', full: true }
+];
+
+function saveAssessEdit(form: Record<string, unknown>): void {
+  const row = editing.value;
+  if (!row) return;
+  row.unit = String(form.unit || row.unit);
+  row.year = Number(form.year || row.year);
+  row.riskDomain = String(form.riskDomain || row.riskDomain);
+  row.ownerName = String(form.ownerName || '');
+  if (form.likelihood !== undefined && form.likelihood !== null && form.likelihood !== '') {
+    row.likelihood = Number(form.likelihood);
+  }
+  if (form.impact !== undefined && form.impact !== null && form.impact !== '') row.impact = Number(form.impact);
+  row.residualLevel = (form.residualLevel as AssessLevel) || row.residualLevel;
+  row.controls = String(form.controls || '');
+  row.conclusion = String(form.conclusion || '');
+  addTrace(traceKey('compliance-assess', row.id), '编辑评估记录', `更新「${row.unit}」评估信息`);
+  toastOk('评估记录已更新（演示内存态）');
+  modalShow.value = false;
+  reloadAll();
 }
 
 const columns = [
@@ -295,10 +401,13 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 220,
+    width: 340,
+    fixed: 'right' as const,
     render: (r: ComplianceAssess) => {
       const ops = [
-        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情')
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openTraces(r.id) }, () => '轨迹')
       ];
       if (r.status !== 'DONE') {
         ops.push(
@@ -329,6 +438,16 @@ const columns = [
           )
         );
       }
+      ops.push(
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeAssess(r.id, r.code) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除评估记录「${r.code}」？仅影响演示内存数据。`
+          }
+        )
+      );
       return h('div', { class: 'ops' }, ops);
     }
   }
@@ -340,6 +459,7 @@ const columns = [
     title="合规风险评估"
     desc="按评估单元 / 机构开展年度合规风险评估：可能性 × 影响评分、风险等级、现有控制措施、剩余风险与复核闭环"
   >
+    <PageAiAdvice page-key="compliance/assess" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -373,8 +493,11 @@ const columns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportCsvAll">导出 CSV</NButton>
+      <NButton size="small" @click="exportWordAll">导出 Word</NButton>
       <NButton size="small" type="primary" @click="openCreate">发起评估</NButton>
     </template>
+
 
     <div class="stats">
       <div class="stat-card">
@@ -409,7 +532,11 @@ const columns = [
             :row-key="(r: ComplianceAssess) => r.id"
           >
             <template #empty>
-              <NEmpty description="暂无评估记录" size="small" />
+              <NEmpty description="暂无评估记录，可发起年度合规风险评估" size="small">
+                <template #extra>
+                  <NButton size="small" type="primary" @click="openCreate">发起评估</NButton>
+                </template>
+              </NEmpty>
             </template>
           </NDataTable>
 
@@ -559,12 +686,53 @@ const columns = [
             </div>
           </div>
         </div>
+
+        <div class="d-actions">
+          <NButton
+            size="small"
+            type="primary"
+            :disabled="detail.item.status === 'DONE'"
+            @click="openScore(detail.item)"
+          >
+            录入评分
+          </NButton>
+          <NButton size="small" @click="openEdit(detail.item)">编辑</NButton>
+          <NButton size="small" @click="openTraces(detail.item.id)">操作轨迹</NButton>
+          <NPopconfirm
+            @positive-click="
+              removeAssess(detail.item.id, detail.item.code);
+              detail.show = false;
+            "
+          >
+            <template #trigger>
+              <NButton size="small" type="error">删除评估</NButton>
+            </template>
+            确认删除该评估记录？仅影响演示内存数据。
+          </NPopconfirm>
+        </div>
       </NDrawerContent>
     </NDrawer>
+
+    <DepthEditModal
+      v-model:show="modalShow"
+      title="编辑评估记录"
+      :fields="editFields"
+      :row="editing"
+      @save="saveAssessEdit"
+    />
+    <TraceDrawer v-model:show="traceShow" :traces="traceRows" title="合规风险评估操作轨迹" />
   </AuditPage>
 </template>
 
 <style scoped>
+.d-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--pv-border-soft);
+}
 .err {
   padding: 12px 16px;
   border: 1px solid var(--pv-error);
@@ -615,14 +783,6 @@ const columns = [
   align-items: center;
   gap: 12px;
   margin-bottom: 12px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

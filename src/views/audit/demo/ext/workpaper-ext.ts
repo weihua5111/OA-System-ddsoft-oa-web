@@ -1454,6 +1454,31 @@ export function templateCopyVersion(id: string): string {
   return id2;
 }
 
+/** C04：编辑模板基础信息；启用中模板须复制新版本后修改，保证已生成底稿口径稳定 */
+export function templateUpdate(id: string, cmd: TemplateCmd): void {
+  const t = workpaperState.templates.find(x => x.id === id);
+  if (!t) throw new Error('AUD-WP-404 底稿模板不存在');
+  if (t.status === 'ENABLED') {
+    throw new Error('AUD-WP-409 启用中的模板不可直接修改，请使用「复制版本」生成草稿后编辑');
+  }
+  const name = (cmd.name || '').trim();
+  if (!name) throw new Error('AUD-WP-400 模板名称不能为空');
+  if (!cmd.cycle) throw new Error('AUD-WP-400 适用业务循环不能为空');
+  t.name = name;
+  t.cycle = cmd.cycle;
+  t.wpType = cmd.wpType || t.wpType;
+  t.desc = cmd.desc || '';
+}
+
+/** C04：删除从未使用的草稿模板；已使用 / 启用模板保留版本与引用轨迹 */
+export function templateRemove(id: string): void {
+  const t = workpaperState.templates.find(x => x.id === id);
+  if (!t) throw new Error('AUD-WP-404 底稿模板不存在');
+  if (t.status === 'ENABLED') throw new Error('AUD-WP-409 启用中的模板不可删除，请先停用');
+  if (t.useCount > 0) throw new Error('AUD-WP-409 该模板已被底稿引用，不可删除，可停用保留');
+  workpaperState.templates = workpaperState.templates.filter(x => x.id !== id);
+}
+
 // ---------------- 底稿 ----------------
 
 export function workpaperPage(query: {
@@ -1596,6 +1621,35 @@ export function workpaperAddRecord(id: string, content: string): void {
   w.timeline.push({ time: now(), actor: w.preparer, action: '补充审计记录', opinion: text });
 }
 
+/** C04：底稿关联证据（幂等），归档底稿禁止变更关联 */
+export function workpaperLinkEvidence(wpId: string, evidenceId: string): void {
+  const w = workpaperState.workpapers.find(x => x.id === wpId);
+  if (!w) throw new Error('AUD-WP-404 底稿不存在');
+  if (w.status === 'ARCHIVED') throw new Error('AUD-WP-409 已归档底稿不可调整证据关联');
+  const ev = workpaperState.evidences.find(e => e.id === evidenceId);
+  if (!ev) throw new Error('AUD-EVD-404 证据不存在');
+  if (w.evidenceIds.includes(evidenceId)) throw new Error('AUD-WP-409 该证据已关联，请勿重复操作');
+  w.evidenceIds.push(evidenceId);
+  w.timeline.push({ time: now(), actor: w.preparer, action: '关联审计证据', opinion: `关联证据 ${ev.code} ${ev.name}` });
+}
+
+/** C04：解除底稿与证据的关联（不删除证据本身） */
+export function workpaperUnlinkEvidence(wpId: string, evidenceId: string): void {
+  const w = workpaperState.workpapers.find(x => x.id === wpId);
+  if (!w) throw new Error('AUD-WP-404 底稿不存在');
+  if (w.status === 'ARCHIVED') throw new Error('AUD-WP-409 已归档底稿不可调整证据关联');
+  const idx = w.evidenceIds.indexOf(evidenceId);
+  if (idx < 0) throw new Error('AUD-WP-404 关联关系不存在');
+  w.evidenceIds.splice(idx, 1);
+  const ev = workpaperState.evidences.find(e => e.id === evidenceId);
+  w.timeline.push({
+    time: now(),
+    actor: w.preparer,
+    action: '解除证据关联',
+    opinion: `解除与证据 ${ev?.code || evidenceId} 的关联（证据本身保留）`
+  });
+}
+
 // ---------------- QA 复核任务 ----------------
 
 export function qaPage(query: {
@@ -1625,6 +1679,29 @@ export function qaGet(id: string): QaTask {
   const t = workpaperState.qaTasks.find(x => x.id === id);
   if (!t) throw new Error('AUD-WP-404 复核任务不存在');
   return JSON.parse(JSON.stringify(t)) as QaTask;
+}
+
+/** C04：发起 QA 复核任务（选择底稿 + 复核类型 + 复核人），默认五项检查要点 */
+export function qaCreate(cmd: { workpaperId: string; reviewType: QaReviewType; reviewer: string }): string {
+  const w = workpaperState.workpapers.find(x => x.id === cmd.workpaperId);
+  if (!w) throw new Error('AUD-WP-404 待复核底稿不存在');
+  if (!cmd.reviewer.trim()) throw new Error('AUD-WP-400 复核人不能为空');
+  const id = uid('WQA');
+  const pointLabels = ['完整性', '逻辑性', '证据充分性', '引用准确性', '格式规范'];
+  workpaperState.qaTasks.unshift({
+    id,
+    workpaperId: w.id,
+    workpaperCode: w.code,
+    reviewType: cmd.reviewType,
+    reviewer: cmd.reviewer.trim(),
+    points: pointLabels.map((label, k) => ({ key: `p${k}`, label, checked: false, note: '' })),
+    score: null,
+    conclusion: 'PASS',
+    opinion: '',
+    reviewDate: '',
+    status: 'PENDING'
+  });
+  return id;
 }
 
 export interface QaSubmitCmd {
@@ -1667,6 +1744,25 @@ export function qaReject(id: string, opinion: string): void {
   t.opinion = opinion.trim();
   t.status = 'DONE';
   t.reviewDate = dayjs().format('YYYY-MM-DD');
+}
+
+/** C04 r3：待发起（PENDING）QA 任务可编辑复核类型与复核人；进入复核后锁定 */
+export function qaUpdate(id: string, cmd: { reviewType: QaReviewType; reviewer: string }): void {
+  const t = workpaperState.qaTasks.find(x => x.id === id);
+  if (!t) throw new Error('AUD-WP-404 复核任务不存在');
+  if (t.status !== 'PENDING') throw new Error('AUD-WP-409 仅待处理 QA 任务可编辑，复核记录已留痕');
+  if (!cmd.reviewer.trim()) throw new Error('AUD-WP-400 复核人不能为空');
+  t.reviewType = cmd.reviewType;
+  t.reviewer = cmd.reviewer.trim();
+}
+
+/** C04 r3：仅待处理 QA 任务可撤销删除；已打分/通过/退回任务作为复核轨迹保留 */
+export function qaRemove(id: string): void {
+  const i = workpaperState.qaTasks.findIndex(x => x.id === id);
+  if (i < 0) throw new Error('AUD-WP-404 复核任务不存在');
+  if (workpaperState.qaTasks[i].status !== 'PENDING')
+    throw new Error('AUD-WP-409 仅待处理 QA 任务可删除，已复核任务保留检查轨迹');
+  workpaperState.qaTasks.splice(i, 1);
 }
 
 // ---------------- 借阅调阅 ----------------
@@ -1746,6 +1842,32 @@ export function borrowReturn(id: string): void {
   if (b.status !== 'APPROVED' && b.status !== 'OVERDUE') throw new Error('AUD-WP-409 仅已批准或逾期借阅单可登记归还');
   b.status = 'RETURNED';
   b.opinion = '已归还登记。';
+}
+
+/** C04 r3：待审批借阅单可由申请人修改申请要素；审批后锁定，变更需重新申请 */
+export function borrowUpdate(
+  id: string,
+  cmd: { borrower: string; dept: string; purpose: BorrowPurpose; method: BorrowMethod; deadline: string; reason: string }
+): void {
+  const b = workpaperState.borrows.find(x => x.id === id);
+  if (!b) throw new Error('AUD-WP-404 借阅单不存在');
+  if (b.status !== 'PENDING') throw new Error('AUD-WP-409 仅待审批借阅单可编辑，审批后要素锁定');
+  if (!cmd.borrower.trim()) throw new Error('AUD-WP-400 借阅人不能为空');
+  b.borrower = cmd.borrower.trim();
+  b.dept = cmd.dept.trim() || '-';
+  b.purpose = cmd.purpose;
+  b.method = cmd.method;
+  b.deadline = cmd.deadline;
+  b.opinion = cmd.reason || '';
+}
+
+/** C04 r3：仅待审批借阅单可由申请人撤回；已批准/归还单据作为调阅留痕保留 */
+export function borrowRemove(id: string): void {
+  const i = workpaperState.borrows.findIndex(x => x.id === id);
+  if (i < 0) throw new Error('AUD-WP-404 借阅单不存在');
+  if (workpaperState.borrows[i].status !== 'PENDING')
+    throw new Error('AUD-WP-409 仅待审批借阅单可撤回删除，已处理单据保留调阅轨迹');
+  workpaperState.borrows.splice(i, 1);
 }
 
 // ---------------- 审计证据 ----------------
@@ -1874,6 +1996,17 @@ export function evidenceAddAttachment(id: string, name: string): void {
   if (!file) throw new Error('AUD-EVD-400 附件文件名不能为空');
   e.attachments.push({ name: file, size: '256 KB', time: now() });
   e.chain.push({ time: now(), actor: '当前审计人员', action: '补充附件', opinion: file });
+}
+
+/** C04：移除误传附件（仅清理附件登记，证据链保留操作痕迹），归档证据锁定 */
+export function evidenceRemoveAttachment(id: string, index: number): void {
+  const e = workpaperState.evidences.find(x => x.id === id);
+  if (!e) throw new Error('AUD-EVD-404 审计证据不存在');
+  if (e.status === 'ARCHIVED') throw new Error('AUD-EVD-409 已归档证据不可调整附件');
+  const att = e.attachments[index];
+  if (!att) throw new Error('AUD-EVD-404 附件不存在');
+  e.attachments.splice(index, 1);
+  e.chain.push({ time: now(), actor: '当前审计人员', action: '移除附件', opinion: att.name });
 }
 
 // ---------------- 访谈记录 ----------------

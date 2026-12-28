@@ -49,6 +49,16 @@ export const copilotApi = {
       via(
         () => demo.suggestionReject(id, reason),
         () => http({ url: `${base}/suggestion/${id}/reject`, method: 'post', data: { reason } })
+      ),
+    create: (cmd: demo.SuggestionCreateCmd) =>
+      via(
+        () => demo.suggestionCreate(cmd),
+        () => http<AiSuggestion>({ url: `${base}/suggestion`, method: 'post', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.suggestionRemove(id),
+        () => http({ url: `${base}/suggestion/${id}`, method: 'delete' })
       )
   },
 
@@ -95,6 +105,46 @@ export const copilotApi = {
       via(
         () => demo.runEval(evalSetId),
         () => http<EvalBatch>({ url: `${base}/eval/run`, method: 'post', data: { evalSetId } })
+      ),
+    setCreate: (cmd: demo.EvalSetCmd) =>
+      via(
+        () => demo.evalSetCreate(cmd),
+        () => http<EvalSet>({ url: `${base}/eval/sets`, method: 'post', data: cmd })
+      ),
+    setUpdate: (id: string, cmd: Partial<demo.EvalSetCmd>) =>
+      via(
+        () => demo.evalSetUpdate(id, cmd),
+        () => http<EvalSet>({ url: `${base}/eval/sets/${id}`, method: 'put', data: cmd })
+      ),
+    setRemove: (id: string) =>
+      via(
+        () => demo.evalSetRemove(id),
+        () => http({ url: `${base}/eval/sets/${id}`, method: 'delete' })
+      ),
+    batchRemove: (id: string) =>
+      via(
+        () => demo.evalBatchRemove(id),
+        () => http({ url: `${base}/eval/batches/${id}`, method: 'delete' })
+      ),
+    failureCreate: (batchCode: string, cmd: demo.FailureCmd) =>
+      via(
+        () => demo.failureCreate(batchCode, cmd),
+        () => http<FailureCase>({ url: `${base}/eval/batches/${batchCode}/failures`, method: 'post', data: cmd })
+      ),
+    failureRemove: (batchCode: string, failureId: string) =>
+      via(
+        () => demo.failureRemove(batchCode, failureId),
+        () => http({ url: `${base}/eval/batches/${batchCode}/failures/${failureId}`, method: 'delete' })
+      ),
+    failureHandle: (batchCode: string, failureId: string, cmd: demo.FailureHandleCmd) =>
+      via(
+        () => demo.failureHandle(batchCode, failureId, cmd),
+        () =>
+          http<FailureCase>({
+            url: `${base}/eval/batches/${batchCode}/failures/${failureId}/handle`,
+            method: 'post',
+            data: cmd
+          })
       ),
     rerunGate: () =>
       via(

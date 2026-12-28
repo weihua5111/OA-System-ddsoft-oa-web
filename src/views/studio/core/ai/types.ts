@@ -70,7 +70,11 @@ export interface AiProviderUpsertRequest {
 
 export interface AiGeneratedNode {
   id: string;
-  type: AiNodeType;
+  /**
+   * 20261227-chenweihua（STUDIO-AI-02-B2-WP3）：
+   * 旧版大写协议名（AiNodeType）或 Catalog 规范 ComponentType（小写，如 chart/pageHeader/menu）。
+   */
+  type: AiNodeType | ComponentType;
   parentId: string | null;
   name: string;
   left: number;

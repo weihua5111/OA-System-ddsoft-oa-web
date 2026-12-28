@@ -6,10 +6,15 @@ import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
 import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import GapAToolbar from '../components/gap/GapAToolbar.vue';
+import GapAFormModal from '../components/gap/GapAFormModal.vue';
+import { gapAId, useGapAForm } from '../components/gap/gapA-kit';
 import { boardCoreApi } from '../api/board-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { PRE_REVIEW_OPINION_MAP, PRE_REVIEW_STATUS_MAP } from '../demo/ext/board-core';
 import type { PreReviewOpinion, PreReviewStatus, PreReviewTask } from '../demo/ext/board-core';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditBoardPreReview' });
@@ -46,7 +51,7 @@ async function exportCsv(): Promise<void> {
       opinion: query.opinion,
       keyword: query.keyword.trim() || undefined,
       pageNum: 1,
-      pageSize: 9999
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
     });
     if (!p.rows.length) {
       toastError('当前筛选无预审任务可导出');
@@ -285,10 +290,47 @@ async function confirmReview(): Promise<void> {
     confirmState.saving = false;
   }
 }
+// 20261227 L2-A：会前预审任务登记/删除演示内存态（预审意见流程沿用既有弹窗）
+const {
+  selectedId: gapASelectedId,
+  show: gapAShow,
+  model: gapAModel,
+  fields: gapAFields,
+  rowOptions: gapAOptions,
+  openCreate: openGapACreate,
+  submit: submitGapA,
+  removeSelected: removeGapA
+} = useGapAForm<PreReviewTask>(rows, {
+  label: '会前预审任务',
+  idPrefix: 'BR-PRE',
+  fields: [
+    { key: 'topic', label: '议题名称', required: true, span: true, placeholder: '请输入董事会议题名称' },
+    { key: 'dept', label: '提报部门' },
+    { key: 'reviewer', label: '预审人' },
+    { key: 'deadline', label: '预审截止', type: 'date' },
+    { key: 'meetingNo', label: '会议编号' }
+  ],
+  optionLabel: row => `${row.meetingNo || '未排会'} ${row.topic}`,
+  build: values =>
+    ({
+      id: gapAId('BR-PRE'),
+      topic: String(values.topic ?? ''),
+      dept: String(values.dept ?? ''),
+      reviewer: String(values.reviewer ?? ''),
+      opinion: null,
+      status: 'PENDING',
+      submittedAt: '',
+      deadline: String(values.deadline ?? ''),
+      comment: '',
+      conditions: [],
+      meetingNo: String(values.meetingNo ?? '')
+    }) as PreReviewTask
+});
 </script>
 
 <template>
   <AuditPage title="会前预审" desc="董事会议题会前预审：部门提交议题后由预审人出具通过、附条件或不通过意见及补充条件">
+    <PageAiAdvice page-key="board/pre-review" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -403,6 +445,25 @@ async function confirmReview(): Promise<void> {
             </NTag>
           </div>
         </div>
+        <template #footer>
+          <div class="drawer-foot">
+            <NButton size="small" secondary @click="exportCsv">导出预审台账（CSV）</NButton>
+            <template v-if="detail.item">
+              <NButton
+                v-if="detail.item.status === 'PENDING'"
+                size="small"
+                type="primary"
+                @click="openReview(detail.item)"
+              >
+                填写预审意见
+              </NButton>
+              <NButton v-else size="small" disabled title="预审意见提交后锁定，不可重复提交（状态机约束）">
+                已预审 · 不可重复提交
+              </NButton>
+            </template>
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
 
@@ -470,6 +531,26 @@ async function confirmReview(): Promise<void> {
         </div>
       </template>
     </NModal>
+    <!-- 20261227 L2-A：预审任务登记/删除（演示内存态，刷新复位） -->
+    <GapAToolbar
+      v-model:selected-id="gapASelectedId"
+      label="会前预审任务"
+      :options="gapAOptions"
+      :show-edit="false"
+      create-text="新增预审议题"
+      delete-text="删除议题"
+      confirm-text="确认删除选中的会前预审议题？删除后仅在当前页面内存移除，刷新页面后复位，不影响既有演示数据。"
+      @create="openGapACreate"
+      @delete="removeGapA"
+    />
+    <GapAFormModal
+      v-model:show="gapAShow"
+      title="新增会前预审议题"
+      :fields="gapAFields"
+      :model="gapAModel"
+      submit-text="登记议题"
+      @submit="submitGapA"
+    />
   </AuditPage>
 </template>
 
@@ -486,14 +567,6 @@ async function confirmReview(): Promise<void> {
   border-radius: var(--pv-radius);
   padding: 12px 16px 16px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -664,6 +737,12 @@ async function confirmReview(): Promise<void> {
 }
 .chips {
   display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.drawer-foot {
+  display: flex;
+  justify-content: flex-end;
   flex-wrap: wrap;
   gap: 8px;
 }

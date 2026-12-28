@@ -3,14 +3,31 @@
 // 检查任务列表（任务名 / 类型 / 牵头部门 / 对象 / 时间 / 状态 / 进度），类型 / 状态 / 关键词筛选 + 分页；
 // 检查发现与督办单（状态、限期、进度条）；详情抽屉；发起督办操作。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import { assuranceOpsApi } from '../api/assurance-ops-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import type { InspectionStatus, InspectionTask, InspectionType } from '../demo/ext/assurance-ops';
+import { C10TraceList, createTraceMap, exportTableCsv, fileStamp, requireFields } from '../demo/ext/depth-C10';
+import type { InspectionCmd, InspectionStatus, InspectionTask, InspectionType } from '../demo/ext/assurance-ops';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditAssuranceInspection' });
+
+const trails = createTraceMap();
 
 const TYPE_MAP: Record<InspectionType, string> = {
   SPECIAL: '专项检查',
@@ -102,10 +119,144 @@ async function openDetail(t: InspectionTask): Promise<void> {
 async function orderDone(task: InspectionTask, orderId: string): Promise<void> {
   try {
     await assuranceOpsApi.inspection.orderDone(task.id, orderId);
+    trails.push(task.id, '督办单办结', { note: orderId });
     toastOk('督办单已办结');
     await openDetail(task);
   } catch (e) {
     toastError(e);
+  }
+}
+
+async function removeOrder(task: InspectionTask, orderId: string): Promise<void> {
+  try {
+    await assuranceOpsApi.inspection.orderRemove(task.id, orderId);
+    trails.push(task.id, '删除督办单', { note: orderId });
+    toastOk('督办单已删除');
+    await openDetail(task);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+// ---------------- 检查任务维护 ----------------
+
+const taskModal = reactive({ show: false, saving: false, editingId: '', form: emptyTask() });
+
+function emptyTask(): InspectionCmd {
+  return {
+    name: '',
+    type: 'SPECIAL',
+    leadDept: '审计部',
+    target: '',
+    startDate: '',
+    endDate: '',
+    owner: '',
+    status: 'PLANNED'
+  };
+}
+
+function openTaskCreate(): void {
+  taskModal.editingId = '';
+  taskModal.form = emptyTask();
+  taskModal.show = true;
+}
+
+function openTaskEdit(t: InspectionTask): void {
+  taskModal.editingId = t.id;
+  taskModal.form = {
+    name: t.name,
+    type: t.type,
+    leadDept: t.leadDept,
+    target: t.target,
+    startDate: t.startDate,
+    endDate: t.endDate,
+    owner: t.owner,
+    status: t.status
+  };
+  taskModal.show = true;
+}
+
+async function submitTask(): Promise<void> {
+  const f = taskModal.form;
+  const msg = requireFields([
+    { label: '任务名称', value: f.name },
+    { label: '检查对象', value: f.target },
+    { label: '责任人', value: f.owner }
+  ]);
+  if (msg) {
+    toastError(msg);
+    return;
+  }
+  if (f.startDate && f.endDate && f.startDate > f.endDate) {
+    toastError('开始日期不能晚于结束日期');
+    return;
+  }
+  taskModal.saving = true;
+  try {
+    if (taskModal.editingId) {
+      await assuranceOpsApi.inspection.update(taskModal.editingId, f);
+      trails.push(taskModal.editingId, '编辑检查任务', { note: f.name });
+      toastOk('检查任务已更新');
+    } else {
+      const newId = await assuranceOpsApi.inspection.create(f);
+      trails.ensure(newId, [{ operator: '内控管理员（演示态）', action: '新增检查任务', note: f.name }]);
+      toastOk('检查任务已新增');
+    }
+    taskModal.show = false;
+    await load();
+    if (detail.item && detail.item.id === taskModal.editingId) await openDetail(detail.item);
+  } catch (e) {
+    toastError(e);
+  } finally {
+    taskModal.saving = false;
+  }
+}
+
+async function removeTask(t: InspectionTask): Promise<void> {
+  try {
+    await assuranceOpsApi.inspection.remove(t.id);
+    trails.push(t.id, '删除检查任务', { note: t.code });
+    toastOk(`任务 ${t.code} 已删除`);
+    if (detail.item?.id === t.id) detail.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function exportCsv(): Promise<void> {
+  try {
+    const page = await assuranceOpsApi.inspection.page({
+      type: query.type,
+      status: query.status,
+      keyword: query.keyword.trim(),
+      pageNum: 1,
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
+    });
+    if (!page.rows.length) {
+      toastError('当前筛选结果为空，无可导出数据');
+      return;
+    }
+    exportTableCsv(
+      `检查与督查任务-${fileStamp()}.csv`,
+      [
+        { title: '编号', key: 'code' },
+        { title: '任务名称', key: 'name' },
+        { title: '类型', render: (r: InspectionTask) => TYPE_MAP[r.type] },
+        { title: '牵头部门', key: 'leadDept' },
+        { title: '检查对象', key: 'target' },
+        { title: '开始', key: 'startDate' },
+        { title: '结束', key: 'endDate' },
+        { title: '责任人', key: 'owner' },
+        { title: '状态', render: (r: InspectionTask) => STATUS_MAP[r.status] },
+        { title: '进度(%)', key: 'progress' },
+        { title: '督办单数', render: (r: InspectionTask) => r.orders.length }
+      ],
+      page.rows
+    );
+    toastOk(`已按当前筛选导出 ${page.rows.length} 条任务（CSV）`);
+  } catch (e) {
+    toastError(e, '导出失败');
   }
 }
 
@@ -148,6 +299,7 @@ async function submitOrder(): Promise<void> {
       owner: modal.owner.trim(),
       deadline: modal.deadline
     });
+    trails.push(modal.id, '发起督办单', { note: `${modal.topic}（${modal.owner}，限期 ${modal.deadline}）` });
     toastOk('督办单已发起，督办信息已留痕');
     modal.show = false;
     await load();
@@ -205,11 +357,20 @@ const taskColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 140,
+    width: 230,
     render: (r: InspectionTask) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
-        h(NButton, { text: true, type: 'warning', size: 'tiny', onClick: () => openOrder(r) }, () => '发起督办')
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openTaskEdit(r) }, () => '编辑'),
+        h(NButton, { text: true, type: 'warning', size: 'tiny', onClick: () => openOrder(r) }, () => '督办'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeTask(r) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除检查任务 ${r.code} 及其督办单？仅作用于演示内存态。`
+          }
+        )
       ])
   }
 ];
@@ -217,6 +378,7 @@ const taskColumns = [
 
 <template>
   <AuditPage title="检查与督查" desc="专项检查、常规督查、联合检查与回头看任务进度，检查发现督办单跟踪">
+    <PageAiAdvice page-key="assurance/inspection" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -250,6 +412,8 @@ const taskColumns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportCsv">导出 CSV</NButton>
+      <NButton size="small" type="primary" @click="openTaskCreate">新增检查任务</NButton>
     </template>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
@@ -266,7 +430,9 @@ const taskColumns = [
           :row-key="r => r.id"
         >
           <template #empty>
-            <NEmpty description="暂无检查任务" size="small" />
+            <NEmpty description="暂无检查任务，可新增专项/常规/联合检查任务" size="small">
+              <NButton size="small" type="primary" @click="openTaskCreate">新增检查任务</NButton>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -312,26 +478,123 @@ const taskColumns = [
           </div>
         </div>
         <div class="d-block">
-          <label>督办单（{{ detail.item.orders.length }}）</label>
+          <div class="block-head">
+            <label>督办单（{{ detail.item.orders.length }}）</label>
+            <NButton size="tiny" type="primary" ghost @click="openOrder(detail.item!)">发起督办</NButton>
+          </div>
           <div v-if="detail.item.orders.length" class="order-list">
             <div v-for="o in detail.item.orders" :key="o.id" class="order-row">
               <div class="order-head">
-                <span>{{ o.topic }}</span>
+                <span class="flex-1">{{ o.topic }}</span>
                 <NTag size="tiny" :bordered="false" :type="ORDER_TAG[o.status]">{{ ORDER_MAP[o.status] }}</NTag>
               </div>
               <div class="sub-text">责任人：{{ o.owner }} · 限期：{{ o.deadline }}</div>
-              <NPopconfirm v-if="o.status !== 'DONE'" @positive-click="orderDone(detail.item!, o.id)">
-                <template #trigger>
-                  <NButton text type="success" size="tiny">办结</NButton>
-                </template>
-                确认该督办单已完成整改并办结？办结后状态不可回退。
-              </NPopconfirm>
+              <div class="order-ops">
+                <NPopconfirm v-if="o.status !== 'DONE'" @positive-click="orderDone(detail.item!, o.id)">
+                  <template #trigger>
+                    <NButton text type="success" size="tiny">办结</NButton>
+                  </template>
+                  确认该督办单已完成整改并办结？办结后状态不可回退。
+                </NPopconfirm>
+                <NPopconfirm @positive-click="removeOrder(detail.item!, o.id)">
+                  <template #trigger>
+                    <NButton text type="error" size="tiny">删除</NButton>
+                  </template>
+                  确认删除该督办单？
+                </NPopconfirm>
+              </div>
             </div>
           </div>
-          <div v-else><NEmpty description="暂无督办单" size="small" /></div>
+          <NEmpty v-else description="暂无督办单，可发起" size="small">
+            <NButton size="small" type="primary" @click="openOrder(detail.item!)">发起督办</NButton>
+          </NEmpty>
         </div>
+
+        <div class="d-block">
+          <label>操作轨迹（演示内存态，刷新复位）</label>
+          <C10TraceList :items="trails.map[detail.item.id] || []" />
+        </div>
+
+        <template #footer>
+          <div class="drawer-foot">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton size="small" type="primary" @click="openTaskEdit(detail.item!)">编辑任务</NButton>
+            <NButton size="small" type="warning" @click="openOrder(detail.item!)">发起督办</NButton>
+            <NPopconfirm :positive-button-props="{ type: 'error' }" @positive-click="removeTask(detail.item!)">
+              <template #trigger>
+                <NButton size="small" type="error" ghost>删除任务</NButton>
+              </template>
+              确认删除该检查任务及其督办单？仅作用于演示内存态。
+            </NPopconfirm>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
+
+    <NModal
+      v-model:show="taskModal.show"
+      preset="card"
+      :title="taskModal.editingId ? '编辑检查任务' : '新增检查任务'"
+      style="width: 640px"
+    >
+      <div class="form-grid">
+        <div class="f-row span2">
+          <label>
+            任务名称
+            <i>*</i>
+          </label>
+          <NInput v-model:value="taskModal.form.name" size="small" maxlength="80" />
+        </div>
+        <div class="f-row">
+          <label>检查类型</label>
+          <NSelect
+            v-model:value="taskModal.form.type"
+            size="small"
+            :options="(Object.keys(TYPE_MAP) as InspectionType[]).map(k => ({ label: TYPE_MAP[k], value: k }))"
+          />
+        </div>
+        <div class="f-row">
+          <label>状态</label>
+          <NSelect
+            v-model:value="taskModal.form.status"
+            size="small"
+            :options="(Object.keys(STATUS_MAP) as InspectionStatus[]).map(k => ({ label: STATUS_MAP[k], value: k }))"
+          />
+        </div>
+        <div class="f-row">
+          <label>牵头部门</label>
+          <NInput v-model:value="taskModal.form.leadDept" size="small" />
+        </div>
+        <div class="f-row">
+          <label>
+            责任人
+            <i>*</i>
+          </label>
+          <NInput v-model:value="taskModal.form.owner" size="small" />
+        </div>
+        <div class="f-row span2">
+          <label>
+            检查对象
+            <i>*</i>
+          </label>
+          <NInput v-model:value="taskModal.form.target" size="small" />
+        </div>
+        <div class="f-row">
+          <label>开始日期</label>
+          <input v-model="taskModal.form.startDate" type="date" class="date-native" />
+        </div>
+        <div class="f-row">
+          <label>结束日期</label>
+          <input v-model="taskModal.form.endDate" type="date" class="date-native" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="taskModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="taskModal.saving" @click="submitTask">保存</NButton>
+        </div>
+      </template>
+    </NModal>
 
     <NModal v-model:show="modal.show" preset="card" title="发起督办" style="width: 560px">
       <div class="form-grid">
@@ -344,13 +607,15 @@ const taskColumns = [
         </div>
         <div class="f-row">
           <label>
-            责任人<i>*</i>
+            责任人
+            <i>*</i>
           </label>
           <NInput v-model:value="modal.owner" size="small" />
         </div>
         <div class="f-row">
           <label>
-            办理截止<i>*</i>
+            办理截止
+            <i>*</i>
           </label>
           <input v-model="modal.deadline" type="date" class="date-native" />
         </div>
@@ -378,14 +643,6 @@ const taskColumns = [
   border-radius: var(--pv-radius);
   padding: 16px 20px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -651,5 +908,31 @@ const taskColumns = [
   display: flex;
   justify-content: flex-end;
   gap: 12px;
+}
+.block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.block-head label {
+  margin-bottom: 0;
+}
+.flex-1 {
+  flex: 1;
+  min-width: 0;
+}
+.order-ops {
+  display: flex;
+  gap: 12px;
+  margin-top: 4px;
+}
+.drawer-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 </style>

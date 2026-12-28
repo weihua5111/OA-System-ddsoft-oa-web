@@ -10,6 +10,7 @@ import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { type GlobalThemeOverrides, NConfigProvider } from 'naive-ui';
 import { useAppStore } from '@/store/modules/app';
+import { useSidebarCollapsed } from '@/composables/use-sidebar-collapsed';
 import { demoMode } from './demo/mode';
 import { dataEpoch, ensureCrmData, toggleCrmDemo } from './demo/source';
 import CrmSidebar from './components/CrmSidebar.vue';
@@ -27,6 +28,9 @@ const crmThemeOverrides: GlobalThemeOverrides = {
 
 const route = useRoute();
 const appStore = useAppStore();
+
+/** 20261228-chenweihua：与侧栏/顶栏共享收起状态；收起后主内容左右不留白 */
+const sideCollapsed = useSidebarCollapsed('crm');
 
 const pageTitle = computed(() => (route.meta.title as string) || '客户管理');
 
@@ -55,7 +59,7 @@ ensureCrmData();
 </script>
 
 <template>
-  <div class="crm-app page-root">
+  <div class="crm-app page-root" :class="{ 'crm-app--side-collapsed': sideCollapsed }">
     <CrmSidebar />
 
     <div class="crm-main">
@@ -178,5 +182,14 @@ ensureCrmData();
   padding-right: 0;
   /* 20261123-chenweihua：底部内边距归零，去掉内容区底部多余的 12px 留白 */
   padding-bottom: 0;
+}
+
+/* 20261228-chenweihua：侧栏收起后主内容左右贴边、无左右留白；展开态保持原样（左侧有留白、右侧无留白） */
+/* 20261228-chenweihua：侧栏收起后保留外壳默认四周边距，使左右间距与上下间距一致；仅内容区去掉额外左右内边距 */
+.crm-app--side-collapsed .crm-content {
+  margin-left: 0;
+  margin-right: 0;
+  padding-left: 0;
+  padding-right: 0;
 }
 </style>

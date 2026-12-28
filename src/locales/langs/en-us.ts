@@ -1,4 +1,6 @@
 const local: App.I18n.Schema = {
+  price: {},
+  recruit: {},
   system: {
     title: 'ComprehensiveSystem',
     updateTitle: 'System Version Update Notification',
@@ -798,6 +800,8 @@ const local: App.I18n.Schema = {
     }
   },
   page: {
+    price: {},
+    product: {},
     system: {
       client: {
         title: 'Client List',

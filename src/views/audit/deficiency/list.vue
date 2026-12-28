@@ -5,9 +5,14 @@ import { computed, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { NButton, NDataTable, NEmpty, NInput, NInputNumber, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import GapAToolbar from '../components/gap/GapAToolbar.vue';
+import { useGapAForm } from '../components/gap/gapA-kit';
+import '../demo/ext/depth-advice-C03';
 import { defEvalExtApi } from '../api/def-eval-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { Deficiency, DeficiencyCandidate, DeficiencyCmd, DeficiencyQuery } from '../types/def-eval-ext';
+import { c03Csv } from '../demo/ext/depth-C03';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 const router = useRouter();
@@ -90,6 +95,76 @@ const query = reactive<
   pageNum: 1,
   pageSize: 10
 });
+
+/** 按当前筛选导出缺陷台账全量 CSV */
+async function exportDeficiencies(): Promise<void> {
+  try {
+    const page = await defEvalExtApi.deficiency.page({
+      keyword: query.keyword.trim() || undefined,
+      level: query.level || undefined,
+      source: query.source || undefined,
+      status: query.status || undefined,
+      orgId: query.orgId || undefined,
+      ownerName: query.ownerName || undefined,
+      overdue: query.overdue === '1' ? 1 : undefined,
+      pageNum: 1,
+      pageSize: 1000
+    });
+    const list = page.rows || [];
+    if (!list.length) {
+      toastError('当前筛选条件下没有可导出的缺陷');
+      return;
+    }
+    c03Csv(
+      '内控缺陷台账',
+      [
+        '缺陷编号',
+        '缺陷标题',
+        '组织',
+        '等级',
+        '来源',
+        '状态',
+        '评价期间',
+        '关联控制',
+        '关联风险',
+        '责任人',
+        '责任部门',
+        '整改期限',
+        '超期',
+        '升级',
+        '定级分',
+        '影响金额',
+        '认定时间',
+        '关闭时间',
+        '备注'
+      ],
+      list.map(d => [
+        d.code,
+        d.title,
+        d.orgName || '',
+        LEVEL_MAP[d.level as string] || d.level,
+        SOURCE_MAP[d.source as string] || d.source,
+        STATUS_MAP[d.status as string] || d.status,
+        d.period || '',
+        d.controlName || '',
+        d.riskName || '',
+        d.ownerName || '',
+        d.ownerDept || '',
+        d.deadline || '',
+        Number(d.isOverdue) === 1 ? '是' : '否',
+        Number(d.isEscalated) === 1 ? '是' : '否',
+        d.gradeScore ?? '',
+        d.impactAmount ?? '',
+        d.certifiedAt || '',
+        d.closedAt || '',
+        d.remark || ''
+      ])
+    );
+    toastOk(`已导出 ${list.length} 条缺陷（当前筛选全量）`);
+  } catch (e) {
+    toastError(e);
+  }
+}
 
 async function loadKpis(): Promise<void> {
   try {
@@ -434,10 +509,22 @@ const candidateColumns = [
     }
   }
 ];
+// 20261227 L2-A：缺陷台账删除入口（演示内存态；既有新增/编辑/认定/整改流程不变）
+const {
+  selectedId: gapASelectedId,
+  rowOptions: gapAOptions,
+  removeSelected: removeGapA
+} = useGapAForm<Deficiency>(rows, {
+  label: '缺陷记录',
+  idPrefix: 'DEF-LIST',
+  fields: [],
+  optionLabel: row => `${row.code} ${row.title}`
+});
 </script>
 
 <template>
   <AuditPage title="缺陷台账" desc="缺陷认定、三维定级、整改跟踪与超期升级；候选来源：控制测试与内控自评">
+    <PageAiAdvice page-key="deficiency/list" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -490,6 +577,7 @@ const candidateColumns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportDeficiencies">导出</NButton>
       <NButton size="small" @click="openCandidates">待转化候选</NButton>
       <NPopconfirm @positive-click="escalateAll">
         <template #trigger><NButton size="small" type="warning">到期升级扫描</NButton></template>
@@ -671,6 +759,17 @@ const candidateColumns = [
         </NDataTable>
       </NSpin>
     </NModal>
+    <!-- 20261227 L2-A：缺陷删除（演示内存态，刷新复位） -->
+    <GapAToolbar
+      v-model:selected-id="gapASelectedId"
+      label="缺陷台账"
+      :options="gapAOptions"
+      :show-create="false"
+      :show-edit="false"
+      delete-text="删除缺陷"
+      confirm-text="确认删除选中的缺陷记录？删除后仅在当前页面内存移除，刷新页面后复位，不影响既有缺陷认定、整改与验证数据。"
+      @delete="removeGapA"
+    />
   </AuditPage>
 </template>
 
@@ -713,14 +812,6 @@ const candidateColumns = [
   border-radius: var(--pv-radius);
   padding: 16px 20px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

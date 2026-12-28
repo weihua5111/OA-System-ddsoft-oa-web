@@ -5,11 +5,11 @@
  */
 
 import { request } from '@/service/request';
+import { studioWriteHeaders } from './studioWriteHeaders';
 
 type FlatResult<T> = Promise<{ data: T | null; error: unknown }>;
 
 const BASE = '/studio';
-const WRITE_HEADERS = { repeatSubmit: false, 'Cache-Control': 'no-cache' } as const;
 
 async function unwrap<T>(result: FlatResult<T>): Promise<T> {
   const { data, error } = await result;
@@ -159,7 +159,7 @@ export const studioEventHttp = {
       request({
         url: `${BASE}/event`,
         method: 'put',
-        headers: WRITE_HEADERS,
+        headers: studioWriteHeaders(),
         data
       })
     );
@@ -212,7 +212,7 @@ export const studioVariableHttp = {
       request({
         url: `${BASE}/variable`,
         method: 'put',
-        headers: WRITE_HEADERS,
+        headers: studioWriteHeaders(),
         data
       })
     );

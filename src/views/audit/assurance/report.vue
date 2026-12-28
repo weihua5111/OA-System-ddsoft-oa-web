@@ -3,12 +3,28 @@
 // 报告列表（编号 / 标题 / 期次 / 状态），状态 / 关键词筛选 + 分页；章节编辑与数据块插入；
 // 预览抽屉；提交审核 / 签发操作。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import { assuranceOpsApi } from '../api/assurance-ops-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import type { AssuranceReport, ReportStatus } from '../demo/ext/assurance-ops';
+import { exportTableCsv, fileStamp, requireFields } from '../demo/ext/depth-C10';
+import type { AssuranceReport, ReportCmd, ReportStatus } from '../demo/ext/assurance-ops';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
+import AuditTraceableMetric from '../components/AuditTraceableMetric.vue';
 
 interface TrailEntry {
   time: string;
@@ -261,6 +277,125 @@ async function submit(): Promise<void> {
   }
 }
 
+// ---------------- 报告新建 / 编辑 / 删除 / 列表导出 ----------------
+
+const reportModal = reactive({ show: false, saving: false, editingId: '', form: emptyReport() });
+
+function emptyReport(): ReportCmd {
+  return { title: '', period: '', owner: '', ownerDept: '审计部', summary: '' };
+}
+
+function openReportCreate(): void {
+  reportModal.editingId = '';
+  reportModal.form = emptyReport();
+  reportModal.show = true;
+}
+
+function openReportEdit(r: AssuranceReport): void {
+  if (r.status === 'ISSUED') {
+    toastError('已签发报告为只读台账，不可编辑');
+    return;
+  }
+  reportModal.editingId = r.id;
+  reportModal.form = { title: r.title, period: r.period, owner: r.owner, ownerDept: r.ownerDept, summary: r.summary };
+  reportModal.show = true;
+}
+
+async function submitReport(): Promise<void> {
+  const f = reportModal.form;
+  const msg = requireFields([
+    { label: '报告标题', value: f.title },
+    { label: '期次', value: f.period },
+    { label: '编制人', value: f.owner }
+  ]);
+  if (msg) {
+    toastError(msg);
+    return;
+  }
+  reportModal.saving = true;
+  try {
+    if (reportModal.editingId) {
+      await assuranceOpsApi.report.update(reportModal.editingId, f);
+      toastOk('报告已更新');
+    } else {
+      await assuranceOpsApi.report.create(f);
+      toastOk('报告已创建（草稿），可继续编排章节与数据块');
+    }
+    reportModal.show = false;
+    await load();
+    if (detail.item && detail.item.id === reportModal.editingId) await openDetail(reportModal.editingId);
+  } catch (e) {
+    toastError(e);
+  } finally {
+    reportModal.saving = false;
+  }
+}
+
+async function removeReport(r: AssuranceReport): Promise<void> {
+  try {
+    await assuranceOpsApi.report.remove(r.id);
+    toastOk(`报告 ${r.code} 已删除`);
+    if (detail.item?.id === r.id) detail.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function removeSection(r: AssuranceReport, sectionId: string): Promise<void> {
+  try {
+    await assuranceOpsApi.report.sectionRemove(r.id, sectionId);
+    toastOk('章节已删除');
+    await openDetail(r.id);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function removeBlock(r: AssuranceReport, blockId: string): Promise<void> {
+  try {
+    await assuranceOpsApi.report.blockRemove(r.id, blockId);
+    toastOk('数据块已删除');
+    await openDetail(r.id);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function exportListCsv(): Promise<void> {
+  try {
+    const page = await assuranceOpsApi.report.page({
+      status: query.status,
+      keyword: query.keyword.trim(),
+      pageNum: 1,
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
+    });
+    if (!page.rows.length) {
+      toastError('当前筛选结果为空，无可导出数据');
+      return;
+    }
+    exportTableCsv(
+      `综合监督报告台账-${fileStamp()}.csv`,
+      [
+        { title: '编号', key: 'code' },
+        { title: '标题', key: 'title' },
+        { title: '期次', key: 'period' },
+        { title: '状态', render: (r: AssuranceReport) => STATUS_MAP[r.status] },
+        { title: '编制部门', key: 'ownerDept' },
+        { title: '编制人', key: 'owner' },
+        { title: '签发时间', key: 'issuedAt' },
+        { title: '章节数', render: (r: AssuranceReport) => r.sections.length },
+        { title: '数据块数', render: (r: AssuranceReport) => r.blocks.length },
+        { title: '摘要', key: 'summary' }
+      ],
+      page.rows
+    );
+    toastOk(`已按当前筛选导出 ${page.rows.length} 份报告（CSV）`);
+  } catch (e) {
+    toastError(e, '导出失败');
+  }
+}
+
 const reportColumns = [
   { title: '编号', key: 'code', width: 120, render: (r: AssuranceReport) => h('span', { class: 'mono' }, r.code) },
   {
@@ -290,15 +425,32 @@ const reportColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 190,
+    width: 260,
     render: (r: AssuranceReport) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r.id) }, () => '预览'),
+        r.status !== 'ISSUED'
+          ? h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openReportEdit(r) }, () => '编辑')
+          : null,
         r.status === 'DRAFT'
-          ? h(NButton, { text: true, type: 'info', size: 'tiny', onClick: () => openFlow(r, 'SUBMIT') }, () => '提交审核')
+          ? h(
+              NButton,
+              { text: true, type: 'info', size: 'tiny', onClick: () => openFlow(r, 'SUBMIT') },
+              () => '提交审核'
+            )
           : null,
         r.status === 'REVIEW'
           ? h(NButton, { text: true, type: 'success', size: 'tiny', onClick: () => openFlow(r, 'ISSUE') }, () => '签发')
+          : null,
+        r.status !== 'ISSUED'
+          ? h(
+              NPopconfirm,
+              { onPositiveClick: () => removeReport(r) },
+              {
+                trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+                default: () => `确认删除报告 ${r.code}？仅作用于演示内存态。`
+              }
+            )
           : null
       ])
   }
@@ -307,6 +459,7 @@ const reportColumns = [
 
 <template>
   <AuditPage title="综合监督报告" desc="内控审计、专项检查与监督协同综合报告：章节内容、数据块与签发状态">
+    <PageAiAdvice page-key="assurance/report" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -330,9 +483,32 @@ const reportColumns = [
         <NButton size="small" type="primary" @click="search">查询</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportListCsv">导出 CSV</NButton>
+      <NButton size="small" type="primary" @click="openReportCreate">新增报告</NButton>
     </template>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
+
+    <div class="trace-strip">
+      <AuditTraceableMetric
+        label="监督报告总数"
+        :value="total"
+        unit="份"
+        scope="当前状态 / 关键词筛选下综合监督报告台账条目数，取自分页 total 字段"
+        source-to="/audit/assurance/report"
+        owner="责任人（owner 字段）、责任部门（ownerDept 字段）"
+        note="按 code 与 period 可在下方报告清单逐条核对"
+      />
+      <AuditTraceableMetric
+        label="本页已签发数"
+        :value="rows.filter(r => r.status === 'ISSUED').length"
+        unit="份"
+        :scope="`当前页 ${rows.length} 份报告中 status 为 ISSUED 的数量，随分页与筛选变化`"
+        source-to="/audit/assurance/report"
+        owner="责任人（owner 字段）、责任部门（ownerDept 字段）"
+        note="签发时间见详情抽屉 issuedAt 字段"
+      />
+    </div>
 
     <div class="card">
       <NSpin :show="loading">
@@ -346,7 +522,9 @@ const reportColumns = [
           :row-key="r => r.id"
         >
           <template #empty>
-            <NEmpty description="暂无监督报告" size="small" />
+            <NEmpty description="暂无监督报告，可新建草稿并编排章节与数据块" size="small">
+              <NButton size="small" type="primary" @click="openReportCreate">新增报告</NButton>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -381,19 +559,33 @@ const reportColumns = [
           <div v-for="b in detail.item.blocks" :key="b.id" class="block-card">
             <span class="block-label">{{ b.label }}</span>
             <span class="block-value">{{ b.value }}</span>
+            <NPopconfirm v-if="detail.item.status !== 'ISSUED'" @positive-click="removeBlock(detail.item!, b.id)">
+              <template #trigger>
+                <NButton size="tiny" text type="error" class="block-del">删除</NButton>
+              </template>
+              确认删除数据块“{{ b.label }}”？
+            </NPopconfirm>
           </div>
         </div>
-        <NEmpty v-else description="暂无数据块" size="small" />
+        <NEmpty v-else description="暂无数据块，可点击下方“插入数据块”" size="small" />
 
         <div class="d-block">
           <label>章节（{{ detail.item.sections.length }}）</label>
           <div v-if="detail.item.sections.length" class="section-list">
             <div v-for="s in detail.item.sections" :key="s.id" class="section-row">
-              <div class="section-title">{{ s.title }}</div>
+              <div class="section-title">
+                <span class="flex-1">{{ s.title }}</span>
+                <NPopconfirm v-if="detail.item.status !== 'ISSUED'" @positive-click="removeSection(detail.item!, s.id)">
+                  <template #trigger>
+                    <NButton size="tiny" text type="error">删除章节</NButton>
+                  </template>
+                  确认删除章节“{{ s.title }}”？
+                </NPopconfirm>
+              </div>
               <p>{{ s.content || '—' }}</p>
             </div>
           </div>
-          <NEmpty v-else description="暂无章节" size="small" />
+          <NEmpty v-else description="暂无章节，可点击下方“添加章节”" size="small" />
         </div>
 
         <div v-if="(trailMap[detail.item.id] || []).length" class="d-block">
@@ -412,34 +604,92 @@ const reportColumns = [
           </div>
         </div>
 
-        <div class="d-foot">
-          <NButton size="small" @click="exportWord(detail.item)">导出 Word</NButton>
-          <NButton size="small" @click="exportMarkdown(detail.item)">导出 Markdown</NButton>
-          <NButton size="small" :disabled="detail.item.status === 'ISSUED'" @click="openSection(detail.item)">
-            添加章节
-          </NButton>
-          <NButton size="small" :disabled="detail.item.status === 'ISSUED'" @click="openBlock(detail.item)">
-            插入数据块
-          </NButton>
-          <NButton
-            v-if="detail.item.status === 'DRAFT'"
-            size="small"
-            type="info"
-            @click="openFlow(detail.item, 'SUBMIT')"
-          >
-            提交审核
-          </NButton>
-          <NButton
-            v-if="detail.item.status === 'REVIEW'"
-            size="small"
-            type="success"
-            @click="openFlow(detail.item, 'ISSUE')"
-          >
-            签发报告
-          </NButton>
-        </div>
+        <template #footer>
+          <div class="d-foot">
+            <NButton size="small" @click="exportWord(detail.item)">导出 Word</NButton>
+            <NButton size="small" @click="exportMarkdown(detail.item)">导出 Markdown</NButton>
+            <NButton size="small" :disabled="detail.item.status === 'ISSUED'" @click="openSection(detail.item)">
+              添加章节
+            </NButton>
+            <NButton size="small" :disabled="detail.item.status === 'ISSUED'" @click="openBlock(detail.item)">
+              插入数据块
+            </NButton>
+            <NButton
+              v-if="detail.item.status === 'DRAFT'"
+              size="small"
+              type="info"
+              @click="openFlow(detail.item, 'SUBMIT')"
+            >
+              提交审核
+            </NButton>
+            <NButton
+              v-if="detail.item.status === 'REVIEW'"
+              size="small"
+              type="success"
+              @click="openFlow(detail.item, 'ISSUE')"
+            >
+              签发报告
+            </NButton>
+            <NPopconfirm
+              v-if="detail.item.status !== 'ISSUED'"
+              :positive-button-props="{ type: 'error' }"
+              @positive-click="removeReport(detail.item!)"
+            >
+              <template #trigger>
+                <NButton size="small" type="error" ghost>删除报告</NButton>
+              </template>
+              确认删除该草稿/审核中报告？仅作用于演示内存态。
+            </NPopconfirm>
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
+
+    <NModal
+      v-model:show="reportModal.show"
+      preset="card"
+      :title="reportModal.editingId ? '编辑报告信息' : '新增监督报告'"
+      style="width: 600px"
+    >
+      <div class="form-grid">
+        <div class="f-row span2">
+          <label>
+            报告标题
+            <i>*</i>
+          </label>
+          <NInput v-model:value="reportModal.form.title" size="small" maxlength="80" />
+        </div>
+        <div class="f-row">
+          <label>
+            期次
+            <i>*</i>
+          </label>
+          <NInput v-model:value="reportModal.form.period" size="small" placeholder="如 2026 年度" />
+        </div>
+        <div class="f-row">
+          <label>
+            编制人
+            <i>*</i>
+          </label>
+          <NInput v-model:value="reportModal.form.owner" size="small" />
+        </div>
+        <div class="f-row span2">
+          <label>编制部门</label>
+          <NInput v-model:value="reportModal.form.ownerDept" size="small" />
+        </div>
+        <div class="f-row span2">
+          <label>摘要</label>
+          <NInput v-model:value="reportModal.form.summary" type="textarea" size="small" :rows="3" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="reportModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="reportModal.saving" @click="submitReport">保存</NButton>
+        </div>
+      </template>
+    </NModal>
 
     <!-- 提交 / 签发确认 -->
     <NModal
@@ -459,7 +709,9 @@ const reportColumns = [
             type="textarea"
             size="small"
             :rows="4"
-            :placeholder="flowModal.action === 'ISSUE' ? '请填写签发意见，签发后报告正式生效' : '请填写提交说明，将随报告进入审核'"
+            :placeholder="
+              flowModal.action === 'ISSUE' ? '请填写签发意见，签发后报告正式生效' : '请填写提交说明，将随报告进入审核'
+            "
           />
         </div>
       </div>
@@ -516,6 +768,12 @@ const reportColumns = [
 </template>
 
 <style scoped>
+.trace-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
 .filters {
   display: flex;
   flex-wrap: wrap;
@@ -528,14 +786,6 @@ const reportColumns = [
   border-radius: var(--pv-radius);
   padding: 16px 20px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -731,10 +981,24 @@ const reportColumns = [
   border-radius: var(--pv-radius);
 }
 .section-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   font-size: 13px;
   font-weight: 600;
   color: var(--pv-text);
   margin-bottom: 6px;
+}
+.flex-1 {
+  flex: 1;
+  min-width: 0;
+}
+.block-card {
+  position: relative;
+}
+.block-del {
+  align-self: flex-start;
 }
 .section-row p {
   margin: 0;

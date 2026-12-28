@@ -8,6 +8,8 @@ import { useRouter } from 'vue-router';
 import { NButton, NInput, NSelect, NSpin, NTag } from 'naive-ui';
 import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import GapAReadonlyBadge from '../components/gap/GapAReadonlyBadge.vue';
 import { ermApi } from '../api/erm-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { PortfolioRow } from '../demo/ext/erm';
@@ -218,6 +220,13 @@ function exportReportWord(): void {
 
 <template>
   <AuditPage title="风险组合视图" desc="板块 / 业务线 / 风险类别维度的敞口、限额占用与等级分布汇总">
+    <PageAiAdvice page-key="erm/portfolio" />
+    <!-- 20261227 L2-A：只读分析视图标注，不做假表单 -->
+    <GapAReadonlyBadge
+      block
+      label="只读报表"
+      reason="本页为风险组合只读分析视图，按板块 / 业务线 / 风险类别汇总敞口、限额占用与等级分布，仅支持筛选、下钻与导出，不提供新增、编辑、删除等维护入口；页面无提交、关闭、作废等状态流转操作，故不存在二次确认场景。"
+    />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -333,6 +342,13 @@ function exportReportWord(): void {
 
           <div class="trend-bars">
             <div v-for="(h, i) in trendHeights(r.trend)" :key="i" class="trend-bar" :style="{ height: `${h}%` }" />
+          </div>
+
+          <div class="card-foot">
+            <NButton size="tiny" text type="primary" @click="jumpTo('/audit/erm/limit-monitor')">
+              查看限额监测与预警 →
+            </NButton>
+            <NButton size="tiny" text type="primary" @click="jumpTo('/audit/erm/kri')">查看 KRI 指标 →</NButton>
           </div>
         </div>
       </div>
@@ -472,6 +488,13 @@ function exportReportWord(): void {
   min-width: 4px;
   border-radius: var(--pv-radius-sm);
   background: rgb(var(--primary-color) / 0.35);
+}
+.card-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  border-top: 1px solid var(--pv-border-soft);
+  padding-top: 8px;
 }
 .empty {
   padding: 24px;

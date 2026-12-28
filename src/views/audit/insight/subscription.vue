@@ -3,12 +3,26 @@
 // 订阅配置（订阅人 / 角色 / 频次 / 内容类型开关）+ 订阅列表 + 已读未读与阅读率统计 + 一键催阅。
 // 数据出口：insightCoreApi.subscription。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NSwitch, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NSwitch,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import { insightCoreApi } from '../api/insight-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { SUB_FREQ_MAP, subRemind as demoSubRemind } from '../demo/ext/insight-core';
 import type { SubFreq, Subscription } from '../demo/ext/insight-core';
+import { downloadCsv, fileStamp } from '../demo/ext/depth-C07';
 import { getOperator } from './insight-common';
 
 defineOptions({ name: 'AuditInsightSubscription' });
@@ -93,6 +107,60 @@ async function submit(): Promise<void> {
   }
 }
 
+function toCmd(s: Subscription, enabled?: boolean) {
+  return {
+    subscriber: s.subscriber,
+    role: s.role,
+    freq: s.freq,
+    contentTypes: [...s.contentTypes],
+    enabled: enabled === undefined ? s.enabled : enabled
+  };
+}
+
+async function toggleEnabled(s: Subscription, enabled: boolean): Promise<void> {
+  try {
+    await insightCoreApi.subscription.update(s.id, toCmd(s, enabled));
+    toastOk(`已${enabled ? '启用' : '停用'}订阅：${s.subscriber}`);
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function removeSub(s: Subscription): Promise<void> {
+  try {
+    await insightCoreApi.subscription.remove(s.id);
+    toastOk(`订阅配置已删除：${s.subscriber}`);
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+function exportCsv(): void {
+  if (!rows.value.length) {
+    toastError('当前没有可导出的订阅配置');
+    return;
+  }
+  downloadCsv(
+    `分发订阅配置_${fileStamp()}.csv`,
+    ['订阅人', '角色', '频次', '内容类型', '状态', '已读', '分发总数', '阅读率(%)', '催阅次数', '最近催阅'],
+    rows.value.map(s => [
+      s.subscriber,
+      s.role,
+      SUB_FREQ_MAP[s.freq],
+      s.contentTypes.join('；'),
+      s.enabled ? '已启用' : '已停用',
+      s.read,
+      s.total,
+      readRate(s),
+      s.remindCount,
+      s.lastRemindAt || ''
+    ])
+  );
+  toastOk(`已导出 ${rows.value.length} 条订阅配置（CSV）`);
+}
+
 async function remind(s: Subscription): Promise<void> {
   try {
     // 扩展能力直连演示内存库：携带操作人，累计催阅次数并写入时间线
@@ -159,16 +227,23 @@ const columns = [
   {
     title: '状态',
     key: 'enabled',
-    width: 100,
+    width: 110,
     render: (s: Subscription) =>
-      h(NTag, { size: 'tiny', bordered: false, type: s.enabled ? 'success' : 'default' }, () =>
-        s.enabled ? '已启用' : '已停用'
-      )
+      h('div', { class: 'status-cell' }, [
+        h(NSwitch, {
+          size: 'small',
+          value: s.enabled,
+          'onUpdate:value': (v: boolean) => toggleEnabled(s, v)
+        }),
+        h(NTag, { size: 'tiny', bordered: false, type: s.enabled ? 'success' : 'default' }, () =>
+          s.enabled ? '启用' : '停用'
+        )
+      ])
   },
   {
     title: '操作',
     key: 'ops',
-    width: 150,
+    width: 210,
     render: (s: Subscription) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(s) }, () => '配置'),
@@ -176,6 +251,14 @@ const columns = [
           NButton,
           { text: true, type: 'warning', size: 'tiny', disabled: s.read >= s.total, onClick: () => remind(s) },
           () => '催阅'
+        ),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeSub(s) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除「${s.subscriber}」的订阅配置？删除后不再推送。`
+          }
         )
       ])
   }
@@ -186,9 +269,11 @@ onMounted(load);
 
 <template>
   <AuditPage title="分发订阅与阅读回执" desc="审计要情与通报的订阅配置、阅读回执统计与未读催阅">
+    <PageAiAdvice page-key="insight/subscription" />
     <template #actions>
       <NInput v-model:value="operator" size="small" class="operator-input" placeholder="操作人" />
       <NButton size="small" @click="openCreate">新增订阅</NButton>
+      <NButton size="small" @click="exportCsv">导出 CSV</NButton>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
@@ -232,7 +317,11 @@ onMounted(load);
           :row-key="(s: Subscription) => s.id"
         >
           <template #empty>
-            <NEmpty description="暂无订阅配置" size="small" />
+            <NEmpty description="暂无订阅配置，可新增订阅人及推送频次" size="small">
+              <template #extra>
+                <NButton size="small" type="primary" @click="openCreate">新增订阅</NButton>
+              </template>
+            </NEmpty>
           </template>
         </NDataTable>
       </section>
@@ -317,14 +406,6 @@ onMounted(load);
   border: 1px solid var(--pv-border-soft);
   border-radius: var(--pv-radius);
 }
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
-}
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
   font-size: 12px;
@@ -384,6 +465,12 @@ onMounted(load);
   align-items: center;
   gap: 8px;
   white-space: nowrap;
+}
+.status-cell,
+.dt :deep(.status-cell) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .form-grid {
   display: grid;

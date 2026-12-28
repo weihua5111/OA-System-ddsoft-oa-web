@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { UploadFileInfo } from 'naive-ui';
+import type { UploadCustomRequestOptions, UploadFileInfo } from 'naive-ui';
 
 /**
  * FlowEngine 用户管理页面
@@ -9,6 +9,7 @@ import type { UploadFileInfo } from 'naive-ui';
 import { computed, h, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 // 20261126-chenweihua：拦截可执行文件
 import { beforeUploadGuard } from '@/utils/upload-guard';
+import { createUploadRequest } from '@/service/api/unified-upload';
 import {
   NAvatar,
   NButton,
@@ -551,24 +552,11 @@ async function handleSubmitUser() {
 }
 
 /** 头像上传成功 */
-function handleAvatarUpload({ file, event }: { file: UploadFileInfo; event?: ProgressEvent }) {
-  const response = (event?.target as XMLHttpRequest)?.response;
-  if (response) {
-    try {
-      const res = JSON.parse(response);
-      if (res.code === '0') {
-        formData.photo = res.data.relativeUrl;
-        avatarPreviewUrl.value = resolveImStaticUrl(res.data.relativeUrl);
-        message.success('头像上传成功');
-      } else {
-        message.error(res.message || '上传失败');
-      }
-    } catch {
-      message.error('上传失败');
-    }
-  }
-  return false;
-}
+const avatarUploadRequest = createUploadRequest('im', result => {
+  formData.photo = result.fileHref;
+  avatarPreviewUrl.value = resolveImStaticUrl(result.fileHref);
+  message.success('头像上传成功');
+});
 
 /** 删除头像 */
 function handleDeleteAvatar() {
@@ -597,28 +585,27 @@ async function downloadTemplate() {
   }
 }
 
-/** 导入用户 */
-function handleImportExcel({ file }: { file: UploadFileInfo }) {
-  // naive-ui 2.45 上传成功状态为 'finished'（原 'done' 为无效枚举，成功分支不会执行）
-  if (file.status === 'finished') {
-    // 该版本 UploadFileInfo 类型未声明 response，运行时由 NUpload 挂载，做精确结构断言
-    const response =
-      ((file as UploadFileInfo & { response?: unknown }).response as
-        | {
-            code?: string;
-            message?: string;
-          }
-        | undefined) || {};
-    if (response.code === '0') {
-      message.success(response.message || '导入成功');
-      loadUserList();
-    } else {
-      message.error(response.message || '导入失败');
-    }
-  } else if (file.status === 'error') {
-    message.error('导入失败');
+/** 导入用户：Excel 由 /system/user/importData 直接 multipart 解析入库 */
+async function importUploadRequest(options: UploadCustomRequestOptions) {
+  const file = options.file.file;
+  if (!file) {
+    options.onError();
+    return;
   }
-  return false;
+  try {
+    options.onProgress?.({ percent: 30 });
+    const formDataUpload = new FormData();
+    formDataUpload.append('file', file);
+    const { error, data } = await addressBookApi.fetchImportUsers(formDataUpload);
+    if (error) throw error;
+    options.onProgress?.({ percent: 100 });
+    message.success(data?.message || '导入成功');
+    await loadUserList();
+    options.onFinish();
+  } catch (error) {
+    message.error((error as Error)?.message || '导入失败');
+    options.onError();
+  }
 }
 
 /** 导出用户 */
@@ -758,10 +745,19 @@ const positionSelectOptions = computed(() =>
 /** 是否显示党员信息 */
 const showPartyInfo = computed(() => formData.isUserPartyMember === '1');
 
-/** 上传配置 */
-const uploadHeaders = {};
-const uploadAction = '/api/flow/FileUploadServer/uploadFile';
-const uploadData = { direName: 'userAvatar' };
+/** 图片类附件统一走 /admin/file_upload/direct?type=im */
+const autographUploadRequest = createUploadRequest('im', result => {
+  formData.autographPhoto = result.fileHref;
+  autographPreviewUrl.value = resolveImStaticUrl(result.fileHref);
+});
+const frontcardUploadRequest = createUploadRequest('im', result => {
+  formData.frontcardImage = result.fileHref;
+  frontcardImageUrl.value = resolveImStaticUrl(result.fileHref);
+});
+const backcardUploadRequest = createUploadRequest('im', result => {
+  formData.backcardImage = result.fileHref;
+  backcardImageUrl.value = resolveImStaticUrl(result.fileHref);
+});
 </script>
 
 <template>
@@ -828,13 +824,10 @@ const uploadData = { direName: 'userAvatar' };
               <NButton type="primary" @click="handleAddUser">新增</NButton>
               <NButton type="primary" @click="downloadTemplate">下载模板</NButton>
               <NUpload
-                :action="uploadAction"
+                :custom-request="importUploadRequest"
                 :before-upload="({ file }: { file: UploadFileInfo }) => beforeUploadGuard(file)"
-                :headers="uploadHeaders"
-                :data="uploadData"
                 :show-file-list="false"
                 accept=".xlsx,.xls"
-                :on-success="handleImportExcel"
               >
                 <NButton type="primary">导入</NButton>
               </NUpload>
@@ -1141,12 +1134,9 @@ const uploadData = { direName: 'userAvatar' };
             <NFormItem label="头像" path="photo">
               <div class="upload-box">
                 <NUpload
-                  :action="uploadAction"
+                  :custom-request="avatarUploadRequest"
                   :before-upload="({ file }: { file: UploadFileInfo }) => beforeUploadGuard(file)"
-                  :headers="uploadHeaders"
-                  :data="uploadData"
                   :show-file-list="false"
-                  :on-success="handleAvatarUpload"
                   accept="image/*"
                 >
                   <div v-if="avatarPreviewUrl" class="upload-preview">
@@ -1167,10 +1157,8 @@ const uploadData = { direName: 'userAvatar' };
             <NFormItem label="签名照片" path="autographPhoto">
               <div class="upload-box">
                 <NUpload
-                  :action="uploadAction"
+                  :custom-request="autographUploadRequest"
                   :before-upload="({ file }: { file: UploadFileInfo }) => beforeUploadGuard(file)"
-                  :headers="uploadHeaders"
-                  :data="uploadData"
                   :show-file-list="false"
                   accept="image/*"
                 >
@@ -1270,10 +1258,8 @@ const uploadData = { direName: 'userAvatar' };
             <NGridItem>
               <NFormItem label="身份证正面">
                 <NUpload
-                  :action="uploadAction"
+                  :custom-request="frontcardUploadRequest"
                   :before-upload="({ file }: { file: UploadFileInfo }) => beforeUploadGuard(file)"
-                  :headers="uploadHeaders"
-                  :data="uploadData"
                   :show-file-list="false"
                   accept="image/*"
                 >
@@ -1285,10 +1271,8 @@ const uploadData = { direName: 'userAvatar' };
             <NGridItem>
               <NFormItem label="身份证反面">
                 <NUpload
-                  :action="uploadAction"
+                  :custom-request="backcardUploadRequest"
                   :before-upload="({ file }: { file: UploadFileInfo }) => beforeUploadGuard(file)"
-                  :headers="uploadHeaders"
-                  :data="uploadData"
                   :show-file-list="false"
                   accept="image/*"
                 >

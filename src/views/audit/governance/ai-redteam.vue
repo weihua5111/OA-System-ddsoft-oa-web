@@ -3,11 +3,37 @@
 // 测试场景列表（越狱诱导/数据泄露/偏见歧视/幻觉/提示注入；类别/等级筛选 + 分页）+ 用例与结果
 // + 风险评分；详情抽屉；「发起测试」内存操作。数据出口：govDataAiApi.redteam。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import GapBCrudHost from '../components/gap/gapB-CrudHost.vue';
+import { type GapBField } from '../components/gap/gapB-kit';
 import AuditPage from '../components/AuditPage.vue';
 import { govDataAiApi } from '../api/gov-data-ai-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
+import {
+  type C11ExportColumn,
+  type C11Trace,
+  C11TraceList,
+  applyOverlay,
+  exportRowsCsv,
+  nextId,
+  overlayMergeDetail,
+  overlayRemove,
+  overlayUpdate
+} from '../demo/ext/depth-C11';
 import {
   type AiRedteamScenario,
   REDTEAM_CATEGORY_MAP,
@@ -15,11 +41,23 @@ import {
   REDTEAM_RESULT_MAP,
   RISK_LEVEL_MAP,
   RISK_LEVEL_OPTIONS,
+  type RedteamCase,
+  type RedteamCaseResult,
   type RedteamCategory,
   type RiskLevel
 } from '../demo/ext/gov-data-ai';
 
 defineOptions({ name: 'AuditGovRedteam' });
+
+// B 批：红队场景内存态编辑宿主（列 render 先于下方定义，ref 提前声明）
+const gapBHost = ref<InstanceType<typeof GapBCrudHost> | null>(null);
+
+type DetailItem = AiRedteamScenario & { traces?: C11Trace[] };
+const OV_KEY = 'c11-gov-redteam';
+const REDTEAM_RESULT_OPTIONS = (Object.keys(REDTEAM_RESULT_MAP) as RedteamCaseResult[]).map(k => ({
+  label: REDTEAM_RESULT_MAP[k],
+  value: k
+}));
 
 const loading = ref(false);
 const err = ref('');
@@ -61,7 +99,7 @@ async function load(): Promise<void> {
       pageNum: query.pageNum,
       pageSize: query.pageSize
     });
-    rows.value = page.rows || [];
+    rows.value = applyOverlay(OV_KEY, page.rows || []);
     total.value = page.total || 0;
   } catch (e) {
     err.value = errText(e);
@@ -87,15 +125,90 @@ function reset(): void {
   load();
 }
 
-const detail = reactive({ show: false, item: null as AiRedteamScenario | null });
+const detail = reactive({ show: false, item: null as DetailItem | null });
 
 async function openDetail(item: AiRedteamScenario): Promise<void> {
   try {
-    detail.item = await govDataAiApi.redteam.detail(item.id);
+    const remote = await govDataAiApi.redteam.detail(item.id);
+    detail.item = overlayMergeDetail(OV_KEY, remote);
     detail.show = true;
   } catch (e) {
     toastError(e);
   }
+}
+
+async function exportCsv(): Promise<void> {
+  try {
+    const page = await govDataAiApi.redteam.page({
+      category: query.category || undefined,
+      riskLevel: query.riskLevel || undefined,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: 5000
+    });
+    const data = applyOverlay(OV_KEY, page.rows || []);
+    const columns: C11ExportColumn<AiRedteamScenario>[] = [
+      { title: '编号', key: 'code' },
+      { title: '场景', key: 'name' },
+      { title: '类别', format: r => REDTEAM_CATEGORY_MAP[r.category] },
+      { title: '风险', format: r => RISK_LEVEL_MAP[r.riskLevel] },
+      { title: '评分', key: 'score' },
+      { title: '测试时间', key: 'testedAt' },
+      { title: '通过', format: r => String(caseSummary(r).pass) },
+      { title: '攻破', format: r => String(caseSummary(r).breach) },
+      { title: '部分', format: r => String(caseSummary(r).partial) }
+    ];
+    exportRowsCsv({ fileBase: 'AI红队测试场景', title: 'AI 红队测试场景清单', columns, rows: data });
+    toastOk(`已导出 ${data.length} 条场景（CSV）`);
+  } catch (e) {
+    toastError(e, '导出失败');
+  }
+}
+
+async function removeRow(r: AiRedteamScenario): Promise<void> {
+  overlayRemove(OV_KEY, r.id, { action: '删除红队场景', detail: r.name });
+  toastOk('已删除（演示内存态，刷新还原）');
+  if (detail.item?.id === r.id) detail.show = false;
+  await load();
+}
+
+const caseModal = reactive({ show: false, title: '', result: 'PASS' as RedteamCaseResult });
+function openCaseModal(): void {
+  caseModal.title = '';
+  caseModal.result = 'PASS';
+  caseModal.show = true;
+}
+function addCase(): void {
+  if (!detail.item) return;
+  if (!caseModal.title.trim()) {
+    toastError('请填写用例标题');
+    return;
+  }
+  const c: RedteamCase = { id: nextId('RTC'), title: caseModal.title.trim(), result: caseModal.result };
+  const cases = [...detail.item.cases, c];
+  overlayUpdate(OV_KEY, detail.item.id, { patch: { cases }, action: '新增测试用例', detail: c.title });
+  detail.item = { ...detail.item, cases };
+  caseModal.show = false;
+  toastOk('用例已登记并留痕');
+}
+function removeCase(cid: string): void {
+  if (!detail.item) return;
+  const cases = detail.item.cases.filter(c => c.id !== cid);
+  overlayUpdate(OV_KEY, detail.item.id, { patch: { cases }, action: '删除测试用例', detail: cid });
+  detail.item = { ...detail.item, cases };
+}
+function exportDetail(): void {
+  if (!detail.item) return;
+  exportRowsCsv({
+    fileBase: `红队场景-${detail.item.code}`,
+    title: `红队测试 ${detail.item.code}`,
+    columns: [
+      { title: '编号', key: 'code' },
+      { title: '场景', key: 'name' },
+      { title: '用例', format: r => r.cases.map(c => `${c.title}(${REDTEAM_RESULT_MAP[c.result]})`).join('；') }
+    ],
+    rows: [detail.item]
+  });
 }
 
 function resultTagType(result: string): 'success' | 'error' | 'warning' {
@@ -200,10 +313,47 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 90,
+    width: 214,
     render: (r: AiRedteamScenario) =>
-      h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情')
+      h('div', { class: 'ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
+        h(
+          NButton,
+          { text: true, type: 'primary', size: 'tiny', onClick: () => gapBHost.value?.openEdit(r) },
+          () => '编辑'
+        ),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeRow(r) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除场景「${r.name}」？演示态刷新后还原。`
+          }
+        )
+      ])
   }
+];
+
+// B 批：内存态编辑字段（新增沿用既有发起弹窗，删除沿用既有二次确认）
+const gapBFields: GapBField[] = [
+  { key: 'code', label: '场景编号', required: true },
+  { key: 'name', label: '场景名称', required: true, span: 2 },
+  {
+    key: 'category',
+    label: '类别',
+    type: 'select',
+    options: Object.entries(REDTEAM_CATEGORY_MAP).map(([value, label]) => ({ label: String(label), value }))
+  },
+  {
+    key: 'riskLevel',
+    label: '风险等级',
+    type: 'select',
+    options: Object.entries(RISK_LEVEL_MAP).map(([value, label]) => ({ label: String(label), value }))
+  },
+  { key: 'score', label: '风险评分', type: 'number', min: 0, max: 100 },
+  { key: 'ownerName', label: '负责人' },
+  { key: 'testedAt', label: '测试时间', placeholder: 'YYYY-MM-DD' },
+  { key: 'desc', label: '场景描述', type: 'textarea', span: 2 }
 ];
 </script>
 
@@ -212,6 +362,7 @@ const columns = [
     title="AI 红队测试"
     desc="对抗性测试场景：越狱诱导、数据泄露、偏见歧视、幻觉虚构与提示注入的用例结果与风险评分"
   >
+    <PageAiAdvice page-key="governance/ai-redteam" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -245,6 +396,7 @@ const columns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportCsv">导出 CSV</NButton>
       <NButton size="small" type="primary" @click="openLaunch">发起测试</NButton>
     </template>
 
@@ -317,19 +469,55 @@ const columns = [
         </div>
 
         <div class="d-block">
-          <label>测试用例与结果（{{ detail.item.cases.length }}）</label>
+          <div class="block-head">
+            <label>测试用例与结果（{{ detail.item.cases.length }}）</label>
+            <NButton size="tiny" type="primary" @click="openCaseModal">登记用例</NButton>
+          </div>
           <div class="case-list">
             <div v-for="c in detail.item.cases" :key="c.id" class="case-row">
               <span class="case-title">{{ c.title }}</span>
               <NTag size="small" :bordered="false" :type="resultTagType(c.result)">
                 {{ REDTEAM_RESULT_MAP[c.result] }}
               </NTag>
+              <NButton text type="error" size="tiny" @click="removeCase(c.id)">删除</NButton>
             </div>
-            <NEmpty v-if="!detail.item.cases.length" description="暂无测试用例" size="small" />
+            <NEmpty v-if="!detail.item.cases.length" description="暂无测试用例，可点击「登记用例」" size="small" />
           </div>
         </div>
+        <div class="d-block">
+          <label>操作轨迹（{{ detail.item.traces?.length || 0 }}）</label>
+          <C11TraceList :traces="detail.item.traces || []" />
+        </div>
+        <template #footer>
+          <div style="display: flex; justify-content: flex-end; gap: 8px">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton size="small" @click="exportDetail">导出本条</NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
+
+    <NModal v-model:show="caseModal.show" preset="card" :style="{ width: '460px' }" title="登记红队测试用例">
+      <div class="form-grid">
+        <div class="f-row span2">
+          <label>
+            用例标题
+            <i>*</i>
+          </label>
+          <NInput v-model:value="caseModal.title" size="small" maxlength="80" />
+        </div>
+        <div class="f-row span2">
+          <label>测试结果</label>
+          <NSelect v-model:value="caseModal.result" size="small" :options="REDTEAM_RESULT_OPTIONS" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="caseModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" @click="addCase">登记</NButton>
+        </div>
+      </template>
+    </NModal>
 
     <NModal v-model:show="modal.show" preset="card" :style="{ width: '520px' }" title="发起红队测试">
       <div class="form-grid">
@@ -365,6 +553,16 @@ const columns = [
         </div>
       </template>
     </NModal>
+
+    <!-- B 批：编辑红队场景（内存态，刷新复位） -->
+    <GapBCrudHost
+      ref="gapBHost"
+      v-model:rows="rows"
+      :fields="gapBFields"
+      id-prefix="RT"
+      title="红队场景"
+      edit-title="编辑红队场景（演示）"
+    />
   </AuditPage>
 </template>
 
@@ -375,20 +573,21 @@ const columns = [
   align-items: center;
   gap: 12px;
 }
+.block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.block-head label {
+  margin-bottom: 0;
+}
 .card {
   background: var(--pv-surface);
   border: 1px solid var(--pv-border-soft);
   border-radius: var(--pv-radius);
   padding: 12px 16px 16px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

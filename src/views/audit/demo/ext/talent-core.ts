@@ -925,6 +925,100 @@ export function staffCreate(cmd: {
   return id;
 }
 
+export function staffUpdate(
+  id: string,
+  cmd: { name: string; dept: string; position: string; title: StaffTitle; major: string; trainHours: number }
+): void {
+  const s = talentCoreState.staff.find(x => x.id === id);
+  if (!s) throw new Error('AUD-TAL-404 人才档案不存在');
+  const name = (cmd.name || '').trim();
+  if (!name) throw new Error('AUD-TAL-400 姓名不能为空');
+  if (!cmd.dept?.trim()) throw new Error('AUD-TAL-400 部门不能为空');
+  const hours = Number(cmd.trainHours);
+  if (Number.isNaN(hours) || hours < 0) throw new Error('AUD-TAL-400 年度培训学时须为不小于 0 的数字');
+  s.name = name;
+  s.dept = cmd.dept.trim();
+  s.position = cmd.position?.trim() || s.position;
+  s.title = cmd.title || s.title;
+  s.major = cmd.major?.trim() || s.major;
+  s.trainHours = hours;
+}
+
+export function staffRemove(id: string): void {
+  const idx = talentCoreState.staff.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-TAL-404 人才档案不存在');
+  talentCoreState.staff.splice(idx, 1);
+}
+
+export function staffSetTrainStatus(id: string, status: TrainStatus): void {
+  const s = talentCoreState.staff.find(x => x.id === id);
+  if (!s) throw new Error('AUD-TAL-404 人才档案不存在');
+  if (!['BACKBONE', 'GROWING', 'EXPERT', 'TO_IMPROVE'].includes(status)) {
+    throw new Error('AUD-TAL-400 非法培养状态');
+  }
+  s.trainStatus = status;
+  s.career.unshift({ date: dayjs().format('YYYY-MM-DD'), event: `培养状态调整为「${TRAIN_STATUS_MAP[status]}」` });
+}
+
+export function staffTrainingSave(id: string, record: StaffTraining, index?: number): void {
+  const s = talentCoreState.staff.find(x => x.id === id);
+  if (!s) throw new Error('AUD-TAL-404 人才档案不存在');
+  if (!record.date || !record.course.trim()) throw new Error('AUD-TAL-400 培训日期与课程名称不能为空');
+  const hours = Number(record.hours);
+  if (Number.isNaN(hours) || hours < 0) throw new Error('AUD-TAL-400 培训学时须为不小于 0 的数字');
+  const row = { date: record.date, course: record.course.trim(), hours };
+  if (typeof index === 'number' && index >= 0 && index < s.training.length) {
+    s.training[index] = row;
+  } else {
+    s.training.unshift(row);
+    s.trainHours += hours;
+  }
+}
+
+export function staffTrainingRemove(id: string, index: number): void {
+  const s = talentCoreState.staff.find(x => x.id === id);
+  if (!s) throw new Error('AUD-TAL-404 人才档案不存在');
+  if (index < 0 || index >= s.training.length) throw new Error('AUD-TAL-404 培训记录不存在');
+  const [removed] = s.training.splice(index, 1);
+  s.trainHours = Math.max(0, s.trainHours - removed.hours);
+}
+
+export function staffCertSave(id: string, cert: StaffCert, index?: number): void {
+  const s = talentCoreState.staff.find(x => x.id === id);
+  if (!s) throw new Error('AUD-TAL-404 人才档案不存在');
+  if (!cert.name.trim() || !cert.issuedAt) throw new Error('AUD-TAL-400 证书名称与取得日期不能为空');
+  const row: StaffCert = {
+    name: cert.name.trim(),
+    issuer: cert.issuer.trim() || '未知发证机构',
+    issuedAt: cert.issuedAt,
+    validUntil: cert.validUntil || '长期有效'
+  };
+  if (typeof index === 'number' && index >= 0 && index < s.certs.length) s.certs[index] = row;
+  else s.certs.unshift(row);
+}
+
+export function staffCertRemove(id: string, index: number): void {
+  const s = talentCoreState.staff.find(x => x.id === id);
+  if (!s) throw new Error('AUD-TAL-404 人才档案不存在');
+  if (index < 0 || index >= s.certs.length) throw new Error('AUD-TAL-404 证书不存在');
+  s.certs.splice(index, 1);
+}
+
+export function staffCareerAdd(id: string, event: string, date?: string): void {
+  const s = talentCoreState.staff.find(x => x.id === id);
+  if (!s) throw new Error('AUD-TAL-404 人才档案不存在');
+  const text = (event || '').trim();
+  if (!text) throw new Error('AUD-TAL-400 轨迹事件不能为空');
+  s.career.unshift({ date: date || dayjs().format('YYYY-MM-DD'), event: text });
+}
+
+export function staffCareerRemove(id: string, index: number): void {
+  const s = talentCoreState.staff.find(x => x.id === id);
+  if (!s) throw new Error('AUD-TAL-404 人才档案不存在');
+  if (index < 0 || index >= s.career.length) throw new Error('AUD-TAL-404 轨迹记录不存在');
+  s.career.splice(index, 1);
+}
+
 // ---------------- 胜任力模型 ----------------
 
 export function competencyModel(): CompetencyDim[] {
@@ -983,6 +1077,46 @@ export function competencyLaunch(staffId: string): string {
     gapItems: dims.filter(d => d.score < 70).map(d => `${d.name}维度得分偏低，建议重点补强`)
   });
   return id;
+}
+
+export function competencySaveScores(id: string, scores: number[]): void {
+  const a = talentCoreState.assessments.find(x => x.id === id);
+  if (!a) throw new Error('AUD-CMP-404 评估记录不存在');
+  if (!Array.isArray(scores) || scores.length !== MODEL_DIMS.length) {
+    throw new Error('AUD-CMP-400 维度得分数量与模型不一致');
+  }
+  const normalized = scores.map(v => Number(v));
+  if (normalized.some(v => Number.isNaN(v) || v < 0 || v > 100)) {
+    throw new Error('AUD-CMP-400 各维度得分须为 0-100 的数字');
+  }
+  a.dims = dimsFromScores(normalized);
+  a.overall = Math.round(a.dims.reduce((s, d) => s + (d.score * d.weight) / 100, 0) * 10) / 10;
+  a.matchDegree = Math.round((a.dims.reduce((s, d) => s + d.score, 0) / a.dims.length) * 10) / 10;
+  a.matchLevel = levelFromMatch(a.matchDegree);
+  a.gapItems = a.dims.filter(d => d.score < 70).map(d => `${d.name}维度得分偏低，建议重点补强`);
+}
+
+export function competencyRemove(id: string): void {
+  const idx = talentCoreState.assessments.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-CMP-404 评估记录不存在');
+  talentCoreState.assessments.splice(idx, 1);
+}
+
+export function competencyModelSave(weights: number[]): void {
+  if (!Array.isArray(weights) || weights.length !== MODEL_DIMS.length) {
+    throw new Error('AUD-CMP-400 权重数量与维度不一致');
+  }
+  const nums = weights.map(w => Number(w));
+  if (nums.some(w => Number.isNaN(w) || w < 0 || w > 100)) throw new Error('AUD-CMP-400 权重须为 0-100 的数字');
+  const sum = nums.reduce((a, b) => a + b, 0);
+  if (Math.abs(sum - 100) > 0.01) throw new Error(`AUD-CMP-400 权重合计须为 100%，当前为 ${sum}%`);
+  MODEL_DIMS.forEach((d, i) => {
+    d.weight = nums[i];
+  });
+  // 权重调整后按新权重重算存量评估综合得分
+  talentCoreState.assessments.forEach(a => {
+    a.overall = Math.round(a.dims.reduce((s, d) => s + (d.score * d.weight) / 100, 0) * 10) / 10;
+  });
 }
 
 // ---------------- 培训班次 ----------------
@@ -1049,6 +1183,7 @@ export function trainingRegister(id: string): void {
   if (c.status !== 'OPEN') throw new Error('AUD-TRN-409 仅报名中的班次可报名');
   if (c.enrolled >= c.capacity) throw new Error('AUD-TRN-409 班次报名名额已满');
   c.enrolled += 1;
+  c.students.push({ name: '当前登录用户', dept: '审计部（演示）', status: 'ENROLLED' });
 }
 
 export function trainingStart(id: string): void {
@@ -1063,6 +1198,95 @@ export function trainingFinish(id: string): void {
   if (!c) throw new Error('AUD-TRN-404 培训班次不存在');
   if (c.status !== 'RUNNING') throw new Error('AUD-TRN-409 仅进行中的班次可结班');
   c.status = 'FINISHED';
+}
+
+export function trainingCancel(id: string): void {
+  const c = talentCoreState.classes.find(x => x.id === id);
+  if (!c) throw new Error('AUD-TRN-404 培训班次不存在');
+  if (c.status !== 'OPEN') throw new Error('AUD-TRN-409 仅报名中的班次可取消');
+  c.status = 'CANCELED';
+}
+
+export function trainingUpdate(
+  id: string,
+  cmd: { name: string; type: TrainingType; instructor: string; orgDate: string; capacity: number; summary: string }
+): void {
+  const c = talentCoreState.classes.find(x => x.id === id);
+  if (!c) throw new Error('AUD-TRN-404 培训班次不存在');
+  if (c.status !== 'OPEN') throw new Error('AUD-TRN-409 仅报名中的班次可编辑，开班后请走变更流程');
+  const name = (cmd.name || '').trim();
+  if (!name) throw new Error('AUD-TRN-400 班次名称不能为空');
+  if (!cmd.orgDate?.trim()) throw new Error('AUD-TRN-400 开班时间不能为空');
+  const capacity = Number(cmd.capacity);
+  if (!Number.isInteger(capacity) || capacity <= 0) throw new Error('AUD-TRN-400 名额必须为大于 0 的整数');
+  if (capacity < c.enrolled) throw new Error(`AUD-TRN-400 名额不能小于已报名人数（${c.enrolled}）`);
+  c.name = name;
+  c.type = cmd.type;
+  c.instructor = cmd.instructor?.trim() || '待定';
+  c.orgDate = cmd.orgDate.trim();
+  c.capacity = capacity;
+  c.summary = cmd.summary?.trim() || '';
+}
+
+export function trainingRemove(id: string): void {
+  const idx = talentCoreState.classes.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-TRN-404 培训班次不存在');
+  const c = talentCoreState.classes[idx];
+  if (c.status === 'RUNNING') throw new Error('AUD-TRN-409 进行中的班次不可删除，请先结班或取消');
+  talentCoreState.classes.splice(idx, 1);
+}
+
+export function courseSave(classId: string, course: TrainingCourse, index?: number): void {
+  const c = talentCoreState.classes.find(x => x.id === classId);
+  if (!c) throw new Error('AUD-TRN-404 培训班次不存在');
+  if (!course.time?.trim() || !course.topic?.trim()) throw new Error('AUD-TRN-400 课程时间与主题不能为空');
+  if (typeof index === 'number' && index >= 0 && index < c.courses.length) {
+    c.courses[index] = {
+      time: course.time.trim(),
+      topic: course.topic.trim(),
+      teacher: course.teacher?.trim() || '待定'
+    };
+  } else {
+    c.courses.push({ time: course.time.trim(), topic: course.topic.trim(), teacher: course.teacher?.trim() || '待定' });
+  }
+}
+
+export function courseRemove(classId: string, index: number): void {
+  const c = talentCoreState.classes.find(x => x.id === classId);
+  if (!c) throw new Error('AUD-TRN-404 培训班次不存在');
+  if (index < 0 || index >= c.courses.length) throw new Error('AUD-TRN-404 课程不存在');
+  c.courses.splice(index, 1);
+}
+
+export function studentSave(classId: string, student: TrainingStudent, index?: number): void {
+  const c = talentCoreState.classes.find(x => x.id === classId);
+  if (!c) throw new Error('AUD-TRN-404 培训班次不存在');
+  if (!student.name?.trim() || !student.dept?.trim()) throw new Error('AUD-TRN-400 学员姓名与部门不能为空');
+  if (typeof index === 'number' && index >= 0 && index < c.students.length) {
+    c.students[index] = { name: student.name.trim(), dept: student.dept.trim(), status: student.status };
+    return;
+  }
+  if (c.status === 'CANCELED' || c.status === 'FINISHED') throw new Error('AUD-TRN-409 已结束/取消的班次不可登记学员');
+  if (c.enrolled >= c.capacity) throw new Error('AUD-TRN-409 班次报名名额已满');
+  c.students.push({ name: student.name.trim(), dept: student.dept.trim(), status: student.status || 'ENROLLED' });
+  c.enrolled += 1;
+}
+
+export function studentRemove(classId: string, index: number): void {
+  const c = talentCoreState.classes.find(x => x.id === classId);
+  if (!c) throw new Error('AUD-TRN-404 培训班次不存在');
+  if (index < 0 || index >= c.students.length) throw new Error('AUD-TRN-404 学员记录不存在');
+  c.students.splice(index, 1);
+  c.enrolled = Math.max(0, c.enrolled - 1);
+}
+
+export function studentSetStatus(classId: string, index: number, status: TrainingStudent['status']): void {
+  const c = talentCoreState.classes.find(x => x.id === classId);
+  if (!c) throw new Error('AUD-TRN-404 培训班次不存在');
+  const s = c.students[index];
+  if (!s) throw new Error('AUD-TRN-404 学员记录不存在');
+  if (!['ENROLLED', 'ATTENDED', 'ABSENT'].includes(status)) throw new Error('AUD-TRN-400 非法出勤状态');
+  s.status = status;
 }
 
 // ---------------- 专家库 ----------------
@@ -1123,4 +1347,72 @@ export function expertToggle(id: string): void {
   const e = talentCoreState.experts.find(x => x.id === id);
   if (!e) throw new Error('AUD-EXP-404 专家不存在');
   e.available = e.available === 'AVAILABLE' ? 'PAUSED' : 'AVAILABLE';
+}
+
+export function expertUpdate(
+  id: string,
+  cmd: { name: string; field: string; org: string; title: string; resume: string }
+): void {
+  const e = talentCoreState.experts.find(x => x.id === id);
+  if (!e) throw new Error('AUD-EXP-404 专家不存在');
+  const name = (cmd.name || '').trim();
+  if (!name) throw new Error('AUD-EXP-400 专家姓名不能为空');
+  if (!cmd.field?.trim()) throw new Error('AUD-EXP-400 专业领域不能为空');
+  e.name = name;
+  e.field = cmd.field.trim();
+  e.org = cmd.org?.trim() || '外部机构';
+  e.title = cmd.title?.trim() || '专家';
+  e.resume = cmd.resume?.trim() || e.resume;
+}
+
+export function expertRemove(id: string): void {
+  const idx = talentCoreState.experts.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-EXP-404 专家不存在');
+  talentCoreState.experts.splice(idx, 1);
+}
+
+export function expertSkillSave(id: string, skill: string, index?: number): void {
+  const e = talentCoreState.experts.find(x => x.id === id);
+  if (!e) throw new Error('AUD-EXP-404 专家不存在');
+  const value = (skill || '').trim();
+  if (!value) throw new Error('AUD-EXP-400 擅长方向不能为空');
+  if (typeof index === 'number' && index >= 0 && index < e.skills.length) {
+    e.skills[index] = value;
+  } else if (!e.skills.includes(value)) {
+    e.skills.push(value);
+  }
+}
+
+export function expertSkillRemove(id: string, index: number): void {
+  const e = talentCoreState.experts.find(x => x.id === id);
+  if (!e) throw new Error('AUD-EXP-404 专家不存在');
+  if (index < 0 || index >= e.skills.length) throw new Error('AUD-EXP-404 擅长方向不存在');
+  e.skills.splice(index, 1);
+}
+
+export function expertReviewSave(id: string, review: ExpertReview, index?: number): void {
+  const e = talentCoreState.experts.find(x => x.id === id);
+  if (!e) throw new Error('AUD-EXP-404 专家不存在');
+  if (!review.person?.trim() || !review.text?.trim()) throw new Error('AUD-EXP-400 评价人与评价内容不能为空');
+  const score = Number(review.score);
+  if (!Number.isInteger(score) || score < 1 || score > 5) throw new Error('AUD-EXP-400 评分须为 1-5 的整数');
+  const payload: ExpertReview = { person: review.person.trim(), text: review.text.trim(), score };
+  if (typeof index === 'number' && index >= 0 && index < e.reviews.length) {
+    e.reviews[index] = payload;
+  } else {
+    e.reviews.unshift(payload);
+  }
+}
+
+export function expertReviewRemove(id: string, index: number): void {
+  const e = talentCoreState.experts.find(x => x.id === id);
+  if (!e) throw new Error('AUD-EXP-404 专家不存在');
+  if (index < 0 || index >= e.reviews.length) throw new Error('AUD-EXP-404 评价不存在');
+  e.reviews.splice(index, 1);
+}
+
+export function expertProjectAdd(id: string): void {
+  const e = talentCoreState.experts.find(x => x.id === id);
+  if (!e) throw new Error('AUD-EXP-404 专家不存在');
+  e.projects += 1;
 }

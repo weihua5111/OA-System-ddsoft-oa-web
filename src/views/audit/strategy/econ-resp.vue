@@ -10,15 +10,25 @@ import {
   NDrawerContent,
   NEmpty,
   NInput,
+  NModal,
   NPopconfirm,
   NSelect,
   NSpin,
   NTag
 } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
-import { stratOpsApi } from '../api/strat-ops-ext-api';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import { c10StratOpsApi, stratOpsApi } from '../api/strat-ops-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import { type EconResp, RESP_GRADE_MAP, RESP_GRADE_OPTIONS, type RespGrade } from '../demo/ext/strat-ops';
+import { exportTableCsv, fileStamp, requireFields } from '../demo/ext/depth-C10';
+import {
+  type EconResp,
+  type EconRespCmd,
+  RESP_GRADE_MAP,
+  RESP_GRADE_OPTIONS,
+  type RespGrade
+} from '../demo/ext/strat-ops';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditStrategyEconResp' });
@@ -205,6 +215,139 @@ function scoreTrack(score: number): number {
   return Math.min(100, Math.max(0, score));
 }
 
+// ---------------- 新增 / 编辑 / 删除 / 列表导出 ----------------
+
+const formModal = reactive({ show: false, saving: false, editingId: '', form: emptyResp() });
+
+function emptyResp(): EconRespCmd {
+  return {
+    leaderName: '',
+    unit: '',
+    period: '',
+    year: new Date().getFullYear(),
+    strategyScore: 0,
+    opsScore: 0,
+    grade: 'B',
+    eval: '',
+    conclusion: ''
+  };
+}
+
+function openCreate(): void {
+  formModal.editingId = '';
+  formModal.form = emptyResp();
+  formModal.show = true;
+}
+
+function openEdit(item: EconResp): void {
+  if (item.concludedAt) {
+    toastError('已出具结论的记录为只读台账，不可编辑');
+    return;
+  }
+  formModal.editingId = item.id;
+  formModal.form = {
+    leaderName: item.leaderName,
+    unit: item.unit,
+    period: item.period,
+    year: item.year,
+    strategyScore: item.strategyScore,
+    opsScore: item.opsScore,
+    grade: item.grade,
+    eval: item.eval,
+    conclusion: item.conclusion
+  };
+  formModal.show = true;
+}
+
+async function submitForm(): Promise<void> {
+  const f = formModal.form;
+  const msg = requireFields([
+    { label: '领导人员姓名', value: f.leaderName },
+    { label: '所在单位', value: f.unit }
+  ]);
+  if (msg) {
+    toastError(msg);
+    return;
+  }
+  if (
+    Number(f.strategyScore) < 0 ||
+    Number(f.strategyScore) > 100 ||
+    Number(f.opsScore) < 0 ||
+    Number(f.opsScore) > 100
+  ) {
+    toastError('战略/经营得分必须在 0-100 之间');
+    return;
+  }
+  formModal.saving = true;
+  try {
+    if (formModal.editingId) {
+      await c10StratOpsApi.econResp.update(formModal.editingId, f);
+      toastOk('考核记录已更新，综合得分已重算');
+    } else {
+      await c10StratOpsApi.econResp.create(f);
+      toastOk('经济责任考核记录已新增');
+    }
+    formModal.show = false;
+    await load();
+    if (detail.item && detail.item.id === formModal.editingId) {
+      const fresh = rows.value.find(r => r.id === formModal.editingId);
+      if (fresh) detail.item = fresh;
+    }
+  } catch (e) {
+    toastError(e);
+  } finally {
+    formModal.saving = false;
+  }
+}
+
+async function removeResp(item: EconResp): Promise<void> {
+  try {
+    await c10StratOpsApi.econResp.remove(item.id);
+    toastOk(`考核记录 ${item.code} 已删除`);
+    if (detail.item?.id === item.id) detail.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function exportListCsv(): Promise<void> {
+  try {
+    const page = await stratOpsApi.econResp.page({
+      year: query.year || undefined,
+      grade: query.grade || undefined,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
+    });
+    if (!page.rows.length) {
+      toastError('当前筛选结果为空，无可导出数据');
+      return;
+    }
+    exportTableCsv(
+      `战略经济责任考核-${fileStamp()}.csv`,
+      [
+        { title: '编号', key: 'code' },
+        { title: '负责人', key: 'leaderName' },
+        { title: '单位', key: 'unit' },
+        { title: '任期', key: 'period' },
+        { title: '年度', key: 'year' },
+        { title: '战略得分', key: 'strategyScore' },
+        { title: '经营得分', key: 'opsScore' },
+        { title: '综合得分', key: 'totalScore' },
+        { title: '等级', render: (r: EconResp) => RESP_GRADE_MAP[r.grade] },
+        { title: '结论日期', key: 'concludedAt' },
+        { title: '综合评价', key: 'eval' },
+        { title: '结论', key: 'conclusion' }
+      ],
+      page.rows
+    );
+    toastOk(`已按当前筛选导出 ${page.rows.length} 条记录（CSV）`);
+  } catch (e) {
+    toastError(e, '导出失败');
+  }
+}
+
 const respColumns = [
   { title: '编号', key: 'code', width: 108, render: (r: EconResp) => h('span', { class: 'mono' }, r.code) },
   {
@@ -244,10 +387,13 @@ const respColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 150,
+    width: 220,
     render: (r: EconResp) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
+        r.concludedAt
+          ? null
+          : h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑'),
         r.conclusion
           ? null
           : h(
@@ -257,7 +403,15 @@ const respColumns = [
                 trigger: () => h(NButton, { text: true, type: 'warning', size: 'tiny' }, () => '生成结论'),
                 default: () => `确认生成「${r.leaderName}」任期评价结论？生成后不可重复操作。`
               }
-            )
+            ),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeResp(r) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除考核记录 ${r.code}？仅作用于演示内存态。`
+          }
+        )
       ])
   }
 ];
@@ -265,6 +419,7 @@ const respColumns = [
 
 <template>
   <AuditPage title="战略经济责任审计" desc="领导人员任期战略指标与经营指标考核、综合评价与任期责任结论生成">
+    <PageAiAdvice page-key="strategy/econ-resp" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -298,6 +453,8 @@ const respColumns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportListCsv">导出 CSV</NButton>
+      <NButton size="small" type="primary" @click="openCreate">新增考核</NButton>
     </template>
 
     <div class="kpi-row">
@@ -329,7 +486,9 @@ const respColumns = [
           :row-key="(r: EconResp) => r.id"
         >
           <template #empty>
-            <NEmpty description="暂无经济责任考核记录" size="small" />
+            <NEmpty description="暂无经济责任考核记录，可新增任期考核" size="small">
+              <NButton size="small" type="primary" @click="openCreate">新增考核</NButton>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -415,6 +574,10 @@ const respColumns = [
           <NEmpty v-else description="暂无处理轨迹" size="small" />
         </div>
         <div class="m-foot">
+          <NButton size="small" @click="detail.show = false">关闭</NButton>
+          <NButton v-if="!detail.item.concludedAt" size="small" type="primary" @click="openEdit(detail.item!)">
+            编辑
+          </NButton>
           <NButton
             v-if="detail.item.conclusion"
             size="small"
@@ -430,13 +593,105 @@ const respColumns = [
             </template>
             确认生成该任期评价结论？生成后不可重复操作。
           </NPopconfirm>
+          <NPopconfirm :positive-button-props="{ type: 'error' }" @positive-click="removeResp(detail.item!)">
+            <template #trigger>
+              <NButton size="small" type="error" ghost>删除</NButton>
+            </template>
+            确认删除该考核记录？仅作用于演示内存态。
+          </NPopconfirm>
         </div>
       </NDrawerContent>
     </NDrawer>
+
+    <NModal
+      v-model:show="formModal.show"
+      preset="card"
+      :title="formModal.editingId ? '编辑经济责任考核' : '新增经济责任考核'"
+      style="width: 640px"
+    >
+      <div class="form-grid">
+        <div class="f-row">
+          <label>
+            领导人员
+            <i>*</i>
+          </label>
+          <NInput v-model:value="formModal.form.leaderName" size="small" />
+        </div>
+        <div class="f-row">
+          <label>
+            所在单位
+            <i>*</i>
+          </label>
+          <NInput v-model:value="formModal.form.unit" size="small" />
+        </div>
+        <div class="f-row">
+          <label>任期</label>
+          <NInput v-model:value="formModal.form.period" size="small" placeholder="如 2023-2026 任期" />
+        </div>
+        <div class="f-row">
+          <label>考核年度</label>
+          <NInput v-model:number="formModal.form.year" size="small" />
+        </div>
+        <div class="f-row">
+          <label>战略得分</label>
+          <NInput v-model:number="formModal.form.strategyScore" size="small" />
+        </div>
+        <div class="f-row">
+          <label>经营得分</label>
+          <NInput v-model:number="formModal.form.opsScore" size="small" />
+        </div>
+        <div class="f-row">
+          <label>综合等级</label>
+          <NSelect v-model:value="formModal.form.grade" size="small" :options="RESP_GRADE_OPTIONS" />
+        </div>
+        <div class="f-row span2">
+          <label>综合评价</label>
+          <NInput v-model:value="formModal.form.eval" type="textarea" size="small" :rows="2" />
+        </div>
+        <div v-if="formModal.editingId" class="f-row span2">
+          <label>评价结论</label>
+          <NInput v-model:value="formModal.form.conclusion" type="textarea" size="small" :rows="2" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="formModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="formModal.saving" @click="submitForm">保存</NButton>
+        </div>
+      </template>
+    </NModal>
   </AuditPage>
 </template>
 
 <style scoped>
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.f-row {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+}
+.f-row.span2 {
+  grid-column: 1 / -1;
+}
+.f-row label {
+  color: var(--pv-text-2);
+}
+.f-row label i {
+  color: var(--pv-error);
+  font-style: normal;
+}
+.m-foot {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 .kpi-row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -487,14 +742,6 @@ const respColumns = [
   border-radius: var(--pv-radius);
   padding: 12px 16px 16px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

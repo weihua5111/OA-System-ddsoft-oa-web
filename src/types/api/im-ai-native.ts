@@ -323,6 +323,9 @@ export interface ImAiFaqAiDraftResult {
   degraded: boolean;
   model?: Record<string, unknown>;
   message?: string;
+  /** 异步生成中（后端有界等待超时）：稍后按 retryAfterMs 重试即可获取结果 */
+  pending?: boolean;
+  retryAfterMs?: number;
 }
 
 export interface ImAiRecommendItem {

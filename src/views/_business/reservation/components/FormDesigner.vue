@@ -81,6 +81,11 @@ async function load() {
     current.value = res.data ?? null;
     await nextTick();
     applyToDesigner(current.value?.formContent, current.value?.formOption);
+  } catch (e) {
+    // 20261228-chenweihua：补 catch，真实接口 reject 时不再冒出未处理异常
+    // eslint-disable-next-line no-console
+    console.error('[FormDesigner] load failed:', e);
+    current.value = null;
   } finally {
     loading.value = false;
   }
@@ -119,6 +124,10 @@ async function save() {
     } else {
       message.error(t('action', 'save_failed'));
     }
+  } catch (e) {
+    // eslint-disable-next-line no-console
+    console.error('[FormDesigner] save failed:', e);
+    message.error(t('action', 'save_failed'));
   } finally {
     saving.value = false;
   }
@@ -126,11 +135,20 @@ async function save() {
 
 async function removeForm() {
   if (!current.value?.id) return;
-  const res = await formDefApi.remove(current.value.id);
-  if (!res.error) {
-    message.success(t('action', 'deleted_tip'));
-    current.value = null;
-    applyToDesigner('[]', '{}');
+  try {
+    const res = await formDefApi.remove(current.value.id);
+    if (!res.error) {
+      message.success(t('action', 'deleted_tip'));
+      current.value = null;
+      applyToDesigner('[]', '{}');
+    } else {
+      message.error((res.error as Error).message || '删除失败');
+    }
+  } catch (e) {
+    // 20261228-chenweihua：补 try/catch，真实后端业务错误 reject 时给出提示而不是静默
+    // eslint-disable-next-line no-console
+    console.error('[FormDesigner] remove failed:', e);
+    message.error((e as Error)?.message || '删除失败');
   }
 }
 

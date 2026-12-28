@@ -2,10 +2,16 @@
 // 20261225-chenweihua：FE-W21-08 外部质量评估：评估任务列表（筛选分页）+ 发现与整改清单 + 详情抽屉 + 登记外部评估 / 录入结论。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import GapBCrudHost from '../components/gap/gapB-CrudHost.vue';
+import GapBRowOps from '../components/gap/gapB-RowOps.vue';
+import GapBConfirmButton from '../components/gap/gapB-ConfirmButton.vue';
+import { type GapBField } from '../components/gap/gapB-kit';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { qmsReviewApi } from '../api/qms-review-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { exportRowsAuto } from '../demo/ext/depth-C11';
 import {
   EQA_FINDING_LEVEL_MAP,
   EQA_FINDING_STATUS_MAP,
@@ -30,6 +36,8 @@ const err = ref('');
 const rows = ref<QmsEqa[]>([]);
 const total = ref(0);
 const detail = ref<QmsEqa | null>(null);
+// B 批：行内编辑/删除宿主（列 render 先于下方逻辑定义，ref 提前声明）
+const gapBHost = ref<InstanceType<typeof GapBCrudHost> | null>(null);
 
 const query = reactive({ keyword: '', status: null as string | null, pageNum: 1, pageSize: 8 });
 
@@ -77,7 +85,7 @@ const taskColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 150,
+    width: 252,
     render: (row: QmsEqa) => {
       const ops = [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(row) }, () => '详情')
@@ -87,7 +95,17 @@ const taskColumns = [
           h(NButton, { text: true, type: 'warning', size: 'tiny', onClick: () => openResult(row) }, () => '录入结论')
         );
       }
-      return h('div', { class: 'ops' }, ops);
+      ops.push(
+        h(GapBRowOps, {
+          row,
+          editText: '编辑',
+          deleteText: '删除',
+          confirmTitle: `确认删除外部评估记录「${row.code}」？删除仅作用于当前页面内存态，刷新后复位。`,
+          onEdit: (r: QmsEqa) => gapBHost.value?.openEdit(r),
+          onDelete: (r: QmsEqa) => gapBHost.value?.remove(r)
+        })
+      );
+      return h('div', { class: 'ops gapb-ops-cell' }, ops);
     }
   }
 ];
@@ -215,12 +233,106 @@ async function submitResult(): Promise<void> {
   }
 }
 
+const C11_TITLE_MAP = {
+  id: '编号',
+  code: '编号',
+  name: '名称',
+  title: '标题',
+  status: '状态',
+  keyword: '关键词',
+  createdAt: '创建时间',
+  updatedAt: '更新时间',
+  createTime: '创建时间',
+  ownerName: '负责人',
+  owner: '责任部门',
+  ownerDept: '归口部门',
+  desc: '说明',
+  description: '描述',
+  level: '等级',
+  type: '类型',
+  result: '结果',
+  action: '动作',
+  remark: '备注',
+  opinion: '意见',
+  conclusion: '结论',
+  score: '得分',
+  total: '综合得分',
+  year: '年度',
+  category: '分类',
+  dimension: '维度',
+  domainName: '所属领域',
+  method: '方法',
+  frequency: '频率',
+  dueDate: '截止日期',
+  finishedAt: '完成时间',
+  operator: '操作人',
+  reason: '原因',
+  measure: '整改措施',
+  deadline: '整改期限',
+  progress: '进度',
+  grade: '评级',
+  version: '版本',
+  publisher: '发布人',
+  publishedAt: '发布时间',
+  deptName: '部门',
+  projectName: '项目名称',
+  auditPeriod: '审计期间',
+  scope: '范围',
+  objective: '目标',
+  content: '内容',
+  detail: '详情',
+  sampleSize: '样本量',
+  findingCount: '发现数',
+  riskLevel: '风险等级',
+  closeOpinion: '闭环意见',
+  summary: '总结',
+  note: '备注说明',
+  value: '数值',
+  unit: '单位',
+  target: '目标值',
+  actual: '实际值',
+  trend: '趋势',
+  classify: '密级',
+  contacts: '联系方式',
+  amount: '金额'
+};
+
+// ---------------- B 批：外部评估记录内存态编辑 / 删除（刷新复位） ----------------
+
+const gapBFields: GapBField[] = [
+  { key: 'code', label: '评估编号', required: true, placeholder: '请输入编号' },
+  { key: 'firm', label: '评估机构', required: true, span: 2 },
+  { key: 'scope', label: '评估范围', type: 'textarea', span: 2 },
+  { key: 'assessor', label: '外部评估人' },
+  { key: 'period', label: '评估期间', placeholder: '2027-01-01 ~ 2027-02-28' },
+  { key: 'score', label: '得分', type: 'number', min: 0, max: 100 },
+  { key: 'grade', label: '等级', placeholder: '如 A- / B+' }
+];
+
+async function c11ExportCsv(): Promise<void> {
+  try {
+    const data = await qmsReviewApi.eqa.list({ ...query, pageNum: 1, pageSize: 5000 });
+    const list = Array.isArray(data) ? data : data.rows || [];
+    exportRowsAuto({
+      fileBase: '外部质量评估',
+      title: '外部质量评估记录',
+      rows: list as Record<string, unknown>[],
+      titleMap: C11_TITLE_MAP
+    });
+    toastOk(`已导出 ${list.length} 条记录（CSV）`);
+  } catch (e) {
+    toastError(e, '导出失败');
+  }
+}
+
 onMounted(load);
 </script>
 
 <template>
   <AuditPage title="外部质量评估" desc="外部独立机构对审计职能开展同行评估，跟踪外部发现与整改闭环情况">
+    <PageAiAdvice page-key="quality/eqa" />
     <template #actions>
+      <NButton size="small" @click="c11ExportCsv">导出 CSV</NButton>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
         <NInput
@@ -376,10 +488,27 @@ onMounted(load);
       <template #footer>
         <div class="m-foot">
           <NButton size="small" @click="resultModal.show = false">取消</NButton>
-          <NButton size="small" type="primary" @click="submitResult">提交结论</NButton>
+          <GapBConfirmButton
+            size="small"
+            type="primary"
+            text="提交结论"
+            title="确认提交外部评估结论？提交后评估状态将流转（演示内存态，刷新后复位）。"
+            @confirm="submitResult"
+          />
         </div>
       </template>
     </NModal>
+
+    <!-- B 批：编辑 / 删除外部评估记录（内存态） -->
+    <GapBCrudHost
+      ref="gapBHost"
+      v-model:rows="rows"
+      v-model:total="total"
+      :fields="gapBFields"
+      id-prefix="EQA"
+      title="外部评估记录"
+      edit-title="编辑外部评估记录（演示）"
+    />
   </AuditPage>
 </template>
 
@@ -395,14 +524,6 @@ onMounted(load);
 }
 .filter-select {
   width: 130px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -512,5 +633,11 @@ onMounted(load);
   display: flex;
   justify-content: flex-end;
   gap: 12px;
+}
+.gapb-ops-cell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
 }
 </style>

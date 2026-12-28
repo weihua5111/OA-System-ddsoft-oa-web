@@ -96,7 +96,7 @@ async function loadOptions() {
   loading.value = true;
   try {
     // 加载公司列表
-    const companyRes = await fetchCompanyList({ type: 1 });
+    const companyRes = await fetchCompanyList();
     if (companyRes.data) {
       companyOptions.value = companyRes.data.map((c: any) => ({
         label: c.name,
@@ -237,8 +237,9 @@ async function handleSubmit() {
       ...formData.value,
       // 视图 UserEditForm.onTheJob 为 string，提交时将表单数字值归一化
       onTheJob: String(formData.value.onTheJob),
-      company: { id: formData.value.companyId },
-      office: { id: formData.value.officeId },
+      post: formData.value.post ?? undefined,
+      company: { id: formData.value.companyId ?? '' },
+      office: { id: formData.value.officeId ?? '' },
       roleList: formData.value.userRoles.map(id => ({ id })),
       updateType: 'updateOne'
     };

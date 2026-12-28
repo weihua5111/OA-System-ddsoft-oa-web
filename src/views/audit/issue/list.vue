@@ -5,8 +5,22 @@
 // 新建问题、下发整改；点编号跳问题详情，点整改跟踪跳整改跟踪页。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NButton, NDataTable, NDatePicker, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDatePicker,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import AiAdvice from '../components/AiAdvice.vue';
 import { remediationApi } from '../api/remediation-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import {
@@ -17,7 +31,11 @@ import {
   severityTagType
 } from '../demo/ext/remediation-ext';
 import type { Issue, IssueCmd } from '../demo/ext/remediation-ext';
+import { batchRemoveByIds, c05Advice, downloadCsv, fileStamp } from '../demo/ext/depth-C05';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
+
+const aiAdvice = c05Advice('issue/list');
 
 // 类型适配：NInput 的 value/type 声明未覆盖 number 场景（运行时原生透传）；
 // 以下仅做模板类型收口，显示与赋值行为和原 v-model + type="number" 完全一致。
@@ -37,11 +55,15 @@ defineOptions({ name: 'AuditIssueList' });
 const router = useRouter();
 
 const loading = ref(false);
+const exporting = ref(false);
 const err = ref('');
 const rows = ref<Issue[]>([]);
+const checkedKeys = ref<string[]>([]);
+const batchDeleting = ref(false);
 const total = ref(0);
 const allUnits = ref<string[]>([]);
 const summary = reactive({ total: 0, fixing: 0, pendingAccept: 0, closed: 0, overdue: 0, completionRate: 0 });
+const detail = reactive({ show: false, item: null as Issue | null });
 
 const query = reactive({
   keyword: '',
@@ -128,6 +150,7 @@ function goRemediation(id: string): void {
 const modal = reactive({
   show: false,
   saving: false,
+  editingId: '',
   form: {
     title: '',
     source: 'AUDIT',
@@ -144,8 +167,8 @@ const modal = reactive({
   } as IssueCmd
 });
 
-function openCreate(): void {
-  modal.form = {
+function emptyForm(): IssueCmd {
+  return {
     title: '',
     source: 'AUDIT',
     unit: '',
@@ -158,6 +181,30 @@ function openCreate(): void {
     facts: '',
     basis: '',
     requirement: ''
+  };
+}
+
+function openCreate(): void {
+  modal.editingId = '';
+  modal.form = emptyForm();
+  modal.show = true;
+}
+
+function openEdit(item: Issue): void {
+  modal.editingId = item.id;
+  modal.form = {
+    title: item.title,
+    source: item.source,
+    unit: item.unit,
+    category: item.category,
+    severity: item.severity,
+    amount: item.amount,
+    owner: item.owner,
+    dept: item.dept,
+    deadline: item.deadline,
+    facts: item.facts,
+    basis: item.basis,
+    requirement: item.requirement
   };
   modal.show = true;
 }
@@ -178,10 +225,18 @@ async function submit(): Promise<void> {
   }
   modal.saving = true;
   try {
-    await remediationApi.issue.create(f);
-    toastOk('问题已登记');
-    modal.show = false;
-    await load();
+    if (modal.editingId) {
+      await remediationApi.issue.update(modal.editingId, f);
+      toastOk('问题信息已更新');
+      modal.show = false;
+      await load();
+      if (detail.item?.id === modal.editingId) await refreshDetail(modal.editingId);
+    } else {
+      await remediationApi.issue.create(f);
+      toastOk('问题已登记，可下发整改');
+      modal.show = false;
+      await load();
+    }
   } catch (e) {
     toastError(e);
   } finally {
@@ -189,17 +244,105 @@ async function submit(): Promise<void> {
   }
 }
 
-// ---------------- 下发整改 / 详情抽屉 ----------------
-
-const detail = reactive({ show: false, item: null as Issue | null });
-
-async function openDetail(item: Issue): Promise<void> {
+async function removeRow(item: Issue): Promise<void> {
   try {
-    detail.item = await remediationApi.issue.get(item.id);
-    detail.show = true;
+    await remediationApi.issue.remove(item.id);
+    toastOk(`问题 ${item.id} 已删除（含其整改措施）`);
+    checkedKeys.value = checkedKeys.value.filter(k => k !== item.id);
+    if (detail.item?.id === item.id) detail.show = false;
+    await load();
   } catch (e) {
     toastError(e);
   }
+}
+
+// 批量删除：仅 UNFIXED 问题可删，状态守卫逐条拦截并汇总提示
+async function batchRemove(): Promise<void> {
+  const ids = [...checkedKeys.value];
+  if (!ids.length) return;
+  batchDeleting.value = true;
+  try {
+    const result = await batchRemoveByIds(ids, id => remediationApi.issue.remove(id), errText);
+    checkedKeys.value = [];
+    await load();
+    if (result.failed.length) {
+      toastError(
+        `成功删除 ${result.ok} 条；${result.failed.length} 条被守卫拦截：${result.failed.map(f => `${f.id}（${f.message}）`).join('；')}`
+      );
+    } else {
+      toastOk(`已批量删除 ${result.ok} 条问题（含其整改措施）`);
+    }
+  } finally {
+    batchDeleting.value = false;
+  }
+}
+
+async function exportCsv(): Promise<void> {
+  exporting.value = true;
+  try {
+    const page = await remediationApi.issue.page({ ...query, pageNum: 1, pageSize: AUDIT_EXPORT_PAGE_SIZE });
+    const list = page.rows || [];
+    if (!list.length) {
+      toastError('当前筛选条件下没有可导出的问题');
+      return;
+    }
+    downloadCsv(
+      `审计问题整改清单-${fileStamp()}.csv`,
+      [
+        '问题编号',
+        '标题',
+        '来源',
+        '单位',
+        '类别',
+        '严重程度',
+        '金额(万元)',
+        '责任人',
+        '责任部门',
+        '整改期限',
+        '状态',
+        '进度%',
+        '逾期',
+        '追责关联'
+      ],
+      list.map(i => [
+        i.id,
+        i.title,
+        ISSUE_SOURCE_MAP[i.source] || i.source,
+        i.unit,
+        i.category,
+        ISSUE_SEVERITY_MAP[i.severity] || i.severity,
+        i.amount.toFixed(1),
+        i.owner,
+        i.dept,
+        i.deadline,
+        ISSUE_STATUS_MAP[i.status],
+        i.progress,
+        i.status === 'OVERDUE' ? '是' : '否',
+        i.accountabilityNo || ''
+      ])
+    );
+    toastOk(`已导出当前筛选全量 ${list.length} 条问题（CSV）`);
+  } catch (e) {
+    toastError(e, '导出失败');
+  } finally {
+    exporting.value = false;
+  }
+}
+
+// ---------------- 下发整改 / 详情抽屉 ----------------
+
+async function refreshDetail(id: string): Promise<void> {
+  try {
+    detail.item = await remediationApi.issue.get(id);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function openDetail(item: Issue): Promise<void> {
+  detail.item = null;
+  detail.show = true;
+  await refreshDetail(item.id);
 }
 
 async function dispatch(item: Issue): Promise<void> {
@@ -207,17 +350,20 @@ async function dispatch(item: Issue): Promise<void> {
     await remediationApi.issue.dispatch(item.id);
     toastOk('整改通知已下发');
     await load();
+    if (detail.item?.id === item.id) await refreshDetail(item.id);
   } catch (e) {
     toastError(e);
   }
 }
 
 const columns = [
+  { type: 'selection' as const },
   {
     title: '问题编号',
     key: 'id',
     width: 108,
-    render: (item: Issue) => h('button', { class: 'link mono', type: 'button', onClick: () => goDetail(item.id) }, () => item.id)
+    render: (item: Issue) =>
+      h('button', { class: 'link mono', type: 'button', onClick: () => goDetail(item.id) }, () => item.id)
   },
   { title: '问题标题', key: 'title', minWidth: 160, ellipsis: { tooltip: true } },
   { title: '来源', key: 'source', width: 90, render: (item: Issue) => ISSUE_SOURCE_MAP[item.source] || item.source },
@@ -228,17 +374,35 @@ const columns = [
     key: 'severity',
     width: 80,
     render: (item: Issue) =>
-      h(NTag, { size: 'tiny', bordered: false, type: severityTagType(item.severity) }, () => ISSUE_SEVERITY_MAP[item.severity] || item.severity)
+      h(
+        NTag,
+        { size: 'tiny', bordered: false, type: severityTagType(item.severity) },
+        () => ISSUE_SEVERITY_MAP[item.severity] || item.severity
+      )
   },
-  { title: '金额(万元)', key: 'amount', width: 90, render: (item: Issue) => h('span', { class: 'num' }, item.amount.toFixed(1)) },
+  {
+    title: '金额(万元)',
+    key: 'amount',
+    width: 90,
+    render: (item: Issue) => h('span', { class: 'num' }, item.amount.toFixed(1))
+  },
   { title: '责任人', key: 'owner', width: 80 },
-  { title: '整改期限', key: 'deadline', width: 100, render: (item: Issue) => h('span', { class: 'mono' }, item.deadline) },
+  {
+    title: '整改期限',
+    key: 'deadline',
+    width: 100,
+    render: (item: Issue) => h('span', { class: 'mono' }, item.deadline)
+  },
   {
     title: '状态',
     key: 'status',
     width: 90,
     render: (item: Issue) =>
-      h(NTag, { size: 'tiny', bordered: false, type: issueStatusTagType(item.status) }, () => ISSUE_STATUS_MAP[item.status])
+      h(
+        NTag,
+        { size: 'tiny', bordered: false, type: issueStatusTagType(item.status) },
+        () => ISSUE_STATUS_MAP[item.status]
+      )
   },
   {
     title: '进度',
@@ -253,11 +417,19 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 170,
+    width: 260,
+    fixed: 'right' as const,
     render: (item: Issue) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(item) }, () => '详情'),
-        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => goRemediation(item.id) }, () => '整改跟踪'),
+        item.status !== 'CLOSED' && item.status !== 'ACCEPTED'
+          ? h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(item) }, () => '编辑')
+          : null,
+        h(
+          NButton,
+          { text: true, type: 'primary', size: 'tiny', onClick: () => goRemediation(item.id) },
+          () => '整改跟踪'
+        ),
         item.status === 'UNFIXED'
           ? h(
               NPopconfirm,
@@ -265,6 +437,16 @@ const columns = [
               {
                 trigger: () => h(NButton, { text: true, type: 'warning', size: 'tiny' }, () => '下发整改'),
                 default: () => `确认向「${item.unit}」下发整改通知？`
+              }
+            )
+          : null,
+        item.status === 'UNFIXED'
+          ? h(
+              NPopconfirm,
+              { onPositiveClick: () => removeRow(item) },
+              {
+                trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+                default: () => `确认删除问题「${item.title}」及其整改措施？删除后演示数据不可恢复。`
               }
             )
           : null
@@ -278,6 +460,7 @@ const columns = [
     title="审计问题整改清单"
     desc="审计发现 / 内控评价 / 合规检查 / 外部监管 / 巡察问题的登记、下发、验收与销号跟踪"
   >
+    <AiAdvice v-if="aiAdvice" :advice="aiAdvice" page-key="issue/list" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -327,7 +510,16 @@ const columns = [
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
+      <NButton size="small" :loading="exporting" @click="exportCsv">导出 CSV</NButton>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NPopconfirm :disabled="!checkedKeys.length" @positive-click="batchRemove">
+        <template #trigger>
+          <NButton size="small" type="error" :loading="batchDeleting" :disabled="!checkedKeys.length">
+            批量删除{{ checkedKeys.length ? `（${checkedKeys.length}）` : '' }}
+          </NButton>
+        </template>
+        确认删除选中的 {{ checkedKeys.length }} 条问题？仅未整改（UNFIXED）记录可删，删除将级联其整改措施，且不可恢复。
+      </NPopconfirm>
       <NButton size="small" type="primary" @click="openCreate">新建问题</NButton>
     </template>
 
@@ -354,7 +546,10 @@ const columns = [
       </div>
     </div>
 
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
+    <div v-if="err" class="err">
+      加载失败：{{ err }}
+      <NButton size="tiny" type="primary" text @click="load">重试</NButton>
+    </div>
 
     <div class="card">
       <NSpin :show="loading">
@@ -366,9 +561,16 @@ const columns = [
           size="small"
           :pagination="false"
           :row-key="(item: Issue) => item.id"
+          :checked-row-keys="checkedKeys"
+          @update:checked-row-keys="(keys: Array<string | number>) => (checkedKeys = keys.map(String))"
         >
           <template #empty>
-            <NEmpty description="暂无符合条件的问题" size="small" />
+            <NEmpty description="暂无符合条件的问题" size="small">
+              <template #extra>
+                <NButton size="small" type="primary" @click="openCreate">登记问题</NButton>
+                <NButton size="small" @click="reset">清空筛选</NButton>
+              </template>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -383,8 +585,13 @@ const columns = [
       </div>
     </div>
 
-    <!-- 新建问题 -->
-    <NModal v-model:show="modal.show" preset="card" title="登记审计问题" :style="{ width: '680px' }">
+    <!-- 新建 / 编辑问题 -->
+    <NModal
+      v-model:show="modal.show"
+      preset="card"
+      :title="modal.editingId ? `编辑问题 ${modal.editingId}` : '登记审计问题'"
+      :style="{ width: '680px' }"
+    >
       <div class="form-grid">
         <div class="f-row span2">
           <label>
@@ -543,10 +750,26 @@ const columns = [
           <NEmpty v-else description="暂无处理轨迹" size="small" />
         </div>
 
-        <div class="d-actions">
-          <NButton size="small" type="primary" @click="goRemediation(detail.item.id)">进入整改跟踪</NButton>
-          <NButton size="small" @click="goDetail(detail.item.id)">查看完整详情</NButton>
-        </div>
+        <template #footer>
+          <div class="m-foot detail-foot">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton
+              v-if="detail.item.status !== 'CLOSED' && detail.item.status !== 'ACCEPTED'"
+              size="small"
+              @click="openEdit(detail.item)"
+            >
+              编辑
+            </NButton>
+            <NButton v-if="detail.item.status === 'UNFIXED'" size="small" type="warning" @click="dispatch(detail.item)">
+              下发整改
+            </NButton>
+            <NButton v-if="detail.item.status === 'UNFIXED'" size="small" type="error" @click="removeRow(detail.item)">
+              删除
+            </NButton>
+            <NButton size="small" type="primary" @click="goRemediation(detail.item.id)">进入整改跟踪</NButton>
+            <NButton size="small" @click="goDetail(detail.item.id)">完整详情页</NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
   </AuditPage>
@@ -595,14 +818,6 @@ const columns = [
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 11px;
   color: var(--pv-muted);
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -772,6 +987,9 @@ const columns = [
   display: flex;
   gap: 12px;
   margin-top: 16px;
+}
+.detail-foot {
+  flex-wrap: wrap;
 }
 .trail {
   list-style: none;

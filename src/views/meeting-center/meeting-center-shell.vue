@@ -5,6 +5,7 @@
 import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { type GlobalThemeOverrides, NConfigProvider } from 'naive-ui';
+import { useSidebarCollapsed } from '@/composables/use-sidebar-collapsed';
 import { dismissToast, toasts } from './demo/store';
 import { demoMode, setDemoMode } from './demo/mode';
 import { ensureMeetingData, reloadMeetingData } from './demo/source';
@@ -24,6 +25,10 @@ const pvThemeOverrides: GlobalThemeOverrides = {
 
 const route = useRoute();
 const router = useRouter();
+
+/** 20261228-chenweihua：与侧栏/顶栏共享收起状态；收起后主内容左右不留白 */
+const sideCollapsed = useSidebarCollapsed('meeting-center');
+
 const pageTitle = computed(() => (route.meta.title as string) || '工作台');
 
 const contentEl = ref<HTMLElement | null>(null);
@@ -50,7 +55,7 @@ ensureMeetingData();
 </script>
 
 <template>
-  <div class="mc-app page-root">
+  <div class="mc-app page-root" :class="{ 'mc-app--side-collapsed': sideCollapsed }">
     <McSidebar />
     <div class="mc-main">
       <McTopbar :title="pageTitle" :demo-mode="demoMode" @search="doSearch" @toggle-demo="onToggleDemo" />
@@ -286,5 +291,14 @@ ensureMeetingData();
 .mc-toast-leave-to {
   opacity: 0;
   transform: translateY(8px);
+}
+
+/* 20261228-chenweihua：侧栏收起后主内容左右贴边、无左右留白；展开态保持原样（左侧有留白、右侧无留白） */
+/* 20261228-chenweihua：侧栏收起后保留外壳默认四周边距，使左右间距与上下间距一致；仅内容区去掉额外左右内边距 */
+.mc-app--side-collapsed .mc-content {
+  margin-left: 0;
+  margin-right: 0;
+  padding-left: 0;
+  padding-right: 0;
 }
 </style>

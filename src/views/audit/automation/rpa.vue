@@ -22,6 +22,7 @@ import { procCoreApi } from '../api/proc-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { RpaBot, RpaLog, RpaStatus } from '../demo/ext/proc-core';
 import PageAiAdvice from '../components/PageAiAdvice.vue';
+import { DepthFormDrawer, DepthTrailTimeline, downloadCsv, useDepthTrail } from '../demo/ext/depth-C09';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditProcRpa' });
@@ -166,6 +167,106 @@ async function submitCreate(): Promise<void> {
   }
 }
 
+// ---------------- 编辑 / 删除 / 启停（页面演示内存态，刷新复位） ----------------
+
+const { trailMap, log: logTrail } = useDepthTrail();
+
+const editModal = reactive({
+  show: false,
+  saving: false,
+  id: '',
+  model: { name: '', business: '', frequency: '', owner: '', org: '', status: 'RUNNING' as RpaStatus, successRate: 100 }
+});
+const editFields = [
+  { key: 'name', label: '机器人名称', required: true },
+  { key: 'business', label: '所属业务', required: true },
+  { key: 'frequency', label: '运行频率', required: true },
+  { key: 'owner', label: '责任人', required: true },
+  { key: 'org', label: '所属单位' },
+  { key: 'successRate', label: '成功率(%)', type: 'number' as const, min: 0, max: 100 },
+  {
+    key: 'status',
+    label: '状态',
+    type: 'select' as const,
+    options: [
+      { label: '运行中', value: 'RUNNING' },
+      { label: '已停用', value: 'STOPPED' },
+      { label: '异常', value: 'ERROR' }
+    ]
+  }
+];
+
+function openEdit(b: RpaBot): void {
+  editModal.id = b.id;
+  editModal.model = {
+    name: b.name,
+    business: b.business,
+    frequency: b.frequency,
+    owner: b.owner,
+    org: b.org,
+    status: b.status,
+    successRate: b.successRate
+  };
+  editModal.show = true;
+}
+
+function submitEdit(): void {
+  const m = editModal.model;
+  if (!m.name.trim() || !m.business.trim() || !m.frequency.trim() || !m.owner.trim()) {
+    toastError('名称、业务、频率与责任人必填');
+    return;
+  }
+  const target = bots.value.find(x => x.id === editModal.id);
+  if (!target) {
+    toastError('机器人不存在或已被删除');
+    editModal.show = false;
+    return;
+  }
+  Object.assign(target, { ...m, name: m.name.trim() });
+  logTrail(target.id, '编辑机器人', target.name);
+  if (detail.bot?.id === target.id) detail.bot = target;
+  toastOk('机器人信息已更新（演示内存态）');
+  editModal.show = false;
+}
+
+function removeBot(b: RpaBot): void {
+  bots.value = bots.value.filter(x => x.id !== b.id);
+  logTrail(b.id, '删除机器人', b.name);
+  if (detail.bot?.id === b.id) detail.show = false;
+  toastOk('机器人已删除（演示内存态，刷新复位）');
+}
+
+function toggleStatus(b: RpaBot): void {
+  b.status = b.status === 'RUNNING' ? 'STOPPED' : 'RUNNING';
+  logTrail(b.id, b.status === 'RUNNING' ? '启用机器人' : '停用机器人', b.name);
+  if (detail.bot?.id === b.id) detail.bot = b;
+  toastOk(b.status === 'RUNNING' ? '机器人已启用（演示内存态）' : '机器人已停用（演示内存态）');
+}
+
+function exportCsv(): void {
+  const list = filtered.value;
+  if (!list.length) {
+    toastError('当前筛选结果为空，无可导出机器人');
+    return;
+  }
+  const n = downloadCsv(
+    `RPA机器人台账-${new Date().toISOString().slice(0, 10)}.csv`,
+    ['编号', '名称', '所属业务', '运行频率', '最近运行', '成功率(%)', '状态', '责任人', '单位'],
+    list.map(b => [
+      b.id,
+      b.name,
+      b.business,
+      b.frequency,
+      b.lastRun,
+      b.successRate,
+      STATUS_MAP[b.status],
+      b.owner,
+      b.org
+    ])
+  );
+  toastOk(`已导出 ${n} 台机器人（CSV，基于当前筛选全量）`);
+}
+
 const botColumns = [
   { title: '编号', key: 'id', width: 110, render: (b: RpaBot) => h('span', { class: 'mono' }, b.id) },
   {
@@ -201,10 +302,22 @@ const botColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 150,
+    width: 250,
+    fixed: 'right' as const,
     render: (b: RpaBot) =>
       h('div', { class: 'ops' }, [
-        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openLogs(b) }, () => '运行日志'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openLogs(b) }, () => '日志'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(b) }, () => '编辑'),
+        h(
+          NButton,
+          {
+            text: true,
+            type: b.status === 'RUNNING' ? 'warning' : 'success',
+            size: 'tiny',
+            onClick: () => toggleStatus(b)
+          },
+          () => (b.status === 'RUNNING' ? '停用' : '启用')
+        ),
         h(
           NPopconfirm,
           { onPositiveClick: () => runOne(b) },
@@ -218,9 +331,17 @@ const botColumns = [
                   size: 'tiny',
                   disabled: b.status === 'ERROR'
                 },
-                () => '运行一次'
+                () => '运行'
               ),
             default: () => `确认立即手动运行机器人「${b.name}」？`
+          }
+        ),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeBot(b) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除机器人「${b.name}」？仅作用于当前演示内存态。`
           }
         )
       ])
@@ -269,6 +390,7 @@ const botColumns = [
           @keyup.enter="search"
         />
       </AuditFilterBar>
+      <NButton size="small" secondary :disabled="!filtered.length" @click="exportCsv">导出台账</NButton>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新建机器人</NButton>
     </template>
@@ -304,7 +426,9 @@ const botColumns = [
           :row-key="(b: RpaBot) => b.id"
         >
           <template #empty>
-            <NEmpty description="暂无机器人" size="small" />
+            <NEmpty description="暂无机器人，可点击右上角新建" size="small">
+              <NButton size="tiny" type="primary" @click="openCreate">新建机器人</NButton>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -362,8 +486,36 @@ const botColumns = [
             <NEmpty v-if="!detail.logs.length" description="暂无运行日志" size="small" />
           </div>
         </div>
+        <div class="d-block">
+          <label>维护留痕</label>
+          <DepthTrailTimeline :items="trailMap.get(detail.bot.id) || []" />
+        </div>
+        <template #footer>
+          <div class="drawer-footer">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton size="small" type="primary" @click="openEdit(detail.bot)">编辑</NButton>
+            <NButton size="small" type="warning" ghost @click="toggleStatus(detail.bot)">
+              {{ detail.bot.status === 'RUNNING' ? '停用' : '启用' }}
+            </NButton>
+            <NPopconfirm @positive-click="removeBot(detail.bot)">
+              <template #trigger>
+                <NButton size="small" type="error" ghost>删除</NButton>
+              </template>
+              确认删除该机器人？仅作用于当前演示内存态。
+            </NPopconfirm>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
+
+    <DepthFormDrawer
+      v-model:show="editModal.show"
+      title="编辑机器人"
+      :fields="editFields"
+      :model="editModal.model"
+      :saving="editModal.saving"
+      @submit="submitEdit"
+    />
 
     <NModal v-model:show="modal.show" preset="card" :width="520" title="新建机器人" closable>
       <div class="form-grid">
@@ -442,14 +594,6 @@ const botColumns = [
   align-items: center;
   gap: 12px;
   margin-bottom: 12px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -618,5 +762,11 @@ const botColumns = [
   display: flex;
   justify-content: flex-end;
   gap: 12px;
+}
+.drawer-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
 }
 </style>

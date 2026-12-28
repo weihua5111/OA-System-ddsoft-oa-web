@@ -8,6 +8,7 @@ import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { type GlobalThemeOverrides, NConfigProvider } from 'naive-ui';
 import { useAppStore } from '@/store/modules/app';
+import { useSidebarCollapsed } from '@/composables/use-sidebar-collapsed';
 import PmSidebar from './components/PmSidebar.vue';
 import PmTopbar from './components/PmTopbar.vue';
 
@@ -23,6 +24,9 @@ const pmThemeOverrides: GlobalThemeOverrides = {
 
 const route = useRoute();
 const appStore = useAppStore();
+
+/** 20261228-chenweihua：与侧栏/顶栏共享收起状态；收起后主内容左右不留白 */
+const sideCollapsed = useSidebarCollapsed('pm');
 
 const pageTitle = computed(() => (route.meta.title as string) || '项目管理');
 
@@ -47,7 +51,7 @@ function openTheme(): void {
 </script>
 
 <template>
-  <div class="pm-app page-root">
+  <div class="pm-app page-root" :class="{ 'pm-app--side-collapsed': sideCollapsed }">
     <!-- page-root 由外壳自己承担：用户设了系统背景时 .pm-app 的实色底不能盖住背景（同 partner/crm） -->
     <PmSidebar />
 
@@ -230,5 +234,14 @@ function openTheme(): void {
   padding-right: 0;
   /* 20261127-chenweihua：底部留白归零，内容区由页面自身撑到底边（原 12px 会在贴底时多出一截空白） */
   padding-bottom: 0;
+}
+
+/* 20261228-chenweihua：侧栏收起后主内容左右贴边、无左右留白；展开态保持原样（左侧有留白、右侧无留白） */
+/* 20261228-chenweihua：侧栏收起后保留外壳默认四周边距，使左右间距与上下间距一致；仅内容区去掉额外左右内边距 */
+.pm-app--side-collapsed .pm-content {
+  margin-left: 0;
+  margin-right: 0;
+  padding-left: 0;
+  padding-right: 0;
 }
 </style>

@@ -24,6 +24,7 @@
 -->
 
 <script setup lang="ts">
+const URL_PLACEHOLDER = 'https://...';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { NButton, NColorPicker, NInput, NInputNumber, NPopconfirm, NSelect, NSwitch, useMessage } from 'naive-ui';
@@ -744,7 +745,7 @@ watch(definitionId, () => {
               >
                 清除
               </button>
-              <NInput v-if="b.linkType !== 'attachment'" v-model:value="b.url" size="small" placeholder="https://..." />
+              <NInput v-if="b.linkType !== 'attachment'" v-model:value="b.url" size="small" :placeholder="URL_PLACEHOLDER" />
             </div>
             <button class="mini-btn danger" @click="removeBasis(b.id)">删除</button>
           </div>

@@ -860,3 +860,99 @@ export function transferFlow(id: string, action: TransferAction): PenTransfer {
   });
   return { ...t, flowLogs: [...logs] };
 }
+
+// ---------------- C09 深度维护（前端演示内存态，不改既有 ID 与种子） ----------------
+
+export interface LoopCmd {
+  source: string;
+  target: string;
+  ownerName: string;
+  dueDate: string;
+  amountWan: number;
+  summary: string;
+  stage?: LoopStage;
+  status?: LoopStatus;
+}
+
+export function loopCreate(cmd: LoopCmd): string {
+  if (!cmd.target.trim()) throw new Error('AUD-PEN-400 穿透对象不能为空');
+  const id = `PEN-LOOP-${String(penOpsState.loops.length + 1).padStart(2, '0')}`;
+  penOpsState.loops.unshift({
+    id,
+    code: `LOOP-2026-${String(penOpsState.loops.length + 1).padStart(2, '0')}`,
+    source: cmd.source || '审计穿透',
+    target: cmd.target.trim(),
+    stage: cmd.stage || 'DISCOVER',
+    status: cmd.status || 'OPEN',
+    ownerName: cmd.ownerName || '未指派',
+    dueDate: cmd.dueDate || nowText().slice(0, 10),
+    amountWan: Number(cmd.amountWan) || 0,
+    summary: cmd.summary || '',
+    timeline: [
+      {
+        stage: cmd.stage || 'DISCOVER',
+        at: nowText().slice(0, 10),
+        note: '闭环记录登记',
+        operator: cmd.ownerName || '演示管理员'
+      }
+    ]
+  });
+  return id;
+}
+
+export function loopUpdate(id: string, patch: Partial<LoopCmd>): void {
+  const l = penOpsState.loops.find(x => x.id === id);
+  if (!l) throw new Error('AUD-PEN-404 闭环记录不存在');
+  Object.assign(l, patch);
+}
+
+export function loopRemove(id: string): void {
+  const idx = penOpsState.loops.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-PEN-404 闭环记录不存在');
+  penOpsState.loops.splice(idx, 1);
+}
+
+export function loopTimelineAdd(id: string, entry: { stage: LoopStage; note: string; operator: string }): void {
+  const l = penOpsState.loops.find(x => x.id === id);
+  if (!l) throw new Error('AUD-PEN-404 闭环记录不存在');
+  l.timeline.push({ stage: entry.stage, at: nowText().slice(0, 16), note: entry.note, operator: entry.operator });
+}
+
+export function synergyUpdate(id: string, patch: Partial<SynergyCmd> & { status?: SynergyStatus }): void {
+  const s = penOpsState.synergies.find(x => x.id === id);
+  if (!s) throw new Error('AUD-PEN-404 协同任务不存在');
+  Object.assign(s, patch);
+}
+
+export function synergyRemove(id: string): void {
+  const idx = penOpsState.synergies.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-PEN-404 协同任务不存在');
+  penOpsState.synergies.splice(idx, 1);
+}
+
+export function synergyRecordAdd(
+  id: string,
+  rec: { type: SynergyRecord['type']; summary: string; operator: string }
+): void {
+  const s = penOpsState.synergies.find(x => x.id === id);
+  if (!s) throw new Error('AUD-PEN-404 协同任务不存在');
+  s.records.push({ ...rec, at: nowText().slice(0, 16) });
+}
+
+export function synergyRecordRemove(id: string, index: number): void {
+  const s = penOpsState.synergies.find(x => x.id === id);
+  if (!s) throw new Error('AUD-PEN-404 协同任务不存在');
+  s.records.splice(index, 1);
+}
+
+export function transferUpdate(id: string, patch: Partial<TransferCmd> & { status?: TransferStatus }): void {
+  const t = penOpsState.transfers.find(x => x.id === id);
+  if (!t) throw new Error('AUD-PEN-404 移送线索不存在');
+  Object.assign(t, patch);
+}
+
+export function transferRemove(id: string): void {
+  const idx = penOpsState.transfers.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-PEN-404 移送线索不存在');
+  penOpsState.transfers.splice(idx, 1);
+}

@@ -11,14 +11,17 @@ import {
   NDrawerContent,
   NEmpty,
   NInput,
+  NPopconfirm,
   NSelect,
   NSpin,
   NTag
 } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
-import { stratOpsApi } from '../api/strat-ops-ext-api';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import SpecialMethodPanel from '../special/parts/SpecialMethodPanel.vue';
+import { c10StratOpsApi, stratOpsApi } from '../api/strat-ops-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import AuditFilterBar from '../components/AuditFilterBar.vue';
+import { C10TraceList, createPageTrail, exportTableCsv, fileStamp } from '../demo/ext/depth-C10';
 import {
   INVEST_STAGE_MAP,
   INVEST_STAGE_OPTIONS,
@@ -26,10 +29,15 @@ import {
   INVEST_STATUS_OPTIONS,
   type InvestProject,
   type InvestStage,
-  type InvestStatus
+  type InvestStatus,
+  type InvestUpdateCmd
 } from '../demo/ext/strat-ops';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditStrategyInvestment' });
+
+const pageTrail = createPageTrail();
 
 function pad2(n: number): string {
   return String(n).padStart(2, '0');
@@ -164,28 +172,55 @@ function openDetail(item: InvestProject): void {
 const modal = reactive({
   show: false,
   saving: false,
+  editingId: '',
   form: {
     name: '',
     field: '',
     stage: 'INIT' as InvestStage,
+    status: 'PROGRESS' as InvestStatus,
     budget: 0 as number | null,
     actual: 0 as number | null,
     ownerName: '',
     startAt: todayStr(),
+    postEvalAt: '',
     note: ''
   }
 });
 
-function openCreate(): void {
-  modal.form = {
+function emptyForm() {
+  return {
     name: '',
     field: '',
-    stage: 'INIT',
-    budget: 0,
-    actual: 0,
+    stage: 'INIT' as InvestStage,
+    status: 'PROGRESS' as InvestStatus,
+    budget: 0 as number | null,
+    actual: 0 as number | null,
     ownerName: '',
     startAt: todayStr(),
+    postEvalAt: '',
     note: ''
+  };
+}
+
+function openCreate(): void {
+  modal.editingId = '';
+  modal.form = emptyForm();
+  modal.show = true;
+}
+
+function openEdit(r: InvestProject): void {
+  modal.editingId = r.id;
+  modal.form = {
+    name: r.name,
+    field: r.field,
+    stage: r.stage,
+    status: r.status,
+    budget: r.budget,
+    actual: r.actual,
+    ownerName: r.ownerName,
+    startAt: r.startAt,
+    postEvalAt: r.postEvalAt || '',
+    note: r.note
   };
   modal.show = true;
 }
@@ -214,14 +249,111 @@ async function submit(): Promise<void> {
   }
   modal.saving = true;
   try {
-    await stratOpsApi.invest.create({ ...f, budget: Number(f.budget), actual: Number(f.actual) });
-    toastOk('投资项目已登记');
+    const cmd: InvestUpdateCmd = {
+      name: f.name,
+      field: f.field,
+      stage: f.stage,
+      status: f.status,
+      budget: Number(f.budget),
+      actual: Number(f.actual),
+      ownerName: f.ownerName,
+      startAt: f.startAt,
+      postEvalAt: f.postEvalAt,
+      note: f.note
+    };
+    if (modal.editingId) {
+      await c10StratOpsApi.invest.update(modal.editingId, cmd);
+      pageTrail.push('编辑投资项目', f.name);
+      toastOk('投资项目已更新，偏差已重算');
+    } else {
+      await stratOpsApi.invest.create({
+        name: f.name,
+        field: f.field,
+        stage: f.stage,
+        budget: Number(f.budget),
+        actual: Number(f.actual),
+        ownerName: f.ownerName,
+        startAt: f.startAt,
+        note: f.note
+      });
+      pageTrail.push('登记投资项目', f.name);
+      toastOk('投资项目已登记');
+    }
     modal.show = false;
     await load();
+    if (detail.item && detail.item.id === modal.editingId) {
+      const fresh = rows.value.find(r => r.id === modal.editingId);
+      if (fresh) detail.item = fresh;
+    }
   } catch (e) {
     toastError(e);
   } finally {
     modal.saving = false;
+  }
+}
+
+async function removeInvest(r: InvestProject): Promise<void> {
+  try {
+    await c10StratOpsApi.invest.remove(r.id);
+    pageTrail.push('删除投资项目', r.code);
+    toastOk(`投资项目 ${r.code} 已删除`);
+    if (detail.item?.id === r.id) detail.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function changeStatus(r: InvestProject, status: InvestStatus): Promise<void> {
+  try {
+    await c10StratOpsApi.invest.status(r.id, status);
+    pageTrail.push('投资项目状态流转', `${r.code} → ${INVEST_STATUS_MAP[status]}`);
+    toastOk(`项目 ${r.code} 状态已更新为${INVEST_STATUS_MAP[status]}`);
+    await load();
+    if (detail.item?.id === r.id) {
+      const fresh = rows.value.find(x => x.id === r.id);
+      if (fresh) detail.item = fresh;
+    }
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function exportCsv(): Promise<void> {
+  try {
+    const page = await stratOpsApi.invest.page({
+      field: query.field || undefined,
+      stage: query.stage || undefined,
+      status: query.status || undefined,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
+    });
+    if (!page.rows.length) {
+      toastError('当前筛选结果为空，无可导出数据');
+      return;
+    }
+    exportTableCsv(
+      `投资项目台账-${fileStamp()}.csv`,
+      [
+        { title: '编号', key: 'code' },
+        { title: '项目名称', key: 'name' },
+        { title: '领域', key: 'field' },
+        { title: '阶段', render: (r: InvestProject) => INVEST_STAGE_MAP[r.stage] },
+        { title: '状态', render: (r: InvestProject) => INVEST_STATUS_MAP[r.status] },
+        { title: '预算(万元)', key: 'budget' },
+        { title: '实际(万元)', key: 'actual' },
+        { title: '偏差(%)', key: 'deviation' },
+        { title: '负责人', key: 'ownerName' },
+        { title: '启动', key: 'startAt' },
+        { title: '后评价', key: 'postEvalAt' },
+        { title: '说明', key: 'note' }
+      ],
+      page.rows
+    );
+    toastOk(`已按当前筛选导出 ${page.rows.length} 个项目（CSV）`);
+  } catch (e) {
+    toastError(e, '导出失败');
   }
 }
 
@@ -271,10 +403,39 @@ const investColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 96,
+    width: 200,
     render: (r: InvestProject) =>
       h('div', { class: 'ops' }, [
-        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情')
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑'),
+        r.status === 'PROGRESS'
+          ? h(
+              NPopconfirm,
+              { onPositiveClick: () => changeStatus(r, 'PAUSED') },
+              {
+                trigger: () => h(NButton, { text: true, type: 'warning', size: 'tiny' }, () => '暂停'),
+                default: () => '确认暂停该投资项目？'
+              }
+            )
+          : null,
+        r.status === 'PAUSED'
+          ? h(
+              NPopconfirm,
+              { onPositiveClick: () => changeStatus(r, 'PROGRESS') },
+              {
+                trigger: () => h(NButton, { text: true, type: 'success', size: 'tiny' }, () => '恢复'),
+                default: () => '确认恢复该投资项目执行？'
+              }
+            )
+          : null,
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeInvest(r) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除投资项目 ${r.code}？仅作用于演示内存态。`
+          }
+        )
       ])
   }
 ];
@@ -282,6 +443,7 @@ const investColumns = [
 
 <template>
   <AuditPage title="投资审计" desc="投资项目台账、预算执行与偏差分析；超概项目履行变更审批并纳入后评价跟踪">
+    <PageAiAdvice page-key="strategy/investment" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -324,6 +486,7 @@ const investColumns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportCsv">导出 CSV</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增投资</NButton>
     </template>
 
@@ -361,7 +524,9 @@ const investColumns = [
             :row-key="(r: InvestProject) => r.id"
           >
             <template #empty>
-              <NEmpty description="暂无投资项目数据" size="small" />
+              <NEmpty description="暂无投资项目数据，可登记投资台账" size="small">
+                <NButton size="small" type="primary" @click="openCreate">新增投资</NButton>
+              </NEmpty>
             </template>
           </NDataTable>
         </NSpin>
@@ -454,12 +619,46 @@ const investColumns = [
           <label>偏差说明</label>
           <p>{{ detail.item.note || '-' }}</p>
         </div>
+        <div class="d-block">
+          <label>操作轨迹（演示内存态，刷新复位）</label>
+          <C10TraceList :items="pageTrail.items" />
+        </div>
+        <template #footer>
+          <div class="drawer-foot">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton size="small" type="primary" @click="openEdit(detail.item!)">编辑</NButton>
+            <NPopconfirm
+              v-if="detail.item.status === 'PROGRESS'"
+              @positive-click="changeStatus(detail.item!, 'PAUSED')"
+            >
+              <template #trigger>
+                <NButton size="small" type="warning">暂停项目</NButton>
+              </template>
+              确认暂停该投资项目？
+            </NPopconfirm>
+            <NPopconfirm
+              v-if="detail.item.status === 'PAUSED'"
+              @positive-click="changeStatus(detail.item!, 'PROGRESS')"
+            >
+              <template #trigger>
+                <NButton size="small" type="success">恢复执行</NButton>
+              </template>
+              确认恢复该投资项目？
+            </NPopconfirm>
+            <NPopconfirm :positive-button-props="{ type: 'error' }" @positive-click="removeInvest(detail.item!)">
+              <template #trigger>
+                <NButton size="small" type="error" ghost>删除</NButton>
+              </template>
+              确认删除该投资项目？仅作用于演示内存态。
+            </NPopconfirm>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
 
-    <!-- 新增投资 -->
+    <!-- 新增 / 编辑投资 -->
     <NDrawer v-model:show="modal.show" :width="600" placement="right">
-      <NDrawerContent title="新增投资项目" closable>
+      <NDrawerContent :title="modal.editingId ? '编辑投资项目' : '新增投资项目'" closable>
         <div class="form-grid">
           <div class="f-row span2">
             <label>
@@ -478,6 +677,22 @@ const investColumns = [
           <div class="f-row">
             <label>所处阶段</label>
             <NSelect v-model:value="modal.form.stage" size="small" :options="INVEST_STAGE_OPTIONS" />
+          </div>
+          <div v-if="modal.editingId" class="f-row">
+            <label>项目状态</label>
+            <NSelect v-model:value="modal.form.status" size="small" :options="INVEST_STATUS_OPTIONS" />
+          </div>
+          <div v-if="modal.editingId" class="f-row">
+            <label>后评价日期</label>
+            <NDatePicker
+              :value="parseDate(modal.form.postEvalAt)"
+              type="date"
+              size="small"
+              clearable
+              class="w-full"
+              placeholder="选择后评价日期"
+              @update:value="(v: number | null) => (modal.form.postEvalAt = v ? dateToStr(v) : '')"
+            />
           </div>
           <div class="f-row">
             <label>
@@ -519,12 +734,19 @@ const investColumns = [
         </template>
       </NDrawerContent>
     </NDrawer>
+    <SpecialMethodPanel type-key="strategy/investment" />
   </AuditPage>
 </template>
 
 <style scoped>
 .w-full {
   width: 100%;
+}
+.drawer-foot {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 .kpi-row {
   display: grid;
@@ -668,14 +890,6 @@ const investColumns = [
 }
 .bar-actual.over {
   background: rgb(var(--error-color) / 0.8);
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

@@ -12,16 +12,29 @@ import {
   NInput,
   NInputNumber,
   NModal,
+  NPopconfirm,
   NSelect,
   NSpin,
   NTag
 } from 'naive-ui';
 import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import '../demo/ext/depth-advice-C02';
 import { regCoreApi } from '../api/reg-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import { PENALTY_TYPE_MAP } from '../demo/ext/reg-core';
+import { PENALTY_TYPE_MAP, state as regState } from '../demo/ext/reg-core';
 import type { PenaltyType, RegPenalty } from '../demo/ext/reg-core';
+import {
+  DepthEditModal,
+  type DepthField,
+  TraceDrawer,
+  addTrace,
+  batchRemoveRows,
+  traceKey,
+  useC02Depth
+} from '../demo/ext/depth-C02';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditRegPenalty' });
@@ -67,7 +80,103 @@ const rangeText = computed(() => {
   return `第 ${start}-${end} 条 / 共 ${total.value} 条`;
 });
 
+// ---------------- C02 深度：编辑/删除/Word 台账/轨迹 ----------------
+
+const EXPORT_COLUMNS = [
+  { title: '案例名称', key: 'caseName' },
+  { title: '监管机构', key: 'agency' },
+  { title: '被处罚对象', key: 'target' },
+  { title: '处罚类型', format: (r: RegPenalty) => PENALTY_TYPE_MAP[r.penaltyType] },
+  { title: '罚款（万元）', key: 'fineWan' },
+  { title: '年份', key: 'year' },
+  { title: '违规事实', key: 'violation' },
+  { title: '处罚依据', key: 'basis' },
+  { title: '处罚结果', key: 'result' },
+  { title: '合规启示', key: 'lesson' },
+  { title: '标签', format: (r: RegPenalty) => r.tags.join('、') }
+];
+
+const {
+  traceShow,
+  traceRows,
+  openTraces,
+  remove: removePenalty,
+  exportWordAll,
+  modalShow,
+  editing,
+  openEdit
+} = useC02Depth<RegPenalty>({
+  entity: 'reg-penalty',
+  label: '监管处罚案例',
+  stateList: regState.penalties,
+  baseName: '监管处罚案例台账',
+  wordTitle: '监管处罚案例台账（当前筛选全量）',
+  columns: EXPORT_COLUMNS,
+  fetchAll: () =>
+    regCoreApi.penalty.page({
+      agency: query.agency,
+      penaltyType: query.penaltyType,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
+    }),
+  reload: load
+});
+
+const checkedKeys = ref<Array<string | number>>([]);
+function onCheckChange(keys: Array<string | number>): void {
+  checkedKeys.value = keys;
+}
+function batchRemoveSelected(): void {
+  const keys = checkedKeys.value.map(String);
+  if (!keys.length) return;
+  batchRemoveRows({ list: regState.penalties, keys, entity: 'reg-penalty', label: '监管处罚案例', reload: load });
+  checkedKeys.value = [];
+}
+
+const editFields: DepthField[] = [
+  { key: 'caseName', label: '案例名称', required: true, full: true },
+  { key: 'agency', label: '监管机构', type: 'select', options: AGENCY_OPTIONS },
+  { key: 'target', label: '被处罚对象', required: true },
+  { key: 'penaltyType', label: '处罚类型', type: 'select', options: TYPE_OPTIONS },
+  { key: 'fineWan', label: '罚款（万元）', type: 'number', min: 0 },
+  { key: 'year', label: '年份', type: 'number', min: currentYear - 10, max: currentYear + 1 },
+  { key: 'tagsText', label: '标签（逗号分隔）', full: true },
+  { key: 'violation', label: '违规事实', type: 'textarea', required: true, full: true },
+  { key: 'basis', label: '处罚依据', type: 'textarea', required: true, full: true },
+  { key: 'result', label: '处罚结果', type: 'textarea', required: true, full: true },
+  { key: 'lesson', label: '合规启示', type: 'textarea', full: true }
+];
+
+const editRow = computed<Record<string, unknown> | null>(() =>
+  editing.value ? { ...editing.value, tagsText: editing.value.tags.join('，') } : null
+);
+
+function savePenaltyEdit(form: Record<string, unknown>): void {
+  const row = editing.value;
+  if (!row) return;
+  row.caseName = String(form.caseName || row.caseName);
+  row.agency = String(form.agency || row.agency);
+  row.target = String(form.target || row.target);
+  row.penaltyType = (form.penaltyType as PenaltyType) || row.penaltyType;
+  row.fineWan = Number(form.fineWan ?? row.fineWan) || 0;
+  row.year = Number(form.year ?? row.year) || row.year;
+  row.tags = String(form.tagsText || '')
+    .split(/[,，、]/)
+    .map(s => s.trim())
+    .filter(Boolean);
+  row.violation = String(form.violation || '');
+  row.basis = String(form.basis || '');
+  row.result = String(form.result || '');
+  row.lesson = String(form.lesson || '');
+  addTrace(traceKey('reg-penalty', row.id), '编辑处罚案例', `更新「${row.caseName}」`);
+  toastOk('案例已更新（演示内存态）');
+  modalShow.value = false;
+  load();
+}
+
 const columns = [
+  { type: 'selection' as const },
   {
     title: '案例名称',
     key: 'caseName',
@@ -94,9 +203,22 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 90,
+    width: 230,
+    fixed: 'right' as const,
     render: (r: RegPenalty) =>
-      h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情')
+      h('div', { class: 'ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openTraces(r.id) }, () => '轨迹'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removePenalty(r.id, r.caseName) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除处罚案例「${r.caseName}」？仅影响演示内存数据。`
+          }
+        )
+      ])
   }
 ];
 
@@ -166,7 +288,7 @@ async function exportCsv(): Promise<void> {
       penaltyType: query.penaltyType,
       keyword: query.keyword.trim() || undefined,
       pageNum: 1,
-      pageSize: 9999
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
     });
     if (!p.rows.length) {
       toastError('当前筛选无处罚案例可导出');
@@ -287,6 +409,8 @@ async function submit(): Promise<void> {
   modal.saving = true;
   try {
     await regCoreApi.penalty.create(modal.form);
+    const created = regState.penalties[0];
+    if (created) addTrace(traceKey('reg-penalty', created.id), '新增处罚案例', created.caseName);
     toastOk('案例已录入');
     modal.show = false;
     await load();
@@ -303,6 +427,7 @@ async function submit(): Promise<void> {
     title="监管处罚案例"
     desc="同业监管处罚案例库：违规事实、处罚依据、结果与合规启示，支撑内控风险对照与警示教育"
   >
+    <PageAiAdvice page-key="regtech/penalty" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -336,7 +461,16 @@ async function submit(): Promise<void> {
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-      <NButton size="small" @click="exportCsv">导出案例台账（CSV）</NButton>
+      <NPopconfirm @positive-click="batchRemoveSelected">
+        <template #trigger>
+          <NButton size="small" type="error" ghost :disabled="checkedKeys.length === 0">
+            批量删除{{ checkedKeys.length ? `（已选 ${checkedKeys.length} 条）` : '' }}
+          </NButton>
+        </template>
+        仅删除选中的 {{ checkedKeys.length }} 条演示内存数据，刷新页面后恢复种子，确认删除？
+      </NPopconfirm>
+      <NButton size="small" @click="exportCsv">导出 CSV</NButton>
+      <NButton size="small" @click="exportWordAll">导出 Word</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增案例</NButton>
     </template>
 
@@ -352,9 +486,15 @@ async function submit(): Promise<void> {
           size="small"
           :pagination="false"
           :row-key="(r: RegPenalty) => r.id"
+          :checked-row-keys="checkedKeys"
+          @update:checked-row-keys="onCheckChange"
         >
           <template #empty>
-            <NEmpty description="暂无处罚案例" size="small" />
+            <NEmpty description="暂无处罚案例，可录入同业监管处罚案例用于警示教育" size="small">
+              <template #extra>
+                <NButton size="small" type="primary" @click="openCreate">新增案例</NButton>
+              </template>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -420,8 +560,33 @@ async function submit(): Promise<void> {
             <NTag v-for="t in detail.item.tags" :key="t" size="small" type="info" :bordered="false">{{ t }}</NTag>
           </div>
         </div>
+
+        <div class="d-actions">
+          <NButton size="small" @click="openEdit(detail.item)">编辑案例</NButton>
+          <NButton size="small" @click="openTraces(detail.item.id)">操作轨迹</NButton>
+          <NPopconfirm
+            @positive-click="
+              removePenalty(detail.item.id, detail.item.caseName);
+              detail.show = false;
+            "
+          >
+            <template #trigger>
+              <NButton size="small" type="error">删除案例</NButton>
+            </template>
+            确认删除该处罚案例？仅影响演示内存数据。
+          </NPopconfirm>
+        </div>
       </NDrawerContent>
     </NDrawer>
+
+    <DepthEditModal
+      v-model:show="modalShow"
+      title="编辑处罚案例"
+      :fields="editFields"
+      :row="editRow"
+      @save="savePenaltyEdit"
+    />
+    <TraceDrawer v-model:show="traceShow" :traces="traceRows" title="处罚案例操作轨迹" />
 
     <!-- 新增案例 -->
     <NModal v-model:show="modal.show" preset="card" title="新增处罚案例" :style="{ width: '600px' }">
@@ -481,6 +646,14 @@ async function submit(): Promise<void> {
 </template>
 
 <style scoped>
+.d-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--pv-border-soft);
+}
 .filters {
   display: flex;
   flex-wrap: wrap;
@@ -493,14 +666,6 @@ async function submit(): Promise<void> {
   border-radius: var(--pv-radius);
   padding: 12px 16px 16px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

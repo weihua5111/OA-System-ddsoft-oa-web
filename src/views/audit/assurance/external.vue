@@ -2,12 +2,26 @@
 // 20261225-chenweihua：FE-W16-04 外部审计协同。
 // 外部审计机构列表（名称 / 期间 / 联系人 / 状态）；资料需求清单（提交状态、截止日）；沟通会议记录；
 // 问题答复进度；详情抽屉；资料提交与新增会议记录操作。
-import { defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
+import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import { assuranceCoreApi } from '../api/assurance-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import type { ExternalFirm, ExternalStatus } from '../demo/ext/assurance-core';
+import type { ExternalFirm, ExternalFirmCmd, ExternalStatus } from '../demo/ext/assurance-core';
+import { createTraceMap, exportTableCsv, fileStamp, nowText, requireFields } from '../demo/ext/depth-C10';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditAssuranceExternal' });
@@ -48,6 +62,8 @@ onMounted(load);
 // ---------------- 详情 ----------------
 
 const detail = reactive({ show: false, item: null as ExternalFirm | null });
+const trace = createTraceMap();
+const detailTraces = computed(() => (detail.item ? trace.map[detail.item.id] || [] : []));
 
 async function openDetail(item: ExternalFirm): Promise<void> {
   try {
@@ -61,6 +77,7 @@ async function openDetail(item: ExternalFirm): Promise<void> {
 async function submitDemand(firm: ExternalFirm, demandId: string): Promise<void> {
   try {
     await assuranceCoreApi.external.demandSubmit(firm.id, demandId);
+    trace.push(firm.id, '资料需求标记提交');
     toastOk('资料已标记提交');
     await openDetail(firm);
   } catch (e) {
@@ -103,6 +120,7 @@ async function submitMeeting(): Promise<void> {
       attendees: meetingModal.attendees.trim(),
       note: meetingModal.note.trim()
     });
+    trace.push(meetingModal.id, '新增会议记录', { note: meetingModal.topic.trim() });
     toastOk('会议记录已登记并留痕');
     meetingModal.show = false;
     await load();
@@ -115,6 +133,204 @@ async function submitMeeting(): Promise<void> {
 }
 
 const pendingCount = (f: ExternalFirm): number => f.demands.filter(d => d.status !== 'SUBMITTED').length;
+
+function refreshDetail(): Promise<void> {
+  return detail.item ? openDetail(detail.item) : Promise.resolve();
+}
+
+// ---------------- 机构新增 / 编辑 / 删除 / 导出 ----------------
+
+const firmModal = reactive({
+  show: false,
+  saving: false,
+  editingId: '',
+  form: {
+    name: '',
+    code: '',
+    period: '2026 年度',
+    contact: '',
+    contactPhone: '',
+    scope: '',
+    status: 'ENGAGED' as ExternalStatus,
+    reportDate: ''
+  }
+});
+
+function openFirmCreate(): void {
+  firmModal.editingId = '';
+  firmModal.form = {
+    name: '',
+    code: '',
+    period: '2026 年度',
+    contact: '',
+    contactPhone: '',
+    scope: '',
+    status: 'ENGAGED',
+    reportDate: ''
+  };
+  firmModal.show = true;
+}
+
+function openFirmEdit(f: ExternalFirm): void {
+  firmModal.editingId = f.id;
+  firmModal.form = {
+    name: f.name,
+    code: f.code,
+    period: f.period,
+    contact: f.contact,
+    contactPhone: f.contactPhone,
+    scope: f.scope,
+    status: f.status,
+    reportDate: f.reportDate === '—' ? '' : f.reportDate
+  };
+  firmModal.show = true;
+}
+
+async function submitFirm(): Promise<void> {
+  const errMsg = requireFields([{ label: '机构名称', value: firmModal.form.name }]);
+  if (errMsg) {
+    toastError(errMsg);
+    return;
+  }
+  firmModal.saving = true;
+  try {
+    const cmd: ExternalFirmCmd = { ...firmModal.form, reportDate: firmModal.form.reportDate || '—' };
+    if (firmModal.editingId) {
+      await assuranceCoreApi.external.update(firmModal.editingId, cmd);
+      trace.push(firmModal.editingId, '编辑外部机构信息');
+      toastOk('机构信息已更新');
+    } else {
+      const id = await assuranceCoreApi.external.create(cmd);
+      trace.ensure(id, [{ at: nowText(), operator: '内控管理员（演示态）', action: '外部机构登记', note: cmd.name }]);
+      toastOk('外部审计机构已登记');
+    }
+    firmModal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    firmModal.saving = false;
+  }
+}
+
+async function removeFirm(f: ExternalFirm): Promise<void> {
+  try {
+    await assuranceCoreApi.external.remove(f.id);
+    toastOk(`机构「${f.name}」已删除`);
+    if (detail.item?.id === f.id) detail.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+function exportCsv(): void {
+  if (!rows.value.length) {
+    toastError('当前筛选结果为空，无可导出数据');
+    return;
+  }
+  exportTableCsv(
+    `外部审计协同-${fileStamp()}.csv`,
+    [
+      { title: '编号', key: 'code' },
+      { title: '机构名称', key: 'name' },
+      { title: '审计期间', key: 'period' },
+      { title: '联系人', key: 'contact' },
+      { title: '联系电话', key: 'contactPhone' },
+      { title: '状态', render: (r: ExternalFirm) => STATUS_MAP[r.status] },
+      { title: '报告日期', key: 'reportDate' },
+      { title: '待交资料', render: (r: ExternalFirm) => pendingCount(r) },
+      { title: '资料数', render: (r: ExternalFirm) => r.demands.length },
+      { title: '会议数', render: (r: ExternalFirm) => r.meetings.length },
+      { title: '问询数', render: (r: ExternalFirm) => r.questions.length },
+      { title: '审计范围', key: 'scope' }
+    ],
+    rows.value
+  );
+  toastOk(`已按当前筛选导出 ${rows.value.length} 家机构（CSV）`);
+}
+
+// ---------------- 资料需求 / 问询 子表维护 ----------------
+
+const subModal = reactive({
+  show: false,
+  saving: false,
+  kind: 'demand' as 'demand' | 'question',
+  id: '',
+  title: '',
+  deadline: ''
+});
+
+function openSubAdd(kind: 'demand' | 'question', f: ExternalFirm): void {
+  subModal.kind = kind;
+  subModal.id = f.id;
+  subModal.title = '';
+  subModal.deadline = '';
+  subModal.show = true;
+}
+
+async function submitSub(): Promise<void> {
+  if (!subModal.title.trim()) {
+    toastError(subModal.kind === 'demand' ? '请填写资料名称' : '请填写问询主题');
+    return;
+  }
+  subModal.saving = true;
+  try {
+    if (subModal.kind === 'demand') {
+      await assuranceCoreApi.external.demandAdd(subModal.id, subModal.title.trim(), subModal.deadline);
+      trace.push(subModal.id, '新增资料需求', { note: subModal.title.trim() });
+    } else {
+      await assuranceCoreApi.external.questionAdd(subModal.id, {
+        topic: subModal.title.trim(),
+        deadline: subModal.deadline
+      });
+      trace.push(subModal.id, '新增问询', { note: subModal.title.trim() });
+    }
+    toastOk('已新增');
+    subModal.show = false;
+    await refreshDetail();
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    subModal.saving = false;
+  }
+}
+
+async function removeDemand(f: ExternalFirm, demandId: string): Promise<void> {
+  await assuranceCoreApi.external.demandRemove(f.id, demandId);
+  trace.push(f.id, '删除资料需求');
+  toastOk('资料需求已删除');
+  await refreshDetail();
+}
+
+async function removeMeeting(f: ExternalFirm, meetingId: string): Promise<void> {
+  await assuranceCoreApi.external.meetingRemove(f.id, meetingId);
+  trace.push(f.id, '删除会议记录');
+  toastOk('会议记录已删除');
+  await refreshDetail();
+}
+
+async function replyQuestion(f: ExternalFirm, qid: string): Promise<void> {
+  await assuranceCoreApi.external.questionReply(f.id, qid);
+  trace.push(f.id, '问询标记已回复');
+  toastOk('问询已标记为已回复');
+  await refreshDetail();
+}
+
+async function closeQuestion(f: ExternalFirm, qid: string): Promise<void> {
+  await assuranceCoreApi.external.questionClose(f.id, qid);
+  trace.push(f.id, '问询办结');
+  toastOk('问询已办结');
+  await refreshDetail();
+}
+
+async function removeQuestion(f: ExternalFirm, qid: string): Promise<void> {
+  await assuranceCoreApi.external.questionRemove(f.id, qid);
+  trace.push(f.id, '删除问询');
+  toastOk('问询已删除');
+  await refreshDetail();
+}
 
 const firmColumns = [
   {
@@ -157,11 +373,20 @@ const firmColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 140,
+    width: 230,
     render: (r: ExternalFirm) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
-        h(NButton, { text: true, type: 'info', size: 'tiny', onClick: () => openMeeting(r) }, () => '会议记录')
+        h(NButton, { text: true, type: 'info', size: 'tiny', onClick: () => openMeeting(r) }, () => '会议'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openFirmEdit(r) }, () => '编辑'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeFirm(r) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除机构「${r.name}」及其协同记录？仅作用于演示内存态。`
+          }
+        )
       ])
   }
 ];
@@ -184,24 +409,35 @@ const demandColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 70,
+    width: 130,
     render: (d: ExternalFirm['demands'][number]) =>
-      d.status === 'SUBMITTED'
-        ? null
-        : h(
-            NPopconfirm,
-            { onPositiveClick: () => detail.item && submitDemand(detail.item, d.id) },
-            {
-              trigger: () => h(NButton, { text: true, type: 'success', size: 'tiny' }, () => '提交'),
-              default: () => '确认该资料需求已由外部机构提交？提交状态将同步更新。'
-            }
-          )
+      h('div', { class: 'ops' }, [
+        d.status === 'SUBMITTED'
+          ? null
+          : h(
+              NPopconfirm,
+              { onPositiveClick: () => detail.item && submitDemand(detail.item, d.id) },
+              {
+                trigger: () => h(NButton, { text: true, type: 'success', size: 'tiny' }, () => '提交'),
+                default: () => '确认该资料需求已由外部机构提交？提交状态将同步更新。'
+              }
+            ),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => detail.item && removeDemand(detail.item, d.id) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => '确认删除该资料需求？'
+          }
+        )
+      ])
   }
 ];
 </script>
 
 <template>
   <AuditPage title="外部审计协同" desc="外部审计机构对接、资料需求提交、沟通会议与问题答复进度跟踪">
+    <PageAiAdvice page-key="assurance/external" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -225,6 +461,8 @@ const demandColumns = [
         <NButton size="small" type="primary" @click="load">查询</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportCsv">导出 CSV</NButton>
+      <NButton size="small" type="primary" @click="openFirmCreate">新增机构</NButton>
     </template>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
@@ -241,7 +479,9 @@ const demandColumns = [
           :row-key="r => r.id"
         >
           <template #empty>
-            <NEmpty description="暂无外部审计机构" size="small" />
+            <NEmpty description="暂无外部审计机构，可登记事务所/监管检查机构" size="small">
+              <NButton size="small" type="primary" @click="openFirmCreate">新增机构</NButton>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -272,7 +512,10 @@ const demandColumns = [
         </div>
 
         <div class="d-block">
-          <label>资料需求清单（{{ detail.item.demands.length }}）</label>
+          <div class="block-head">
+            <label>资料需求清单（{{ detail.item.demands.length }}）</label>
+            <NButton size="tiny" type="primary" ghost @click="openSubAdd('demand', detail.item!)">新增资料需求</NButton>
+          </div>
           <NDataTable
             class="dt"
             :columns="demandColumns"
@@ -283,44 +526,201 @@ const demandColumns = [
             :row-key="r => r.id"
           >
             <template #empty>
-              <NEmpty description="暂无资料需求" size="small" />
+              <NEmpty description="暂无资料需求，可新增" size="small" />
             </template>
           </NDataTable>
         </div>
 
         <div class="d-block">
-          <label>沟通会议记录（{{ detail.item.meetings.length }}）</label>
+          <div class="block-head">
+            <label>沟通会议记录（{{ detail.item.meetings.length }}）</label>
+            <NButton size="tiny" type="primary" ghost @click="openMeeting(detail.item!)">新增会议</NButton>
+          </div>
           <div v-if="detail.item.meetings.length" class="meet-list">
             <div v-for="m in detail.item.meetings" :key="m.id" class="meet-row">
               <div class="adopt-head">
                 <span class="mono">{{ m.date }}</span>
-                <span>{{ m.topic }}</span>
+                <span class="flex-1">{{ m.topic }}</span>
+                <NPopconfirm @positive-click="removeMeeting(detail.item!, m.id)">
+                  <template #trigger>
+                    <NButton size="tiny" text type="error">删除</NButton>
+                  </template>
+                  确认删除该会议记录？
+                </NPopconfirm>
               </div>
               <div class="sub-text">参会：{{ m.attendees }}</div>
               <div class="sub-text">{{ m.note }}</div>
             </div>
           </div>
-          <div v-else><NEmpty description="暂无会议记录" size="small" /></div>
+          <div v-else><NEmpty description="暂无会议记录，可新增" size="small" /></div>
         </div>
 
         <div class="d-block">
-          <label>问题答复进度（{{ detail.item.questions.length }}）</label>
+          <div class="block-head">
+            <label>问题答复进度（{{ detail.item.questions.length }}）</label>
+            <NButton size="tiny" type="primary" ghost @click="openSubAdd('question', detail.item!)">新增问询</NButton>
+          </div>
           <div v-if="detail.item.questions.length" class="q-list">
             <div v-for="q in detail.item.questions" :key="q.id" class="q-row">
               <div class="adopt-head">
-                <span>{{ q.topic }}</span>
+                <span class="flex-1">{{ q.topic }}</span>
                 <NTag size="tiny" :bordered="false" :type="QUESTION_TAG[q.status]">{{ QUESTION_MAP[q.status] }}</NTag>
               </div>
               <div class="q-track">
                 <div class="q-fill" :style="{ width: `${q.progress}%` }" />
               </div>
-              <div class="sub-text">截止：{{ q.deadline }} · 进度 {{ q.progress }}%</div>
+              <div class="q-foot">
+                <span class="sub-text">截止：{{ q.deadline }} · 进度 {{ q.progress }}%</span>
+                <span class="q-ops">
+                  <NButton
+                    v-if="q.status === 'ONGOING'"
+                    size="tiny"
+                    text
+                    type="info"
+                    @click="replyQuestion(detail.item!, q.id)"
+                  >
+                    标记已回复
+                  </NButton>
+                  <NButton
+                    v-if="q.status === 'REPLIED'"
+                    size="tiny"
+                    text
+                    type="success"
+                    @click="closeQuestion(detail.item!, q.id)"
+                  >
+                    办结
+                  </NButton>
+                  <NPopconfirm @positive-click="removeQuestion(detail.item!, q.id)">
+                    <template #trigger>
+                      <NButton size="tiny" text type="error">删除</NButton>
+                    </template>
+                    确认删除该问询？
+                  </NPopconfirm>
+                </span>
+              </div>
             </div>
           </div>
-          <div v-else><NEmpty description="暂无待答复问题" size="small" /></div>
+          <div v-else><NEmpty description="暂无待答复问题，可新增问询" size="small" /></div>
         </div>
+
+        <div class="d-block">
+          <label>维护轨迹</label>
+          <ul class="trace-list">
+            <li v-for="(t, i) in detailTraces" :key="i">
+              <div class="trace-head">
+                <span class="trace-action">{{ t.action }}</span>
+                <span class="trace-at">{{ t.at }}</span>
+              </div>
+              <div class="trace-meta">
+                {{ t.operator }}
+                <template v-if="t.note">· {{ t.note }}</template>
+              </div>
+            </li>
+            <li v-if="!detailTraces.length" class="trace-empty">暂无维护记录</li>
+          </ul>
+        </div>
+
+        <template #footer>
+          <div class="drawer-foot">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton size="small" type="primary" @click="openFirmEdit(detail.item!)">编辑机构</NButton>
+            <NPopconfirm :positive-button-props="{ type: 'error' }" @positive-click="removeFirm(detail.item!)">
+              <template #trigger>
+                <NButton size="small" type="error" ghost>删除机构</NButton>
+              </template>
+              确认删除该机构及其全部协同记录？仅作用于演示内存态。
+            </NPopconfirm>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
+
+    <NModal
+      v-model:show="firmModal.show"
+      preset="card"
+      :title="firmModal.editingId ? '编辑外部审计机构' : '新增外部审计机构'"
+      style="width: 620px"
+    >
+      <div class="form-grid">
+        <div class="f-row span2">
+          <label>
+            机构名称
+            <i>*</i>
+          </label>
+          <NInput
+            v-model:value="firmModal.form.name"
+            size="small"
+            maxlength="80"
+            placeholder="如：XX会计师事务所（特殊普通合伙）"
+          />
+        </div>
+        <div class="f-row">
+          <label>机构编号</label>
+          <NInput v-model:value="firmModal.form.code" size="small" placeholder="留空自动生成" />
+        </div>
+        <div class="f-row">
+          <label>审计期间</label>
+          <NInput v-model:value="firmModal.form.period" size="small" />
+        </div>
+        <div class="f-row">
+          <label>联系人</label>
+          <NInput v-model:value="firmModal.form.contact" size="small" />
+        </div>
+        <div class="f-row">
+          <label>联系电话</label>
+          <NInput v-model:value="firmModal.form.contactPhone" size="small" />
+        </div>
+        <div class="f-row">
+          <label>合作状态</label>
+          <NSelect
+            v-model:value="firmModal.form.status"
+            size="small"
+            :options="(Object.keys(STATUS_MAP) as ExternalStatus[]).map(k => ({ label: STATUS_MAP[k], value: k }))"
+          />
+        </div>
+        <div class="f-row">
+          <label>报告日期</label>
+          <input v-model="firmModal.form.reportDate" type="date" class="date-native" />
+        </div>
+        <div class="f-row span2">
+          <label>审计范围</label>
+          <NInput v-model:value="firmModal.form.scope" type="textarea" size="small" :rows="2" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="firmModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="firmModal.saving" @click="submitFirm">保存</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <NModal
+      v-model:show="subModal.show"
+      preset="card"
+      :title="subModal.kind === 'demand' ? '新增资料需求' : '新增问询'"
+      style="width: 480px"
+    >
+      <div class="form-grid">
+        <div class="f-row span2">
+          <label>
+            {{ subModal.kind === 'demand' ? '资料名称' : '问询主题' }}
+            <i>*</i>
+          </label>
+          <NInput v-model:value="subModal.title" size="small" maxlength="120" />
+        </div>
+        <div class="f-row span2">
+          <label>截止日期</label>
+          <input v-model="subModal.deadline" type="date" class="date-native" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="subModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="subModal.saving" @click="submitSub">保存</NButton>
+        </div>
+      </template>
+    </NModal>
 
     <NModal v-model:show="meetingModal.show" preset="card" title="新增会议记录" style="width: 560px">
       <div class="form-grid">
@@ -367,14 +767,6 @@ const demandColumns = [
   border-radius: var(--pv-radius);
   padding: 16px 20px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -564,5 +956,89 @@ const demandColumns = [
   display: flex;
   justify-content: flex-end;
   gap: 12px;
+}
+.block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.block-head label {
+  margin-bottom: 0;
+}
+.flex-1 {
+  flex: 1;
+  min-width: 0;
+}
+.q-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.q-ops {
+  display: inline-flex;
+  gap: 4px;
+}
+.drawer-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.date-native {
+  width: 100%;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--pv-border);
+  border-radius: var(--pv-radius-sm);
+  background: var(--pv-surface);
+  color: var(--pv-text);
+  font-size: 12px;
+  box-sizing: border-box;
+}
+.trace-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.trace-list li {
+  padding: 8px 10px;
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius-sm);
+  background: var(--pv-fill);
+}
+.trace-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+.trace-action {
+  color: var(--pv-text);
+  font-weight: 600;
+}
+.trace-at {
+  color: var(--pv-muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.trace-meta {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--pv-muted);
+  line-height: 1.5;
+}
+.trace-empty {
+  color: var(--pv-muted);
+  font-size: 12px;
+  text-align: center;
+  padding: 12px 0;
 }
 </style>

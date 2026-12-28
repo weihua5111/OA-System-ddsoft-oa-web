@@ -182,3 +182,7 @@ export const BOARD_TEMPLATES: BoardTemplate[] = [
 export function findBoardTemplate(id: string): BoardTemplate | undefined {
   return BOARD_TEMPLATES.find(item => item.id === id);
 }
+
+// 20261227-chenweihua（STUDIO-AI-02-B2-WP3）：追加导出页面级组合件 Block 模板（不改动既有白板模板行为）
+export { BLOCK_TEMPLATES, findBlockTemplate } from './blocks';
+export type { BlockTemplate, BlockTemplateAiMeta, BlockTemplateCategory } from './blocks';

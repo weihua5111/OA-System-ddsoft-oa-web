@@ -2,8 +2,14 @@
  * AI 结构化结果校验。
  * 开发日期：2026-09-24
  * 作者：chenweihua
+ *
+ * 20261227-chenweihua（STUDIO-AI-02-B1-WP2）：节点类型白名单从「19 种旧 AiNodeType 硬编码」
+ * 改为动态接受「已注册的 ComponentType（能力注册表全集）」+ 旧版大写 AiNodeType 兼容名；
+ * 未知类型仍拒绝，id/几何/parent/环/文案数量等既有校验规则不变。
+ * 注：mapNodes 的 AiNodeType → ComponentType 映射仍为旧 19 类兼容路径（待后续前端任务消费 Catalog）。
  */
 
+import { capabilityTable } from '../capabilities';
 import {
   AI_NODE_WHITELIST,
   type AiCopyCandidate,
@@ -16,6 +22,25 @@ import {
   MAX_AI_NODES
 } from './types';
 
+/** 已注册组件类型（能力注册表键全集，记录全部 ComponentType）；按大写索引支持大小写不敏感匹配 */
+const REGISTERED_TYPE_BY_UPPER = new Map<string, string>(
+  [...capabilityTable().keys()].map(type => [type.toUpperCase(), type])
+);
+
+/**
+ * 解析节点类型：
+ *   1. 旧版大写协议名（AI_NODE_WHITELIST，如 FRAME/TEXT）原样返回，保持旧 mapNodes 兼容；
+ *   2. 已注册 ComponentType（如 pageHeader/chart/pagination）返回规范名；
+ *   3. 其余返回空串（调用方抛「非法节点类型」）。
+ */
+function resolveNodeType(rawType: unknown): string {
+  const raw = String(rawType ?? '').trim();
+  if (!raw) return '';
+  const upper = raw.toUpperCase();
+  if (AI_NODE_WHITELIST.has(upper)) return upper;
+  return REGISTERED_TYPE_BY_UPPER.get(upper) ?? '';
+}
+
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
 }
@@ -27,9 +52,12 @@ function asRecord(value: unknown): Record<string, unknown> {
 
 function parseNode(raw: unknown): AiGeneratedNode {
   const item = asRecord(raw);
-  const type = String(item.type ?? '').toUpperCase();
-  if (!AI_NODE_WHITELIST.has(type)) {
-    throw new Error(`非法节点类型: ${type || '(empty)'}`);
+  const type = resolveNodeType(item.type);
+  if (!type) {
+    const shown = String(item.type ?? '')
+      .trim()
+      .toUpperCase();
+    throw new Error(`非法节点类型: ${shown || '(empty)'}`);
   }
   const id = String(item.id ?? '').trim();
   const name = String(item.name ?? '').trim();

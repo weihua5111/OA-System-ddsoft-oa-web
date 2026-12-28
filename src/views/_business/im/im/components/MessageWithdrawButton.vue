@@ -107,7 +107,10 @@ function evaluateWithdraw(): void {
   }
   const msg = props.message;
   const withdrawn = msg.isWithdraw === '1' || Boolean(msg.withdrawInfo?.withdrawTime);
-  if (!props.show || !msg.mine || withdrawn || !msg.timestamp) {
+  // 20261228 修复：发送中/仍持有本地占位 ID(local_<ts>) 的消息还没有服务端 msgId，
+  // 此时撤回会带 local_ ID 请求后端被判「消息不存在」，发送完成（msgId 替换为服务端 ID）后再显示撤回按钮。
+  const stillSending = String(msg.msgId || '').startsWith('local_') || msg.status === 'sending';
+  if (!props.show || !msg.mine || withdrawn || !msg.timestamp || stillSending) {
     canWithdraw.value = false;
     return;
   }
@@ -124,7 +127,7 @@ function evaluateWithdraw(): void {
 }
 
 // 消息被撤回/更新时对象字段会变，重新评估（撤回成功后 store 替换消息 → 按钮自动消失）
-watch(() => [props.show, props.message.mine, props.message.isWithdraw, props.message.timestamp], evaluateWithdraw);
+watch(() => [props.show, props.message.mine, props.message.isWithdraw, props.message.timestamp, props.message.msgId, props.message.status], evaluateWithdraw);
 
 evaluateWithdraw();
 

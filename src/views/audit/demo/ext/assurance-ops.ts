@@ -1288,3 +1288,274 @@ export function reportBlockAdd(id: string, label: string, value: string): void {
   if (!label.trim()) throw new Error('请填写数据块名称');
   r.blocks.push({ id: `rb-${Date.now()}`, label: label.trim(), value: value.trim() || '—' });
 }
+
+// ============================================================================
+// 20261227-C10 深度补齐：问题一本账 / 监督协同 / 检查督查 / 综合报告的增改删与子表维护。
+// 仅改写前端演示内存库，刷新后由 resetAssuranceOpsDemo 复位；新增 ID 使用 c10- 前缀，不动既有种子 ID。
+// ============================================================================
+
+function c10Id(prefix: string): string {
+  return `${prefix}-c10-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e4).toString(36)}`;
+}
+
+function progressByStatus(status: InspectionStatus): number {
+  if (status === 'DONE') return 100;
+  if (status === 'DOING') return 30;
+  return 0;
+}
+
+// ---- 问题一本账 ----
+
+export type IssueUpdateCmd = IssueCmd;
+
+export function issueUpdate(id: string, cmd: IssueUpdateCmd): void {
+  const x = findIssue(id);
+  if (x.status === 'CLOSED') throw new Error('已销号问题为只读台账，不可编辑');
+  if (!cmd.title.trim()) throw new Error('请填写问题标题');
+  Object.assign(x, {
+    title: cmd.title.trim(),
+    source: cmd.source,
+    unit: cmd.unit.trim() || x.unit,
+    category: cmd.category.trim() || x.category,
+    severity: cmd.severity,
+    amount: cmd.amount || 0,
+    owner: cmd.owner.trim() || x.owner,
+    dept: cmd.dept.trim() || x.dept,
+    deadline: cmd.deadline || x.deadline,
+    facts: cmd.facts.trim()
+  });
+}
+
+export function issueRemove(id: string): void {
+  const idx = assuranceOpsState.issues.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('问题不存在或已删除');
+  assuranceOpsState.issues.splice(idx, 1);
+}
+
+export function issueTimelineAdd(id: string, action: string, operator: string): void {
+  const x = findIssue(id);
+  if (!action.trim()) throw new Error('请填写整改/跟进记录内容');
+  x.timeline.push({ date: now(), action: action.trim(), operator: operator.trim() || x.owner || '审计部' });
+}
+
+export function issueRelatedAdd(id: string, code: string): void {
+  const x = findIssue(id);
+  const c = code.trim();
+  if (!c) throw new Error('请填写关联问题编号');
+  if (!x.relatedIssues.includes(c)) x.relatedIssues.push(c);
+}
+
+export function issueRelatedRemove(id: string, code: string): void {
+  const x = findIssue(id);
+  x.relatedIssues = x.relatedIssues.filter(c => c !== code);
+}
+
+// ---- 监督协同：机制 / 线索 / 联合检查 ----
+
+export interface MechanismCmd {
+  counterpart: string;
+  matter: string;
+  frequency: string;
+  ownerDept: string;
+  status: SynergyMechanism['status'];
+  note: string;
+}
+
+export function mechanismCreate(cmd: MechanismCmd): string {
+  if (!cmd.counterpart.trim()) throw new Error('请填写协同单位');
+  if (!cmd.matter.trim()) throw new Error('请填写协同事项');
+  const id = c10Id('mech');
+  assuranceOpsState.mechanisms.unshift({
+    id,
+    code: `SYN-C10-${String(assuranceOpsState.mechanisms.length + 1).padStart(2, '0')}`,
+    counterpart: cmd.counterpart.trim(),
+    matter: cmd.matter.trim(),
+    frequency: cmd.frequency.trim() || '按需',
+    ownerDept: cmd.ownerDept.trim() || '审计部',
+    status: cmd.status,
+    note: cmd.note.trim()
+  });
+  return id;
+}
+
+export function mechanismUpdate(id: string, cmd: MechanismCmd): void {
+  const m = assuranceOpsState.mechanisms.find(x => x.id === id);
+  if (!m) throw new Error('协同机制不存在');
+  Object.assign(m, {
+    counterpart: cmd.counterpart.trim() || m.counterpart,
+    matter: cmd.matter.trim() || m.matter,
+    frequency: cmd.frequency.trim() || m.frequency,
+    ownerDept: cmd.ownerDept.trim() || m.ownerDept,
+    status: cmd.status,
+    note: cmd.note.trim()
+  });
+}
+
+export function mechanismRemove(id: string): void {
+  const idx = assuranceOpsState.mechanisms.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('协同机制不存在');
+  assuranceOpsState.mechanisms.splice(idx, 1);
+}
+
+export function clueRemove(id: string): void {
+  const idx = assuranceOpsState.clues.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('移送线索不存在');
+  assuranceOpsState.clues.splice(idx, 1);
+}
+
+export interface JointCmd {
+  title: string;
+  parties: string;
+  date: string;
+  result: string;
+}
+
+export function jointCreate(cmd: JointCmd): string {
+  if (!cmd.title.trim()) throw new Error('请填写联合检查名称');
+  const id = c10Id('joint');
+  assuranceOpsState.joints.unshift({
+    id,
+    code: `JNT-C10-${String(assuranceOpsState.joints.length + 1).padStart(2, '0')}`,
+    title: cmd.title.trim(),
+    parties: cmd.parties
+      .split(/[,，、]/)
+      .map(s => s.trim())
+      .filter(Boolean),
+    date: cmd.date || now().slice(0, 10),
+    result: cmd.result.trim() || '进行中'
+  });
+  return id;
+}
+
+export function jointRemove(id: string): void {
+  const idx = assuranceOpsState.joints.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('联合检查记录不存在');
+  assuranceOpsState.joints.splice(idx, 1);
+}
+
+// ---- 检查与督查 ----
+
+export interface InspectionCmd {
+  name: string;
+  type: InspectionType;
+  leadDept: string;
+  target: string;
+  startDate: string;
+  endDate: string;
+  owner: string;
+  status: InspectionStatus;
+}
+
+export function inspectionCreate(cmd: InspectionCmd): string {
+  if (!cmd.name.trim()) throw new Error('请填写检查任务名称');
+  const id = c10Id('insp');
+  assuranceOpsState.inspections.unshift({
+    id,
+    code: `INSP-C10-${String(assuranceOpsState.inspections.length + 1).padStart(2, '0')}`,
+    name: cmd.name.trim(),
+    type: cmd.type,
+    leadDept: cmd.leadDept.trim() || '审计部',
+    target: cmd.target.trim() || '集团本部及所属单位',
+    startDate: cmd.startDate || now().slice(0, 10),
+    endDate: cmd.endDate || '2027-03-31',
+    status: cmd.status || 'PLANNED',
+    progress: progressByStatus(cmd.status),
+    orders: [],
+    owner: cmd.owner.trim() || '待分配',
+    updatedAt: now()
+  });
+  return id;
+}
+
+export function inspectionUpdate(id: string, cmd: InspectionCmd): void {
+  const t = findInspection(id);
+  Object.assign(t, {
+    name: cmd.name.trim() || t.name,
+    type: cmd.type,
+    leadDept: cmd.leadDept.trim() || t.leadDept,
+    target: cmd.target.trim() || t.target,
+    startDate: cmd.startDate || t.startDate,
+    endDate: cmd.endDate || t.endDate,
+    owner: cmd.owner.trim() || t.owner,
+    status: cmd.status,
+    progress: cmd.status === 'DONE' ? 100 : t.progress,
+    updatedAt: now()
+  });
+}
+
+export function inspectionRemove(id: string): void {
+  const idx = assuranceOpsState.inspections.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('检查任务不存在');
+  assuranceOpsState.inspections.splice(idx, 1);
+}
+
+export function inspectionOrderRemove(id: string, orderId: string): void {
+  const t = findInspection(id);
+  const idx = t.orders.findIndex(o => o.id === orderId);
+  if (idx < 0) throw new Error('督办单不存在');
+  t.orders.splice(idx, 1);
+  t.updatedAt = now();
+}
+
+// ---- 综合监督报告 ----
+
+export interface ReportCmd {
+  title: string;
+  period: string;
+  owner: string;
+  ownerDept: string;
+  summary: string;
+}
+
+export function reportCreate(cmd: ReportCmd): string {
+  if (!cmd.title.trim()) throw new Error('请填写报告标题');
+  const id = c10Id('rpt');
+  assuranceOpsState.reports.unshift({
+    id,
+    code: `RPT-C10-${String(assuranceOpsState.reports.length + 1).padStart(2, '0')}`,
+    title: cmd.title.trim(),
+    period: cmd.period.trim() || '2026 年度',
+    status: 'DRAFT',
+    owner: cmd.owner.trim() || '审计部',
+    ownerDept: cmd.ownerDept.trim() || '审计部',
+    sections: [],
+    blocks: [],
+    createdAt: now(),
+    issuedAt: null,
+    summary: cmd.summary.trim()
+  });
+  return id;
+}
+
+export function reportUpdate(id: string, cmd: ReportCmd): void {
+  const r = findReport(id);
+  if (r.status === 'ISSUED') throw new Error('已签发报告为只读台账，不可编辑');
+  Object.assign(r, {
+    title: cmd.title.trim() || r.title,
+    period: cmd.period.trim() || r.period,
+    owner: cmd.owner.trim() || r.owner,
+    ownerDept: cmd.ownerDept.trim() || r.ownerDept,
+    summary: cmd.summary.trim()
+  });
+}
+
+export function reportRemove(id: string): void {
+  const r = findReport(id);
+  if (r.status === 'ISSUED') throw new Error('已签发报告不可删除，可保留台账');
+  const idx = assuranceOpsState.reports.findIndex(x => x.id === id);
+  assuranceOpsState.reports.splice(idx, 1);
+}
+
+export function reportSectionRemove(id: string, sectionId: string): void {
+  const r = findReport(id);
+  const idx = r.sections.findIndex(s => s.id === sectionId);
+  if (idx < 0) throw new Error('章节不存在');
+  r.sections.splice(idx, 1);
+}
+
+export function reportBlockRemove(id: string, blockId: string): void {
+  const r = findReport(id);
+  const idx = r.blocks.findIndex(b => b.id === blockId);
+  if (idx < 0) throw new Error('数据块不存在');
+  r.blocks.splice(idx, 1);
+}

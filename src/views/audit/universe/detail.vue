@@ -2,15 +2,30 @@
 // 20261225-chenweihua：FE-W02-03 审计对象画像（动态 id）。
 // 顶部画像头 + 指标趋势折线 / 五维雷达、历年项目、未整改问题、风险分构成、预警记录、举报记录、干部评价；
 // 互链风险库与问题清单；记录不存在时 NEmpty + 返回列表。
-import { computed, defineOptions, h, onMounted, ref } from 'vue';
+import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NButton, NDataTable, NEmpty, NSpin, NTabPane, NTabs, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NEmpty,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import GapBReadonlyBadge from '../components/gap/gapB-ReadonlyBadge.vue';
 import PanelCard from '../components/PanelCard.vue';
+import AiAdvice from '../components/AiAdvice.vue';
 import { planningApi } from '../api/planning-ext-api';
-import { errText } from '../feedback';
+import { errText, toastError, toastOk } from '../feedback';
 import { OBJ_CATEGORY_MAP } from '../demo/ext/planning-ext';
-import type { AuditObject, ObjGrade, ObjStatus } from '../demo/ext/planning-ext';
+import { c04Advice, downloadMarkdown } from '../demo/ext/depth-C04';
+import type { AuditObject, ObjCategory, ObjGrade, ObjStatus } from '../demo/ext/planning-ext';
 
 defineOptions({ name: 'AuditUniverseDetail' });
 
@@ -49,6 +64,108 @@ async function load(): Promise<void> {
 }
 
 onMounted(load);
+
+// ---------------- 编辑 / 状态流转 / 导出（详情页操作区） ----------------
+
+const categoryOptions = (Object.keys(OBJ_CATEGORY_MAP) as ObjCategory[]).map(c => ({
+  label: OBJ_CATEGORY_MAP[c],
+  value: c
+}));
+const statusOptions = [
+  { label: '在用', value: 'ACTIVE' },
+  { label: '重点关注', value: 'CRITICAL' },
+  { label: '停用', value: 'INACTIVE' }
+];
+
+const editModal = reactive({
+  show: false,
+  saving: false,
+  form: {
+    name: '',
+    category: 'UNIT' as ObjCategory,
+    ownerName: '',
+    ownerDept: '',
+    tags: '',
+    required: false,
+    status: 'ACTIVE' as ObjStatus,
+    desc: ''
+  }
+});
+
+function openEdit(): void {
+  if (!obj.value) return;
+  const o = obj.value;
+  editModal.form = {
+    name: o.name,
+    category: o.category,
+    ownerName: o.ownerName,
+    ownerDept: o.ownerDept,
+    tags: o.tags.join('，'),
+    required: o.required,
+    status: o.status,
+    desc: o.desc
+  };
+  editModal.show = true;
+}
+
+async function submitEdit(): Promise<void> {
+  if (!editModal.form.name.trim()) {
+    toastError('请填写对象名称');
+    return;
+  }
+  editModal.saving = true;
+  try {
+    await planningApi.object.update(objId, { ...editModal.form, name: editModal.form.name.trim() });
+    toastOk('对象信息与状态已保存');
+    editModal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    editModal.saving = false;
+  }
+}
+
+function exportProfile(): void {
+  const o = obj.value;
+  if (!o) return;
+  const md = [
+    `# 审计对象画像 · ${o.name}`,
+    '',
+    `- 对象编号：${o.code}`,
+    `- 类别：${OBJ_CATEGORY_MAP[o.category]}`,
+    `- 状态：${STATUS_MAP[o.status]}`,
+    `- 风险分 / 等级：${o.riskScore}（${GRADE_MAP[o.grade]}）`,
+    `- 责任人 / 部门：${o.ownerName} / ${o.ownerDept}`,
+    `- 上次审计：${o.lastAuditDate || '-'}`,
+    `- 标签：${o.tags.join('、') || '-'}`,
+    `- 是否必审：${o.required ? '是' : '否'}`,
+    '',
+    `## 对象说明`,
+    o.desc || '-',
+    '',
+    '## 历年审计项目',
+    ...o.historyProjects.map(item => `- ${item.year} ${item.projectNo} ${item.name}：${item.result}`),
+    ...(o.historyProjects.length ? [] : ['- 无']),
+    '',
+    '## 未整改问题',
+    ...o.openIssues.map(item => `- [${item.level}][${item.status}] ${item.id} ${item.title}`),
+    ...(o.openIssues.length ? [] : ['- 无']),
+    '',
+    '## 预警记录',
+    ...o.warnings.map(item => `- ${item.date} [${item.level}] ${item.title}`),
+    ...(o.warnings.length ? [] : ['- 无']),
+    '',
+    '## 举报与线索',
+    ...o.reports.map(item => `- ${item.date} ${item.title}`),
+    ...(o.reports.length ? [] : ['- 无']),
+    '',
+    '## 干部评价',
+    ...o.leaderEval.map(item => `- ${item.item}：${item.score} / 5`)
+  ].join('\n');
+  downloadMarkdown(`审计对象画像_${o.code}.md`, md);
+  toastOk('对象画像已导出（Markdown）');
+}
 
 // 趋势折线：trend 为近 5 期风险分
 const trendLine = computed(() => {
@@ -169,14 +286,23 @@ const leaderColumns = [
     :title="obj ? obj.name : '审计对象画像'"
     desc="对象基本信息、风险趋势、历年项目、问题与预警、干部评价的综合画像"
   >
+    <AiAdvice :advice="c04Advice('universe/detail')" page-key="universe/detail" />
     <template #actions>
+      <GapBReadonlyBadge
+        reason="审计对象画像为综合只读视图：风险趋势、历年项目、未整改问题、预警与干部评价均为跨模块只读投影，本页仅支持检索跳转、导出画像与既有档案编辑/状态流转（提交前二次确认），不提供关联记录删除。"
+      />
       <NButton size="small" @click="router.push('/audit/universe/list')">返回对象库</NButton>
       <NButton size="small" @click="router.push('/audit/risk/list')">风险库</NButton>
       <NButton size="small" @click="router.push('/audit/issue/list')">问题清单</NButton>
+      <NButton size="small" :disabled="!obj" @click="exportProfile">导出画像</NButton>
+      <NButton size="small" type="primary" :disabled="!obj" @click="openEdit">编辑 / 状态流转</NButton>
     </template>
 
     <NSpin :show="loading">
-      <div v-if="err && !notFound" class="err">加载失败：{{ err }}</div>
+      <div v-if="err && !notFound" class="err">
+        <span>加载失败：{{ err }}</span>
+        <NButton size="tiny" @click="load">重试</NButton>
+      </div>
       <div v-if="notFound && !loading" class="missing">
         <NEmpty description="未找到对应审计对象" size="small" />
         <div class="missing-actions">
@@ -359,6 +485,65 @@ const leaderColumns = [
         </NTabs>
       </div>
     </NSpin>
+
+    <NModal v-model:show="editModal.show" preset="card" title="编辑审计对象 / 状态流转" style="width: 560px">
+      <div class="form">
+        <div class="f-row">
+          <label>
+            对象名称
+            <i>*</i>
+          </label>
+          <NInput v-model:value="editModal.form.name" size="small" maxlength="60" />
+        </div>
+        <div class="f-row">
+          <label>对象类别</label>
+          <NSelect v-model:value="editModal.form.category" size="small" :options="categoryOptions" />
+        </div>
+        <div class="f-row">
+          <label>责任人</label>
+          <NInput v-model:value="editModal.form.ownerName" size="small" />
+        </div>
+        <div class="f-row">
+          <label>所属部门</label>
+          <NInput v-model:value="editModal.form.ownerDept" size="small" />
+        </div>
+        <div class="f-row">
+          <label>标签</label>
+          <NInput v-model:value="editModal.form.tags" size="small" placeholder="多个标签用逗号分隔" />
+        </div>
+        <div class="f-row">
+          <label>是否必审</label>
+          <NSelect
+            :value="editModal.form.required ? '1' : '0'"
+            size="small"
+            :options="[
+              { label: '是，纳入必审清单', value: '1' },
+              { label: '否', value: '0' }
+            ]"
+            @update:value="(v: string) => (editModal.form.required = v === '1')"
+          />
+        </div>
+        <div class="f-row">
+          <label>对象状态</label>
+          <NSelect v-model:value="editModal.form.status" size="small" :options="statusOptions" />
+        </div>
+        <div class="f-row span2">
+          <label>对象说明</label>
+          <NInput v-model:value="editModal.form.desc" type="textarea" size="small" :rows="3" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="editModal.show = false">取消</NButton>
+          <NPopconfirm @positive-click="submitEdit">
+            <template #trigger>
+              <NButton size="small" type="primary" :loading="editModal.saving">保存并流转状态</NButton>
+            </template>
+            确认保存对象信息与状态流转？状态变更将写入对象台账轨迹。
+          </NPopconfirm>
+        </div>
+      </template>
+    </NModal>
   </AuditPage>
 </template>
 
@@ -486,14 +671,6 @@ const leaderColumns = [
   fill: var(--pv-muted);
   text-anchor: middle;
 }
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
-}
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
   font-size: 12px;
@@ -512,11 +689,42 @@ const leaderColumns = [
   white-space: nowrap;
 }
 .err {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   padding: 12px 16px;
   border: 1px solid var(--pv-error);
   border-radius: var(--pv-radius);
   color: var(--pv-error);
   font-size: 12px;
+}
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.f-row {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+}
+.f-row.span2 {
+  grid-column: 1 / -1;
+}
+.f-row label {
+  color: var(--pv-text-2);
+}
+.f-row label i {
+  color: var(--pv-error);
+  font-style: normal;
+}
+.m-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
 }
 .factor-list {
   display: flex;

@@ -1,12 +1,14 @@
 <script setup lang="ts">
 // 20261225-chenweihua：FE-W20-07 层级穿透（穿透层级配置 + 单位 × 风险领域热力矩阵 + 穿透统计）。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NSpin } from 'naive-ui';
+import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NPopconfirm, NSpin } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import { penCoreApi } from '../api/pen-core-ext-api';
-import { errText } from '../feedback';
+import { errText, toastError, toastOk } from '../feedback';
 import type { PenHeatCell, PenHierLevel } from '../demo/ext/pen-core';
+import { DepthFormDrawer, DepthTrailTimeline, useDepthTrail } from '../demo/ext/depth-C09';
 
 defineOptions({ name: 'AuditPenHierarchy' });
 
@@ -119,6 +121,123 @@ function openCell(c: PenHeatCell): void {
   drawer.show = true;
 }
 
+const { trailMap, log: logTrail } = useDepthTrail();
+
+// ---------------- 层级配置维护（页面内存态，刷新复位） ----------------
+
+const levelModal = reactive({
+  show: false,
+  saving: false,
+  editKey: '',
+  model: { level: '', scope: '', ownerName: '', unitCount: 0, coveredCount: 0, issueCount: 0 }
+});
+const levelFields = [
+  { key: 'level', label: '层级名称', required: true },
+  { key: 'ownerName', label: '负责人', required: true },
+  { key: 'unitCount', label: '单位数', type: 'number' as const, min: 0 },
+  { key: 'coveredCount', label: '已覆盖', type: 'number' as const, min: 0 },
+  { key: 'issueCount', label: '问题数', type: 'number' as const, min: 0 },
+  { key: 'scope', label: '穿透范围', type: 'textarea' as const }
+];
+
+function openLevelCreate(): void {
+  levelModal.editKey = '';
+  levelModal.model = { level: '', scope: '', ownerName: '', unitCount: 0, coveredCount: 0, issueCount: 0 };
+  levelModal.show = true;
+}
+
+function openLevelEdit(l: PenHierLevel): void {
+  levelModal.editKey = l.level;
+  levelModal.model = {
+    level: l.level,
+    scope: l.scope,
+    ownerName: l.ownerName,
+    unitCount: l.unitCount,
+    coveredCount: l.coveredCount,
+    issueCount: l.issueCount
+  };
+  levelModal.show = true;
+}
+
+function submitLevel(): void {
+  const m = levelModal.model;
+  if (!m.level.trim() || !m.ownerName.trim()) {
+    toastError('请填写层级名称与负责人');
+    return;
+  }
+  if (m.coveredCount > m.unitCount) {
+    toastError('已覆盖单位数不能大于单位总数');
+    return;
+  }
+  if (levelModal.editKey) {
+    const target = levels.value.find(x => x.level === levelModal.editKey);
+    if (target) Object.assign(target, { ...m, level: m.level.trim() });
+    logTrail(`level:${m.level}`, '编辑层级配置', `更新「${m.level}」覆盖与问题数据`);
+    toastOk('层级配置已更新（演示内存态）');
+  } else {
+    if (levels.value.some(x => x.level === m.level.trim())) {
+      toastError('该层级已存在，请勿重复新增');
+      return;
+    }
+    levels.value.push({ ...m, level: m.level.trim() });
+    logTrail(`level:${m.level}`, '新增层级配置', `新增「${m.level}」`);
+    toastOk('层级已新增（演示内存态，刷新复位）');
+  }
+  levelModal.show = false;
+}
+
+function removeLevel(l: PenHierLevel): void {
+  levels.value = levels.value.filter(x => x.level !== l.level);
+  logTrail(`level:${l.level}`, '删除层级配置', `删除「${l.level}」`);
+  if (drawer.level?.level === l.level) drawer.show = false;
+  toastOk('层级已删除（演示内存态）');
+}
+
+// ---------------- 热力矩阵单元格维护 ----------------
+
+const cellModal = reactive({
+  show: false,
+  saving: false,
+  model: { row: '', col: '', value: 0, level: 0 }
+});
+const cellFields = [
+  { key: 'value', label: '穿透强度值', type: 'number' as const, min: 0, max: 100, required: true },
+  {
+    key: 'level',
+    label: '风险等级',
+    type: 'select' as const,
+    required: true,
+    options: [
+      { label: '低', value: 0 },
+      { label: '较低', value: 1 },
+      { label: '较高', value: 2 },
+      { label: '高', value: 3 }
+    ]
+  }
+];
+
+function openCellEdit(c: PenHeatCell): void {
+  cellModal.model = { row: c.row, col: c.col, value: c.value, level: c.level };
+  cellModal.show = true;
+}
+
+function submitCell(): void {
+  const target = cellAt(cellModal.model.row, cellModal.model.col);
+  if (!target) {
+    toastError('矩阵单元格不存在');
+    return;
+  }
+  Object.assign(target, { value: cellModal.model.value, level: cellModal.model.level });
+  logTrail(
+    `cell:${target.row}-${target.col}`,
+    '调整热力值',
+    `${target.row} × ${target.col} → ${target.value}（等级 ${target.level}）`
+  );
+  toastOk('热力单元格已更新（演示内存态）');
+  cellModal.show = false;
+  if (drawer.cell) drawer.cell = target;
+}
+
 const levelColumns = [
   {
     title: '层级',
@@ -158,6 +277,24 @@ const levelColumns = [
     width: 90,
     align: 'right' as const,
     render: (l: PenHierLevel) => h('span', { class: 'num' }, String(l.issueCount))
+  },
+  {
+    title: '操作',
+    key: 'ops',
+    width: 150,
+    fixed: 'right' as const,
+    render: (l: PenHierLevel) =>
+      h('div', { class: 'ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openLevelEdit(l) }, () => '编辑'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeLevel(l) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除层级「${l.level}」配置？`
+          }
+        )
+      ])
   }
 ];
 
@@ -166,7 +303,9 @@ onMounted(load);
 
 <template>
   <AuditPage title="层级穿透" desc="集团 / 板块 / 二级单位 / 项目部穿透层级配置，单位与风险领域穿透结果热力矩阵">
+    <PageAiAdvice page-key="penetration/hierarchy" />
     <template #actions>
+      <NButton size="small" type="primary" @click="openLevelCreate">新增层级</NButton>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
@@ -192,7 +331,11 @@ onMounted(load);
 
       <div v-if="err" class="err">加载失败：{{ err }}</div>
 
-      <PanelCard title="穿透层级配置" :extra="`${levels.length} 个穿透层级`">
+      <PanelCard title="穿透层级配置">
+        <template #extra>
+          <span class="pc-note">{{ levels.length }} 个穿透层级</span>
+          <NButton size="tiny" type="primary" ghost @click="openLevelCreate">新增层级</NButton>
+        </template>
         <NDataTable
           class="dt"
           :columns="levelColumns"
@@ -203,7 +346,9 @@ onMounted(load);
           :row-key="(r: PenHierLevel) => r.level"
         >
           <template #empty>
-            <NEmpty description="暂无层级配置" size="small" />
+            <NEmpty description="暂无层级配置，可点击右上角新增" size="small">
+              <NButton size="tiny" type="primary" @click="openLevelCreate">新增层级</NButton>
+            </NEmpty>
           </template>
         </NDataTable>
       </PanelCard>
@@ -284,6 +429,22 @@ onMounted(load);
             <label>穿透范围</label>
             <p>{{ drawer.level.scope }}</p>
           </div>
+          <div class="d-block">
+            <label>维护留痕</label>
+            <DepthTrailTimeline :items="trailMap.get(`level:${drawer.level.level}`) || []" />
+          </div>
+          <template #footer>
+            <div class="drawer-footer">
+              <NButton size="small" @click="drawer.show = false">关闭</NButton>
+              <NButton size="small" type="primary" @click="openLevelEdit(drawer.level)">编辑层级</NButton>
+              <NPopconfirm @positive-click="removeLevel(drawer.level)">
+                <template #trigger>
+                  <NButton size="small" type="error" ghost>删除</NButton>
+                </template>
+                确认删除该层级配置？
+              </NPopconfirm>
+            </div>
+          </template>
         </NDrawerContent>
         <NDrawerContent v-else-if="drawer.cell" :title="`${drawer.cell.row} · ${drawer.cell.col}`" closable>
           <div class="d-grid">
@@ -308,8 +469,35 @@ onMounted(load);
             <label>说明</label>
             <p>该单元格反映本单位在对应风险领域的穿透问题集中度，数值越高越需纳入下一轮穿透检查重点。</p>
           </div>
+          <div class="d-block">
+            <label>维护留痕</label>
+            <DepthTrailTimeline :items="trailMap.get(`cell:${drawer.cell.row}-${drawer.cell.col}`) || []" />
+          </div>
+          <template #footer>
+            <div class="drawer-footer">
+              <NButton size="small" @click="drawer.show = false">关闭</NButton>
+              <NButton size="small" type="primary" @click="openCellEdit(drawer.cell)">调整热力值</NButton>
+            </div>
+          </template>
         </NDrawerContent>
       </NDrawer>
+
+      <DepthFormDrawer
+        v-model:show="levelModal.show"
+        :title="levelModal.editKey ? '编辑穿透层级' : '新增穿透层级'"
+        :fields="levelFields"
+        :model="levelModal.model"
+        :saving="levelModal.saving"
+        @submit="submitLevel"
+      />
+      <DepthFormDrawer
+        v-model:show="cellModal.show"
+        title="调整矩阵单元格"
+        :fields="cellFields"
+        :model="cellModal.model"
+        :saving="cellModal.saving"
+        @submit="submitCell"
+      />
     </NSpin>
   </AuditPage>
 </template>
@@ -339,14 +527,6 @@ onMounted(load);
 .stat-label {
   font-size: 12px;
   color: var(--pv-muted);
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -502,5 +682,17 @@ onMounted(load);
   color: var(--pv-text);
   line-height: 1.55;
   white-space: pre-wrap;
+}
+.ops {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.drawer-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
 }
 </style>

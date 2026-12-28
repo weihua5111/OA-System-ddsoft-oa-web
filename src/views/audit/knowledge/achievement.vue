@@ -16,13 +16,23 @@ import {
   NTag
 } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import PanelCard from '../components/PanelCard.vue';
+import AiAdvice from '../components/AiAdvice.vue';
 import { resKnowledgeApi } from '../api/res-knowledge-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { c12Advice, downloadCsv, fileStamp, pushTrace } from '../demo/ext/depth-C12';
+import type { DepthTrace } from '../demo/ext/depth-C12';
 import type { AchStatus, AchType, Achievement } from '../demo/ext/res-knowledge';
 import { ACH_STATUS_MAP, ACH_TYPE_MAP } from '../demo/ext/res-knowledge';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditKnowledgeAchievement' });
+
+const traces = ref<DepthTrace[]>([]);
+function addTrace(action: string, note?: string): void {
+  pushTrace(traces.value, action, { note });
+}
 
 const loading = ref(false);
 const err = ref('');
@@ -94,7 +104,12 @@ async function openDetail(a: Achievement): Promise<void> {
 
 // ---------------- 采纳 ----------------
 
-const adoptModal = reactive({ show: false, item: null as Achievement | null, adoptionRate: 60 as number | null, saving: false });
+const adoptModal = reactive({
+  show: false,
+  item: null as Achievement | null,
+  adoptionRate: 60 as number | null,
+  saving: false
+});
 
 function openAdopt(a: Achievement): void {
   adoptModal.item = a;
@@ -105,13 +120,20 @@ function openAdopt(a: Achievement): void {
 async function submitAdopt(): Promise<void> {
   if (!adoptModal.item) return;
   const rate = Number(adoptModal.adoptionRate);
-  if (adoptModal.adoptionRate === null || adoptModal.adoptionRate === undefined || Number.isNaN(rate) || rate < 0 || rate > 100) {
+  if (
+    adoptModal.adoptionRate === null ||
+    adoptModal.adoptionRate === undefined ||
+    Number.isNaN(rate) ||
+    rate < 0 ||
+    rate > 100
+  ) {
     toastError('采纳率必须为 0-100 的数字');
     return;
   }
   adoptModal.saving = true;
   try {
     await resKnowledgeApi.achAdopt(adoptModal.item.id, Number(adoptModal.adoptionRate));
+    addTrace('采纳成果', `${adoptModal.item.code} · 采纳率 ${adoptModal.adoptionRate}%`);
     toastOk('成果已采纳');
     adoptModal.show = false;
     await load();
@@ -125,6 +147,7 @@ async function submitAdopt(): Promise<void> {
 async function promote(a: Achievement): Promise<void> {
   try {
     await resKnowledgeApi.achPromote(a.id);
+    addTrace('推广成果', `${a.code} · ${a.title}`);
     toastOk('已在全系统推广');
     await load();
   } catch (e) {
@@ -135,6 +158,7 @@ async function promote(a: Achievement): Promise<void> {
 async function reject(a: Achievement): Promise<void> {
   try {
     await resKnowledgeApi.achReject(a.id);
+    addTrace('标记未采纳', `${a.code} · ${a.title}`);
     toastOk('已标记为未采纳');
     await load();
   } catch (e) {
@@ -147,10 +171,20 @@ async function reject(a: Achievement): Promise<void> {
 const createModal = reactive({
   show: false,
   saving: false,
-  form: { type: 'SUGGESTION' as AchType, title: '', year: new Date().getFullYear(), owner: '', dept: '', valueText: '', summary: '' }
+  id: '',
+  form: {
+    type: 'SUGGESTION' as AchType,
+    title: '',
+    year: new Date().getFullYear(),
+    owner: '',
+    dept: '',
+    valueText: '',
+    summary: ''
+  }
 });
 
 function openCreate(): void {
+  createModal.id = '';
   createModal.form = {
     type: 'SUGGESTION',
     title: '',
@@ -163,22 +197,94 @@ function openCreate(): void {
   createModal.show = true;
 }
 
+function openEdit(a: Achievement): void {
+  createModal.id = a.id;
+  createModal.form = {
+    type: a.type,
+    title: a.title,
+    year: a.year,
+    owner: a.owner,
+    dept: a.dept,
+    valueText: a.valueText === '-' ? '' : a.valueText,
+    summary: a.summary
+  };
+  createModal.show = true;
+}
+
 async function submitCreate(): Promise<void> {
   const f = createModal.form;
   if (!f.title.trim()) {
     toastError('请填写成果标题');
     return;
   }
+  if (!f.owner.trim()) {
+    toastError('请填写负责人');
+    return;
+  }
+  if (!f.dept.trim()) {
+    toastError('请填写所属部门');
+    return;
+  }
   createModal.saving = true;
   try {
-    await resKnowledgeApi.achCreate(f);
-    toastOk('成果已登记');
+    if (createModal.id) {
+      await resKnowledgeApi.achUpdate(createModal.id, f);
+      addTrace('编辑成果', f.title.trim());
+      toastOk('成果信息已更新');
+    } else {
+      await resKnowledgeApi.achCreate(f);
+      addTrace('登记成果', f.title.trim());
+      toastOk('成果已登记（前端演示内存态，刷新复位）');
+    }
     createModal.show = false;
     await load();
   } catch (e) {
     toastError(e);
   } finally {
     createModal.saving = false;
+  }
+}
+
+async function removeAchievement(a: Achievement): Promise<void> {
+  try {
+    await resKnowledgeApi.achRemove(a.id);
+    addTrace('删除成果', `${a.code} · ${a.title}`);
+    toastOk('成果已删除');
+    if (detail.item?.id === a.id) detail.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function exportAchievements(): Promise<void> {
+  try {
+    const page = await resKnowledgeApi.achPage({ ...query, pageNum: 1, pageSize: AUDIT_EXPORT_PAGE_SIZE });
+    if (!page.rows.length) {
+      toastError('当前筛选结果为空，无可导出成果');
+      return;
+    }
+    downloadCsv(
+      `审计成果库-${fileStamp()}.csv`,
+      ['编号', '标题', '类型', '年度', '状态', '负责人', '部门', '采纳率', '转化价值', '摘要', '登记时间'],
+      page.rows.map(a => [
+        a.code,
+        a.title,
+        ACH_TYPE_MAP[a.type],
+        a.year,
+        ACH_STATUS_MAP[a.status],
+        a.owner,
+        a.dept,
+        `${a.adoptionRate}%`,
+        a.valueText,
+        a.summary,
+        a.createdAt
+      ])
+    );
+    addTrace('导出成果 CSV', `${page.rows.length} 条（按当前筛选全量）`);
+    toastOk(`已导出 ${page.rows.length} 条成果（CSV，含 BOM）`);
+  } catch (e) {
+    toastError(e);
   }
 }
 
@@ -219,13 +325,14 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 210,
+    width: 280,
     render: (r: Achievement) => {
       const btns = [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情')
       ];
       if (r.status === 'IN_PROGRESS') {
         btns.push(
+          h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑'),
           h(NButton, { text: true, type: 'success', size: 'tiny', onClick: () => openAdopt(r) }, () => '采纳'),
           h(
             NPopconfirm,
@@ -233,6 +340,26 @@ const columns = [
             {
               trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '未采纳'),
               default: () => `确认将成果「${r.title}」标记为未采纳？`
+            }
+          ),
+          h(
+            NPopconfirm,
+            { onPositiveClick: () => removeAchievement(r) },
+            {
+              trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+              default: () => `确认删除跟进中的成果「${r.title}」？删除后不可恢复。`
+            }
+          )
+        );
+      }
+      if (r.status === 'REJECTED') {
+        btns.push(
+          h(
+            NPopconfirm,
+            { onPositiveClick: () => removeAchievement(r) },
+            {
+              trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+              default: () => `确认删除未采纳成果「${r.title}」？删除后不可恢复。`
             }
           )
         );
@@ -256,7 +383,11 @@ const columns = [
 </script>
 
 <template>
-  <AuditPage title="审计成果与建议库" desc="审计建议、调研报告、优秀案例与审计模型的采纳、推广与转化跟踪">
+  <AuditPage
+    title="审计成果与建议库"
+    desc="审计建议、调研报告、优秀案例与审计模型的采纳、推广与转化跟踪（演示写操作仅保存在当前页面内存，刷新复位）"
+  >
+    <AiAdvice :advice="c12Advice('knowledge/achievement')" page-key="knowledge/achievement" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -297,6 +428,7 @@ const columns = [
         />
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportAchievements">导出 CSV</NButton>
       <NButton size="small" type="primary" @click="openCreate">登记成果</NButton>
     </template>
 
@@ -323,7 +455,10 @@ const columns = [
       </div>
     </div>
 
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
+    <div v-if="err" class="err">
+      加载失败：{{ err }}
+      <NButton size="tiny" type="primary" @click="load">重试</NButton>
+    </div>
 
     <div class="card">
       <NSpin :show="loading">
@@ -337,7 +472,11 @@ const columns = [
           :row-key="(r: Achievement) => r.id"
         >
           <template #empty>
-            <NEmpty description="暂无成果记录" size="small" />
+            <NEmpty description="当前筛选下暂无成果记录" size="small">
+              <template #extra>
+                <NButton size="small" type="primary" @click="openCreate">登记成果</NButton>
+              </template>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -350,6 +489,20 @@ const columns = [
         </NButton>
       </div>
     </div>
+
+    <PanelCard title="本次会话操作轨迹" class="trace-card">
+      <div v-if="!traces.length" class="trace-empty">
+        暂无写操作记录；成果登记 / 编辑 / 删除、采纳、推广、未采纳与导出后在此留痕（仅本次会话）。
+      </div>
+      <ul v-else class="trace-list">
+        <li v-for="(t, i) in traces" :key="i">
+          <span class="trace-at">{{ t.at }}</span>
+          <span class="trace-action">{{ t.action }}</span>
+          <span v-if="t.note" class="trace-note">{{ t.note }}</span>
+          <span class="trace-op">{{ t.operator }}</span>
+        </li>
+      </ul>
+    </PanelCard>
 
     <!-- 详情抽屉 -->
     <NDrawer v-model:show="detail.show" :width="560" placement="right">
@@ -392,6 +545,34 @@ const columns = [
           <label>采纳率</label>
           <p>{{ detail.item.adoptionRate }}% · 登记于 {{ detail.item.createdAt }}</p>
         </div>
+        <template #footer>
+          <div class="m-foot">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton v-if="detail.item.status === 'IN_PROGRESS'" size="small" @click="openEdit(detail.item)">
+              编辑
+            </NButton>
+            <NButton
+              v-if="detail.item.status === 'IN_PROGRESS'"
+              size="small"
+              type="success"
+              @click="openAdopt(detail.item)"
+            >
+              采纳
+            </NButton>
+            <NButton v-if="detail.item.status === 'ADOPTED'" size="small" type="primary" @click="promote(detail.item)">
+              推广
+            </NButton>
+            <NPopconfirm
+              v-if="detail.item.status === 'IN_PROGRESS' || detail.item.status === 'REJECTED'"
+              @positive-click="removeAchievement(detail.item)"
+            >
+              <template #trigger>
+                <NButton size="small" type="error">删除</NButton>
+              </template>
+              确认删除成果「{{ detail.item.title }}」？
+            </NPopconfirm>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
 
@@ -422,9 +603,9 @@ const columns = [
       </NDrawerContent>
     </NDrawer>
 
-    <!-- 登记成果 -->
+    <!-- 登记 / 编辑成果 -->
     <NDrawer v-model:show="createModal.show" :width="560" placement="right">
-      <NDrawerContent title="登记审计成果" closable>
+      <NDrawerContent :title="createModal.id ? '编辑审计成果' : '登记审计成果'" closable>
         <div class="form-grid">
           <div class="f-row">
             <label>类型</label>
@@ -507,14 +688,6 @@ const columns = [
   border-radius: var(--pv-radius);
   padding: 12px 16px 16px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -696,6 +869,51 @@ const columns = [
 .m-foot {
   display: flex;
   justify-content: flex-end;
+  gap: 12px;
+}
+.trace-card {
+  margin-top: 16px;
+}
+.trace-empty {
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.trace-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.trace-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  padding: 6px 8px;
+  border-radius: var(--pv-radius-sm);
+  background: var(--pv-fill);
+}
+.trace-at {
+  color: var(--pv-muted);
+  font-variant-numeric: tabular-nums;
+}
+.trace-action {
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.trace-note {
+  color: var(--pv-text-2);
+}
+.trace-op {
+  margin-left: auto;
+  color: var(--pv-muted);
+}
+.err {
+  display: flex;
+  align-items: center;
   gap: 12px;
 }
 @media (max-width: 1280px) {

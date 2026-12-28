@@ -10,15 +10,17 @@ import {
   NInput,
   NInputNumber,
   NModal,
+  NPopconfirm,
   NSelect,
   NSpin,
   NTag
 } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import '../demo/ext/depth-advice-C02';
 import PanelCard from '../components/PanelCard.vue';
 import { complianceApi } from '../api/compliance-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import AuditFilterBar from '../components/AuditFilterBar.vue';
 import type {
   ComplianceRiskPoint,
   RiskCategory,
@@ -26,6 +28,16 @@ import type {
   RiskPointCmd,
   RiskPointQuery
 } from '../demo/ext/compliance-core';
+import {
+  TraceDrawer,
+  addTrace,
+  batchRemoveRows,
+  complianceState,
+  traceKey,
+  useC02Depth
+} from '../demo/ext/depth-C02';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'ComplianceRisk' });
 
@@ -195,10 +207,20 @@ async function submit(): Promise<void> {
   modal.saving = true;
   try {
     if (modal.mode === 'create') {
-      await complianceApi.risk.create(cmd);
+      const newId = await complianceApi.risk.create(cmd);
+      addTrace(
+        traceKey('risk', newId),
+        '新增合规风险点',
+        `${cmd.name}；分类 ${CATEGORY_MAP[cmd.category]}，固有 ${cmd.inherentScore} / 剩余 ${cmd.residualScore}`
+      );
       toastOk('风险点已创建');
     } else {
       await complianceApi.risk.update(modal.id, cmd);
+      addTrace(
+        traceKey('risk', modal.id),
+        '编辑合规风险点',
+        `${cmd.name}；固有 ${cmd.inherentScore} / 剩余 ${cmd.residualScore}`
+      );
       toastOk('风险点已保存');
     }
     modal.show = false;
@@ -210,7 +232,131 @@ async function submit(): Promise<void> {
   }
 }
 
+// ---------------- C02 深度：删除 / 导出 / 状态流转 / 控制关联 / 轨迹 ----------------
+
+const EXPORT_COLUMNS = [
+  { title: '编号', key: 'code' },
+  { title: '风险点名称', key: 'name' },
+  { title: '分类', format: (r: ComplianceRiskPoint) => CATEGORY_MAP[r.category] },
+  { title: '固有分值', key: 'inherentScore' },
+  { title: '剩余分值', key: 'residualScore' },
+  { title: '等级', format: (r: ComplianceRiskPoint) => LEVEL_MAP[r.level].label },
+  { title: '状态', format: (r: ComplianceRiskPoint) => STATUS_MAP[r.status] || r.status },
+  { title: '责任人', key: 'ownerName' },
+  { title: '风险描述', key: 'description' }
+];
+
+const {
+  traceShow,
+  traceRows,
+  openTraces,
+  remove: removeRisk,
+  exportCsvAll,
+  exportWordAll
+} = useC02Depth<ComplianceRiskPoint>({
+  entity: 'risk',
+  label: '合规风险点',
+  stateList: complianceState.risks,
+  baseName: '合规风险点库',
+  wordTitle: '合规风险点清单',
+  columns: EXPORT_COLUMNS,
+  fetchAll: async () => {
+    const page = await complianceApi.risk.page({
+      category: query.category,
+      level: query.level,
+      keyword: query.keyword.trim() || undefined,
+      year: query.year,
+      pageNum: 1,
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
+    });
+    return page.rows || [];
+  },
+  reload: load
+});
+
+const checkedKeys = ref<Array<string | number>>([]);
+function onCheckChange(keys: Array<string | number>): void {
+  checkedKeys.value = keys;
+}
+function batchRemoveSelected(): void {
+  const keys = checkedKeys.value.map(String);
+  if (!keys.length) return;
+  batchRemoveRows({ list: complianceState.risks, keys, entity: 'risk', label: '合规风险点', reload: load });
+  checkedKeys.value = [];
+}
+
+/** 状态机：OPEN 待缓解 → MITIGATED 已缓解 → CLOSED 已关闭；CLOSED/MITIGATED 可重开 */
+const RISK_FLOW: Record<
+  ComplianceRiskPoint['status'],
+  Array<{ to: ComplianceRiskPoint['status']; label: string; confirm: string; type: 'warning' | 'success' | 'default' }>
+> = {
+  OPEN: [
+    { to: 'MITIGATED', label: '标记已缓解', confirm: '确认该风险点已落实缓解控制并标记为「已缓解」？', type: 'warning' }
+  ],
+  MITIGATED: [
+    { to: 'CLOSED', label: '关闭风险', confirm: '确认关闭该风险点？关闭后仍可重新打开。', type: 'success' },
+    { to: 'OPEN', label: '重新打开', confirm: '确认重新打开该风险点？', type: 'default' }
+  ],
+  CLOSED: [{ to: 'OPEN', label: '重新打开', confirm: '确认重新打开已关闭的风险点？', type: 'default' }]
+};
+
+function changeStatus(r: ComplianceRiskPoint, to: ComplianceRiskPoint['status']): void {
+  const allowed = RISK_FLOW[r.status]?.some(x => x.to === to);
+  if (!allowed) {
+    toastError(`当前状态「${STATUS_MAP[r.status]}」不允许流转到「${STATUS_MAP[to]}」`);
+    return;
+  }
+  const target = complianceState.risks.find(x => x.id === r.id);
+  if (!target) {
+    toastError('风险点不存在或已被删除');
+    return;
+  }
+  target.status = to;
+  addTrace(traceKey('risk', r.id), '风险状态流转', `${r.code}：${STATUS_MAP[r.status]} → ${STATUS_MAP[to]}`);
+  toastOk(`风险点已流转为「${STATUS_MAP[to]}」`);
+  load();
+  if (detail.data?.id === r.id) openDetail(r);
+}
+
+// 缓解控制关联维护（演示内存态，可新增 / 解除）
+const newControlName = ref('');
+function addControl(): void {
+  const name = newControlName.value.trim();
+  if (!name || !detail.data) {
+    toastError('请填写控制名称');
+    return;
+  }
+  const target = complianceState.risks.find(x => x.id === detail.data?.id);
+  if (!target) {
+    toastError('风险点不存在');
+    return;
+  }
+  if (target.controls.some(c => c.controlName === name)) {
+    toastError('该控制已关联，请勿重复添加');
+    return;
+  }
+  target.controls.push({ controlId: `CTRL-NEW-${Date.now().toString(36).toUpperCase()}`, controlName: name });
+  addTrace(traceKey('risk', target.id), '关联缓解控制', `新增控制关联：${name}`);
+  newControlName.value = '';
+  toastOk('已关联缓解控制（演示内存态）');
+  openDetail(target);
+}
+
+function removeControl(controlId: string): void {
+  if (!detail.data) return;
+  const target = complianceState.risks.find(x => x.id === detail.data?.id);
+  if (!target) return;
+  const idx = target.controls.findIndex(c => c.controlId === controlId);
+  if (idx >= 0) {
+    const [removed] = target.controls.splice(idx, 1);
+    addTrace(traceKey('risk', target.id), '解除控制关联', `解除：${removed.controlName}`);
+    toastOk('已解除控制关联');
+    openDetail(target);
+  }
+}
+
 const columns = [
+  { type: 'selection' as const },
   { title: '编号', key: 'code', width: 120, render: (r: ComplianceRiskPoint) => h('span', { class: 'mono' }, r.code) },
   {
     title: '风险点',
@@ -238,11 +384,21 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 120,
+    width: 240,
+    fixed: 'right' as const,
     render: (r: ComplianceRiskPoint) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
-        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑')
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openTraces(r.id) }, () => '轨迹'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeRisk(r.id, r.code) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除风险点「${r.name}」？仅影响演示内存数据。`
+          }
+        )
       ])
   }
 ];
@@ -255,6 +411,7 @@ onMounted(load);
     title="合规风险点库"
     desc="按业务类别归集的合规风险点，含年度评估结论、固有 / 剩余风险打分与缓解控制；TOP 风险按剩余分值排序"
   >
+    <PageAiAdvice page-key="compliance/risk" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -297,6 +454,16 @@ onMounted(load);
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NPopconfirm @positive-click="batchRemoveSelected">
+        <template #trigger>
+          <NButton size="small" type="error" ghost :disabled="checkedKeys.length === 0">
+            批量删除{{ checkedKeys.length ? `（已选 ${checkedKeys.length} 条）` : '' }}
+          </NButton>
+        </template>
+        仅删除选中的 {{ checkedKeys.length }} 条演示内存数据，刷新页面后恢复种子，确认删除？
+      </NPopconfirm>
+      <NButton size="small" @click="exportCsvAll">导出 CSV</NButton>
+      <NButton size="small" @click="exportWordAll">导出 Word</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增风险点</NButton>
     </template>
 
@@ -312,9 +479,15 @@ onMounted(load);
             size="small"
             :pagination="false"
             :row-key="(r: ComplianceRiskPoint) => r.id"
+            :checked-row-keys="checkedKeys"
+            @update:checked-row-keys="onCheckChange"
           >
             <template #empty>
-              <NEmpty description="暂无符合条件的风险点" size="small" />
+              <NEmpty description="暂无符合条件的风险点，可新增合规风险点" size="small">
+                <template #extra>
+                  <NButton size="small" type="primary" @click="openCreate">新增风险点</NButton>
+                </template>
+              </NEmpty>
             </template>
           </NDataTable>
 
@@ -392,13 +565,30 @@ onMounted(load);
           <p>{{ detail.data.description || '-' }}</p>
         </div>
 
-        <div class="sub-title">缓解控制</div>
+        <div class="sub-title">缓解控制（关联可维护）</div>
         <div v-if="detail.data.controls.length" class="chip-list">
-          <NTag v-for="c in detail.data.controls" :key="c.controlId" size="small" :bordered="false" type="info">
+          <NTag
+            v-for="c in detail.data.controls"
+            :key="c.controlId"
+            size="small"
+            :bordered="false"
+            type="info"
+            closable
+            @close="removeControl(c.controlId)"
+          >
             {{ c.controlName }}
           </NTag>
         </div>
-        <div v-else><NEmpty description="暂无挂载缓解控制，纳入风险缓解计划。" size="small" /></div>
+        <div v-else><NEmpty description="暂无挂载缓解控制，可在下方新增关联。" size="small" /></div>
+        <div class="control-add">
+          <NInput
+            v-model:value="newControlName"
+            size="small"
+            placeholder="输入控制名称后关联，如：合同合规审查控制点"
+            @keyup.enter="addControl"
+          />
+          <NButton size="small" type="primary" @click="addControl">关联控制</NButton>
+        </div>
 
         <div class="sub-title">年度评估</div>
         <div v-if="detail.data.assessment" class="assess">
@@ -411,8 +601,36 @@ onMounted(load);
           <p>{{ detail.data.assessment.conclusion }}</p>
         </div>
         <NEmpty v-else description="本年度尚未开展评估。" size="small" />
+
+        <div class="d-actions">
+          <NButton size="small" type="primary" @click="openEdit(detail.data!)">编辑</NButton>
+          <NButton size="small" @click="openTraces(detail.data!.id)">操作轨迹</NButton>
+          <NPopconfirm
+            v-for="flow in RISK_FLOW[detail.data!.status]"
+            :key="flow.to"
+            @positive-click="changeStatus(detail.data!, flow.to)"
+          >
+            <template #trigger>
+              <NButton size="small" :type="flow.type">{{ flow.label }}</NButton>
+            </template>
+            {{ flow.confirm }}
+          </NPopconfirm>
+          <NPopconfirm
+            @positive-click="
+              removeRisk(detail.data!.id, detail.data!.code);
+              detail.show = false;
+            "
+          >
+            <template #trigger>
+              <NButton size="small" type="error">删除</NButton>
+            </template>
+            确认删除该风险点？仅影响演示内存数据。
+          </NPopconfirm>
+        </div>
       </NDrawerContent>
     </NDrawer>
+
+    <TraceDrawer v-model:show="traceShow" :traces="traceRows" title="合规风险点操作轨迹" />
 
     <!-- 新增 / 编辑弹窗 -->
     <NModal
@@ -494,14 +712,6 @@ onMounted(load);
   align-items: center;
   gap: 12px;
   margin-bottom: 12px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -749,5 +959,18 @@ onMounted(load);
   display: flex;
   justify-content: flex-end;
   gap: 12px;
+}
+.control-add {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.d-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--pv-border-soft);
 }
 </style>

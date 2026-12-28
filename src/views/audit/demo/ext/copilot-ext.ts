@@ -84,6 +84,10 @@ export interface FailureCase {
   expected: string;
   actual: string;
   reason: string;
+  /** C09：失败样例处置状态（演示内存态） */
+  handleStatus?: 'OPEN' | 'FIXED' | 'IGNORED';
+  handleNote?: string;
+  handledAt?: string;
 }
 
 export interface EvalBatch {
@@ -896,6 +900,49 @@ export function suggestionReject(id: string, reason: string): void {
   s.rejectReason = text;
 }
 
+export interface SuggestionCreateCmd {
+  scene: SuggestionScene;
+  refType: AiSuggestion['refType'];
+  refCode: string;
+  summary: string;
+  basis: string;
+  confidence: number;
+}
+
+/** C09：人工登记 AI 建议（演示内存态，不改变既有种子 ID） */
+export function suggestionCreate(cmd: SuggestionCreateCmd): AiSuggestion {
+  const summary = (cmd.summary || '').trim();
+  if (!summary) throw new Error('AUD-COP-400 请填写建议摘要');
+  const refCode = (cmd.refCode || '').trim();
+  if (!refCode) throw new Error('AUD-COP-400 请填写关联对象编号');
+  const confidence = Number(cmd.confidence);
+  if (Number.isNaN(confidence) || confidence < 0 || confidence > 100) {
+    throw new Error('AUD-COP-400 置信度需在 0 ~ 100 之间');
+  }
+  const item: AiSuggestion = {
+    id: uid('SUG'),
+    code: `AI-SUG-${Date.now().toString(36).toUpperCase()}`,
+    scene: cmd.scene,
+    refType: cmd.refType,
+    refCode,
+    summary,
+    diff: [],
+    confidence,
+    createdAt: dayjs().format('YYYY-MM-DD HH:mm'),
+    status: 'PENDING',
+    basis: (cmd.basis || '人工登记（演示态），待 AI 复核补充依据。').trim()
+  };
+  copilotState.suggestions.unshift(item);
+  return { ...item };
+}
+
+/** C09：删除建议（仅演示内存态；已处置建议删除前由页面二次确认） */
+export function suggestionRemove(id: string): void {
+  const idx = copilotState.suggestions.findIndex(x => x.id === id || x.code === id);
+  if (idx < 0) throw new Error('AUD-COP-404 AI 建议不存在');
+  copilotState.suggestions.splice(idx, 1);
+}
+
 // ---------------- 轨迹 ----------------
 
 export function tracePage(query: TraceQuery): PageData<AiTrace> {
@@ -984,4 +1031,115 @@ export function adoptionTrend(): { code: string; adoptionRate: number; accuracy:
     .filter(b => b.status !== 'RUNNING')
     .sort((a, b) => a.code.localeCompare(b.code))
     .map(b => ({ code: b.code, adoptionRate: b.metrics.adoptionRate, accuracy: b.metrics.accuracy }));
+}
+
+// ---------------- C09：评测集 / 批次 / 失败样例维护（演示内存态，不改既有种子 ID） ----------------
+
+export interface EvalSetCmd {
+  code?: string;
+  name: string;
+  scene: EvalSet['scene'];
+  sampleCount: number;
+  version: string;
+}
+
+export function evalSetCreate(cmd: EvalSetCmd): EvalSet {
+  const name = (cmd.name || '').trim();
+  if (!name) throw new Error('AUD-COP-400 请填写评测集名称');
+  const sampleCount = Number(cmd.sampleCount);
+  if (!Number.isFinite(sampleCount) || sampleCount <= 0) throw new Error('AUD-COP-400 样例数必须为正整数');
+  const item: EvalSet = {
+    id: uid('EVS'),
+    code: (cmd.code || '').trim() || `EVS-NEW-${Date.now().toString(36).toUpperCase()}`,
+    name,
+    scene: cmd.scene,
+    sampleCount: Math.floor(sampleCount),
+    version: (cmd.version || 'v1.0').trim(),
+    lastEvalAt: now()
+  };
+  copilotState.evalSets.push(item);
+  return { ...item };
+}
+
+export function evalSetUpdate(id: string, cmd: Partial<EvalSetCmd>): EvalSet {
+  const s = copilotState.evalSets.find(x => x.id === id || x.code === id);
+  if (!s) throw new Error('AUD-COP-404 评测集不存在');
+  if (cmd.name !== undefined) {
+    const name = cmd.name.trim();
+    if (!name) throw new Error('AUD-COP-400 评测集名称不能为空');
+    s.name = name;
+  }
+  if (cmd.scene) s.scene = cmd.scene;
+  if (cmd.sampleCount !== undefined) {
+    const n = Number(cmd.sampleCount);
+    if (!Number.isFinite(n) || n <= 0) throw new Error('AUD-COP-400 样例数必须为正整数');
+    s.sampleCount = Math.floor(n);
+  }
+  if (cmd.version !== undefined) s.version = cmd.version.trim() || s.version;
+  return { ...s };
+}
+
+export function evalSetRemove(id: string): void {
+  const idx = copilotState.evalSets.findIndex(x => x.id === id || x.code === id);
+  if (idx < 0) throw new Error('AUD-COP-404 评测集不存在');
+  copilotState.evalSets.splice(idx, 1);
+}
+
+export function evalBatchRemove(id: string): void {
+  const idx = copilotState.batches.findIndex(x => x.id === id || x.code === id);
+  if (idx < 0) throw new Error('AUD-COP-404 评测批次不存在');
+  copilotState.batches.splice(idx, 1);
+}
+
+function findBatch(code: string): EvalBatch {
+  const b = copilotState.batches.find(x => x.code === code || x.id === code);
+  if (!b) throw new Error('AUD-COP-404 评测批次不存在');
+  return b;
+}
+
+export interface FailureCmd {
+  input: string;
+  expected: string;
+  actual: string;
+  reason: string;
+}
+
+export function failureCreate(batchCode: string, cmd: FailureCmd): FailureCase {
+  const b = findBatch(batchCode);
+  if (!cmd.input.trim() || !cmd.expected.trim() || !cmd.actual.trim()) {
+    throw new Error('AUD-COP-400 输入、期望输出与实际输出必填');
+  }
+  const f: FailureCase = {
+    id: uid('FAIL'),
+    batchCode: b.code,
+    input: cmd.input.trim(),
+    expected: cmd.expected.trim(),
+    actual: cmd.actual.trim(),
+    reason: cmd.reason.trim() || '人工登记失败样例'
+  };
+  b.failures.push(f);
+  return { ...f };
+}
+
+export function failureRemove(batchCode: string, failureId: string): void {
+  const b = findBatch(batchCode);
+  const idx = b.failures.findIndex(f => f.id === failureId);
+  if (idx < 0) throw new Error('AUD-COP-404 失败样例不存在');
+  b.failures.splice(idx, 1);
+}
+
+export interface FailureHandleCmd {
+  status: NonNullable<FailureCase['handleStatus']>;
+  note: string;
+}
+
+export function failureHandle(batchCode: string, failureId: string, cmd: FailureHandleCmd): FailureCase {
+  const b = findBatch(batchCode);
+  const f = b.failures.find(x => x.id === failureId);
+  if (!f) throw new Error('AUD-COP-404 失败样例不存在');
+  if (cmd.status === 'IGNORED' && !cmd.note.trim()) throw new Error('AUD-COP-400 标记为误报/忽略时必须填写说明');
+  f.handleStatus = cmd.status;
+  f.handleNote = cmd.note.trim();
+  f.handledAt = now();
+  return { ...f };
 }

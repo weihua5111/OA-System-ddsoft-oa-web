@@ -5,11 +5,11 @@
 
 import { request } from '@/service/request';
 import { asCreatedId } from './asCreatedId';
+import { studioWriteHeaders } from './studioWriteHeaders';
 
 type FlatResult<T> = Promise<{ data: T | null; error: unknown }>;
 
 const BASE = '/studio';
-const WRITE_HEADERS = { repeatSubmit: false, 'Cache-Control': 'no-cache' } as const;
 
 async function unwrap<T>(result: FlatResult<T>): Promise<T> {
   const { data, error } = await result;
@@ -86,7 +86,9 @@ export const studioAssetHttp = {
     width?: number;
     height?: number;
   }): Promise<string> {
-    const id = await unwrap<unknown>(request({ url: `${BASE}/asset`, method: 'post', headers: WRITE_HEADERS, data }));
+    const id = await unwrap<unknown>(
+      request({ url: `${BASE}/asset`, method: 'post', headers: studioWriteHeaders(), data })
+    );
     return asCreatedId(id);
   },
 
@@ -95,7 +97,7 @@ export const studioAssetHttp = {
       request({
         url: `${BASE}/asset/${ids.map(encodeURIComponent).join(',')}`,
         method: 'delete',
-        headers: WRITE_HEADERS
+        headers: studioWriteHeaders()
       })
     );
   }
@@ -107,7 +109,7 @@ export const studioCommentHttp = {
       request({
         url: `${BASE}/comment/${ids.map(encodeURIComponent).join(',')}`,
         method: 'delete',
-        headers: WRITE_HEADERS
+        headers: studioWriteHeaders()
       })
     );
   }

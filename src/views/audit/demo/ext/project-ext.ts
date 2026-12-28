@@ -1435,6 +1435,54 @@ export function projectCreate(cmd: {
   return id;
 }
 
+/** C04：编辑项目立项信息（归档/终止项目锁定，保证审计档案完整性） */
+export function projectUpdate(
+  id: string,
+  cmd: {
+    name: string;
+    type: ProjectType;
+    auditedUnit: string;
+    owner: string;
+    planStart: string;
+    planEnd: string;
+    remark?: string;
+  }
+): void {
+  const p = requireProject(id);
+  if (p.status === 'ARCHIVED' || p.status === 'TERMINATED') {
+    throw new Error('AUD-PRJ-409 已归档或已终止项目不可编辑立项信息');
+  }
+  const name = (cmd.name || '').trim();
+  if (!name) throw new Error('AUD-PRJ-400 项目名称不能为空');
+  if (!cmd.auditedUnit.trim()) throw new Error('AUD-PRJ-400 被审计单位不能为空');
+  if (!cmd.planStart || !cmd.planEnd) throw new Error('AUD-PRJ-400 计划起止日期不能为空');
+  if (cmd.planEnd < cmd.planStart) throw new Error('AUD-PRJ-400 计划结束日期不能早于开始日期');
+  p.name = name;
+  p.type = cmd.type;
+  p.auditedUnit = cmd.auditedUnit.trim();
+  p.owner = cmd.owner || '未指派';
+  p.planStart = cmd.planStart;
+  p.planEnd = cmd.planEnd;
+  p.remark = cmd.remark || '';
+}
+
+/** C04：删除筹备中项目及其全部演示子表（已进入作业/归档的项目禁止物理删除） */
+export function projectRemove(id: string): void {
+  const p = requireProject(id);
+  if (p.status !== 'PREP') {
+    throw new Error('AUD-PRJ-409 仅筹备中（PREP）项目可删除；已立项作业项目请走终止/归档流程');
+  }
+  projectState.projects = projectState.projects.filter(x => x.id !== id);
+  projectState.members = projectState.members.filter(x => x.projectId !== id);
+  projectState.declarations = projectState.declarations.filter(x => x.projectId !== id);
+  projectState.preItems = projectState.preItems.filter(x => x.projectId !== id);
+  projectState.schemes = projectState.schemes.filter(x => x.projectId !== id);
+  projectState.programs = projectState.programs.filter(x => x.projectId !== id);
+  projectState.tasks = projectState.tasks.filter(x => x.projectId !== id);
+  projectState.milestones = projectState.milestones.filter(x => x.projectId !== id);
+  projectState.samples = projectState.samples.filter(x => x.projectId !== id);
+}
+
 // ---------------- 团队 ----------------
 
 export function memberList(projectId: string): ProjectMember[] {
@@ -1599,13 +1647,30 @@ export function preItemComplete(id: string): void {
 
 export function preItemUpdate(
   id: string,
-  cmd: { conclusion: string; conclusionText: string; attachments: number }
+  cmd: {
+    conclusion?: string;
+    conclusionText?: string;
+    attachments?: number;
+    source?: string;
+    inspector?: string;
+  }
 ): void {
   const i = projectState.preItems.find(x => x.id === id);
   if (!i) throw new Error('AUD-PRJ-404 调查项不存在');
-  i.conclusion = cmd.conclusion || i.conclusion;
-  i.conclusionText = cmd.conclusionText || '';
-  i.attachments = Number(cmd.attachments) || 0;
+  if (i.status === 'DONE') throw new Error('AUD-PRJ-409 已完成调查项含结论与附件记录，不可编辑');
+  if (cmd.conclusion !== undefined) i.conclusion = cmd.conclusion;
+  if (cmd.conclusionText !== undefined) i.conclusionText = cmd.conclusionText;
+  if (cmd.attachments !== undefined) i.attachments = Number(cmd.attachments) || 0;
+  if (cmd.source !== undefined) i.source = cmd.source;
+  if (cmd.inspector !== undefined) i.inspector = cmd.inspector;
+}
+
+/** C04：删除未完成的审前调查项；已完成调查结论作为作业记录保留 */
+export function preItemRemove(id: string): void {
+  const i = projectState.preItems.find(x => x.id === id);
+  if (!i) throw new Error('AUD-PRJ-404 调查项不存在');
+  if (i.status === 'DONE') throw new Error('AUD-PRJ-409 已完成调查项含结论与附件记录，不可删除');
+  projectState.preItems = projectState.preItems.filter(x => x.id !== id);
 }
 
 // ---------------- 审计方案 ----------------
@@ -1757,6 +1822,14 @@ export function programUpdate(id: string, cmd: { status: ProgramStatus; conclusi
   p.wpCount = Number(cmd.wpCount) || 0;
 }
 
+/** C04：删除未完成审计程序；已完成程序含结论与底稿索引，禁止删除 */
+export function programRemove(id: string): void {
+  const p = projectState.programs.find(x => x.id === id);
+  if (!p) throw new Error('AUD-PRJ-404 审计程序不存在');
+  if (p.status === 'DONE') throw new Error('AUD-PRJ-409 已完成程序含审计结论与底稿索引，不可删除');
+  projectState.programs = projectState.programs.filter(x => x.id !== id);
+}
+
 // ---------------- 任务分工 ----------------
 
 export function taskList(
@@ -1815,6 +1888,14 @@ export function taskUpdate(id: string, cmd: { progress: number; status: TaskStat
   }
 }
 
+/** C04：删除未完成任务；已完成任务保留分派与完成记录 */
+export function taskRemove(id: string): void {
+  const t = projectState.tasks.find(x => x.id === id);
+  if (!t) throw new Error('AUD-PRJ-404 任务不存在');
+  if (t.status === 'DONE') throw new Error('AUD-PRJ-409 已完成任务含执行记录，不可删除');
+  projectState.tasks = projectState.tasks.filter(x => x.id !== id);
+}
+
 // ---------------- 里程碑 ----------------
 
 export function milestoneList(projectId: string): Milestone[] {
@@ -1852,6 +1933,14 @@ export function milestoneAdvance(
   m.status = cmd.status;
   // R-PRJ-002：告警级别由系统按计划日期 / 实际日期 / 当前日期自动判定（≥7 提示、≥15 警告、≥30 严重），不信任前端传值
   m.alert = milestoneAlertOf(m.planDate, m.actualDate || null, todayStr()).alert;
+}
+
+/** C04：删除未达成里程碑；已达成节点作为项目轨迹保留 */
+export function milestoneRemove(id: string): void {
+  const m = projectState.milestones.find(x => x.id === id);
+  if (!m) throw new Error('AUD-PRJ-404 里程碑不存在');
+  if (m.status !== 'UPCOMING') throw new Error('AUD-PRJ-409 已达成 / 延期里程碑保留管控轨迹，不可删除');
+  projectState.milestones = projectState.milestones.filter(x => x.id !== id);
 }
 
 // ---------------- 抽样 ----------------

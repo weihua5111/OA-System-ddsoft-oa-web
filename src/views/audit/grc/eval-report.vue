@@ -18,11 +18,24 @@ import {
   NTag
 } from 'naive-ui';
 import dayjs from 'dayjs';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { grcOpsApi } from '../api/grc-core-ops-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import type { EvalReport, EvalStatus } from '../demo/ext/grc-core-ops';
+import {
+  C01TraceTimeline,
+  addTrace,
+  exportCsv,
+  fileStamp,
+  overlayList,
+  overlayPage,
+  overlayRemove,
+  overlayUpsert,
+  traceScope
+} from '../demo/ext/depth-C01';
+import type { C01Column } from '../demo/ext/depth-C01';
+import type { EvalChapter, EvalReport, EvalStatus } from '../demo/ext/grc-core-ops';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditGrcEvalReport' });
@@ -83,8 +96,9 @@ async function load(): Promise<void> {
       pageNum: query.pageNum,
       pageSize: query.pageSize
     });
-    rows.value = page.rows || [];
-    total.value = page.total || 0;
+    const mergedPage = overlayPage('c01-eval-report', page.rows || [], page.total || 0);
+    rows.value = mergedPage.rows;
+    total.value = mergedPage.total;
   } catch (e) {
     err.value = errText(e);
     rows.value = [];
@@ -116,9 +130,20 @@ function reset(): void {
 
 const detail = reactive({ show: false, item: null as EvalReport | null });
 
+const currentYear = dayjs().year();
+
+const modal = reactive({
+  show: false,
+  saving: false,
+  editId: '',
+  form: { year: currentYear, name: '', unit: '内控合规部', summary: '' }
+});
+
 async function openDetail(item: EvalReport): Promise<void> {
   try {
-    detail.item = await grcOpsApi.evalReport.detail(item.id);
+    const fetched = await grcOpsApi.evalReport.detail(item.id);
+    const [merged] = overlayList('c01-eval-report', [fetched]);
+    detail.item = merged ?? fetched;
     detail.show = true;
   } catch (e) {
     toastError(e);
@@ -129,7 +154,8 @@ async function submitReview(): Promise<void> {
   if (!detail.item) return;
   try {
     await grcOpsApi.evalReport.submitReview(detail.item.id);
-    toastOk('已提交审核');
+    addTrace(traceScope('grc-eval-report', detail.item.id), '提交审核', `${detail.item.code} ${detail.item.name}`);
+    toastOk('已提交审核并留痕');
     await openDetail(detail.item);
     await load();
   } catch (e) {
@@ -141,7 +167,8 @@ async function issue(): Promise<void> {
   if (!detail.item) return;
   try {
     await grcOpsApi.evalReport.issue(detail.item.id);
-    toastOk('报告已印发');
+    addTrace(traceScope('grc-eval-report', detail.item.id), '印发报告', `${detail.item.code} ${detail.item.name}`);
+    toastOk('报告已印发并留痕');
     await openDetail(detail.item);
     await load();
   } catch (e) {
@@ -149,17 +176,120 @@ async function issue(): Promise<void> {
   }
 }
 
-// ---------------- 生成报告 ----------------
+// ---------------- 编辑 / 删除 / 导出 / 章节与缺陷维护 ----------------
 
-const currentYear = dayjs().year();
+function openEdit(item: EvalReport): void {
+  modal.editId = item.id;
+  modal.form = { year: item.year, name: item.name, unit: item.unit, summary: item.summary };
+  modal.show = true;
+}
 
-const modal = reactive({
-  show: false,
-  saving: false,
-  form: { year: currentYear, name: '', unit: '内控合规部', summary: '' }
-});
+async function removeReport(item: EvalReport): Promise<void> {
+  overlayRemove('c01-eval-report', item.id);
+  addTrace(traceScope('grc-eval-report', item.id), '删除评价报告', `${item.code} ${item.name}`);
+  toastOk('报告已删除（演示内存态，刷新复位）');
+  if (detail.item?.id === item.id) detail.show = false;
+  await load();
+}
+
+const exportColumns: C01Column<EvalReport>[] = [
+  { title: '编号', key: 'code' },
+  { title: '年度', key: 'year' },
+  { title: '报告名称', key: 'name' },
+  { title: '编制单位', key: 'unit' },
+  { title: '状态', key: 'status', format: r => STATUS_MAP[r.status] },
+  { title: '编制人', key: 'creatorName' },
+  { title: '重要缺陷', key: 'defects', format: r => String(r.defects.major) },
+  { title: '一般缺陷', key: 'defects', format: r => String(r.defects.general) },
+  { title: '轻微缺陷', key: 'defects', format: r => String(r.defects.minor) },
+  { title: '创建时间', key: 'createdAt' }
+];
+
+async function exportReports(): Promise<void> {
+  try {
+    const page = await grcOpsApi.evalReport.page({
+      year: query.year || undefined,
+      status: query.status || undefined,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: 500
+    });
+    const exportRows = overlayList('c01-eval-report', page.rows || []);
+    const count = exportCsv(`内控评价报告台账-${fileStamp()}`, exportColumns, exportRows);
+    addTrace(traceScope('grc-eval-report', '*'), '导出评价报告 CSV', `导出 ${count} 条`);
+    toastOk(`已按当前筛选导出 ${count} 条报告（CSV）`);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+function persistReport(): void {
+  if (!detail.item) return;
+  overlayUpsert('c01-eval-report', detail.item, true);
+}
+
+function updateDefect(key: 'major' | 'general' | 'minor', value: number | null): void {
+  const item = detail.item;
+  if (!item) return;
+  if (value === null || !Number.isFinite(value) || value < 0) {
+    toastError('缺陷数量须为不小于 0 的整数');
+    return;
+  }
+  item.defects[key] = Math.floor(value);
+  persistReport();
+  addTrace(traceScope('grc-eval-report', item.id), '更新缺陷统计', `${key}=${item.defects[key]}`);
+  toastOk('缺陷统计已更新并留痕');
+}
+
+const chapterModal = reactive({ show: false, editIndex: -1, form: { title: '', summary: '' } });
+
+function openChapterCreate(): void {
+  chapterModal.editIndex = -1;
+  chapterModal.form = { title: '', summary: '' };
+  chapterModal.show = true;
+}
+
+function openChapterEdit(index: number): void {
+  const c = detail.item?.chapters[index];
+  if (!c) return;
+  chapterModal.editIndex = index;
+  chapterModal.form = { title: c.title, summary: c.summary };
+  chapterModal.show = true;
+}
+
+function submitChapter(): void {
+  const item = detail.item;
+  if (!item) return;
+  if (!chapterModal.form.title.trim()) {
+    toastError('请填写章节标题');
+    return;
+  }
+  const chapter: EvalChapter = { title: chapterModal.form.title.trim(), summary: chapterModal.form.summary.trim() };
+  if (chapterModal.editIndex >= 0) {
+    item.chapters[chapterModal.editIndex] = chapter;
+    addTrace(traceScope('grc-eval-report', item.id), '编辑报告章节', chapter.title);
+  } else {
+    item.chapters.push(chapter);
+    addTrace(traceScope('grc-eval-report', item.id), '新增报告章节', chapter.title);
+  }
+  persistReport();
+  chapterModal.show = false;
+  toastOk('章节已保存并留痕');
+}
+
+function removeChapter(index: number): void {
+  const item = detail.item;
+  if (!item) return;
+  const [removed] = item.chapters.splice(index, 1);
+  persistReport();
+  addTrace(traceScope('grc-eval-report', item.id), '删除报告章节', removed?.title ?? '');
+  toastOk('章节已删除');
+}
+
+// ---------------- 生成 / 编辑报告 ----------------
 
 function openCreate(): void {
+  modal.editId = '';
   modal.form = { year: dayjs().year(), name: '', unit: '内控合规部', summary: '' };
   modal.show = true;
 }
@@ -176,8 +306,25 @@ async function submitCreate(): Promise<void> {
   }
   modal.saving = true;
   try {
-    await grcOpsApi.evalReport.create({ ...f, year: f.year });
-    toastOk('报告已生成（草稿）');
+    if (modal.editId) {
+      const origin = rows.value.find(r => r.id === modal.editId) ?? detail.item;
+      if (!origin) throw new Error('报告不存在或已被删除');
+      const updated: EvalReport = {
+        ...origin,
+        year: f.year,
+        name: f.name.trim(),
+        unit: f.unit.trim() || '内控合规部',
+        summary: f.summary.trim()
+      };
+      overlayUpsert('c01-eval-report', updated, true);
+      addTrace(traceScope('grc-eval-report', updated.id), '编辑评价报告', `${updated.code} ${updated.name}`);
+      toastOk('报告已更新（演示内存态，刷新复位）');
+      if (detail.item?.id === updated.id) detail.item = updated;
+    } else {
+      await grcOpsApi.evalReport.create({ ...f, year: f.year });
+      addTrace(traceScope('grc-eval-report', '*'), '生成评价报告', f.name.trim());
+      toastOk('报告已生成（草稿）');
+    }
     modal.show = false;
     await load();
   } catch (e) {
@@ -214,15 +361,28 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 80,
+    width: 172,
+    fixed: 'right' as const,
     render: (r: EvalReport) =>
-      h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情')
+      h('div', { class: 'ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeReport(r) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除报告「${r.name}」？删除仅在当前演示会话生效。`
+          }
+        )
+      ])
   }
 ];
 </script>
 
 <template>
   <AuditPage title="内控评价报告" desc="内控评价报告台账：章节摘要、缺陷统计与编制单位，支持草稿提交审核与印发流程">
+    <PageAiAdvice page-key="grc/eval-report" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -256,6 +416,7 @@ const columns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportReports">导出 CSV</NButton>
       <NButton size="small" type="primary" @click="openCreate">生成报告</NButton>
     </template>
 
@@ -273,7 +434,9 @@ const columns = [
           :row-key="(r: EvalReport) => r.id"
         >
           <template #empty>
-            <NEmpty description="暂无评价报告" size="small" />
+            <NEmpty description="暂无符合条件的评价报告" size="small">
+              <NButton size="tiny" type="primary" @click="openCreate">生成报告</NButton>
+            </NEmpty>
           </template>
         </NDataTable>
         <div class="pager">
@@ -303,16 +466,37 @@ const columns = [
 
         <div class="defect-row">
           <div class="defect-card">
-            <span class="defect-num">{{ detail.item.defects.major }}</span>
-            <span class="defect-label">重要缺陷</span>
+            <NInputNumber
+              :value="detail.item.defects.major"
+              size="small"
+              :min="0"
+              :show-button="false"
+              class="defect-input"
+              @update:value="(v: number | null) => updateDefect('major', v)"
+            />
+            <span class="defect-label">重要缺陷（可编辑）</span>
           </div>
           <div class="defect-card">
-            <span class="defect-num">{{ detail.item.defects.general }}</span>
-            <span class="defect-label">一般缺陷</span>
+            <NInputNumber
+              :value="detail.item.defects.general"
+              size="small"
+              :min="0"
+              :show-button="false"
+              class="defect-input"
+              @update:value="(v: number | null) => updateDefect('general', v)"
+            />
+            <span class="defect-label">一般缺陷（可编辑）</span>
           </div>
           <div class="defect-card">
-            <span class="defect-num">{{ detail.item.defects.minor }}</span>
-            <span class="defect-label">轻微缺陷</span>
+            <NInputNumber
+              :value="detail.item.defects.minor"
+              size="small"
+              :min="0"
+              :show-button="false"
+              class="defect-input"
+              @update:value="(v: number | null) => updateDefect('minor', v)"
+            />
+            <span class="defect-label">轻微缺陷（可编辑）</span>
           </div>
         </div>
 
@@ -321,34 +505,64 @@ const columns = [
           <p>{{ detail.item.summary }}</p>
         </div>
         <div class="d-block">
-          <label>章节（{{ detail.item.chapters.length }}）</label>
+          <div class="d-label-row">
+            <label>章节（{{ detail.item.chapters.length }}）</label>
+            <NButton size="tiny" type="primary" ghost @click="openChapterCreate">新增章节</NButton>
+          </div>
           <div class="chapter-list">
-            <div v-for="(c, i) in detail.item.chapters" :key="i" class="chapter-row">
-              <div class="chapter-title">{{ i + 1 }}. {{ c.title }}</div>
+            <div v-for="(c, i) in detail.item.chapters" :key="`${c.title}-${i}`" class="chapter-row">
+              <div class="chapter-head">
+                <div class="chapter-title">{{ i + 1 }}. {{ c.title }}</div>
+                <span class="row-ops">
+                  <NButton text type="primary" size="tiny" @click="openChapterEdit(i)">编辑</NButton>
+                  <NPopconfirm @positive-click="removeChapter(i)">
+                    <template #trigger>
+                      <NButton text type="error" size="tiny">删除</NButton>
+                    </template>
+                    确认删除该章节？
+                  </NPopconfirm>
+                </span>
+              </div>
               <div class="muted">{{ c.summary }}</div>
             </div>
           </div>
-          <NEmpty v-if="!detail.item.chapters.length" description="暂无章节内容" size="small" />
+          <NEmpty v-if="!detail.item.chapters.length" description="暂无章节内容，可点击右上角新增" size="small">
+            <NButton size="tiny" type="primary" @click="openChapterCreate">新增章节</NButton>
+          </NEmpty>
         </div>
-        <div class="d-foot">
-          <NPopconfirm @positive-click="submitReview">
-            <template #trigger>
-              <NButton size="small" :disabled="detail.item.status !== 'DRAFT'">提交审核</NButton>
-            </template>
-            确认提交该评价报告进入审核流程？
-          </NPopconfirm>
-          <NPopconfirm @positive-click="issue">
-            <template #trigger>
-              <NButton size="small" type="success" :disabled="detail.item.status !== 'REVIEWING'">印发报告</NButton>
-            </template>
-            确认印发该报告？印发后将对全集团发布。
-          </NPopconfirm>
+        <div class="d-block">
+          <label>本会话操作留痕</label>
+          <C01TraceTimeline :id="detail.item.id" entity="grc-eval-report" />
         </div>
+        <template #footer>
+          <div class="drawer-foot">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton size="small" @click="exportReports">导出 CSV</NButton>
+            <NButton size="small" @click="openEdit(detail.item)">编辑</NButton>
+            <NPopconfirm @positive-click="submitReview">
+              <template #trigger>
+                <NButton size="small" :disabled="detail.item.status !== 'DRAFT'">提交审核</NButton>
+              </template>
+              确认提交该评价报告进入审核流程？
+            </NPopconfirm>
+            <NPopconfirm @positive-click="issue">
+              <template #trigger>
+                <NButton size="small" type="success" :disabled="detail.item.status !== 'REVIEWING'">印发报告</NButton>
+              </template>
+              确认印发该报告？印发后将对全集团发布。
+            </NPopconfirm>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
 
-    <!-- 生成报告 -->
-    <NModal v-model:show="modal.show" preset="card" title="生成评价报告" style="width: 640px">
+    <!-- 新增 / 编辑报告 -->
+    <NModal
+      v-model:show="modal.show"
+      preset="card"
+      :title="modal.editId ? '编辑评价报告' : '生成评价报告'"
+      style="width: 640px"
+    >
       <div class="form-grid">
         <div class="f-row">
           <label>年度</label>
@@ -381,7 +595,37 @@ const columns = [
       <template #footer>
         <div class="m-foot">
           <NButton size="small" @click="modal.show = false">取消</NButton>
-          <NButton size="small" type="primary" :loading="modal.saving" @click="submitCreate">生成</NButton>
+          <NButton size="small" type="primary" :loading="modal.saving" @click="submitCreate">
+            {{ modal.editId ? '保存' : '生成' }}
+          </NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <!-- 章节新增 / 编辑 -->
+    <NModal
+      v-model:show="chapterModal.show"
+      preset="card"
+      :title="chapterModal.editIndex >= 0 ? '编辑章节' : '新增章节'"
+      style="width: 480px"
+    >
+      <div class="form-grid single">
+        <div class="f-row span2">
+          <label>
+            章节标题
+            <i>*</i>
+          </label>
+          <NInput v-model:value="chapterModal.form.title" size="small" maxlength="80" />
+        </div>
+        <div class="f-row span2">
+          <label>章节内容</label>
+          <NInput v-model:value="chapterModal.form.summary" type="textarea" :rows="4" size="small" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="chapterModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" @click="submitChapter">保存</NButton>
         </div>
       </template>
     </NModal>
@@ -577,14 +821,6 @@ const columns = [
   justify-content: flex-end;
   gap: 12px;
 }
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
-}
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
   font-size: 12px;
@@ -600,5 +836,42 @@ const columns = [
   align-items: center;
   gap: 8px;
   white-space: nowrap;
+}
+.d-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.d-label-row label {
+  margin: 0;
+}
+.chapter-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.row-ops {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.drawer-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.defect-input {
+  width: 100%;
+  font-size: 24px;
+  font-weight: 600;
+}
+.form-grid.single {
+  grid-template-columns: minmax(0, 1fr);
 }
 </style>

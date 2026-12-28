@@ -6,9 +6,11 @@ import { computed, defineOptions, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { NButton, NEmpty, NInput, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import AiAdvice from '../components/AiAdvice.vue';
 import { projectApi } from '../api/project-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { SCHEME_STATUS_MAP } from '../demo/ext/project-ext';
+import { c04Advice, downloadCsv } from '../demo/ext/depth-C04';
 import type { AuditProject, SchemeStatus, SchemeVersion } from '../demo/ext/project-ext';
 
 defineOptions({ name: 'AuditProjectScheme' });
@@ -192,6 +194,31 @@ async function submit(s: SchemeVersion): Promise<void> {
     toastError(e);
   }
 }
+
+function exportCsv(): void {
+  if (!rows.value.length) {
+    toastError('暂无方案版本可导出');
+    return;
+  }
+  downloadCsv(
+    `审计方案版本_${project.value?.code || pid}.csv`,
+    ['版本', '状态', '审计目标', '审计范围', '重点内容', '时间安排', '人员分工', '编制人', '审批人', '创建时间', '审批意见'],
+    rows.value.map(s => [
+      s.version,
+      SCHEME_STATUS_MAP[s.approveStatus],
+      s.objective,
+      s.scope,
+      s.focus,
+      s.schedule,
+      s.staffing,
+      s.author,
+      s.approver || '',
+      s.createdAt,
+      s.note || ''
+    ])
+  );
+  toastOk(`已导出 ${rows.value.length} 个方案版本（CSV）`);
+}
 </script>
 
 <template>
@@ -199,8 +226,10 @@ async function submit(s: SchemeVersion): Promise<void> {
     title="审计方案"
     desc="审计目标、范围、重点内容、时间安排与人员分工的版本管理；方案经审批后作为现场实施依据"
   >
+    <AiAdvice :advice="c04Advice('project/scheme')" page-key="project/scheme" />
     <template #actions>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" :disabled="!rows.length" @click="exportCsv">导出版本 CSV</NButton>
       <NButton size="small" type="primary" @click="openCreate">新建方案版本</NButton>
     </template>
 

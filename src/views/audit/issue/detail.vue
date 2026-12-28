@@ -4,8 +4,9 @@
 // 支持编辑要点、发起验收（通过 / 退回并填意见）、销号、跳转整改跟踪与返回列表；记录不存在显示 NEmpty。
 import { computed, defineOptions, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NButton, NEmpty, NInput, NModal, NPopconfirm, NRadio, NRadioGroup, NSpin, NTag } from 'naive-ui';
+import { NButton, NEmpty, NInput, NInputNumber, NModal, NPopconfirm, NRadio, NRadioGroup, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import AiAdvice from '../components/AiAdvice.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { remediationApi } from '../api/remediation-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -17,8 +18,11 @@ import {
   severityTagType
 } from '../demo/ext/remediation-ext';
 import type { Issue } from '../demo/ext/remediation-ext';
+import { c05Advice, downloadWordDoc, fileStamp } from '../demo/ext/depth-C05';
 
 defineOptions({ name: 'AuditIssueDetail' });
+
+const aiAdvice = c05Advice('issue/detail');
 
 const route = useRoute();
 const router = useRouter();
@@ -136,23 +140,133 @@ async function closeIssue(): Promise<void> {
 function goRemediation(): void {
   if (item.value) router.push(`/audit/remediation/${item.value.id}`);
 }
+
+// ---------------- 进度更新 ----------------
+
+const progressModal = reactive({ show: false, saving: false, progress: 0, note: '' });
+
+function openProgress(): void {
+  if (!item.value) return;
+  progressModal.progress = item.value.progress;
+  progressModal.note = '';
+  progressModal.show = true;
+}
+
+async function submitProgress(): Promise<void> {
+  if (!item.value) return;
+  if (progressModal.progress === null || progressModal.progress < 0 || progressModal.progress > 100) {
+    toastError('进度须为 0-100 的数字');
+    return;
+  }
+  if (!progressModal.note.trim()) {
+    toastError('请填写本次进展说明（将写入轨迹）');
+    return;
+  }
+  progressModal.saving = true;
+  try {
+    await remediationApi.issue.progress(item.value.id, progressModal.progress, progressModal.note.trim());
+    toastOk('整改进度已更新并留痕');
+    progressModal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    progressModal.saving = false;
+  }
+}
+
+// ---------------- 佐证材料维护 ----------------
+
+const evidenceModal = reactive({ show: false, saving: false, name: '' });
+
+function openEvidence(): void {
+  evidenceModal.name = '';
+  evidenceModal.show = true;
+}
+
+async function submitEvidence(): Promise<void> {
+  if (!item.value) return;
+  const name = evidenceModal.name.trim();
+  if (!name) {
+    toastError('请填写佐证材料名称（演示环境以文件名登记）');
+    return;
+  }
+  evidenceModal.saving = true;
+  try {
+    await remediationApi.measure.evidenceAdd(item.value.id, name);
+    toastOk('佐证材料已登记');
+    evidenceModal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    evidenceModal.saving = false;
+  }
+}
+
+async function removeEvidence(name: string): Promise<void> {
+  if (!item.value) return;
+  try {
+    await remediationApi.issue.evidenceRemove(item.value.id, name);
+    toastOk(`已移除佐证 ${name}`);
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+function exportWord(): void {
+  if (!item.value) return;
+  const i = item.value;
+  downloadWordDoc(`审计问题-${i.id}-${fileStamp()}.doc`, `审计问题整改台账 ${i.id}`, {
+    header: ['项目', '内容'],
+    rows: [
+      ['问题标题', i.title],
+      ['来源 / 状态', `${ISSUE_SOURCE_MAP[i.source] || i.source} / ${ISSUE_STATUS_MAP[i.status]}`],
+      ['被审计单位', i.unit],
+      ['类别 / 严重程度', `${i.category} / ${ISSUE_SEVERITY_MAP[i.severity] || i.severity}`],
+      ['金额（万元）', i.amount.toFixed(1)],
+      ['责任人 / 部门', `${i.owner} / ${i.dept}`],
+      ['整改期限 / 进度', `${i.deadline} / ${i.progress}%`],
+      ['问题事实', i.facts],
+      ['定性依据', i.basis],
+      ['整改要求', i.requirement],
+      ['佐证材料', i.evidence.join('；') || '无'],
+      [
+        '验收结论',
+        i.acceptance
+          ? `${i.acceptance.result}（${i.acceptance.date} ${i.acceptance.reviewer}）：${i.acceptance.opinion}`
+          : '尚未验收'
+      ],
+      ['追责关联', i.accountabilityNo || '无'],
+      ['处理轨迹', i.timeline.map(t => `[${t.date}] ${t.operator} ${t.action}`).join('\n')]
+    ]
+  });
+  toastOk('已导出问题整改台账（Word .doc）');
+}
 </script>
 
 <template>
   <AuditPage title="审计问题详情" desc="问题事实、定性依据、整改要求、进展时间线、证据与验收记录">
+    <AiAdvice v-if="aiAdvice" :advice="aiAdvice" page-key="issue/detail" />
     <template #actions>
       <NButton size="small" @click="router.push('/audit/issue/list')">返回问题清单</NButton>
+      <NButton size="small" :disabled="!canEdit" @click="openProgress">更新进度</NButton>
+      <NButton size="small" @click="exportWord">导出 Word</NButton>
       <NButton size="small" type="primary" :disabled="!canAccept" @click="openAccept">发起验收</NButton>
       <NPopconfirm v-if="canClose" @positive-click="closeIssue">
         <template #trigger>
           <NButton size="small" type="warning">销号</NButton>
         </template>
-        确认对该问题予以销号归档？
+        确认对该问题予以销号归档？销号后不可再更新整改数据。
       </NPopconfirm>
     </template>
 
     <NSpin :show="loading">
-      <div v-if="err && !notFound" class="err">加载失败：{{ err }}</div>
+      <div v-if="err && !notFound" class="err">
+        加载失败：{{ err }}
+        <NButton size="tiny" type="primary" text @click="load">重试</NButton>
+      </div>
       <div v-if="notFound && !loading" class="missing">
         <NEmpty description="未找到对应记录" />
         <div class="missing-actions">
@@ -259,11 +373,25 @@ function goRemediation(): void {
 
           <PanelCard title="整改证据与验收记录">
             <div class="d-block">
-              <label>整改佐证材料</label>
-              <div v-if="item.evidence.length" class="chips">
-                <NTag v-for="f in item.evidence" :key="f" size="small" :bordered="false" type="info">{{ f }}</NTag>
+              <div class="block-head">
+                <label>整改佐证材料（{{ item.evidence.length }}）</label>
+                <NButton size="tiny" type="primary" @click="openEvidence">登记佐证</NButton>
               </div>
-              <div v-else class="empty-inline">暂未上传佐证材料</div>
+              <div v-if="item.evidence.length" class="chips">
+                <span v-for="f in item.evidence" :key="f" class="chip-row">
+                  <NTag size="small" :bordered="false" type="info">{{ f }}</NTag>
+                  <NPopconfirm @positive-click="removeEvidence(f)">
+                    <template #trigger>
+                      <NButton size="tiny" text type="error">移除</NButton>
+                    </template>
+                    移除佐证材料「{{ f }}」？该操作会写入轨迹。
+                  </NPopconfirm>
+                </span>
+              </div>
+              <div v-else class="empty-inline">
+                暂未上传佐证材料
+                <NButton size="tiny" text type="primary" @click="openEvidence">立即登记</NButton>
+              </div>
             </div>
             <div class="d-block">
               <label>验收记录</label>
@@ -284,6 +412,8 @@ function goRemediation(): void {
 
         <div class="d-actions">
           <NButton size="small" type="primary" @click="goRemediation">进入整改跟踪</NButton>
+          <NButton size="small" :disabled="!canEdit" @click="openProgress">更新进度</NButton>
+          <NButton size="small" @click="exportWord">导出 Word</NButton>
           <NButton size="small" @click="router.push('/audit/issue/list')">返回问题清单</NButton>
         </div>
       </div>
@@ -348,6 +478,70 @@ function goRemediation(): void {
         <div class="m-foot">
           <NButton size="small" @click="acceptModal.show = false">取消</NButton>
           <NButton size="small" type="primary" :loading="acceptModal.saving" @click="submitAccept">提交</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <!-- 更新进度 -->
+    <NModal v-model:show="progressModal.show" preset="card" title="更新整改进度" :style="{ width: '520px' }">
+      <div class="form-grid">
+        <div class="f-row span2">
+          <label>
+            当前进度(%)
+            <i>*</i>
+          </label>
+          <NInputNumber
+            v-model:value="progressModal.progress"
+            size="small"
+            :min="0"
+            :max="100"
+            :show-button="false"
+            style="width: 100%"
+          />
+        </div>
+        <div class="f-row span2">
+          <label>
+            进展说明
+            <i>*</i>
+          </label>
+          <NInput
+            v-model:value="progressModal.note"
+            type="textarea"
+            size="small"
+            :rows="3"
+            placeholder="如：已完成银行账户核对，剩余往来款函证中"
+          />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="progressModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="progressModal.saving" @click="submitProgress">
+            保存并留痕
+          </NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <!-- 登记佐证 -->
+    <NModal v-model:show="evidenceModal.show" preset="card" title="登记整改佐证材料" :style="{ width: '480px' }">
+      <div class="f-row">
+        <label>
+          材料名称
+          <i>*</i>
+        </label>
+        <NInput
+          v-model:value="evidenceModal.name"
+          size="small"
+          maxlength="120"
+          placeholder="如：整改报告及银行回单.pdf"
+        />
+      </div>
+      <div class="modal-tip">演示环境以文件名登记到问题佐证清单；接入后端后将走真实附件上传。</div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="evidenceModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="evidenceModal.saving" @click="submitEvidence">登记</NButton>
         </div>
       </template>
     </NModal>
@@ -487,6 +681,27 @@ function goRemediation(): void {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+.chip-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+.block-head label {
+  margin-bottom: 0;
+}
+.modal-tip {
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--pv-muted);
+  line-height: 1.5;
 }
 .accept-box {
   padding: 12px;

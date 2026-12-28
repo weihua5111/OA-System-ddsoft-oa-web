@@ -20,9 +20,14 @@ import {
 } from 'naive-ui';
 import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import GapAToolbar from '../components/gap/GapAToolbar.vue';
+import GapAFormModal from '../components/gap/GapAFormModal.vue';
+import { useGapAForm } from '../components/gap/gapA-kit';
 import { ermApi } from '../api/erm-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { ErmKri, KriStatus } from '../demo/ext/erm';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'ErmKri' });
@@ -124,6 +129,52 @@ const err = ref('');
 const rows = ref<ErmKri[]>([]);
 const total = ref(0);
 const depts = ref<string[]>([]);
+
+// 20261227 L2-A：KRI 编辑/删除演示内存态收口（新增指标与录入当期值沿用既有逻辑）
+const {
+  selectedId: gapASelectedId,
+  show: gapAShow,
+  model: gapAModel,
+  fields: gapAFields,
+  rowOptions: gapAOptions,
+  openEdit: openGapAEdit,
+  submit: submitGapA,
+  removeSelected: removeGapA
+} = useGapAForm<ErmKri>(rows, {
+  label: '关键风险指标',
+  idPrefix: 'ERM-KRI',
+  fields: [
+    { key: 'name', label: '指标名称', required: true, span: true },
+    { key: 'sourceDept', label: '来源部门' },
+    { key: 'unit', label: '计量单位' },
+    { key: 'ownerName', label: '责任人' },
+    { key: 'thresholdNormal', label: '正常线', type: 'number', min: 0 },
+    { key: 'thresholdWatch', label: '关注线', type: 'number', min: 0 },
+    { key: 'thresholdWarn', label: '预警线', type: 'number', min: 0 },
+    { key: 'caliber', label: '指标口径', type: 'textarea', span: true }
+  ],
+  optionLabel: row => `${row.code} ${row.name}`,
+  toForm: row => ({
+    name: row.name,
+    sourceDept: row.sourceDept,
+    unit: row.unit,
+    ownerName: row.ownerName,
+    thresholdNormal: row.thresholdNormal,
+    thresholdWatch: row.thresholdWatch,
+    thresholdWarn: row.thresholdWarn,
+    caliber: row.caliber
+  }),
+  toPatch: values => ({
+    name: String(values.name ?? ''),
+    sourceDept: String(values.sourceDept ?? ''),
+    unit: String(values.unit ?? ''),
+    ownerName: String(values.ownerName ?? ''),
+    thresholdNormal: Number(values.thresholdNormal) || 0,
+    thresholdWatch: Number(values.thresholdWatch) || 0,
+    thresholdWarn: Number(values.thresholdWarn) || 0,
+    caliber: String(values.caliber ?? '')
+  })
+});
 const stats = ref({ normal: 0, watch: 0, warn: 0 });
 
 const query = reactive({
@@ -229,7 +280,7 @@ async function exportLedger(): Promise<void> {
       status: query.status || undefined,
       sourceDept: query.sourceDept || undefined,
       pageNum: 1,
-      pageSize: 9999
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
     });
     const list = page.rows || [];
     if (!list.length) {
@@ -426,6 +477,7 @@ function jumpTo(path: string): void {
 
 <template>
   <AuditPage title="关键风险指标（KRI）" desc="指标口径、三级阈值、当期值趋势与超阈值预警，联动预警指标与限额监测">
+    <PageAiAdvice page-key="erm/kri" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -673,6 +725,27 @@ function jumpTo(path: string): void {
         </template>
       </NDrawerContent>
     </NDrawer>
+
+    <!-- 20261227 L2-A：KRI 编辑/删除（演示内存态，刷新复位） -->
+    <GapAToolbar
+      label="关键风险指标"
+      :options="gapAOptions"
+      v-model:selected-id="gapASelectedId"
+      :show-create="false"
+      edit-text="编辑指标"
+      delete-text="删除指标"
+      confirm-text="确认删除选中的关键风险指标？删除后仅在当前页面内存移除，刷新页面后复位，不影响既有演示数据与预警联动配置。"
+      @edit="openGapAEdit"
+      @delete="removeGapA"
+    />
+    <GapAFormModal
+      v-model:show="gapAShow"
+      title="编辑关键风险指标"
+      :fields="gapAFields"
+      :model="gapAModel"
+      submit-text="保存修改"
+      @submit="submitGapA"
+    />
   </AuditPage>
 </template>
 
@@ -714,14 +787,6 @@ function jumpTo(path: string): void {
   border-radius: var(--pv-radius);
   padding: 12px 16px 16px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

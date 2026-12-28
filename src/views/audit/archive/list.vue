@@ -3,17 +3,35 @@
 // 20261225-chenweihua：G2-审计档案归档。
 // 年度 / 状态 / 关键词筛选；分页；提交归档、验收通过、退回重整理（填写原因）；详情抽屉。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NInputNumber,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import AiAdvice from '../components/AiAdvice.vue';
 import { findingReportApi } from '../api/finding-report-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { ARCHIVE_STATUS_MAP } from '../demo/ext/finding-report';
 import type { ArchiveRecord, ArchiveStatus } from '../demo/ext/finding-report';
+import { c05Advice, downloadCsv, fileStamp } from '../demo/ext/depth-C05';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditArchiveList' });
 
+const aiAdvice = c05Advice('archive/list');
+
 const loading = ref(false);
+const exporting = ref(false);
 const err = ref('');
 const rows = ref<ArchiveRecord[]>([]);
 const total = ref(0);
@@ -87,11 +105,172 @@ function reset(): void {
 const detail = reactive({ show: false, item: null as ArchiveRecord | null });
 
 async function openDetail(row: ArchiveRecord): Promise<void> {
+  detail.item = null;
+  detail.show = true;
   try {
     detail.item = await findingReportApi.archive.get(row.id);
-    detail.show = true;
   } catch (e) {
     toastError(e);
+  }
+}
+
+async function refreshDetail(id: string): Promise<void> {
+  try {
+    detail.item = await findingReportApi.archive.get(id);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+// ---------------- 新建 / 编辑 / 删除 / 导出 ----------------
+
+const archiveModal = reactive({
+  show: false,
+  saving: false,
+  editingId: '',
+  form: {
+    projectId: '',
+    projectName: '',
+    year: 2026,
+    retention: '10 年',
+    volumes: 1,
+    fileCount: 0,
+    archiver: '',
+    note: ''
+  }
+});
+
+const retentionOptions = ['永久', '30 年', '10 年'].map(v => ({ label: v, value: v }));
+
+function openCreate(): void {
+  archiveModal.editingId = '';
+  archiveModal.form = {
+    projectId: `PRJ-2026-${String(Math.floor(Math.random() * 90) + 10)}`,
+    projectName: '',
+    year: 2026,
+    retention: '10 年',
+    volumes: 1,
+    fileCount: 0,
+    archiver: '',
+    note: ''
+  };
+  archiveModal.show = true;
+}
+
+function openEdit(row: ArchiveRecord): void {
+  archiveModal.editingId = row.id;
+  archiveModal.form = {
+    projectId: row.projectId,
+    projectName: row.projectName,
+    year: row.year,
+    retention: row.retention,
+    volumes: row.volumes,
+    fileCount: row.fileCount,
+    archiver: row.archiver,
+    note: row.note
+  };
+  archiveModal.show = true;
+}
+
+async function submitArchive(): Promise<void> {
+  const f = archiveModal.form;
+  if (!f.projectName.trim()) {
+    toastError('请填写所属审计项目名称');
+    return;
+  }
+  if (!f.year || f.year < 2000 || f.year > 2100) {
+    toastError('归档年度不合法');
+    return;
+  }
+  if (!f.archiver.trim()) {
+    toastError('请填写归档人');
+    return;
+  }
+  if (f.volumes < 0 || f.fileCount < 0) {
+    toastError('案卷册数与电子文件数不能为负');
+    return;
+  }
+  archiveModal.saving = true;
+  try {
+    if (archiveModal.editingId) {
+      await findingReportApi.archive.update(archiveModal.editingId, { ...f });
+      toastOk('档案信息已更新');
+      if (detail.item?.id === archiveModal.editingId) await refreshDetail(archiveModal.editingId);
+    } else {
+      const id = await findingReportApi.archive.create({ ...f, projectId: f.projectId.trim() });
+      toastOk(`档案 ${id} 已建立（待归档）`);
+    }
+    archiveModal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    archiveModal.saving = false;
+  }
+}
+
+async function removeRow(row: ArchiveRecord): Promise<void> {
+  try {
+    await findingReportApi.archive.remove(row.id);
+    toastOk(`档案 ${row.id} 已删除`);
+    if (detail.item?.id === row.id) detail.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function exportCsv(): Promise<void> {
+  exporting.value = true;
+  try {
+    const page = await findingReportApi.archive.page({
+      year: query.year || undefined,
+      status: query.status || undefined,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
+    });
+    const list = page.rows || [];
+    if (!list.length) {
+      toastError('当前筛选条件下没有可导出的档案');
+      return;
+    }
+    downloadCsv(
+      `审计档案清单-${fileStamp()}.csv`,
+      [
+        '档案编号',
+        '项目编号',
+        '项目名称',
+        '年度',
+        '保管期限',
+        '案卷册数',
+        '电子文件数',
+        '归档人',
+        '归档日期',
+        '质检得分',
+        '状态',
+        '备注'
+      ],
+      list.map(r => [
+        r.id,
+        r.projectId,
+        r.projectName,
+        r.year,
+        r.retention,
+        r.volumes,
+        r.fileCount,
+        r.archiver,
+        r.archiveDate || '',
+        r.qualityScore || '',
+        ARCHIVE_STATUS_MAP[r.status],
+        r.note
+      ])
+    );
+    toastOk(`已导出当前筛选全量 ${list.length} 条档案（CSV）`);
+  } catch (e) {
+    toastError(e, '导出失败');
+  } finally {
+    exporting.value = false;
   }
 }
 
@@ -264,10 +443,14 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 200,
+    width: 300,
+    fixed: 'right' as const,
     render: (row: ArchiveRecord) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(row) }, () => '详情'),
+        row.status !== 'SUBMITTED' && row.status !== 'ACCEPTED'
+          ? h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(row) }, () => '编辑')
+          : null,
         row.status === 'ORGANIZING' || row.status === 'RETURNED' || row.status === 'PENDING'
           ? h(
               NPopconfirm,
@@ -290,6 +473,16 @@ const columns = [
           : null,
         row.status === 'SUBMITTED'
           ? h(NButton, { text: true, type: 'error', size: 'tiny', onClick: () => openReturn(row) }, () => '退回')
+          : null,
+        row.status === 'PENDING' || row.status === 'RETURNED'
+          ? h(
+              NPopconfirm,
+              { onPositiveClick: () => removeRow(row) },
+              {
+                trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+                default: () => `确认删除档案「${row.projectName}」？已提交 / 已验收案卷不可删除。`
+              }
+            )
           : null
       ])
   }
@@ -298,6 +491,7 @@ const columns = [
 
 <template>
   <AuditPage title="审计档案归档" desc="审计项目卷宗归档：案卷册数、电子文件、保管期限、质检得分与验收流转状态">
+    <AiAdvice v-if="aiAdvice" :advice="aiAdvice" page-key="archive/list" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -330,10 +524,15 @@ const columns = [
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
+      <NButton size="small" :loading="exporting" @click="exportCsv">导出 CSV</NButton>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" type="primary" @click="openCreate">新建档案</NButton>
     </template>
 
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
+    <div v-if="err" class="err">
+      加载失败：{{ err }}
+      <NButton size="tiny" type="primary" text @click="load">重试</NButton>
+    </div>
 
     <div class="card">
       <NSpin :show="loading">
@@ -348,7 +547,12 @@ const columns = [
           :row-key="(row: ArchiveRecord) => row.id"
         >
           <template #empty>
-            <NEmpty description="暂无档案记录" size="small" />
+            <NEmpty description="暂无符合条件的档案记录" size="small">
+              <template #extra>
+                <NButton size="small" type="primary" @click="openCreate">新建档案</NButton>
+                <NButton size="small" @click="reset">清空筛选</NButton>
+              </template>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -362,6 +566,84 @@ const columns = [
         </NButton>
       </div>
     </div>
+
+    <!-- 新建 / 编辑档案 -->
+    <NDrawer v-model:show="archiveModal.show" :width="600" placement="right">
+      <NDrawerContent :title="archiveModal.editingId ? `编辑档案 ${archiveModal.editingId}` : '新建审计档案'" closable>
+        <div class="form-grid">
+          <div class="f-row">
+            <label>项目编号</label>
+            <NInput v-model:value="archiveModal.form.projectId" size="small" placeholder="如 PRJ-2026-01" />
+          </div>
+          <div class="f-row">
+            <label>
+              归档年度
+              <i>*</i>
+            </label>
+            <NSelect v-model:value="archiveModal.form.year" size="small" :options="yearOptions" />
+          </div>
+          <div class="f-row span2">
+            <label>
+              项目名称
+              <i>*</i>
+            </label>
+            <NInput
+              v-model:value="archiveModal.form.projectName"
+              size="small"
+              maxlength="120"
+              placeholder="如：华南区域分公司 2025 年度财务收支审计"
+            />
+          </div>
+          <div class="f-row">
+            <label>保管期限</label>
+            <NSelect v-model:value="archiveModal.form.retention" size="small" :options="retentionOptions" />
+          </div>
+          <div class="f-row">
+            <label>
+              归档人
+              <i>*</i>
+            </label>
+            <NInput v-model:value="archiveModal.form.archiver" size="small" placeholder="请输入归档人" />
+          </div>
+          <div class="f-row">
+            <label>案卷册数</label>
+            <NInputNumber
+              v-model:value="archiveModal.form.volumes"
+              size="small"
+              :min="0"
+              :show-button="false"
+              style="width: 100%"
+            />
+          </div>
+          <div class="f-row">
+            <label>电子文件数</label>
+            <NInputNumber
+              v-model:value="archiveModal.form.fileCount"
+              size="small"
+              :min="0"
+              :show-button="false"
+              style="width: 100%"
+            />
+          </div>
+          <div class="f-row span2">
+            <label>备注</label>
+            <NInput
+              v-model:value="archiveModal.form.note"
+              type="textarea"
+              size="small"
+              :rows="3"
+              placeholder="卷宗说明、缺项或移交备注"
+            />
+          </div>
+        </div>
+        <template #footer>
+          <div class="m-foot">
+            <NButton size="small" @click="archiveModal.show = false">取消</NButton>
+            <NButton size="small" type="primary" :loading="archiveModal.saving" @click="submitArchive">保存</NButton>
+          </div>
+        </template>
+      </NDrawerContent>
+    </NDrawer>
 
     <!-- 退回 -->
     <NDrawer v-model:show="returnModal.show" :width="480" placement="right">
@@ -435,16 +717,55 @@ const columns = [
           <label>本次会话流转记录</label>
           <ul v-if="trailMap[detail.item.id] && trailMap[detail.item.id].length" class="trail-list">
             <li v-for="(t, i) in trailMap[detail.item.id]" :key="i">
-              <span class="mono">{{ t.time }}</span> {{ t.actor }} {{ t.action }}
+              <span class="mono">{{ t.time }}</span>
+              {{ t.actor }} {{ t.action }}
               <span v-if="t.opinion" class="trail-op">：{{ t.opinion }}</span>
             </li>
           </ul>
           <p v-else class="sub-text">暂无本会话操作记录</p>
         </div>
         <template #footer>
-          <div class="m-foot">
+          <div class="m-foot detail-foot">
             <NButton size="small" @click="detail.show = false">关闭</NButton>
-            <NButton size="small" type="primary" @click="exportPackage(detail.item)">导出审计包清单（Word）</NButton>
+            <NButton
+              v-if="detail.item.status !== 'SUBMITTED' && detail.item.status !== 'ACCEPTED'"
+              size="small"
+              @click="openEdit(detail.item)"
+            >
+              编辑
+            </NButton>
+            <NButton
+              v-if="
+                detail.item.status === 'PENDING' ||
+                detail.item.status === 'RETURNED' ||
+                detail.item.status === 'ORGANIZING'
+              "
+              size="small"
+              type="warning"
+              @click="submit(detail.item)"
+            >
+              提交归档
+            </NButton>
+            <NButton v-if="detail.item.status === 'SUBMITTED'" size="small" type="success" @click="accept(detail.item)">
+              验收通过
+            </NButton>
+            <NButton
+              v-if="detail.item.status === 'SUBMITTED'"
+              size="small"
+              type="error"
+              @click="openReturn(detail.item)"
+            >
+              退回
+            </NButton>
+            <NButton
+              v-if="detail.item.status === 'PENDING' || detail.item.status === 'RETURNED'"
+              size="small"
+              type="error"
+              @click="removeRow(detail.item)"
+            >
+              删除
+            </NButton>
+            <NButton size="small" type="primary" @click="exportPackage(detail.item)">导出审计包（Word）</NButton>
           </div>
         </template>
       </NDrawerContent>
@@ -465,14 +786,6 @@ const columns = [
   border-radius: var(--pv-radius);
   padding: 12px 16px 16px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -547,6 +860,11 @@ const columns = [
   color: var(--pv-error);
   font-size: 12px;
 }
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
 .f-row {
   display: grid;
   grid-template-columns: 104px minmax(0, 1fr);
@@ -556,6 +874,9 @@ const columns = [
 }
 .f-row.span2 {
   grid-column: 1 / -1;
+}
+.detail-foot {
+  flex-wrap: wrap;
 }
 .f-row label {
   color: var(--pv-text-2);

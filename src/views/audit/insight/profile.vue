@@ -2,12 +2,31 @@
 // 20261225-chenweihua：FE-W09-04 单位与干部画像。
 // 单位 / 干部 / 供应商三类画像 Tab 切换，关键词筛选 + 分页列表 + 详情抽屉（五维雷达、评分条、历史问题与风险标签）。
 // 数据出口：insightCoreApi.profile。
-import { computed, defineOptions, h, onMounted, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSpin, NTabPane, NTabs, NTag } from 'naive-ui';
+import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
+import {
+  NButton,
+  NDataTable,
+  NDatePicker,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import { insightCoreApi } from '../api/insight-core-ext-api';
-import { errText, toastError } from '../feedback';
+import { errText, toastError, toastOk } from '../feedback';
+import { downloadCsv, fileStamp } from '../demo/ext/depth-C07';
 import type { ProfileKind, UnitProfile } from '../demo/ext/insight-core';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 
 defineOptions({ name: 'AuditInsightProfile' });
 
@@ -70,7 +89,169 @@ function search(): void {
 async function openDetail(p: UnitProfile): Promise<void> {
   try {
     detail.value = await insightCoreApi.profile.detail(p.id);
+    syncScoreForm(detail.value);
     detailDrawer.value = true;
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+// ---------------- C07：标签 / 评分 / 历史问题维护 + 导出 ----------------
+
+const tagInput = ref('');
+const scoreForm = reactive<Record<(typeof DIMS)[number]['key'], number>>({
+  compliance: 80,
+  internalControl: 80,
+  risk: 80,
+  rectify: 80,
+  quality: 80
+});
+
+function syncScoreForm(p: UnitProfile): void {
+  DIMS.forEach(d => {
+    scoreForm[d.key] = p.score[d.key];
+  });
+}
+
+async function refreshDetail(): Promise<void> {
+  if (!detail.value) return;
+  detail.value = await insightCoreApi.profile.detail(detail.value.id);
+  syncScoreForm(detail.value);
+  await load();
+}
+
+async function addTag(): Promise<void> {
+  const p = detail.value;
+  const tag = tagInput.value.trim();
+  if (!p) return;
+  if (!tag) {
+    toastError('请输入风险标签内容');
+    return;
+  }
+  if (p.riskTags.includes(tag)) {
+    toastError('该标签已存在');
+    return;
+  }
+  try {
+    await insightCoreApi.profile.update(p.id, { riskTags: [...p.riskTags, tag] });
+    tagInput.value = '';
+    toastOk('风险标签已添加');
+    await refreshDetail();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function removeTag(tag: string): Promise<void> {
+  const p = detail.value;
+  if (!p) return;
+  try {
+    await insightCoreApi.profile.update(p.id, { riskTags: p.riskTags.filter(t => t !== tag) });
+    toastOk('风险标签已移除');
+    await refreshDetail();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function saveScores(): Promise<void> {
+  const p = detail.value;
+  if (!p) return;
+  try {
+    await insightCoreApi.profile.update(p.id, { score: { ...scoreForm } });
+    toastOk('五维评分已保存，综合分与等级已重算');
+    await refreshDetail();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+const issueModal = reactive({
+  show: false,
+  saving: false,
+  form: { code: '', title: '', dateTs: Date.now(), level: '一般' }
+});
+const ISSUE_LEVELS = ['重大', '重要', '一般'];
+
+function openIssueAdd(): void {
+  issueModal.form = { code: '', title: '', dateTs: Date.now(), level: '一般' };
+  issueModal.show = true;
+}
+
+function dateToStr(ts: number): string {
+  const d = new Date(ts);
+  const pad = (n: number): string => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+async function submitIssue(): Promise<void> {
+  const p = detail.value;
+  if (!p) return;
+  if (!issueModal.form.title.trim()) {
+    toastError('请填写问题标题');
+    return;
+  }
+  issueModal.saving = true;
+  try {
+    await insightCoreApi.profile.issueAdd(p.id, {
+      code: issueModal.form.code.trim(),
+      title: issueModal.form.title.trim(),
+      date: dateToStr(issueModal.form.dateTs),
+      level: issueModal.form.level
+    });
+    toastOk('历史问题已登记，问题计数已更新');
+    issueModal.show = false;
+    await refreshDetail();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    issueModal.saving = false;
+  }
+}
+
+async function removeIssue(code: string): Promise<void> {
+  const p = detail.value;
+  if (!p) return;
+  try {
+    await insightCoreApi.profile.issueRemove(p.id, code);
+    toastOk('历史问题已删除，计数已重算');
+    await refreshDetail();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function exportProfiles(): Promise<void> {
+  try {
+    const page = await insightCoreApi.profile.page({
+      kind: activeKind.value,
+      keyword: keyword.value.trim() || undefined,
+      pageNum: 1,
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
+    });
+    if (!page.rows.length) {
+      toastError('当前筛选条件下没有可导出的画像对象');
+      return;
+    }
+    downloadCsv(
+      `单位干部画像_${fileStamp()}.csv`,
+      ['编号', '名称', '类型', '所属/岗位', '综合评分', '合规', '内控', '风险', '整改', '质效', '问题数', '风险标签'],
+      page.rows.map(p => [
+        p.code,
+        p.name,
+        kindTab.value[p.kind],
+        `${p.org}${p.post ? ` · ${p.post}` : ''}`,
+        scoreTotal(p),
+        p.score.compliance,
+        p.score.internalControl,
+        p.score.risk,
+        p.score.rectify,
+        p.score.quality,
+        p.issueCount,
+        p.riskTags.join('；')
+      ])
+    );
+    toastOk(`已导出 ${page.rows.length} 个画像对象（CSV）`);
   } catch (e) {
     toastError(e);
   }
@@ -178,6 +359,7 @@ onMounted(load);
 
 <template>
   <AuditPage title="单位与干部画像" desc="被审计单位、干部与供应商的五维评分、历史问题与风险标签画像">
+    <PageAiAdvice page-key="insight/profile" />
     <template #actions>
       <NInput
         v-model:value="keyword"
@@ -189,6 +371,7 @@ onMounted(load);
       />
       <NButton size="small" @click="search">查询</NButton>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportProfiles">导出 CSV</NButton>
     </template>
 
     <!-- 20261226-chenweihua：画像对象页签并入页头（nav 插槽），不再独占一行，收紧页头与内容区间距 -->
@@ -303,15 +486,47 @@ onMounted(load);
         </div>
 
         <div class="d-block">
-          <label>风险标签</label>
+          <div class="block-head">
+            <label>风险标签（{{ detail.riskTags.length }}）</label>
+          </div>
           <div class="tag-row">
-            <NTag v-for="t in detail.riskTags" :key="t" size="small" :bordered="false" type="warning">{{ t }}</NTag>
-            <NEmpty v-if="!detail.riskTags.length" description="暂无风险标签" size="small" />
+            <NTag
+              v-for="t in detail.riskTags"
+              :key="t"
+              size="small"
+              :bordered="false"
+              type="warning"
+              closable
+              @close="removeTag(t)"
+            >
+              {{ t }}
+            </NTag>
+            <NEmpty v-if="!detail.riskTags.length" description="暂无风险标签，可在下方添加" size="small" />
+          </div>
+          <div class="add-line">
+            <NInput v-model:value="tagInput" size="small" placeholder="新增风险标签，回车添加" @keyup.enter="addTag" />
+            <NButton size="small" type="primary" ghost @click="addTag">添加标签</NButton>
           </div>
         </div>
 
         <div class="d-block">
-          <label>历史问题（{{ detail.recent.length }}）</label>
+          <div class="block-head">
+            <label>五维评分维护（0-100，保存后重算综合分）</label>
+            <NButton size="tiny" type="primary" @click="saveScores">保存评分</NButton>
+          </div>
+          <div class="score-edit-grid">
+            <div v-for="d in DIMS" :key="d.key" class="score-edit-row">
+              <span class="bar-label">{{ d.label }}</span>
+              <NInputNumber v-model:value="scoreForm[d.key]" size="small" :min="0" :max="100" style="width: 110px" />
+            </div>
+          </div>
+        </div>
+
+        <div class="d-block">
+          <div class="block-head">
+            <label>历史问题（{{ detail.recent.length }}）</label>
+            <NButton size="tiny" type="primary" ghost @click="openIssueAdd">登记问题</NButton>
+          </div>
           <div v-if="detail.recent.length" class="issue-list">
             <div v-for="it in detail.recent" :key="it.code" class="issue-row">
               <span class="mono">{{ it.code }}</span>
@@ -324,12 +539,66 @@ onMounted(load);
                 {{ it.level }}
               </NTag>
               <span class="issue-date">{{ it.date }}</span>
+              <NPopconfirm @positive-click="removeIssue(it.code)">
+                <template #trigger>
+                  <NButton size="tiny" text type="error">删除</NButton>
+                </template>
+                确认删除该历史问题？问题计数将同步重算。
+              </NPopconfirm>
             </div>
           </div>
-          <div v-else><NEmpty description="暂无历史问题记录" size="small" /></div>
+          <div v-else>
+            <NEmpty description="暂无历史问题记录" size="small">
+              <template #extra>
+                <NButton size="small" type="primary" @click="openIssueAdd">登记问题</NButton>
+              </template>
+            </NEmpty>
+          </div>
         </div>
+
+        <template #footer>
+          <div class="d-foot">
+            <NButton size="small" @click="detailDrawer = false">关闭</NButton>
+            <NButton size="small" type="primary" @click="saveScores">保存评分与标签</NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
+
+    <!-- 登记历史问题 -->
+    <NModal v-model:show="issueModal.show" preset="card" title="登记画像历史问题" style="width: 520px">
+      <div class="issue-form">
+        <div class="f-row">
+          <label>问题编号</label>
+          <NInput v-model:value="issueModal.form.code" size="small" placeholder="留空自动生成" />
+        </div>
+        <div class="f-row">
+          <label>
+            <i>*</i>
+            问题标题
+          </label>
+          <NInput v-model:value="issueModal.form.title" size="small" maxlength="120" />
+        </div>
+        <div class="f-row">
+          <label>发现日期</label>
+          <NDatePicker v-model:value="issueModal.form.dateTs" type="date" size="small" style="width: 100%" />
+        </div>
+        <div class="f-row">
+          <label>严重程度</label>
+          <NSelect
+            v-model:value="issueModal.form.level"
+            size="small"
+            :options="ISSUE_LEVELS.map(l => ({ label: l, value: l }))"
+          />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="issueModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="issueModal.saving" @click="submitIssue">保存</NButton>
+        </div>
+      </template>
+    </NModal>
   </AuditPage>
 </template>
 
@@ -344,14 +613,6 @@ onMounted(load);
   background: var(--pv-surface);
   border: 1px solid var(--pv-border-soft);
   border-radius: var(--pv-radius);
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -502,6 +763,62 @@ onMounted(load);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 11px;
   color: var(--pv-muted);
+}
+.block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.block-head label {
+  margin-bottom: 0;
+}
+.add-line {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.score-edit-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 16px;
+}
+.score-edit-row {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.d-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.m-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.issue-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.f-row {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+}
+.f-row label {
+  color: var(--pv-text-2);
+}
+.f-row label i {
+  color: var(--pv-error);
+  font-style: normal;
 }
 .err {
   display: flex;

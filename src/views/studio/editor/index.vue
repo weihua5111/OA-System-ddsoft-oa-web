@@ -35,6 +35,8 @@ import PanelRight from '../components/PanelRight.vue';
 import RulerArea from '../components/RulerArea.vue';
 import Toolbar from '../components/Toolbar.vue';
 import ContextMenu from '../components/ContextMenu.vue';
+import PatchHighlightOverlay from '../components/selection/PatchHighlightOverlay.vue';
+import SelectionAiEntry from '../components/selection/SelectionAiEntry.vue';
 import StudioErrorBoundary from '../components/StudioErrorBoundary.vue';
 import { usePanelLayout } from '../composables/usePanelLayout';
 import { useResponsiveLayout } from '../composables/useResponsiveLayout';
@@ -97,6 +99,7 @@ import { useHostTheme } from '../composables/useHostTheme';
 import { useShortcuts } from '../composables/useShortcuts';
 import type { ShortcutHandler } from '../composables/useShortcuts';
 import { useContextMenu } from '../composables/useContextMenu';
+import { useSelectionAiEdit } from '../composables/useSelectionAiEdit';
 import { alignItems, distributeItems, unionRect } from '../core/arrange';
 import type { AlignMode, ArrangeItem, DistributeAxis, RectMove } from '../core/arrange';
 import { canConvertToVector } from '../core/geom';
@@ -142,6 +145,10 @@ const QualityPanel = defineAsyncComponent(() => import('../components/QualityPan
 const EventDebugPanel = defineAsyncComponent(() => import('../components/EventDebugPanel.vue'));
 const ShortcutCheatSheet = defineAsyncComponent(() => import('../components/ShortcutCheatSheet.vue'));
 const ShareDialog = defineAsyncComponent(() => import('../components/ShareDialog.vue'));
+// 20261227-chenweihua：Studio 编辑器经 BlankLayout 渲染、不经过 base-layout，这里补挂模块级 AI 原生入口（悬浮按钮 + 抽屉）
+const ModuleAiNativeEntry = defineAsyncComponent(
+  () => import('@/views/_business/ai-native-shell/ModuleAiNativeEntry.vue')
+);
 
 defineOptions({ name: 'StudioEditor' });
 
@@ -166,6 +173,8 @@ const vectorEdit = useVectorEditStore();
 const cropsEdit = useCropsEditStore();
 const clipboard = useClipboardStore();
 const contextMenu = useContextMenu();
+const selectionAiEdit = useSelectionAiEdit();
+const { activationFeedback: selectionAiFeedback } = selectionAiEdit;
 const canvasDomRef = ref<InstanceType<typeof StudioCanvasDom> | null>(null);
 // 20261006-chenweihua：白板项目原走独立的 Canvas2D 引擎，现已删除——
 // 数据库无任何 whiteboard 项目、也没有代码写 mode='whiteboard'，它从未被启用；
@@ -1311,6 +1320,10 @@ function runSelectionCommand(id: string): boolean {
     case 'edit-table':
       requestTableEdit();
       return true;
+    case 'ai-modify-selection': {
+      selectionAiEdit.requestForSelection();
+      return true;
+    }
     // 评论入口已注释关闭（检索该关键字，同批次多处）：命令面板与右键菜单的「添加评论」项已一并撤下，
     // 留着这里也无人派发；恢复时按同一关键字检索，把各处注释一并取消。
     // case 'add-comment': {
@@ -1780,6 +1793,13 @@ function toggleBrowserFullscreen() {
                   所以锁随时到来 / 随时解除都能即时生效，不需要重建画布。
                 -->
                 <StudioCanvasDom ref="canvasDomRef" :debug="studioDebug" :readonly="pageReadonly" />
+                <SelectionAiEntry
+                  :readonly="pageReadonly"
+                  :feedback="selectionAiFeedback"
+                  @request="selectionAiEdit.requestForSelection()"
+                  @dismiss-feedback="selectionAiEdit.dismissFeedback()"
+                />
+                <PatchHighlightOverlay />
               </RulerArea>
               <Minimap />
               <CollabPresence />
@@ -1866,5 +1886,7 @@ function toggleBrowserFullscreen() {
       <ShortcutCheatSheet />
       <ShareDialog :open="shareOpen" :project-id="projectId" @close="shareOpen = false" />
     </StudioErrorBoundary>
+    <!-- 20261227-chenweihua：模块级 AI 原生入口挂在编辑器外壳边界之外，入口异常不影响编辑器 -->
+    <ModuleAiNativeEntry />
   </div>
 </template>

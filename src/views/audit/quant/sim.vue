@@ -5,11 +5,13 @@
 // 可编辑相关性矩阵与参数校验；内存抽样计算（1000 次以内）→ 分布直方图 SVG + VaR / CVaR / 均值 / P5 / P95 指标卡；导出提示。
 // 数据出口：quantCoreApi（/audit/v1/quant/**）。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import { NButton, NDataTable, NEmpty, NInput, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { quantCoreApi } from '../api/quant-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { c08FilterDeleted, c08MarkDeleted, c08Now } from '../demo/ext/depth-C08';
 import type { DistType, SimPreset, SimResult } from '../demo/ext/quant-core';
 
 // 类型适配：NInput 的 value/type 声明未覆盖 number 场景（运行时原生透传）；
@@ -71,12 +73,70 @@ const corrErrors = computed(() => {
   return [...new Set(errs)];
 });
 
+/** 本会话新增预设（刷新复位），与种子预设合并 */
+const createdPresets = ref<SimPreset[]>([]);
+const displayPresets = computed(() => [...createdPresets.value, ...c08FilterDeleted('quant.simPreset', presets.value)]);
+
 const presetOptions = computed(() =>
-  presets.value.map(p => ({
+  displayPresets.value.map(p => ({
     label: `${p.name}（${DIST_OPTIONS.find(d => d.value === p.distribution)?.label}）`,
     value: p.id
   }))
 );
+
+const presetModal = reactive({ show: false, name: '' });
+
+function openSavePreset(): void {
+  presetModal.name = '';
+  presetModal.show = true;
+}
+
+function savePreset(): void {
+  const name = presetModal.name.trim();
+  if (!name) {
+    toastError('请填写预设名称');
+    return;
+  }
+  const preset: SimPreset = {
+    id: `P-NEW-${Date.now()}`,
+    name,
+    distribution: form.distribution,
+    mean: Number(form.mean),
+    stdDev: Number(form.stdDev),
+    min: Number(form.min),
+    max: Number(form.max),
+    iterations: Number(form.iterations),
+    confidence: form.confidence,
+    description: '本会话保存的参数预设（演示内存态，刷新复位）'
+  };
+  createdPresets.value.unshift(preset);
+  form.presetId = preset.id;
+  presetModal.show = false;
+  toastOk('参数预设已保存（演示内存态）');
+}
+
+function removePreset(id: string): void {
+  const created = createdPresets.value.find(p => p.id === id);
+  if (created) {
+    createdPresets.value = createdPresets.value.filter(p => p.id !== id);
+  } else {
+    c08MarkDeleted('quant.simPreset', id);
+  }
+  if (form.presetId === id) form.presetId = '';
+  toastOk('预设已删除（演示内存态，刷新复位）');
+}
+
+/** 本会话模拟运行记录 */
+interface SimHistoryRow {
+  at: string;
+  summary: string;
+  result: SimResult;
+}
+const history = ref<SimHistoryRow[]>([]);
+function loadHistory(row: SimHistoryRow): void {
+  result.value = row.result;
+  toastOk('已载入该次模拟结果');
+}
 
 async function load(): Promise<void> {
   loading.value = true;
@@ -94,7 +154,7 @@ async function load(): Promise<void> {
 onMounted(load);
 
 function applyPreset(id: string): void {
-  const p = presets.value.find(x => x.id === id);
+  const p = displayPresets.value.find(x => x.id === id);
   if (!p) return;
   form.distribution = p.distribution;
   form.mean = p.mean;
@@ -136,7 +196,12 @@ async function run(): Promise<void> {
       corrLabels,
       corrMatrix: corrMatrix.value.map(r => [...r])
     });
-    toastOk('模拟完成');
+    history.value.unshift({
+      at: c08Now(),
+      summary: `${DIST_OPTIONS.find(d => d.value === form.distribution)?.label || form.distribution} · ${form.iterations} 次 · 置信 ${form.confidence}%`,
+      result: result.value
+    });
+    toastOk('模拟完成，结果已写入本会话运行记录');
   } catch (e) {
     toastError(e);
   } finally {
@@ -250,6 +315,7 @@ const corrColumns = [
 
 <template>
   <AuditPage title="蒙特卡洛模拟" desc="分布参数设定 · 相关性矩阵 · 抽样迭代 · VaR / CVaR 与分位数区间 · 分布直方图">
+    <PageAiAdvice page-key="quant/sim" />
     <template #actions>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" :disabled="!result" @click="exportResult">导出结果</NButton>
@@ -271,6 +337,15 @@ const corrColumns = [
                 :options="presetOptions"
                 @update:value="applyPreset"
               />
+              <div class="preset-ops">
+                <NButton size="tiny" type="primary" ghost @click="openSavePreset">保存当前参数为预设</NButton>
+                <NPopconfirm v-if="form.presetId" @positive-click="removePreset(form.presetId)">
+                  <template #trigger>
+                    <NButton size="tiny" type="error" ghost>删除当前预设</NButton>
+                  </template>
+                  确认删除该参数预设？演示内存态，刷新复位。
+                </NPopconfirm>
+              </div>
             </div>
             <div class="f-row">
               <label>分布类型</label>
@@ -396,8 +471,40 @@ const corrColumns = [
           </div>
           <NEmpty v-else description="设定参数后点击「运行模拟」，分布直方图与风险指标在此展示" size="small" />
         </PanelCard>
+
+        <PanelCard title="本会话运行记录" extra="刷新复位，可重新载入结果">
+          <NEmpty v-if="!history.length" description="暂无运行记录，运行模拟后在此留痕" size="small" />
+          <div v-for="(row, i) in history" :key="`${row.at}-${i}`" class="hist-row">
+            <span class="hist-time">{{ row.at }}</span>
+            <span class="hist-summary">{{ row.summary }}</span>
+            <span class="hist-var">VaR {{ row.result.varValue }}</span>
+            <NButton size="tiny" text type="primary" @click="loadHistory(row)">载入</NButton>
+            <NButton size="tiny" text type="error" @click="history.splice(i, 1)">删除</NButton>
+          </div>
+        </PanelCard>
       </div>
     </NSpin>
+
+    <NModal v-model:show="presetModal.show" preset="card" class="c08-modal" title="保存参数预设">
+      <div class="preset-name-row">
+        <label>
+          预设名称
+          <i>*</i>
+        </label>
+        <NInput
+          v-model:value="presetModal.name"
+          size="small"
+          placeholder="如：Q4 利率冲击基准预设"
+          @keyup.enter="savePreset"
+        />
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="presetModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" @click="savePreset">保存预设</NButton>
+        </div>
+      </template>
+    </NModal>
   </AuditPage>
 </template>
 
@@ -435,15 +542,6 @@ const corrColumns = [
   font-size: 12px;
   font-weight: 600;
   color: var(--pv-text);
-}
-.corr-dt :deep(.n-data-table-th) {
-  padding: 6px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: transparent;
-  text-align: center;
-  white-space: nowrap;
 }
 .corr-dt :deep(.n-data-table-td) {
   padding: 6px 8px;
@@ -528,7 +626,7 @@ const corrColumns = [
   text-anchor: middle;
 }
 .hist-x-label {
-  font-size: 9px;
+  font-size: 12px;
   fill: var(--pv-muted);
   text-anchor: middle;
 }

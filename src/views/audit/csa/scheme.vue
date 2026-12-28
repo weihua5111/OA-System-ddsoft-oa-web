@@ -36,6 +36,7 @@ import type {
   CsaSchemeQuery
 } from '../types/csa-test';
 import PageAiAdvice from '../components/PageAiAdvice.vue';
+import { c03Csv } from '../demo/ext/depth-C03';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 const loading = ref(false);
@@ -50,6 +51,64 @@ const query = reactive({
   pageNum: 1,
   pageSize: 10
 });
+
+/** 按当前筛选导出 CSA 方案台账全量 CSV */
+async function exportSchemes(): Promise<void> {
+  try {
+    const res = await csaTestApi.csa.schemePage({
+      keyword: query.keyword.trim() || undefined,
+      status: query.status || undefined,
+      assessYear: query.assessYear ?? undefined,
+      pageNum: 1,
+      pageSize: 1000
+    });
+    const list = res.rows || [];
+    if (!list.length) {
+      toastError('当前筛选条件下没有可导出的 CSA 方案');
+      return;
+    }
+    c03Csv(
+      'CSA控制自评方案台账',
+      [
+        '方案编码',
+        '方案名称',
+        '评估年度',
+        '组织',
+        '评估方法',
+        '覆盖单位',
+        '覆盖流程',
+        '负责人',
+        '计划开始',
+        '计划结束',
+        '状态',
+        '题目数',
+        '任务数',
+        '已提交',
+        '已复核'
+      ],
+      list.map(s => [
+        s.code,
+        s.name,
+        s.assessYear,
+        s.orgName || '',
+        CSA_METHOD_MAP[s.method as string] || s.method,
+        s.scopeOrgs || '',
+        s.scopeProcesses || '',
+        s.ownerName || '',
+        s.plannedStart || '',
+        s.plannedEnd || '',
+        CSA_SCHEME_STATUS_MAP[s.status as string] || s.status,
+        s.questionCount,
+        s.taskCount,
+        s.submittedCount,
+        s.reviewedCount
+      ])
+    );
+    toastOk(`已导出 ${list.length} 个 CSA 方案（当前筛选全量）`);
+  } catch (e) {
+    toastError(e);
+  }
+}
 
 async function load(): Promise<void> {
   loading.value = true;
@@ -689,6 +748,7 @@ const questionColumns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportSchemes">导出</NButton>
       <NButton size="small" type="primary" @click="openCreate">新建方案</NButton>
     </template>
 
@@ -767,13 +827,15 @@ const questionColumns = [
         </div>
         <div class="f-row">
           <label>
-            评价期间起<i>*</i>
+            评价期间起
+            <i>*</i>
           </label>
           <input v-model="editModal.form.periodStart" type="date" class="date-native" />
         </div>
         <div class="f-row">
           <label>
-            评价期间止<i>*</i>
+            评价期间止
+            <i>*</i>
           </label>
           <input v-model="editModal.form.periodEnd" type="date" class="date-native" />
         </div>
@@ -807,7 +869,8 @@ const questionColumns = [
         </div>
         <div class="f-row">
           <label>
-            负责人<i>*</i>
+            负责人
+            <i>*</i>
           </label>
           <NInput v-model:value="editModal.form.ownerName" size="small" placeholder="部门-姓名" />
         </div>
@@ -1002,14 +1065,6 @@ const questionColumns = [
   border-radius: var(--pv-radius);
   padding: 12px 16px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

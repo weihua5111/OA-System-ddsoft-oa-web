@@ -24,8 +24,8 @@ const fields: Api.Reservation.CrudField[] = [
     label: 'clockType',
     type: 'select',
     options: [
-      { label: 'dual', value: 'dual' },
-      { label: 'single', value: 'single' }
+      { label: '双钟（响应+解决分别计时）', value: 'dual' },
+      { label: '单钟（仅解决时限）', value: 'single' }
     ]
   },
   { key: 'firstResponseMin', label: 'firstResponseMin', type: 'number' },
@@ -43,5 +43,8 @@ const fields: Api.Reservation.CrudField[] = [
     :on-remove="slaApi.remove"
     :columns="columns"
     :fields="fields"
+    title="SLA 策略"
+    icon="clock"
+    description="配置响应与解决时限、预警比例与超时升级对象。"
   />
 </template>

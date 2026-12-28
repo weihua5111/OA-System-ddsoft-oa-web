@@ -12,11 +12,15 @@
  */
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { useSidebarCollapsed } from '@/composables/use-sidebar-collapsed';
 import SvgIcon from '@/components/custom/svg-icon.vue';
 import { CRMS_NAV, CRMS_PAGE_COUNT, type CrmsNavGroup } from './nav';
 
 const route = useRoute();
 const router = useRouter();
+
+/** 20261228-chenweihua：左侧栏整体收起/展开（与 CrmsTopbar 共享状态，按钮已移至顶栏面包屑左侧） */
+const sideCollapsed = useSidebarCollapsed('crms');
 
 const opened = ref<Set<string>>(new Set());
 
@@ -77,7 +81,7 @@ const sectionCount = computed(() => CRMS_NAV.filter(group => group.title).length
 </script>
 
 <template>
-  <aside class="crms-side">
+  <aside class="crms-side" :class="{ 'is-collapsed': sideCollapsed }">
     <div class="brand">
       <div class="brand-mark">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8">
@@ -180,6 +184,8 @@ const sectionCount = computed(() => CRMS_NAV.filter(group => group.title).length
 
 <style scoped>
 .crms-side {
+  position: relative;
+  z-index: 5;
   width: 224px;
   flex: 0 0 224px;
   display: flex;
@@ -187,6 +193,10 @@ const sectionCount = computed(() => CRMS_NAV.filter(group => group.title).length
   min-height: 0;
   background: var(--crm-surface);
   border-right: 0.5px solid var(--crm-hairline);
+}
+/* 20261228-chenweihua：收起后侧栏完全隐藏、不占列；收起/展开按钮在顶栏面包屑左侧内联显示 */
+.crms-side.is-collapsed {
+  display: none;
 }
 
 .brand {

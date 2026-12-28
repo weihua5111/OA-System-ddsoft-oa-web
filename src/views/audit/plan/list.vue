@@ -9,6 +9,8 @@ import { planningApi } from '../api/planning-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { AuditPlan, PlanStatus } from '../demo/ext/planning-ext';
 import PageAiAdvice from '../components/PageAiAdvice.vue';
+import { downloadCsv, useBatchDelete } from '../demo/ext/depth-C04';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditPlanList' });
@@ -149,12 +151,27 @@ async function submitOpinion(): Promise<void> {
   }
 }
 
-// ---------------- 新建计划 ----------------
+// ---------------- 新建 / 编辑计划 ----------------
 
-const modal = reactive({ show: false, saving: false, form: { year: 2026, title: '', budgetHours: 700, remark: '' } });
+const modal = reactive({
+  show: false,
+  saving: false,
+  mode: 'create' as 'create' | 'edit',
+  id: '',
+  form: { year: 2026, title: '', budgetHours: 700, remark: '' }
+});
 
 function openCreate(): void {
+  modal.mode = 'create';
+  modal.id = '';
   modal.form = { year: 2026, title: '', budgetHours: 700, remark: '' };
+  modal.show = true;
+}
+
+function openEdit(plan: AuditPlan): void {
+  modal.mode = 'edit';
+  modal.id = plan.id;
+  modal.form = { year: plan.year, title: plan.title, budgetHours: plan.budgetHours, remark: plan.remark };
   modal.show = true;
 }
 
@@ -165,16 +182,28 @@ async function submit(): Promise<void> {
   }
   modal.saving = true;
   try {
-    const id = await planningApi.plan.create({
-      year: modal.form.year,
-      title: modal.form.title.trim(),
-      budgetHours: modal.form.budgetHours || 0,
-      remark: modal.form.remark
-    });
-    toastOk('计划草稿已创建');
-    modal.show = false;
-    await load();
-    router.push({ path: '/audit/plan/editor', query: { planId: id } });
+    if (modal.mode === 'create') {
+      const id = await planningApi.plan.create({
+        year: modal.form.year,
+        title: modal.form.title.trim(),
+        budgetHours: modal.form.budgetHours || 0,
+        remark: modal.form.remark
+      });
+      toastOk('计划草稿已创建');
+      modal.show = false;
+      await load();
+      router.push({ path: '/audit/plan/editor', query: { planId: id } });
+    } else {
+      await planningApi.plan.update(modal.id, {
+        year: modal.form.year,
+        title: modal.form.title.trim(),
+        budgetHours: modal.form.budgetHours || 0,
+        remark: modal.form.remark
+      });
+      toastOk('计划信息已保存');
+      modal.show = false;
+      await load();
+    }
   } catch (e) {
     toastError(e);
   } finally {
@@ -182,7 +211,66 @@ async function submit(): Promise<void> {
   }
 }
 
+async function removePlan(plan: AuditPlan): Promise<void> {
+  try {
+    await planningApi.plan.remove(plan.id);
+    toastOk('草稿计划已删除');
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+// r3：台账批量勾选删除（仅草稿，复用带守卫 plan.remove）
+const batch = useBatchDelete<AuditPlan>(
+  id => planningApi.plan.remove(id),
+  () => rows.value,
+  { reload: load, canRemove: p => p.status === 'DRAFT', nameOf: p => p.title }
+);
+
+async function onBatchRemove(): Promise<void> {
+  const result = await batch.runBatchDelete();
+  if (result.ok) toastOk(`已批量删除 ${result.ok} 条草稿计划`);
+  if (result.failed.length) toastError(result.failed.join('；'));
+}
+
+async function exportCsv(): Promise<void> {
+  try {
+    const page = await planningApi.plan.page({
+      year: query.year || undefined,
+      status: query.status || undefined,
+      pageNum: 1,
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
+    });
+    const list = page.rows || [];
+    if (!list.length) {
+      toastError('当前筛选条件下没有可导出的计划');
+      return;
+    }
+    downloadCsv(
+      '年度审计计划导出.csv',
+      ['计划编号', '计划名称', '年度', '版本', '状态', '条目数', '预算工时', '版本日期', '负责人', '说明'],
+      list.map(p => [
+        p.id,
+        p.title,
+        p.year,
+        `V${p.versionNo}`,
+        STATUS_MAP[p.status],
+        p.entries.length,
+        p.budgetHours,
+        p.versionDate,
+        p.owner,
+        p.remark
+      ])
+    );
+    toastOk(`已按当前筛选导出 ${list.length} 条计划（CSV）`);
+  } catch (e) {
+    toastError(e, '导出失败');
+  }
+}
+
 const columns = [
+  { type: 'selection' as const, width: 40 },
   {
     title: '计划名称',
     key: 'title',
@@ -224,6 +312,19 @@ const columns = [
     render: (p: AuditPlan) => {
       const btns = [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => goEditor(p) }, () => '进入编辑器'),
+        ...(p.status === 'DRAFT'
+          ? [
+              h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(p) }, () => '编辑'),
+              h(
+                NPopconfirm,
+                { onPositiveClick: () => removePlan(p) },
+                {
+                  trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+                  default: () => `确认删除草稿计划「${p.title}」？仅草稿可删除，删除后不可恢复。`
+                }
+              )
+            ]
+          : []),
         h(
           NButton,
           {
@@ -292,10 +393,27 @@ const columns = [
         />
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportCsv">导出 CSV</NButton>
+      <NPopconfirm @positive-click="onBatchRemove">
+        <template #trigger>
+          <NButton
+            size="small"
+            type="error"
+            :disabled="!batch.checkedKeys.value.length"
+            :loading="batch.batchLoading.value"
+          >
+            批量删除<template v-if="batch.checkedKeys.value.length">（{{ batch.checkedKeys.value.length }}）</template>
+          </NButton>
+        </template>
+        确认删除选中的 {{ batch.checkedKeys.value.length }} 条计划？仅草稿可删除，送审/发布计划保留审批与版本轨迹。
+      </NPopconfirm>
       <NButton size="small" type="primary" @click="openCreate">新建计划</NButton>
     </template>
 
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
+    <div v-if="err" class="err">
+      <span>加载失败：{{ err }}</span>
+      <NButton size="tiny" @click="load">重试</NButton>
+    </div>
 
     <NSpin :show="loading">
       <div class="card">
@@ -308,6 +426,8 @@ const columns = [
           :pagination="false"
           :scroll-x="1200"
           :row-key="(r: AuditPlan) => r.id"
+          :checked-row-keys="batch.checkedKeys.value"
+          @update:checked-row-keys="batch.onCheckedRowKeys"
         >
           <template #empty>
             <NEmpty description="暂无审计计划" size="small" />
@@ -316,7 +436,7 @@ const columns = [
       </div>
     </NSpin>
 
-    <NModal v-model:show="modal.show" preset="card" title="新建年度审计计划" style="width: 520px">
+    <NModal v-model:show="modal.show" preset="card" :title="modal.mode === 'create' ? '新建年度审计计划' : '编辑年度审计计划'" style="width: 520px">
       <div class="form">
         <div class="f-row">
           <label>计划年度</label>
@@ -353,7 +473,9 @@ const columns = [
       <template #footer>
         <div class="m-foot">
           <NButton size="small" @click="modal.show = false">取消</NButton>
-          <NButton size="small" type="primary" :loading="modal.saving" @click="submit">创建并编排</NButton>
+          <NButton size="small" type="primary" :loading="modal.saving" @click="submit">
+            {{ modal.mode === 'create' ? '创建并编排' : '保存' }}
+          </NButton>
         </div>
       </template>
     </NModal>
@@ -416,14 +538,6 @@ const columns = [
   padding: 12px 16px 16px;
   min-width: 0;
 }
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
-}
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
   font-size: 12px;
@@ -463,6 +577,10 @@ const columns = [
   white-space: nowrap;
 }
 .err {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   padding: 12px 16px;
   border: 1px solid var(--pv-error);
   border-radius: var(--pv-radius);

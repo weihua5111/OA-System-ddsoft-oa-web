@@ -27,6 +27,19 @@ import { usePortalStore } from '@/store/modules/reservation';
 export const PORTAL_KEYS = ['booking', 'signup', 'workorder', 'repair', 'onsite'] as const;
 export type PortalKey = (typeof PORTAL_KEYS)[number];
 
+/**
+ * 20261228-chenweihua：五形态门户中文名统一出口。
+ * 此前顶栏（预约中心/工单中心/报修维修）与门户文案页（会议空间预约/工单处理/设施报修）
+ * 各写一份且不一致，运营在两个入口看到不同叫法。
+ */
+export const PORTAL_LABELS: Record<string, string> = {
+  booking: '会议空间预约',
+  signup: '活动报名',
+  workorder: '工单处理',
+  repair: '设施报修',
+  onsite: '上门服务'
+};
+
 /** 默认门户：唯一保证存在的 key，也是冷启动兜底 */
 export const DEFAULT_PORTAL_KEY: PortalKey = 'booking';
 
@@ -67,6 +80,22 @@ function buildNaiveOverrides(
   };
 }
 
+/**
+ * 20261228-chenweihua：同一门户 key 的在途加载去重。
+ * 外壳与门户文案页各自调用 usePortalScope()，顶栏切换门户时两个实例的 watcher 同时触发，
+ * 都在 store.config 还是旧值时就发起请求 → 同一 key 重复拉两次。这里按 key 合并成一次。
+ */
+let inflightLoad: { key: string; promise: Promise<unknown> } | null = null;
+
+export function loadPortalConfigOnce(store: ReturnType<typeof usePortalStore>, key: string): Promise<unknown> {
+  if (inflightLoad && inflightLoad.key === key) return inflightLoad.promise;
+  const promise = Promise.resolve(store.loadPortalConfig(key)).finally(() => {
+    if (inflightLoad && inflightLoad.promise === promise) inflightLoad = null;
+  });
+  inflightLoad = { key, promise };
+  return promise;
+}
+
 export function usePortalScope() {
   const route = useRoute();
   const store = usePortalStore();
@@ -98,7 +127,7 @@ export function usePortalScope() {
     async ([scope, key]) => {
       if (!scope || !key) return;
       if (store.config && store.config.portalKey === key) return;
-      await store.loadPortalConfig(key);
+      await loadPortalConfigOnce(store, key);
       store.applyPortalTheme();
     },
     { immediate: true }

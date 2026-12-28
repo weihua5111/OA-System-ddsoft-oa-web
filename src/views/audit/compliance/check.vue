@@ -19,10 +19,29 @@ import {
 } from 'naive-ui';
 import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import '../demo/ext/depth-advice-C02';
 import PanelCard from '../components/PanelCard.vue';
 import { complianceOpsApi } from '../api/compliance-ops-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import type { CheckMethod, CheckQuery, CheckStatus, ComplianceCheck, FindingLevel } from '../demo/ext/compliance-ops';
+import type {
+  CheckFinding,
+  CheckMethod,
+  CheckQuery,
+  CheckStatus,
+  ComplianceCheck,
+  FindingLevel
+} from '../demo/ext/compliance-ops';
+import {
+  DepthEditModal,
+  type DepthField,
+  TraceDrawer,
+  addTrace,
+  complianceOpsState,
+  traceKey,
+  useC02Depth
+} from '../demo/ext/depth-C02';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'ComplianceCheck' });
@@ -238,6 +257,104 @@ function goRisk(): void {
   router.push('/audit/compliance/risk');
 }
 
+// ---------------- C02 深度：编辑/删除/导出/轨迹/问题维护 ----------------
+
+const EXPORT_COLUMNS = [
+  { title: '编号', key: 'code' },
+  { title: '检查事项', key: 'title' },
+  { title: '检查方式', format: (r: ComplianceCheck) => METHOD_MAP[r.method] },
+  { title: '被检查单位', key: 'targetUnit' },
+  { title: '检查人', key: 'inspector' },
+  { title: '计划完成', key: 'planEndDate' },
+  { title: '进度(%)', key: 'progress' },
+  { title: '问题数', key: 'issueCount' },
+  { title: '状态', format: (r: ComplianceCheck) => STATUS_MAP[r.status].label },
+  { title: '检查范围', key: 'scope' }
+];
+
+async function reloadAll(): Promise<void> {
+  await Promise.all([load(), loadStats()]);
+}
+
+const {
+  traceShow,
+  traceRows,
+  openTraces,
+  remove: removeCheck,
+  exportCsvAll,
+  exportWordAll,
+  modalShow,
+  editing,
+  openEdit
+} = useC02Depth<ComplianceCheck>({
+  entity: 'compliance-check',
+  label: '合规检查任务',
+  stateList: complianceOpsState.checks,
+  baseName: '合规检查台账',
+  wordTitle: '合规检查任务台账',
+  columns: EXPORT_COLUMNS,
+  fetchAll: () =>
+    complianceOpsApi.check.page({
+      method: query.method,
+      status: query.status,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
+    }),
+  reload: reloadAll
+});
+
+const editFields: DepthField[] = [
+  { key: 'title', label: '检查事项', required: true, full: true },
+  {
+    key: 'method',
+    label: '检查方式',
+    type: 'select',
+    required: true,
+    options: METHOD_OPTIONS
+  },
+  { key: 'targetUnit', label: '被检查单位', required: true },
+  { key: 'inspector', label: '检查人' },
+  { key: 'planEndDate', label: '计划完成日期', type: 'date' },
+  { key: 'progress', label: '进度(0-100)', type: 'number', min: 0, max: 100 },
+  { key: 'scope', label: '检查范围', type: 'textarea', full: true }
+];
+
+function saveCheckEdit(form: Record<string, unknown>): void {
+  const row = editing.value;
+  if (!row) return;
+  row.title = String(form.title || row.title);
+  row.method = (form.method as CheckMethod) || row.method;
+  row.targetUnit = String(form.targetUnit || '');
+  row.inspector = String(form.inspector || '');
+  row.planEndDate = String(form.planEndDate || row.planEndDate);
+  if (form.progress !== undefined && form.progress !== null && form.progress !== '') {
+    row.progress = Number(form.progress);
+  }
+  row.scope = String(form.scope || '');
+  addTrace(traceKey('compliance-check', row.id), '编辑检查任务', `更新「${row.title}」，进度 ${row.progress}%`);
+  toastOk('检查任务已更新（演示内存态）');
+  modalShow.value = false;
+  reloadAll();
+}
+
+function removeFinding(f: CheckFinding): void {
+  const row = detail.item;
+  if (!row) return;
+  const target = complianceOpsState.checks.find(c => c.id === row.id);
+  if (!target) return;
+  const idx = target.findings.findIndex(x => x.id === f.id);
+  if (idx >= 0) target.findings.splice(idx, 1);
+  target.issueCount = target.findings.length;
+  if (detail.item) {
+    detail.item.findings = target.findings;
+    detail.item.issueCount = target.issueCount;
+  }
+  addTrace(traceKey('compliance-check', row.id), '删除检查发现问题', `${f.code} ${f.title}`);
+  toastOk('问题记录已删除');
+  reloadAll();
+}
+
 const columns = [
   { title: '编号', key: 'code', width: 120, render: (r: ComplianceCheck) => h('span', { class: 'mono' }, r.code) },
   {
@@ -276,7 +393,8 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 180,
+    width: 330,
+    fixed: 'right' as const,
     render: (r: ComplianceCheck) => {
       const ops = [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
@@ -284,7 +402,9 @@ const columns = [
           NButton,
           { text: true, type: 'primary', size: 'tiny', disabled: r.status === 'DONE', onClick: () => openFinding(r) },
           () => '录入问题'
-        )
+        ),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openTraces(r.id) }, () => '轨迹')
       ];
       if (r.status !== 'DONE') {
         ops.push(
@@ -293,11 +413,21 @@ const columns = [
             { onPositiveClick: () => closeCheck(r) },
             {
               trigger: () => h(NButton, { text: true, type: 'warning', size: 'tiny' }, () => '办结'),
-              default: () => `确认办结检查「${r.title}」？`
+              default: () => `确认办结检查「${r.title}」？办结后不可再录入问题。`
             }
           )
         );
       }
+      ops.push(
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeCheck(r.id, r.code) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除检查任务「${r.code}」及其问题记录？仅影响演示内存数据。`
+          }
+        )
+      );
       return h('div', { class: 'ops' }, ops);
     }
   }
@@ -309,6 +439,7 @@ const columns = [
     title="合规检查"
     desc="年度 / 专项合规检查计划与任务台账：检查方式、被检查单位、检查人、进度、发现问题与复核办结闭环"
   >
+    <PageAiAdvice page-key="compliance/check" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -342,8 +473,11 @@ const columns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportCsvAll">导出 CSV</NButton>
+      <NButton size="small" @click="exportWordAll">导出 Word</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增检查</NButton>
     </template>
+
 
     <div class="stats">
       <div class="stat-card">
@@ -377,7 +511,11 @@ const columns = [
           :row-key="(r: ComplianceCheck) => r.id"
         >
           <template #empty>
-            <NEmpty description="暂无检查任务" size="small" />
+            <NEmpty description="暂无检查任务，可新增检查计划并录入发现问题" size="small">
+              <template #extra>
+                <NButton size="small" type="primary" @click="openCreate">新增检查</NButton>
+              </template>
+            </NEmpty>
           </template>
         </NDataTable>
 
@@ -549,17 +687,66 @@ const columns = [
                   查看关联案件
                 </NButton>
                 <NButton v-else text type="primary" size="tiny" @click="goRisk">查看关联风险点</NButton>
+                <NPopconfirm @positive-click="removeFinding(f)">
+                  <template #trigger>
+                    <NButton text type="error" size="tiny">删除问题</NButton>
+                  </template>
+                  确认删除该问题记录？
+                </NPopconfirm>
               </div>
             </div>
           </div>
-          <div v-else><NEmpty description="暂无登记问题" size="small" /></div>
+          <div v-else>
+            <NEmpty description="暂无登记问题，可点击下方“录入问题”" size="small" />
+          </div>
+        </div>
+
+        <div class="d-actions">
+          <NButton
+            size="small"
+            type="primary"
+            :disabled="detail.item.status === 'DONE'"
+            @click="openFinding(detail.item)"
+          >
+            录入问题
+          </NButton>
+          <NButton size="small" @click="openEdit(detail.item)">编辑任务</NButton>
+          <NButton size="small" @click="openTraces(detail.item.id)">操作轨迹</NButton>
+          <NPopconfirm
+            @positive-click="
+              removeCheck(detail.item.id, detail.item.code);
+              detail.show = false;
+            "
+          >
+            <template #trigger>
+              <NButton size="small" type="error">删除任务</NButton>
+            </template>
+            确认删除该检查任务？仅影响演示内存数据。
+          </NPopconfirm>
         </div>
       </NDrawerContent>
     </NDrawer>
+
+    <DepthEditModal
+      v-model:show="modalShow"
+      title="编辑检查任务"
+      :fields="editFields"
+      :row="editing"
+      @save="saveCheckEdit"
+    />
+    <TraceDrawer v-model:show="traceShow" :traces="traceRows" title="合规检查操作轨迹" />
   </AuditPage>
 </template>
 
 <style scoped>
+.d-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--pv-border-soft);
+}
 .date-picker-full {
   width: 100%;
 }
@@ -601,14 +788,6 @@ const columns = [
   align-items: center;
   gap: 12px;
   margin-bottom: 12px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

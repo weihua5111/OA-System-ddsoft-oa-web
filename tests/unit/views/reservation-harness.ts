@@ -275,7 +275,7 @@ export const naiveStubs: Record<string, unknown> = {
   },
   NInputNumber: {
     name: 'NInputNumber',
-    props: ['value', 'min', 'max', 'step', 'placeholder', 'disabled', 'precision', 'showButton'],
+    props: ['value', 'min', 'max', 'step', 'placeholder', 'disabled', 'precision', 'showButton', 'size'],
     emits: ['update:value'],
     setup(p: StubProps, ctx: { emit: (e: string, ...a: unknown[]) => void }) {
       return () =>

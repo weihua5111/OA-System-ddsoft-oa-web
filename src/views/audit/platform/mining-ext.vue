@@ -2,14 +2,14 @@
 // FE-W36-01 / FE-AUDIT-107：流程挖掘增强（六维诊断 + 流程偏差清单）。
 // 六维指标卡：效率 / 质量 / 合规 / 成本 / 体验 / 风险；偏差清单支持筛选、分页与转疑点（演示内存态）。
 // 数据来源：demo/ext/fe-audit-107-114.ts（超大型中央企业演示口径，后续由流程挖掘服务替换）。
-import { computed, defineOptions, h, reactive, ref } from 'vue';
-import { NButton, NDataTable, NEmpty, NInput, NModal, NPopconfirm, NSelect, NTag } from 'naive-ui';
+import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
+import { NButton, NDataTable, NEmpty, NInput, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
 import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import LightTag from '../components/LightTag.vue';
-import { toastOk } from '../feedback';
-import AuditFilterBar from '../components/AuditFilterBar.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import { toastError, toastOk } from '../feedback';
 import {
   type DeviationSeverity,
   type DeviationStatus,
@@ -17,10 +17,20 @@ import {
   MINING_DIMENSIONS,
   type MiningDeviationExt
 } from '../demo/ext/fe-audit-107-114';
+import { DepthFormDrawer, downloadCsv, uid } from '../demo/ext/depth-C09';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditPlatformMiningExt' });
 
 const rows = ref<MiningDeviationExt[]>(MINING_DEVIATIONS.map(r => ({ ...r })));
+
+// 演示态数据来自只读种子，挂载时模拟异步装载以呈现表格加载态（刷新复位）
+const loading = ref(true);
+onMounted(() => {
+  window.setTimeout(() => {
+    loading.value = false;
+  }, 200);
+});
 
 const query = reactive({
   keyword: '',
@@ -126,7 +136,186 @@ function scoreClass(score: number): string {
   return 'score-bad';
 }
 
+// ---------------- 偏差记录维护（页面演示内存态，刷新复位；复用 opLogs 留痕） ----------------
+
+const editModal = reactive({
+  show: false,
+  saving: false,
+  editId: '',
+  model: {
+    caseId: '',
+    process: '',
+    activity: '',
+    devType: '',
+    severity: 'MID' as DeviationSeverity,
+    status: 'OPEN' as DeviationStatus,
+    expectedFlow: '',
+    actualFlow: '',
+    durationMin: 0,
+    owner: '',
+    org: '',
+    foundAt: ''
+  }
+});
+const editFields = [
+  { key: 'caseId', label: '案例编号', required: true },
+  { key: 'process', label: '流程', required: true },
+  { key: 'activity', label: '环节', required: true },
+  { key: 'devType', label: '偏差类型', required: true },
+  {
+    key: 'severity',
+    label: '严重程度',
+    type: 'select' as const,
+    options: severityOptions
+  },
+  {
+    key: 'status',
+    label: '状态',
+    type: 'select' as const,
+    options: statusOptions
+  },
+  { key: 'expectedFlow', label: '标准路径', type: 'textarea' as const, required: true },
+  { key: 'actualFlow', label: '实际轨迹', type: 'textarea' as const, required: true },
+  { key: 'durationMin', label: '耗时(分钟)', type: 'number' as const, min: 0 },
+  { key: 'owner', label: '责任人', required: true },
+  { key: 'org', label: '责任单位', required: true },
+  { key: 'foundAt', label: '发现时间', required: true, placeholder: '2027-01-22 10:00' }
+];
+
+function pushOpLog(action: string, target: string, detail: string): void {
+  opLogs.value.unshift({
+    time: dayjs().format('YYYY-MM-DD HH:mm:ss'),
+    action,
+    target,
+    detail,
+    operator: '当前用户（演示态）'
+  });
+}
+
+function openCreate(): void {
+  editModal.editId = '';
+  editModal.model = {
+    caseId: '',
+    process: query.process || '',
+    activity: '',
+    devType: '',
+    severity: 'MID',
+    status: 'OPEN',
+    expectedFlow: '',
+    actualFlow: '',
+    durationMin: 0,
+    owner: '',
+    org: '',
+    foundAt: dayjs().format('YYYY-MM-DD HH:mm')
+  };
+  editModal.show = true;
+}
+
+function openEdit(r: MiningDeviationExt): void {
+  editModal.editId = r.id;
+  editModal.model = { ...r };
+  editModal.show = true;
+}
+
+function submitEdit(): void {
+  const m = editModal.model;
+  if (
+    !m.caseId.trim() ||
+    !m.process.trim() ||
+    !m.activity.trim() ||
+    !m.devType.trim() ||
+    !m.owner.trim() ||
+    !m.org.trim()
+  ) {
+    toastError('案例编号、流程、环节、偏差类型、责任人与单位必填');
+    return;
+  }
+  if (editModal.editId) {
+    const target = rows.value.find(x => x.id === editModal.editId);
+    if (target) Object.assign(target, { ...m, caseId: m.caseId.trim() });
+    pushOpLog('编辑偏差记录', `${editModal.editId}（${m.caseId}）`, `更新偏差「${m.devType}」信息。`);
+    toastOk('偏差记录已更新（演示内存态）');
+  } else {
+    const item: MiningDeviationExt = { id: uid('MDEV'), ...m, caseId: m.caseId.trim() };
+    rows.value.unshift(item);
+    pushOpLog('新增偏差记录', `${item.id}（${item.caseId} · ${item.process}）`, `登记偏差类型：${item.devType}。`);
+    toastOk('偏差记录已新增（演示内存态，刷新复位）');
+  }
+  editModal.show = false;
+}
+
+function removeRow(r: MiningDeviationExt): void {
+  rows.value = rows.value.filter(x => x.id !== r.id);
+  pushOpLog('删除偏差记录', `${r.id}（${r.caseId}）`, `删除偏差「${r.devType}」。`);
+  toastOk('偏差记录已删除（演示内存态）');
+}
+
+const checkedKeys = ref<Array<string | number>>([]);
+
+function onCheckedChange(keys: Array<string | number>): void {
+  checkedKeys.value = keys;
+}
+
+function batchRemove(): void {
+  const selected = rows.value.filter(r => checkedKeys.value.includes(r.id));
+  if (!selected.length) {
+    toastError('请先勾选要删除的偏差记录');
+    return;
+  }
+  selected.forEach(r => removeRow(r));
+  checkedKeys.value = [];
+}
+
+function closeRow(r: MiningDeviationExt): void {
+  r.status = 'CLOSED';
+  pushOpLog('关闭偏差', `${r.id}（${r.caseId}）`, '偏差经复核后关闭。');
+  toastOk('偏差已关闭（演示内存态）');
+}
+
+function exportCsv(): void {
+  const list = filtered.value;
+  if (!list.length) {
+    toastError('当前筛选结果为空，无可导出偏差');
+    return;
+  }
+  const n = downloadCsv(
+    `流程挖掘偏差清单-${dayjs().format('YYYYMMDD-HHmm')}.csv`,
+    [
+      '编号',
+      '案例编号',
+      '流程',
+      '环节',
+      '偏差类型',
+      '严重度',
+      '状态',
+      '标准路径',
+      '实际轨迹',
+      '耗时(分钟)',
+      '责任人',
+      '单位',
+      '发现时间'
+    ],
+    list.map(r => [
+      r.id,
+      r.caseId,
+      r.process,
+      r.activity,
+      r.devType,
+      SEV_META[r.severity].text,
+      STATUS_META[r.status].text,
+      r.expectedFlow,
+      r.actualFlow,
+      r.durationMin,
+      r.owner,
+      r.org,
+      r.foundAt
+    ])
+  );
+  toastOk(`已导出 ${n} 条偏差（CSV，基于当前筛选全量）`);
+}
+
 const columns = [
+  { type: 'selection' as const, width: 42 },
   {
     title: '案例编号',
     key: 'caseId',
@@ -202,19 +391,40 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 96,
+    width: 210,
     fixed: 'right' as const,
     render: (r: MiningDeviationExt) =>
-      r.status === 'OPEN'
-        ? h(
-            NPopconfirm,
-            { onPositiveClick: () => flagToIssue(r) },
-            {
-              trigger: () => h(NButton, { text: true, type: 'primary', size: 'tiny' }, () => '转疑点'),
-              default: () => '确认将该流程偏差转为审计疑点并进入复核台账？'
-            }
-          )
-        : h('span', { class: 'ops-done' }, r.status === 'FLAGGED' ? '已转疑点' : '已关闭')
+      h('div', { class: 'ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑'),
+        r.status === 'OPEN'
+          ? h(
+              NPopconfirm,
+              { onPositiveClick: () => flagToIssue(r) },
+              {
+                trigger: () => h(NButton, { text: true, type: 'primary', size: 'tiny' }, () => '转疑点'),
+                default: () => '确认将该流程偏差转为审计疑点并进入复核台账？'
+              }
+            )
+          : null,
+        r.status !== 'CLOSED'
+          ? h(
+              NPopconfirm,
+              { onPositiveClick: () => closeRow(r) },
+              {
+                trigger: () => h(NButton, { text: true, type: 'success', size: 'tiny' }, () => '关闭'),
+                default: () => '确认关闭该偏差记录？'
+              }
+            )
+          : null,
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeRow(r) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除偏差「${r.caseId}」？仅作用于当前演示内存态。`
+          }
+        )
+      ])
   }
 ];
 </script>
@@ -224,6 +434,7 @@ const columns = [
     title="流程挖掘增强"
     desc="基于事件日志从效率、质量、合规、成本、体验、风险六维诊断流程运行，自动识别偏差轨迹并支持转审计疑点（FE-AUDIT-107）"
   >
+    <PageAiAdvice page-key="platform/mining-ext" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -266,6 +477,8 @@ const columns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" @click="reset">重置筛选</NButton>
+      <NButton size="small" secondary :disabled="!filtered.length" @click="exportCsv">导出 CSV</NButton>
+      <NButton size="small" type="primary" @click="openCreate">新增偏差</NButton>
       <NButton size="small" @click="logShow = true">操作留痕（{{ opLogs.length }}）</NButton>
     </template>
 
@@ -291,20 +504,37 @@ const columns = [
       title="流程偏差清单"
       :extra="`共 ${summary.total} 条 · 高风险待处理 ${summary.highOpen} · 已转疑点 ${summary.flagged} · 已关闭 ${summary.closed}`"
     >
-      <NDataTable
-        class="dt"
-        :columns="columns"
-        :data="pagedRows"
-        :bordered="false"
-        size="small"
-        :pagination="false"
-        :scroll-x="1560"
-        :row-key="(r: MiningDeviationExt) => r.id"
-      >
-        <template #empty>
-          <NEmpty description="暂无符合条件的流程偏差记录" size="small" />
-        </template>
-      </NDataTable>
+      <div class="batch-bar">
+        <NPopconfirm @positive-click="batchRemove">
+          <template #trigger>
+            <NButton size="small" type="error" ghost :disabled="checkedKeys.length === 0">
+              批量删除
+              <template v-if="checkedKeys.length">（{{ checkedKeys.length }}）</template>
+            </NButton>
+          </template>
+          确认删除选中的 {{ checkedKeys.length }} 条偏差记录？仅作用于当前演示内存态，刷新后恢复种子。
+        </NPopconfirm>
+      </div>
+      <NSpin :show="loading">
+        <NDataTable
+          class="dt"
+          :columns="columns"
+          :data="pagedRows"
+          :bordered="false"
+          size="small"
+          :pagination="false"
+          :scroll-x="1560"
+          :row-key="(r: MiningDeviationExt) => r.id"
+          :checked-row-keys="checkedKeys"
+          @update:checked-row-keys="onCheckedChange"
+        >
+          <template #empty>
+            <NEmpty description="暂无符合条件的流程偏差记录" size="small">
+              <NButton size="tiny" type="primary" @click="openCreate">新增偏差</NButton>
+            </NEmpty>
+          </template>
+        </NDataTable>
+      </NSpin>
 
       <div class="pager">
         <span class="pager-text">{{ rangeText }}</span>
@@ -314,7 +544,12 @@ const columns = [
       </div>
     </PanelCard>
 
-    <NModal v-model:show="logShow" preset="card" title="流程挖掘操作留痕（当前演示会话）" style="width: 680px; max-width: 92vw">
+    <NModal
+      v-model:show="logShow"
+      preset="card"
+      title="流程挖掘操作留痕（当前演示会话）"
+      style="width: 680px; max-width: 92vw"
+    >
       <div v-if="opLogs.length" class="log-list">
         <div v-for="(log, idx) in opLogs" :key="idx" class="log-item">
           <div class="log-head">
@@ -328,6 +563,15 @@ const columns = [
       </div>
       <NEmpty v-else description="本次会话暂无「转疑点」操作记录" size="small" />
     </NModal>
+
+    <DepthFormDrawer
+      v-model:show="editModal.show"
+      :title="editModal.editId ? '编辑流程偏差' : '新增流程偏差'"
+      :fields="editFields"
+      :model="editModal.model"
+      :saving="editModal.saving"
+      @submit="submitEdit"
+    />
   </AuditPage>
 </template>
 
@@ -420,14 +664,6 @@ const columns = [
 }
 .w-120 {
   width: 120px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -537,5 +773,17 @@ const columns = [
   font-size: 12px;
   color: var(--pv-text-2);
   line-height: 1.6;
+}
+.ops {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.batch-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
 }
 </style>

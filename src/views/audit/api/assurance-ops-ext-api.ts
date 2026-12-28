@@ -38,6 +38,31 @@ export const assuranceOpsApi = {
       via(
         () => demo.issueCreate(cmd),
         () => http<string>({ url: `${BASE}/assurance/issue/create`, method: 'post', data: cmd })
+      ),
+    update: (id: string, cmd: demo.IssueUpdateCmd) =>
+      via(
+        () => demo.issueUpdate(id, cmd),
+        () => http({ url: `${BASE}/assurance/issue/${id}/update`, method: 'post', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.issueRemove(id),
+        () => http({ url: `${BASE}/assurance/issue/${id}/remove`, method: 'post' })
+      ),
+    timelineAdd: (id: string, action: string, operator: string) =>
+      via(
+        () => demo.issueTimelineAdd(id, action, operator),
+        () => http({ url: `${BASE}/assurance/issue/${id}/timeline`, method: 'post', data: { action, operator } })
+      ),
+    relatedAdd: (id: string, code: string) =>
+      via(
+        () => demo.issueRelatedAdd(id, code),
+        () => http({ url: `${BASE}/assurance/issue/${id}/related`, method: 'post', data: { code } })
+      ),
+    relatedRemove: (id: string, code: string) =>
+      via(
+        () => demo.issueRelatedRemove(id, code),
+        () => http({ url: `${BASE}/assurance/issue/${id}/related/remove`, method: 'post', data: { code } })
       )
   },
 
@@ -66,6 +91,36 @@ export const assuranceOpsApi = {
       via(
         () => demo.clueStatus(id, status),
         () => http({ url: `${BASE}/assurance/synergy/clue/${id}/status`, method: 'post', data: { status } })
+      ),
+    mechanismCreate: (cmd: demo.MechanismCmd) =>
+      via(
+        () => demo.mechanismCreate(cmd),
+        () => http<string>({ url: `${BASE}/assurance/synergy/mechanism/create`, method: 'post', data: cmd })
+      ),
+    mechanismUpdate: (id: string, cmd: demo.MechanismCmd) =>
+      via(
+        () => demo.mechanismUpdate(id, cmd),
+        () => http({ url: `${BASE}/assurance/synergy/mechanism/${id}/update`, method: 'post', data: cmd })
+      ),
+    mechanismRemove: (id: string) =>
+      via(
+        () => demo.mechanismRemove(id),
+        () => http({ url: `${BASE}/assurance/synergy/mechanism/${id}/remove`, method: 'post' })
+      ),
+    clueRemove: (id: string) =>
+      via(
+        () => demo.clueRemove(id),
+        () => http({ url: `${BASE}/assurance/synergy/clue/${id}/remove`, method: 'post' })
+      ),
+    jointCreate: (cmd: demo.JointCmd) =>
+      via(
+        () => demo.jointCreate(cmd),
+        () => http<string>({ url: `${BASE}/assurance/synergy/joint/create`, method: 'post', data: cmd })
+      ),
+    jointRemove: (id: string) =>
+      via(
+        () => demo.jointRemove(id),
+        () => http({ url: `${BASE}/assurance/synergy/joint/${id}/remove`, method: 'post' })
       )
   },
 
@@ -89,6 +144,26 @@ export const assuranceOpsApi = {
       via(
         () => demo.inspectionOrderDone(id, orderId),
         () => http({ url: `${BASE}/assurance/inspection/${id}/order/${orderId}/done`, method: 'post' })
+      ),
+    create: (cmd: demo.InspectionCmd) =>
+      via(
+        () => demo.inspectionCreate(cmd),
+        () => http<string>({ url: `${BASE}/assurance/inspection/create`, method: 'post', data: cmd })
+      ),
+    update: (id: string, cmd: demo.InspectionCmd) =>
+      via(
+        () => demo.inspectionUpdate(id, cmd),
+        () => http({ url: `${BASE}/assurance/inspection/${id}/update`, method: 'post', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.inspectionRemove(id),
+        () => http({ url: `${BASE}/assurance/inspection/${id}/remove`, method: 'post' })
+      ),
+    orderRemove: (id: string, orderId: string) =>
+      via(
+        () => demo.inspectionOrderRemove(id, orderId),
+        () => http({ url: `${BASE}/assurance/inspection/${id}/order/${orderId}/remove`, method: 'post' })
       )
   },
 
@@ -122,6 +197,31 @@ export const assuranceOpsApi = {
       via(
         () => demo.reportBlockAdd(id, label, value),
         () => http({ url: `${BASE}/assurance/report/${id}/block`, method: 'post', data: { label, value } })
+      ),
+    create: (cmd: demo.ReportCmd) =>
+      via(
+        () => demo.reportCreate(cmd),
+        () => http<string>({ url: `${BASE}/assurance/report/create`, method: 'post', data: cmd })
+      ),
+    update: (id: string, cmd: demo.ReportCmd) =>
+      via(
+        () => demo.reportUpdate(id, cmd),
+        () => http({ url: `${BASE}/assurance/report/${id}/update`, method: 'post', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.reportRemove(id),
+        () => http({ url: `${BASE}/assurance/report/${id}/remove`, method: 'post' })
+      ),
+    sectionRemove: (id: string, sectionId: string) =>
+      via(
+        () => demo.reportSectionRemove(id, sectionId),
+        () => http({ url: `${BASE}/assurance/report/${id}/section/${sectionId}/remove`, method: 'post' })
+      ),
+    blockRemove: (id: string, blockId: string) =>
+      via(
+        () => demo.reportBlockRemove(id, blockId),
+        () => http({ url: `${BASE}/assurance/report/${id}/block/${blockId}/remove`, method: 'post' })
       )
   }
 };

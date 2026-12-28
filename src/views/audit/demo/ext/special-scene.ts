@@ -28,6 +28,8 @@ export interface ScenePackage {
   checklists: string[];
   updatedAt: string;
   builtIn: boolean;
+  /** r3：由 JSON 文件导入的场景包，进入同源内存库并持久化到 localStorage 供刷新恢复 */
+  imported?: boolean;
 }
 
 export const SCENE_CATEGORY_MAP: Record<SceneCategory, string> = {
@@ -354,9 +356,126 @@ function clone<T>(v: T): T {
   return JSON.parse(JSON.stringify(v)) as T;
 }
 
+// ================= 20261227-C10 r3：导入场景包同源内存库 + localStorage 刷新恢复 =================
+
+export const SCENE_IMPORT_STORAGE_KEY = 'audit:special:scene-imports:v1';
+
+function asRecord(v: unknown): Record<string, unknown> | null {
+  return v && typeof v === 'object' ? (v as Record<string, unknown>) : null;
+}
+
+function asStringArray(v: unknown): string[] {
+  return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+}
+
+/** 校验并归一化单个场景包；缺 id / name 返回 null */
+export function normalizeScenePackage(raw: unknown): ScenePackage | null {
+  const r = asRecord(raw);
+  if (!r || typeof r.id !== 'string' || typeof r.name !== 'string') return null;
+  const programs: SceneProgram[] = (Array.isArray(r.programs) ? r.programs : [])
+    .map(p => {
+      const pr = asRecord(p);
+      return pr && typeof pr.code === 'string' && typeof pr.name === 'string'
+        ? { code: pr.code, name: pr.name, purpose: typeof pr.purpose === 'string' ? pr.purpose : '' }
+        : null;
+    })
+    .filter((p): p is SceneProgram => p !== null);
+  const category =
+    typeof r.category === 'string' && r.category in SCENE_CATEGORY_MAP ? (r.category as SceneCategory) : 'OTHER';
+  return {
+    id: r.id,
+    code: typeof r.code === 'string' && r.code ? r.code : r.id,
+    name: r.name,
+    category,
+    typeLabel: typeof r.typeLabel === 'string' ? r.typeLabel : '导入场景',
+    programCount: typeof r.programCount === 'number' ? r.programCount : programs.length,
+    description: typeof r.description === 'string' ? r.description : '',
+    programs,
+    workpapers: asStringArray(r.workpapers),
+    models: asStringArray(r.models),
+    checklists: asStringArray(r.checklists),
+    updatedAt: typeof r.updatedAt === 'string' ? r.updatedAt : new Date().toISOString().slice(0, 16).replace('T', ' '),
+    builtIn: false,
+    imported: true
+  };
+}
+
+/**
+ * 解析导入文件：兼容单包 / {scenes:[]} / 数组 / 裸对象；
+ * 校验文件格式、版本（当前支持 v1）、必填字段与文件内重复 id。
+ */
+export function parseSceneImportPayload(parsed: unknown): { scenes: ScenePackage[]; version: number } {
+  const record = asRecord(parsed);
+  const version = typeof record?.version === 'number' ? record.version : 1;
+  if (
+    record &&
+    typeof record.format === 'string' &&
+    record.format !== 'ddsoft-audit-scene-package' &&
+    record.format !== 'ddsoft-audit-scene-package-list'
+  ) {
+    throw new Error('AUD-SCN-400 不支持的场景包文件格式');
+  }
+  if (version !== 1) {
+    throw new Error(`AUD-SCN-400 不支持的场景包版本：v${version}（当前仅支持 v1）`);
+  }
+  let rawList: unknown[];
+  if (Array.isArray(parsed)) {
+    rawList = parsed;
+  } else if (Array.isArray(record?.scenes)) {
+    rawList = record.scenes as unknown[];
+  } else if (record?.scene) {
+    rawList = [record.scene];
+  } else {
+    rawList = [parsed];
+  }
+  const scenes = rawList.map(normalizeScenePackage).filter((s): s is ScenePackage => s !== null);
+  if (!scenes.length) {
+    throw new Error('AUD-SCN-400 文件内容不是有效的场景包（缺少 id / name 字段）');
+  }
+  const seen = new Set<string>();
+  for (const s of scenes) {
+    if (seen.has(s.id)) throw new Error(`AUD-SCN-409 文件内场景包 id 重复：${s.id}`);
+    seen.add(s.id);
+  }
+  return { scenes, version };
+}
+
+function loadImportedScenes(): ScenePackage[] {
+  try {
+    const raw = window.localStorage.getItem(SCENE_IMPORT_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.map(normalizeScenePackage).filter((s): s is ScenePackage => s !== null) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** 仅持久化导入包；内置包与页面手工新建包仍为演示内存态 */
+function persistImportedScenes(): void {
+  try {
+    window.localStorage.setItem(
+      SCENE_IMPORT_STORAGE_KEY,
+      JSON.stringify(specialSceneState.scenes.filter(s => s.imported))
+    );
+  } catch {
+    /* 浏览器存储不可用时退化为内存态，不阻断操作 */
+  }
+}
+
+function hydrateImportedScenes(): void {
+  const stored = loadImportedScenes();
+  if (!stored.length) return;
+  const map = new Map<string, ScenePackage>(specialSceneState.scenes.map(s => [s.id, s]));
+  stored.forEach(s => map.set(s.id, { ...s, imported: true, builtIn: false }));
+  specialSceneState.scenes = [...map.values()];
+}
+
 export function resetSpecialSceneDemo(): void {
   specialSceneState.scenes = clone(seedScenes);
   specialSceneState.instantiations = [];
+  // 复位内置演示数据后，恢复浏览器中持久化的导入包（不删除用户导入数据）
+  hydrateImportedScenes();
 }
 
 resetSpecialSceneDemo();
@@ -401,4 +520,143 @@ export function instantiateScene(
   };
   specialSceneState.instantiations.unshift(record);
   return { id: record.id, sceneId: id, projectCode: record.projectCode, createdAt: record.createdAt };
+}
+
+// ================= 20261227-C10 深度补齐：场景包 / 程序子表 / 实例记录维护（演示内存态，刷新复位） =================
+
+let c10SceneSeq = 0;
+function c10SceneId(prefix: string): string {
+  c10SceneSeq += 1;
+  return `${prefix}-C10-${Date.now().toString(36)}-${c10SceneSeq}`;
+}
+
+export interface SceneCmd {
+  code?: string;
+  name: string;
+  category: SceneCategory;
+  typeLabel?: string;
+  description?: string;
+}
+
+function touchScene(item: ScenePackage): void {
+  item.updatedAt = dayjs().format('YYYY-MM-DD HH:mm');
+  item.programCount = item.programs.length;
+}
+
+export function sceneCreate(cmd: SceneCmd): string {
+  if (!cmd.name.trim()) throw new Error('AUD-SCN-400 场景包名称不能为空');
+  const id = c10SceneId('SCN');
+  specialSceneState.scenes.unshift({
+    id,
+    code: cmd.code?.trim() || id,
+    name: cmd.name.trim(),
+    category: cmd.category,
+    typeLabel: cmd.typeLabel?.trim() || '自定义场景',
+    programCount: 0,
+    description: cmd.description?.trim() || '',
+    programs: [],
+    workpapers: [],
+    models: [],
+    checklists: [],
+    updatedAt: dayjs().format('YYYY-MM-DD HH:mm'),
+    builtIn: false
+  });
+  return id;
+}
+
+export interface SceneImportResult {
+  added: number;
+  updated: number;
+  ids: string[];
+}
+
+/** 导入包进入同源内存库：同 id 覆盖更新（保留 imported 标记），新 id 插入；随后持久化 */
+export function sceneImportMany(scenes: ScenePackage[]): SceneImportResult {
+  let added = 0;
+  let updated = 0;
+  const ids: string[] = [];
+  scenes.forEach(input => {
+    const item: ScenePackage = { ...clone(input), imported: true, builtIn: false };
+    const idx = specialSceneState.scenes.findIndex(s => s.id === item.id);
+    if (idx >= 0) {
+      specialSceneState.scenes.splice(idx, 1, { ...specialSceneState.scenes[idx], ...item });
+      updated += 1;
+    } else {
+      specialSceneState.scenes.unshift(item);
+      added += 1;
+    }
+    ids.push(item.id);
+  });
+  persistImportedScenes();
+  return { added, updated, ids };
+}
+
+export function sceneUpdate(id: string, patch: Partial<SceneCmd>): void {
+  const item = specialSceneState.scenes.find(s => s.id === id);
+  if (!item) throw new Error('AUD-SCN-404 场景包不存在');
+  if (patch.name !== undefined && !patch.name.trim()) throw new Error('AUD-SCN-400 场景包名称不能为空');
+  if (patch.code !== undefined) item.code = patch.code.trim() || item.code;
+  if (patch.name !== undefined) item.name = patch.name.trim();
+  if (patch.category !== undefined) item.category = patch.category;
+  if (patch.typeLabel !== undefined) item.typeLabel = patch.typeLabel.trim() || item.typeLabel;
+  if (patch.description !== undefined) item.description = patch.description.trim();
+  touchScene(item);
+  if (item.imported) persistImportedScenes();
+}
+
+export function sceneRemove(id: string): void {
+  const idx = specialSceneState.scenes.findIndex(s => s.id === id);
+  if (idx < 0) throw new Error('AUD-SCN-404 场景包不存在');
+  specialSceneState.scenes.splice(idx, 1);
+  specialSceneState.instantiations = specialSceneState.instantiations.filter(x => x.sceneId !== id);
+  persistImportedScenes();
+}
+
+export function sceneProgramAdd(id: string, prog: SceneProgram): void {
+  const item = specialSceneState.scenes.find(s => s.id === id);
+  if (!item) throw new Error('AUD-SCN-404 场景包不存在');
+  if (!prog.code.trim() || !prog.name.trim()) throw new Error('AUD-SCN-400 程序编号与名称不能为空');
+  item.programs.push({ code: prog.code.trim(), name: prog.name.trim(), purpose: prog.purpose.trim() });
+  touchScene(item);
+  if (item.imported) persistImportedScenes();
+}
+
+export function sceneProgramUpdate(id: string, index: number, patch: Partial<SceneProgram>): void {
+  const item = specialSceneState.scenes.find(s => s.id === id);
+  const prog = item?.programs[index];
+  if (!item || !prog) throw new Error('AUD-SCN-404 审计程序不存在');
+  if (patch.code !== undefined && !patch.code.trim()) throw new Error('AUD-SCN-400 程序编号不能为空');
+  if (patch.name !== undefined && !patch.name.trim()) throw new Error('AUD-SCN-400 程序名称不能为空');
+  Object.assign(prog, {
+    code: patch.code?.trim() ?? prog.code,
+    name: patch.name?.trim() ?? prog.name,
+    purpose: patch.purpose !== undefined ? patch.purpose.trim() : prog.purpose
+  });
+  touchScene(item);
+  if (item.imported) persistImportedScenes();
+}
+
+export function sceneProgramRemove(id: string, index: number): void {
+  const item = specialSceneState.scenes.find(s => s.id === id);
+  if (!item) throw new Error('AUD-SCN-404 场景包不存在');
+  if (index < 0 || index >= item.programs.length) throw new Error('AUD-SCN-404 审计程序不存在');
+  item.programs.splice(index, 1);
+  touchScene(item);
+  if (item.imported) persistImportedScenes();
+}
+
+export function instantiationList(): Array<{
+  id: string;
+  sceneId: string;
+  projectCode: string;
+  createdAt: string;
+  status: string;
+}> {
+  return clone(specialSceneState.instantiations);
+}
+
+export function instantiationRemove(id: string): void {
+  const idx = specialSceneState.instantiations.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-SCN-404 实例化记录不存在');
+  specialSceneState.instantiations.splice(idx, 1);
 }

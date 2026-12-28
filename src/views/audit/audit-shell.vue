@@ -4,7 +4,7 @@
 // 演示数据 / 后台接口的一键切换与主题抽屉都收在顶栏。视图登记见 store/modules/route/extended-views.ts。
 import { computed, defineAsyncComponent, nextTick, onScopeDispose, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { type GlobalThemeOverrides, NConfigProvider } from 'naive-ui';
+import { type GlobalThemeOverrides, NButton, NConfigProvider, NSelect } from 'naive-ui';
 import { useAppStore } from '@/store/modules/app';
 import { registerAiFloatingProvider } from '@/views/_business/ai/embed/floatingProvider';
 import { useAiPageBridge } from '@/views/_business/ai/embed/pageBridge';
@@ -12,9 +12,14 @@ import { backendReady, demoMode } from './demo/mode';
 import { dataEpoch, ensureAuditData, toggleAuditDemo } from './demo/source';
 import AuditSidebar from './shell/AuditSidebar.vue';
 import AuditTopbar from './shell/AuditTopbar.vue';
+import AllToolsDrawer from './shell/AllToolsDrawer.vue';
+import CommandPalette from './workspace/CommandPalette.vue';
 import AuditCopilot from './components/copilot/AuditCopilot.vue';
+import AuditErrorBoundary from './components/AuditErrorBoundary.vue';
+import AuditStatePanel from './components/AuditStatePanel.vue';
 import { copilotUi, openCopilot, requestCreateTask } from './components/copilot/copilot-ui';
-import { AUDIT_NAV } from './nav';
+import { AUDIT_LEGACY_REDIRECTS, AUDIT_NAV_ALL } from './nav';
+import { formatMessage, useAuditI18n, useAuditRole } from './locales';
 import { buildAuditPageContext } from './ai/context';
 
 const ThemeDrawer = defineAsyncComponent(() => import('@/layouts/modules/theme-drawer/index.vue'));
@@ -24,6 +29,16 @@ const auditThemeOverrides: GlobalThemeOverrides = {
   common: {
     heightSmall: '30px',
     heightMedium: '30px'
+  },
+  // 表头与单元格口径统一由外壳注入，避免各页面通过 :deep 下钻 Naive UI 内部
+  DataTable: {
+    fontSizeMedium: '12px',
+    thPaddingMedium: '10px 8px',
+    tdPaddingMedium: '10px 8px',
+    thFontWeight: '600',
+    thTextColor: 'rgb(var(--base-text-color) / 0.55)',
+    thColor: 'rgb(var(--base-text-color) / 0.045)',
+    tdTextColor: 'rgb(var(--base-text-color) / 0.72)'
   }
 };
 
@@ -31,17 +46,88 @@ const route = useRoute();
 const router = useRouter();
 const appStore = useAppStore();
 
-const pageTitle = computed(() => (route.meta.title as string) || '内控审计');
+const { messages, tPath, tRole } = useAuditI18n();
+const { role, roleOptions, setRole, isItemAllowed, resolveNavByPath } = useAuditRole();
 
 const contentEl = ref<HTMLElement | null>(null);
+const announce = ref('');
+
+// 20261227-L5：顶栏面包屑 / document.title 随语言与路由即时切换；中文回退 route.meta.title
+const isWorkspaceRoute = computed(
+  () => route.path === '/audit/workspace' || route.name === 'audit_workspace'
+);
+
+const pageTitle = computed(() => {
+  // 20261227-W5：AI 原生工作台标题走 i18n
+  if (isWorkspaceRoute.value) return messages.value.workspace.title;
+  // 未知 /audit/** 兜底页：标题走审计 i18n（中/英随语言切换），不取 route.meta.title 的中文静态文案
+  if (route.name === 'audit_not_found') return messages.value.state.notFoundTitle;
+  const rel = normalizeAuditRel(route.path);
+  if (rel) {
+    const legacy = AUDIT_LEGACY_REDIRECTS[rel];
+    const target = legacy && !legacy.external ? legacy.to : rel;
+    const item = resolveNavByPath(target) || resolveNavByPath(rel);
+    if (item) return tPath(item.path, (route.meta.title as string) || item.title);
+  }
+  return (route.meta.title as string) || messages.value.brand.title;
+});
+
+// 20261227-L5：路由级视角权限。未登记进 nav.ts 的路径（详情页/AI 中心/404 等）不拦截，
+// 保持既有路由与 404 行为；仅当能定位到导航项且其分组对当前视角不可见时展示无权限状态卡。
+const permission = computed(() => {
+  if (route.path === '/audit' || route.path === '/audit/') return { allowed: true, item: undefined };
+  // 20261227-W5：AI 原生工作台对全部 6 视角开放（角色差异在工作台内部适配）
+  if (isWorkspaceRoute.value) return { allowed: true, item: undefined };
+  // 未知 /audit/** 的 404 兜底页（audit_not_found）始终可达，不参与视角权限判定
+  if (route.name === 'audit_not_found') return { allowed: true, item: undefined };
+  const rel = normalizeAuditRel(route.path);
+  if (!rel) return { allowed: true, item: undefined };
+  const legacy = AUDIT_LEGACY_REDIRECTS[rel];
+  if (legacy?.external) return { allowed: true, item: undefined };
+  const targetRel = legacy && !legacy.external ? legacy.to : rel;
+  const item = resolveNavByPath(targetRel) || resolveNavByPath(rel);
+  if (!item) return { allowed: true, item: undefined };
+  return { allowed: isItemAllowed(item), item };
+});
+
+const forbiddenDesc = computed(() => formatMessage(messages.value.state.forbiddenDesc, { role: tRole(role.value) }));
+
+// 20261227-L5：未匹配的 /audit 子路由兜底提示。
+// 20261227 更新：未知 /audit/** 已由 routes/index.ts 的 audit_not_found 子路由（:pathMatch(.*)*）接管，
+// 在壳层内渲染 not-found.vue（.audit-not-found）；本分支仅保留作防御性兜底（仅匹配到父壳层、无子路由时）。
+const routeMissing = computed(() => {
+  if (route.name === 'audit_not_found') return false;
+  if (isWorkspaceRoute.value) return false;
+  if (route.path === '/audit' || !route.path.startsWith('/audit/')) return false;
+  if (!permission.value.allowed) return false;
+  const rel = normalizeAuditRel(route.path);
+  if (!rel || AUDIT_LEGACY_REDIRECTS[rel]) return false;
+  if (resolveNavByPath(rel)) return false;
+  return route.matched.length <= 1;
+});
+
 watch(
   () => route.path,
   () => {
     nextTick(() => {
       if (contentEl.value) contentEl.value.scrollTop = 0;
+      announce.value = formatMessage(messages.value.live.routeChanged, { title: pageTitle.value });
+      if (typeof document !== 'undefined') {
+        document.title = `${pageTitle.value} - ${messages.value.brand.title}`;
+      }
     });
-  }
+  },
+  { immediate: true }
 );
+
+function focusMain(): void {
+  contentEl.value?.focus();
+}
+
+function goWorkbench(): void {
+  // 20261227-W5：壳层内所有「返回工作台」统一回到 AI 原生工作台
+  router.push('/audit/workspace');
+}
 
 function openTheme(): void {
   appStore.themeDrawerVisible = true;
@@ -64,13 +150,32 @@ function normalizeAuditRel(raw: unknown): string {
     .replace(/\/+$/, '');
 }
 
-function findAuditNav(args: Record<string, unknown>): (typeof AUDIT_NAV)[number] | undefined {
+// 20261227：信息架构 v2 —— 重复页面旧路由保留兼容，统一重定向到新 Hub 的对应页签。
+// 放在外壳监听而非删改原路由，既能覆盖浏览器直达/书签/跨模块链接，也保留原有 302 条路由注册不破坏引用。
+watch(
+  () => route.path,
+  path => {
+    if (path !== '/audit' && !path.startsWith('/audit/')) return;
+    const rel = normalizeAuditRel(path);
+    const legacy = AUDIT_LEGACY_REDIRECTS[rel];
+    if (!legacy) return;
+    const query = legacy.external ? { ...route.query } : { ...route.query, ...(legacy.tab ? { tab: legacy.tab } : {}) };
+    router.replace({ path: legacy.external ? legacy.to : `/audit/${legacy.to}`, query });
+  },
+  { immediate: true }
+);
+
+function findAuditNav(args: Record<string, unknown>): (typeof AUDIT_NAV_ALL)[number] | undefined {
   const rel = normalizeAuditRel(args.path ?? args.navPath ?? '');
-  if (rel) return AUDIT_NAV.find(n => n.path === rel);
+  if (rel) {
+    const legacy = AUDIT_LEGACY_REDIRECTS[rel];
+    if (legacy?.external) return undefined;
+    return AUDIT_NAV_ALL.find(n => n.path === (legacy ? legacy.to : rel));
+  }
   const title = String(args.title ?? args.name ?? '').trim();
-  if (title) return AUDIT_NAV.find(n => n.title === title) || AUDIT_NAV.find(n => n.title.includes(title));
+  if (title) return AUDIT_NAV_ALL.find(n => n.title === title) || AUDIT_NAV_ALL.find(n => n.title.includes(title));
   const group = String(args.group ?? '').trim();
-  if (group) return AUDIT_NAV.find(n => n.group === group);
+  if (group) return AUDIT_NAV_ALL.find(n => n.group === group);
   return undefined;
 }
 
@@ -104,7 +209,7 @@ useAiPageBridge({
       confirmText: '确认按该条件打开审计列表？',
       run: async args => {
         const rel = normalizeAuditRel(args.path) || normalizeAuditRel(route.path);
-        const nav = rel ? AUDIT_NAV.find(n => n.path === rel) : undefined;
+        const nav = rel ? AUDIT_NAV_ALL.find(n => n.path === rel) : undefined;
         if (!nav) throw new Error('未在内控审计菜单中找到目标列表页');
         const allowed = [
           'keyword',
@@ -161,25 +266,83 @@ onScopeDispose(
 
 <template>
   <div class="audit-app page-root">
+    <!-- L5 a11y：键盘用户首个 Tab 可见的跳转链接，直达主内容 landmark -->
+    <a class="audit-skip-link" href="#audit-main" @click.prevent="focusMain">
+      {{ messages.skip.toMain }}
+    </a>
+
     <AuditSidebar />
 
     <div class="audit-main">
       <AuditTopbar :title="pageTitle" :demo-mode="demoMode" @toggle-demo="onToggleDemo" @open-theme="openTheme" />
 
-      <main ref="contentEl" class="audit-content">
+      <main
+        id="audit-main"
+        ref="contentEl"
+        class="audit-content"
+        :class="{ 'audit-content--workspace': isWorkspaceRoute }"
+        role="main"
+        tabindex="-1"
+        :aria-label="messages.skip.mainLabel"
+      >
         <NConfigProvider abstract :theme-overrides="auditThemeOverrides">
-          <!-- key 带 dataEpoch：切换数据源后当前页重挂并重新取数；仅 query 变化不重挂 -->
-          <RouterView v-slot="{ Component, route: leafRoute }">
-            <component :is="Component" :key="`${leafRoute.path}:${dataEpoch}`" />
-          </RouterView>
+          <!-- L5 未匹配路由：友好提示 + 返回工作台（不改动既有 404/redirect 行为） -->
+          <AuditStatePanel
+            v-if="routeMissing"
+            class="ap-body audit-not-found"
+            type="info"
+            :title="messages.state.notFoundTitle"
+            :description="messages.state.notFoundDesc"
+          >
+            <NButton type="primary" @click="goWorkbench">{{ messages.state.backHome }}</NButton>
+          </AuditStatePanel>
+
+          <!-- L5 权限视角：当前视角不可见分组时展示友好状态卡（保留 .ap-body 容器与既有验收选择器） -->
+          <AuditStatePanel
+            v-else-if="!permission.allowed"
+            class="ap-body audit-forbidden"
+            type="forbidden"
+            :description="forbiddenDesc"
+          >
+            <div class="forbidden-role">
+              <label for="audit-forbidden-role" class="forbidden-label">
+                {{ messages.state.currentRole }}
+              </label>
+              <NSelect
+                id="audit-forbidden-role"
+                v-model:value="role"
+                class="forbidden-select"
+                size="small"
+                :consistent="true"
+                :options="roleOptions"
+                :aria-label="messages.state.switchRole"
+              />
+            </div>
+            <NButton type="primary" @click="goWorkbench">{{ messages.state.backHome }}</NButton>
+            <NButton @click="setRole('all')">{{ messages.state.allMenus }}</NButton>
+          </AuditStatePanel>
+
+          <!-- L5 异常恢复：渲染错误捕获 + 重试/刷新；key 带 dataEpoch：切换数据源后当前页重挂并重新取数 -->
+          <AuditErrorBoundary v-else :reset-key="`${route.path}:${dataEpoch}`">
+            <RouterView v-slot="{ Component, route: leafRoute }">
+              <component :is="Component" :key="`${leafRoute.path}:${dataEpoch}`" />
+            </RouterView>
+          </AuditErrorBoundary>
         </NConfigProvider>
       </main>
     </div>
+
+    <!-- L5 a11y：路由切换动态播报（视觉隐藏，aria-live polite） -->
+    <div class="audit-live" aria-live="polite" role="status">{{ announce }}</div>
 
     <ThemeDrawer />
 
     <!-- 审计 Copilot 抽屉：由全站唯一的全局 AI 悬浮入口触发，315 个 /audit 页面常驻可用 -->
     <AuditCopilot />
+
+    <!-- 20261227-W5：全壳层命令面板（Ctrl/Cmd+K）与「全部 AI 页面」目录抽屉，各只挂载一次 -->
+    <CommandPalette />
+    <AllToolsDrawer />
   </div>
 </template>
 
@@ -206,6 +369,31 @@ onScopeDispose(
   background: rgb(var(--base-text-color) / 0.35);
   background-clip: content-box;
 }
+.audit-app .n-data-table-th {
+  white-space: nowrap;
+}
+.audit-app .dt.inner .n-data-table-th {
+  background: transparent;
+}
+.audit-app .inner-dt .n-data-table-th {
+  padding: 8px;
+}
+.audit-app .dt.cm2-th-compact .n-data-table-th {
+  padding: 8px 6px;
+}
+.audit-app .dt.portal-th-compact .n-data-table-th {
+  padding: 8px;
+}
+.audit-app .corr-dt .n-data-table-th {
+  padding: 6px 8px;
+  background: transparent;
+  text-align: center;
+}
+.audit-app .dt.heat-dt .n-data-table-th {
+  padding: 6px 4px;
+  background: var(--pv-fill);
+  text-align: center;
+}
 @media (prefers-reduced-motion: reduce) {
   .audit-app *,
   .audit-app *::before,
@@ -215,6 +403,7 @@ onScopeDispose(
     transition-duration: 0.001ms !important;
   }
 }
+
 /*
   20261227-chenweihua：审计子系统所有 NTabs（Hub 页签 segment + 各页 line）统一为 AI 面板 .aip-tabs 胶囊按钮风格：
   未选中白底、选中主题色软底 + 主题色文字，宽度随内容固定不拉伸、圆角胶囊、文字居左。
@@ -242,7 +431,7 @@ onScopeDispose(
   margin: 0 !important;
   padding: 3px 10px !important;
   border: 1px solid transparent !important;
-  border-radius: 999px !important;
+  border-radius: var(--pv-radius) !important;
   background: var(--pv-surface) !important;
   color: var(--pv-text-2) !important;
   font-size: 12px !important;
@@ -324,6 +513,318 @@ onScopeDispose(
 .audit-app .pv-link:hover {
   text-decoration: underline;
 }
+
+/*
+  20261227-chenweihua：审计端所有页面统计卡片统一为工作台 KPI 卡风格（对齐 pm/index OverviewKpis 的 button.kpi）：
+  白底 + 10px 圆角 + 1px 细边 + 左侧 44px 图标块（四套语义图标轮换）+ 右上角 104px 半透明色圆（四色轮换，不全一样）
+  + hover 描边/浮起；文案层级为标签 13px、数值 30px/600、副指标 12px。
+  以全局 .audit-app 前缀覆盖各页 scoped 的旧卡片样式，不改页面模板。
+*/
+.audit-app
+  .audit-main
+  :is(
+    .stats > .stat-card,
+    .stats > .stat,
+    .kpi-grid > .kpi-card,
+    .kpi-grid > .kpi-cell,
+    .kpi-row > .kpi,
+    .kpi-row > .kpi-card,
+    .kpi-row > .kpi-cell,
+    .kpi-row > .kpi-item,
+    .kpis > .kpi,
+    .kpis > .kpi-card
+  ) {
+  --sc: var(--pv-primary);
+  position: relative;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  grid-template-rows: auto auto auto;
+  align-content: center;
+  align-items: start;
+  column-gap: 12px;
+  padding: 18px;
+  min-width: 0;
+  overflow: hidden;
+  text-align: left;
+  background:
+    radial-gradient(
+      circle 52px at calc(100% + 18px) 18px,
+      color-mix(in srgb, var(--sc) 10%, transparent) 99%,
+      transparent 100%
+    ),
+    var(--pv-surface);
+  border: 1px solid var(--pv-border-soft);
+  border-radius: 10px;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s,
+    transform 0.15s;
+}
+/* 左侧图标底块 */
+.audit-app
+  .audit-main
+  :is(
+    .stats > .stat-card,
+    .stats > .stat,
+    .kpi-grid > .kpi-card,
+    .kpi-grid > .kpi-cell,
+    .kpi-row > .kpi,
+    .kpi-row > .kpi-card,
+    .kpi-row > .kpi-cell,
+    .kpi-row > .kpi-item,
+    .kpis > .kpi,
+    .kpis > .kpi-card
+  )::before {
+  content: '';
+  /* 20261227-chenweihua：图标底块与字形统一相对卡片垂直居中，避免内容行数/换行不同导致底块位置漂移而图标错位 */
+  position: absolute;
+  left: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--sc) 12%, transparent);
+}
+/* 左侧图标字形（mask 着色，跟随 --sc） */
+.audit-app
+  .audit-main
+  :is(
+    .stats > .stat-card,
+    .stats > .stat,
+    .kpi-grid > .kpi-card,
+    .kpi-grid > .kpi-cell,
+    .kpi-row > .kpi,
+    .kpi-row > .kpi-card,
+    .kpi-row > .kpi-cell,
+    .kpi-row > .kpi-item,
+    .kpis > .kpi,
+    .kpis > .kpi-card
+  )::after {
+  content: '';
+  position: absolute;
+  left: 29px;
+  /* 20261227-chenweihua：与图标底块同一垂直中心（底块 left 18 + (44-22)/2 = 29） */
+  top: 50%;
+  transform: translateY(-50%);
+  width: 22px;
+  height: 22px;
+  background: var(--sc);
+  -webkit-mask-image: var(--kpi-ico);
+  mask-image: var(--kpi-ico);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: 22px 22px;
+  mask-size: 22px 22px;
+  pointer-events: none;
+}
+/* 四色 + 四图标轮换：右上角色圆与图标按第 1/2/3/4 张卡依次取主色/信息/警告/错误 */
+.audit-app
+  .audit-main
+  :is(
+    .stats > .stat-card,
+    .stats > .stat,
+    .kpi-grid > .kpi-card,
+    .kpi-grid > .kpi-cell,
+    .kpi-row > .kpi,
+    .kpi-row > .kpi-card,
+    .kpi-row > .kpi-cell,
+    .kpi-row > .kpi-item,
+    .kpis > .kpi,
+    .kpis > .kpi-card
+  ):nth-child(4n + 1) {
+  --sc: var(--pv-primary);
+  --kpi-ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20V10M10 20V4M16 20v-8M22 20H2'/%3E%3C/svg%3E");
+}
+.audit-app
+  .audit-main
+  :is(
+    .stats > .stat-card,
+    .stats > .stat,
+    .kpi-grid > .kpi-card,
+    .kpi-grid > .kpi-cell,
+    .kpi-row > .kpi,
+    .kpi-row > .kpi-card,
+    .kpi-row > .kpi-cell,
+    .kpi-row > .kpi-item,
+    .kpis > .kpi,
+    .kpis > .kpi-card
+  ):nth-child(4n + 2) {
+  --sc: var(--pv-info);
+  --kpi-ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z'/%3E%3Cpath d='M9 12l2 2 4-4'/%3E%3C/svg%3E");
+}
+.audit-app
+  .audit-main
+  :is(
+    .stats > .stat-card,
+    .stats > .stat,
+    .kpi-grid > .kpi-card,
+    .kpi-grid > .kpi-cell,
+    .kpi-row > .kpi,
+    .kpi-row > .kpi-card,
+    .kpi-row > .kpi-cell,
+    .kpi-row > .kpi-item,
+    .kpis > .kpi,
+    .kpis > .kpi-card
+  ):nth-child(4n + 3) {
+  --sc: var(--pv-warning);
+  --kpi-ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l9 16H3z'/%3E%3Cpath d='M12 9v5M12 17h.01'/%3E%3C/svg%3E");
+}
+.audit-app
+  .audit-main
+  :is(
+    .stats > .stat-card,
+    .stats > .stat,
+    .kpi-grid > .kpi-card,
+    .kpi-grid > .kpi-cell,
+    .kpi-row > .kpi,
+    .kpi-row > .kpi-card,
+    .kpi-row > .kpi-cell,
+    .kpi-row > .kpi-item,
+    .kpis > .kpi,
+    .kpis > .kpi-card
+  ):nth-child(4n + 4) {
+  --sc: var(--pv-error);
+  --kpi-ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3h8l4 4v14H6z'/%3E%3Cpath d='M14 3v4h4M9 12h6M9 16h6'/%3E%3C/svg%3E");
+}
+/* 明确标了风险语义的卡片保持错误色 */
+.audit-app .audit-main .kpi-grid > .kpi-card.kpi-danger,
+.audit-app .audit-main .kpi-row > .kpi.kpi-danger {
+  --sc: var(--pv-error);
+}
+/* 卡片左侧色条由统一图标块取代 */
+.audit-app .audit-main .kpi-grid > .kpi-cell > .kpi-bar {
+  display: none;
+}
+/* 20261227-chenweihua：统一所有表格【操作】列文字按钮容器的布局与左右间距。
+   各页在 h() 渲染函数里写的 scoped .ops / .row-ops 样式不会命中 NDataTable 内部单元格，
+   这里用全局规则同时兜底各页不同的容器类名与操作列 data-col-key 写法，避免按钮贴在一起。 */
+.audit-app .audit-main :is(.ops, .row-ops, .ops-wrap, .ops-line, .ops-group, .ops-cell, .op-btns),
+.audit-app
+  .audit-main
+  .n-data-table
+  .n-data-table-td:is(
+    [data-col-key='ops'],
+    [data-col-key='op'],
+    [data-col-key='operation'],
+    [data-col-key='action'],
+    [data-col-key='hitOps'],
+    [data-col-key='__ops']
+  )
+  > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+/* 若操作列直接渲染按钮（无容器 div），用相邻按钮左间距兜底 */
+.audit-app
+  .audit-main
+  .n-data-table
+  .n-data-table-td:is(
+    [data-col-key='ops'],
+    [data-col-key='op'],
+    [data-col-key='operation'],
+    [data-col-key='action'],
+    [data-col-key='hitOps'],
+    [data-col-key='__ops']
+  )
+  > .n-button
+  + .n-button {
+  margin-left: 12px;
+}
+/* 文本层级与排布：标签第 1 行、数值第 2 行、副指标第 3 行，都在图标右侧 */
+.audit-app
+  .audit-main
+  :is(
+    .stats > .stat-card,
+    .stats > .stat,
+    .kpi-grid > .kpi-card,
+    .kpi-grid > .kpi-cell,
+    .kpi-row > .kpi,
+    .kpi-row > .kpi-card,
+    .kpi-row > .kpi-cell,
+    .kpi-row > .kpi-item,
+    .kpis > .kpi,
+    .kpis > .kpi-card
+  )
+  > :is(.stat-label, .kpi-label, .kpi-k) {
+  grid-column: 2;
+  grid-row: 1;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--pv-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.audit-app
+  .audit-main
+  :is(
+    .stats > .stat-card,
+    .stats > .stat,
+    .kpi-grid > .kpi-card,
+    .kpi-grid > .kpi-cell,
+    .kpi-row > .kpi,
+    .kpi-row > .kpi-card,
+    .kpi-row > .kpi-cell,
+    .kpi-row > .kpi-item,
+    .kpis > .kpi,
+    .kpis > .kpi-card
+  )
+  > :is(.stat-num, .kpi-num, .kpi-value, .kpi-v) {
+  grid-column: 2;
+  grid-row: 2;
+  margin: 0;
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.audit-app
+  .audit-main
+  :is(
+    .stats > .stat-card,
+    .stats > .stat,
+    .kpi-grid > .kpi-card,
+    .kpi-grid > .kpi-cell,
+    .kpi-row > .kpi,
+    .kpi-row > .kpi-card,
+    .kpi-row > .kpi-cell,
+    .kpi-row > .kpi-item,
+    .kpis > .kpi,
+    .kpis > .kpi-card
+  )
+  > :is(.stat-sub, .kpi-sub, .kpi-s) {
+  grid-column: 2;
+  grid-row: 3;
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--pv-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.audit-app
+  .audit-main
+  :is(
+    .stats > .stat-card,
+    .stats > .stat,
+    .kpi-grid > .kpi-card,
+    .kpi-grid > .kpi-cell,
+    .kpi-row > .kpi,
+    .kpi-row > .kpi-card,
+    .kpi-row > .kpi-cell,
+    .kpi-row > .kpi-item,
+    .kpis > .kpi,
+    .kpis > .kpi-card
+  ):hover {
+  border-color: var(--sc);
+}
 /*
   20261227-chenweihua：主内容区铺满 main 高度，让审计端各页表格卡片（无论数据多少）都撑到底部：
   .audit-content 纵向 flex → 页面根节点撑满 → AuditPage(.ap-body) 与 NSpin 包装层逐级撑满 →
@@ -387,6 +888,107 @@ onScopeDispose(
   margin-top: auto;
   flex-shrink: 0;
 }
+
+/* ===== 20261227-L5 可访问性：skip link / 动态播报 / 键盘焦点轮廓 ===== */
+.audit-skip-link {
+  position: fixed;
+  left: 12px;
+  top: -48px;
+  z-index: 3000;
+  padding: 8px 14px;
+  border-radius: var(--pv-radius);
+  /* L5 a11y：用正文/表面反转色，保证亮暗主题下均 ≥4.5:1（主色在暗色模式下配白字可能不足） */
+  background: var(--pv-text);
+  color: var(--pv-surface);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-decoration: none;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.12);
+  transition: top 0.15s ease;
+}
+.audit-skip-link:focus-visible {
+  top: 12px;
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+/* 视觉隐藏但保留给屏幕阅读器的 aria-live 播报区 */
+.audit-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+/* 键盘导航统一清晰焦点轮廓；鼠标点击不触发 :focus-visible，不破坏现有外观 */
+.audit-app :focus-visible {
+  outline: 2px solid var(--pv-primary);
+  outline-offset: 2px;
+  border-radius: var(--pv-radius-sm);
+}
+.audit-app #audit-main:focus {
+  outline: none;
+}
+.audit-app #audit-main:focus-visible {
+  outline: 2px solid var(--pv-primary);
+  outline-offset: -2px;
+}
+/* L5 a11y：暗色主题下分组标题回退到正文令牌，保证暗底对比度 ≥4.5:1。
+   侧栏选中项（.nav-item.active）与工作台徽标 .pv-view__badge 保持同源：
+   底色统一 --pv-primary-soft、文字色统一主题主色 --pv-primary，随主题色切换；
+   暗色主题不再改写选中项文字色，避免按钮与徽标文字颜色不一致。 */
+html.dark .audit-app .audit-side .nav-title {
+  color: var(--pv-text-2);
+}
+
+/* ===== 20261227-L5 打印 / PDF 规范：隐藏壳层与操作区，仅输出页面主体 ===== */
+@media print {
+  .audit-app {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: #fff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  /* 仅保留 .audit-main，隐藏侧栏、skip link、live、Copilot 等直接子节点 */
+  .audit-app > *:not(.audit-main) {
+    display: none !important;
+  }
+  .audit-app .audit-main {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+  .audit-app .audit-top,
+  .audit-app .ap-actions,
+  .audit-app .ap-print-btn {
+    display: none !important;
+  }
+  .audit-app .audit-content {
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+  .audit-app .audit-main .ap-body {
+    display: block !important;
+    flex: none !important;
+  }
+  .audit-app .pv-panel,
+  .audit-app .ap-body > * {
+    break-inside: avoid;
+  }
+  @page {
+    margin: 14mm 12mm;
+  }
+}
 </style>
 
 <style scoped>
@@ -407,6 +1009,12 @@ onScopeDispose(
   --pv-border: rgb(var(--base-text-color) / 0.12);
   --pv-border-soft: rgb(var(--base-text-color) / 0.08);
   --pv-fill: rgb(var(--base-text-color) / 0.045);
+  /* 20261228-chenweihua：补齐工作台组件引用的令牌别名。
+     之前 --pv-bg/--pv-hover/--pv-text-secondary 未定义，组件全部落到浅色兜底值
+     （#f8fafc/#f1f5f9/#64748b），暗色主题下出现白块和低对比文字；改用主题色透出以随主题切换。 */
+  --pv-bg: rgb(var(--base-text-color) / 0.045);
+  --pv-hover: rgb(var(--base-text-color) / 0.08);
+  --pv-text-secondary: rgb(var(--base-text-color) / 0.62);
   --pv-radius: 6px;
   --pv-radius-sm: 4px;
 
@@ -437,5 +1045,37 @@ onScopeDispose(
   overflow-y: auto;
   /* 上/左 12px 与外框 .audit-app 的 12px 对齐；右侧交给外框留白；底部留 16px，滚到底部时最后一张卡片不贴边 */
   padding: 12px 0 16px 12px;
+}
+/* 20261227-W5：AI 工作台三栏自行管理滚动，内容区零内边距；工作台根节点 height:100%
+   恰好铺满，不产生双滚动条；错误边界等非工作台内容仍可由 .audit-content 正常滚动。 */
+.audit-app .audit-main .audit-content.audit-content--workspace {
+  padding: 0;
+}
+.audit-app .audit-main .audit-content.audit-content--workspace > * {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.audit-app .audit-main .audit-content.audit-content--workspace .aeb-slot {
+  display: contents;
+}
+/* L5 无权限状态卡：作为 .ap-body 撑满内容区，内部视角切换控件居中 */
+.audit-forbidden {
+  flex: 1 0 auto;
+  min-height: 360px;
+}
+.forbidden-role {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.forbidden-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pv-text-2);
+}
+.forbidden-select {
+  width: 220px;
 }
 </style>

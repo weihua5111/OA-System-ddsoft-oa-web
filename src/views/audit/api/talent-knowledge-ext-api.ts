@@ -11,6 +11,7 @@ import type {
   ContribType,
   GraphEdge,
   GraphNode,
+  GraphRecord,
   Law,
   LawArticle,
   LawLevel,
@@ -38,6 +39,36 @@ export const talentKnowledgeApi = {
       via(
         () => demo.graphLocate(keyword),
         () => http<string | null>({ url: `${BASE}/knowledge/graph/locate`, method: 'get', params: { keyword } })
+      ),
+    nodeSave: (cmd: demo.GraphNodeCmd) =>
+      via(
+        () => demo.graphNodeSave(cmd),
+        () => http<string>({ url: `${BASE}/knowledge/graph/node/save`, method: 'post', data: cmd })
+      ),
+    nodeRemove: (id: string) =>
+      via(
+        () => demo.graphNodeRemove(id),
+        () => http({ url: `${BASE}/knowledge/graph/node/${id}`, method: 'delete' })
+      ),
+    edgeSave: (cmd: { from: string; to: string; label: string }) =>
+      via(
+        () => demo.graphEdgeSave(cmd),
+        () => http({ url: `${BASE}/knowledge/graph/edge/save`, method: 'post', data: cmd })
+      ),
+    edgeRemove: (from: string, to: string, label: string) =>
+      via(
+        () => demo.graphEdgeRemove(from, to, label),
+        () => http({ url: `${BASE}/knowledge/graph/edge`, method: 'delete', params: { from, to, label } })
+      ),
+    recordSave: (nodeId: string, record: GraphRecord, index?: number) =>
+      via(
+        () => demo.graphRecordSave(nodeId, record, index),
+        () => http({ url: `${BASE}/knowledge/graph/node/${nodeId}/records`, method: 'post', data: { record, index } })
+      ),
+    recordRemove: (nodeId: string, index: number) =>
+      via(
+        () => demo.graphRecordRemove(nodeId, index),
+        () => http({ url: `${BASE}/knowledge/graph/node/${nodeId}/records/${index}`, method: 'delete' })
       )
   },
 
@@ -93,6 +124,16 @@ export const talentKnowledgeApi = {
       via(
         () => demo.caseToggleFavorite(id),
         () => http<boolean>({ url: `${BASE}/knowledge/case/${id}/favorite`, method: 'post' })
+      ),
+    update: (id: string, cmd: Parameters<typeof demo.caseUpdate>[1]) =>
+      via(
+        () => demo.caseUpdate(id, cmd),
+        () => http({ url: `${BASE}/knowledge/case/${id}`, method: 'put', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.caseRemove(id),
+        () => http({ url: `${BASE}/knowledge/case/${id}`, method: 'delete' })
       )
   },
 
@@ -122,6 +163,41 @@ export const talentKnowledgeApi = {
       via(
         () => demo.lawCite(id),
         () => http<number>({ url: `${BASE}/knowledge/law/${id}/cite`, method: 'post' })
+      ),
+    update: (id: string, cmd: Parameters<typeof demo.lawUpdate>[1]) =>
+      via(
+        () => demo.lawUpdate(id, cmd),
+        () => http({ url: `${BASE}/knowledge/law/${id}`, method: 'put', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.lawRemove(id),
+        () => http({ url: `${BASE}/knowledge/law/${id}`, method: 'delete' })
+      ),
+    statusSet: (id: string, status: LawStatus) =>
+      via(
+        () => demo.lawStatusSet(id, status),
+        () => http({ url: `${BASE}/knowledge/law/${id}/status`, method: 'post', data: { status } })
+      ),
+    articleSave: (id: string, article: LawArticle, index?: number) =>
+      via(
+        () => demo.lawArticleSave(id, article, index),
+        () => http({ url: `${BASE}/knowledge/law/${id}/articles`, method: 'post', data: { article, index } })
+      ),
+    articleRemove: (id: string, index: number) =>
+      via(
+        () => demo.lawArticleRemove(id, index),
+        () => http({ url: `${BASE}/knowledge/law/${id}/articles/${index}`, method: 'delete' })
+      ),
+    auditItemSave: (id: string, item: string, index?: number) =>
+      via(
+        () => demo.lawAuditItemSave(id, item, index),
+        () => http({ url: `${BASE}/knowledge/law/${id}/audit-items`, method: 'post', data: { item, index } })
+      ),
+    auditItemRemove: (id: string, index: number) =>
+      via(
+        () => demo.lawAuditItemRemove(id, index),
+        () => http({ url: `${BASE}/knowledge/law/${id}/audit-items/${index}`, method: 'delete' })
       )
   },
 
@@ -156,6 +232,26 @@ export const talentKnowledgeApi = {
       via(
         () => demo.contribRegister(cmd),
         () => http<string>({ url: `${BASE}/knowledge/contrib/register`, method: 'post', data: cmd })
+      ),
+    update: (id: string, cmd: Parameters<typeof demo.contribUpdate>[1]) =>
+      via(
+        () => demo.contribUpdate(id, cmd),
+        () => http({ url: `${BASE}/knowledge/contrib/${id}`, method: 'put', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.contribRemove(id),
+        () => http({ url: `${BASE}/knowledge/contrib/${id}`, method: 'delete' })
+      ),
+    revoke: (id: string) =>
+      via(
+        () => demo.contribRevoke(id),
+        () => http({ url: `${BASE}/knowledge/contrib/${id}/revoke`, method: 'post' })
+      ),
+    resubmit: (id: string) =>
+      via(
+        () => demo.contribResubmit(id),
+        () => http({ url: `${BASE}/knowledge/contrib/${id}/resubmit`, method: 'post' })
       )
   }
 };

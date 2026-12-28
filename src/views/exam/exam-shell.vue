@@ -7,6 +7,7 @@
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { type GlobalThemeOverrides, NConfigProvider } from 'naive-ui';
+import { useSidebarCollapsed } from '@/composables/use-sidebar-collapsed';
 import type { ExamRole } from '@/types/api/exam';
 import { currentRole, dismissToast, pushToast, setRole, tick, toasts } from './demo/store';
 import { demoMode, setDemoMode } from './demo/mode';
@@ -25,6 +26,10 @@ const exThemeOverrides: GlobalThemeOverrides = {
 };
 
 const route = useRoute();
+
+/** 20261228-chenweihua：与侧栏/顶栏共享收起状态；收起后主内容左右不留白 */
+const sideCollapsed = useSidebarCollapsed('exam');
+
 const pageTitle = computed(() => (route.meta.title as string) || '考试管理');
 
 const contentEl = ref<HTMLElement | null>(null);
@@ -61,7 +66,7 @@ ensureExamData();
 </script>
 
 <template>
-  <div class="ex-app page-root">
+  <div class="ex-app page-root" :class="{ 'ex-app--side-collapsed': sideCollapsed }">
     <ExSidebar />
     <div class="ex-main">
       <ExTopbar
@@ -275,5 +280,14 @@ ensureExamData();
 .ex-toast-leave-to {
   opacity: 0;
   transform: translateX(40px) scale(0.95);
+}
+
+/* 20261228-chenweihua：侧栏收起后主内容左右贴边、无左右留白；展开态保持原样（左侧有留白、右侧无留白） */
+/* 20261228-chenweihua：侧栏收起后保留外壳默认四周边距，使左右间距与上下间距一致；仅内容区去掉额外左右内边距 */
+.ex-app--side-collapsed .ex-content {
+  margin-left: 0;
+  margin-right: 0;
+  padding-left: 0;
+  padding-right: 0;
 }
 </style>

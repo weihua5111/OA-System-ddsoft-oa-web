@@ -8,13 +8,8 @@
  */
 import { onMounted, reactive, ref } from 'vue';
 import { NButton, NInput, NPopconfirm, NSpin, NSwitch, NTag, useMessage } from 'naive-ui';
-import {
-  deleteImAiFaq,
-  draftImAiFaqAnswer,
-  fetchImAiFaqList,
-  saveImAiFaq
-} from '@/service/api/im-ai-native';
-import type { ImAiFaqRecord } from '@/types/api/im-ai-native';
+import { deleteImAiFaq, draftImAiFaqAnswer, fetchImAiFaqList, saveImAiFaq } from '@/service/api/im-ai-native';
+import type { ImAiFaqAiDraftResult, ImAiFaqRecord } from '@/types/api/im-ai-native';
 
 interface FaqForm {
   id: number | null;
@@ -133,7 +128,31 @@ async function remove(id: number) {
   }
 }
 
-/** 模型辅助起草答案：只回填编辑框，不自动保存 */
+/** 轮询总预算：覆盖后端异步生成最坏耗时（单端点超时 12s × 故障转移最多 2 个端点 ≈ 24s，再留余量） */
+const DRAFT_POLL_BUDGET_MS = 30000;
+
+function delay(ms: number): Promise<void> {
+  return new Promise<void>(resolve => {
+    setTimeout(resolve, ms);
+  });
+}
+
+interface DraftPollOptions {
+  context?: string;
+  deadline: number;
+  onPending: () => void;
+}
+
+/** 单次起草请求；后端返回 pending 时按 retryAfterMs 继续重试直到拿到答案或超出总预算 */
+async function requestDraftAnswer(question: string, options: DraftPollOptions): Promise<ImAiFaqAiDraftResult> {
+  const res = await draftImAiFaqAnswer({ question, context: options.context });
+  if (res.answer || !res.pending || Date.now() >= options.deadline) return res;
+  options.onPending();
+  await delay(Math.max(300, Number(res.retryAfterMs) || 600));
+  return requestDraftAnswer(question, options);
+}
+
+/** 模型辅助起草答案：只回填编辑框，不自动保存；后端异步生成时按 retryAfterMs 自动轮询直到完成 */
 async function aiDraft() {
   const question = form.question.trim();
   if (!question) {
@@ -141,17 +160,23 @@ async function aiDraft() {
     return;
   }
   generating.value = true;
+  let pendingNoticeShown = false;
   try {
-    const res = await draftImAiFaqAnswer({
-      question,
-      context: form.keywords.trim() || undefined
+    const res = await requestDraftAnswer(question, {
+      context: form.keywords.trim() || undefined,
+      deadline: Date.now() + DRAFT_POLL_BUDGET_MS,
+      onPending: () => {
+        if (pendingNoticeShown) return;
+        pendingNoticeShown = true;
+        message.info('AI 正在生成建议答案，请稍候…');
+      }
     });
     if (res.answer) {
       form.answer = res.answer;
       message.success(`已生成建议答案（模型：${String(res.model?.model || '实时')}），请确认后保存`);
-    } else {
-      message.warning(res.message || '模型暂不可用，请手工填写答案');
+      return;
     }
+    message.warning(res.message || '模型暂不可用，请手工填写答案');
   } catch (err) {
     message.error(err instanceof Error ? err.message : 'AI 起草失败');
   } finally {

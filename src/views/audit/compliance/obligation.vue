@@ -7,19 +7,39 @@ import {
   NButton,
   NCheckbox,
   NDataTable,
+  NDatePicker,
   NDrawer,
   NDrawerContent,
   NEmpty,
+  NForm,
+  NFormItem,
   NInput,
+  NModal,
+  NPopconfirm,
   NSelect,
   NSpin,
+  NSwitch,
   NTag
 } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import DefenseLineTag from '../components/DefenseLineTag.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import '../demo/ext/depth-advice-C02';
 import PanelCard from '../components/PanelCard.vue';
 import { complianceApi } from '../api/compliance-core-ext-api';
-import { errText, toastError } from '../feedback';
+import { errText, toastError, toastOk } from '../feedback';
 import type { ComplianceObligation, ObligationQuery } from '../demo/ext/compliance-core';
+import {
+  TraceDrawer,
+  addTrace,
+  batchRemoveRows,
+  complianceState,
+  genId,
+  traceKey,
+  upsertRow,
+  useC02Depth
+} from '../demo/ext/depth-C02';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'ComplianceObligation' });
@@ -132,7 +152,200 @@ function gotoRisk(): void {
   router.push('/audit/risk/list');
 }
 
+// ---------------- C02 深度补齐：新增/编辑/删除/导出/轨迹 ----------------
+
+const EXPORT_COLUMNS = [
+  { title: '编号', key: 'code' },
+  { title: '来源', format: (o: ComplianceObligation) => SOURCE_MAP[o.sourceType]?.label || o.sourceType },
+  { title: '来源法规/制度', key: 'sourceName' },
+  { title: '条款号', key: 'articleNo' },
+  { title: '条款标题', key: 'title' },
+  {
+    title: '效力状态',
+    format: (o: ComplianceObligation) => EFFECTIVE_MAP[o.effectiveStatus]?.label || o.effectiveStatus
+  },
+  { title: '映射状态', format: (o: ComplianceObligation) => (o.mapped ? '已映射' : '未映射') },
+  { title: '责任部门', key: 'ownerDept' },
+  { title: '发布日期', key: 'issueDate' },
+  { title: '生效日期', key: 'effectiveDate' },
+  { title: '复核周期', key: 'reviewCycle' }
+];
+
+const {
+  traceShow,
+  traceRows,
+  openTraces,
+  remove: removeObligation,
+  exportCsvAll,
+  exportWordAll
+} = useC02Depth<ComplianceObligation>({
+  entity: 'obligation',
+  label: '合规义务',
+  stateList: complianceState.obligations,
+  baseName: '合规义务库',
+  wordTitle: '合规义务清单（含映射链路）',
+  columns: EXPORT_COLUMNS,
+  fetchAll: async () => {
+    const page = await complianceApi.obligation.page({
+      sourceType: query.sourceType,
+      effectiveStatus: query.effectiveStatus,
+      keyword: query.keyword.trim() || undefined,
+      unmappedOnly: query.unmappedOnly || undefined,
+      pageNum: 1,
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
+    });
+    return page.rows || [];
+  },
+  reload: load
+});
+
+const checkedKeys = ref<Array<string | number>>([]);
+function onCheckChange(keys: Array<string | number>): void {
+  checkedKeys.value = keys;
+}
+function batchRemoveSelected(): void {
+  const keys = checkedKeys.value.map(String);
+  if (!keys.length) return;
+  batchRemoveRows({ list: complianceState.obligations, keys, entity: 'obligation', label: '合规义务', reload: load });
+  checkedKeys.value = [];
+}
+
+const modalShow = ref(false);
+const editingId = ref('');
+const obForm = reactive({
+  code: '',
+  sourceType: 'LAW' as ComplianceObligation['sourceType'],
+  sourceName: '',
+  articleNo: '',
+  title: '',
+  requirementText: '',
+  effectiveStatus: 'EFFECTIVE' as ComplianceObligation['effectiveStatus'],
+  issueDate: null as string | null,
+  effectiveDate: null as string | null,
+  ownerDept: '',
+  reviewCycle: '年度复核',
+  mapped: false,
+  stdName: '',
+  processName: '',
+  controlName: '',
+  riskName: ''
+});
+
+function resetObForm(): void {
+  Object.assign(obForm, {
+    code: '',
+    sourceType: 'LAW',
+    sourceName: '',
+    articleNo: '',
+    title: '',
+    requirementText: '',
+    effectiveStatus: 'EFFECTIVE',
+    issueDate: null,
+    effectiveDate: null,
+    ownerDept: '',
+    reviewCycle: '年度复核',
+    mapped: false,
+    stdName: '',
+    processName: '',
+    controlName: '',
+    riskName: ''
+  });
+}
+
+function openCreate(): void {
+  editingId.value = '';
+  resetObForm();
+  obForm.code = `OBL-NEW-${Date.now().toString(36).toUpperCase()}`;
+  modalShow.value = true;
+}
+
+function openEdit(o: ComplianceObligation): void {
+  editingId.value = o.id;
+  resetObForm();
+  Object.assign(obForm, {
+    code: o.code,
+    sourceType: o.sourceType,
+    sourceName: o.sourceName,
+    articleNo: o.articleNo,
+    title: o.title,
+    requirementText: o.requirementText,
+    effectiveStatus: o.effectiveStatus,
+    issueDate: o.issueDate || null,
+    effectiveDate: o.effectiveDate || null,
+    ownerDept: o.ownerDept,
+    reviewCycle: o.reviewCycle,
+    mapped: o.mapped,
+    stdName: o.chain?.stdName || '',
+    processName: o.chain?.processName || '',
+    controlName: o.chain?.controlName || '',
+    riskName: o.chain?.riskName || ''
+  });
+  modalShow.value = true;
+}
+
+function saveObligation(): void {
+  if (!obForm.code.trim()) {
+    toastError('请填写义务编号');
+    return;
+  }
+  if (!obForm.title.trim()) {
+    toastError('请填写条款标题');
+    return;
+  }
+  if (!obForm.sourceName.trim()) {
+    toastError('请填写来源法规 / 制度名称');
+    return;
+  }
+  if (!obForm.ownerDept.trim()) {
+    toastError('请填写责任部门');
+    return;
+  }
+  if (!obForm.requirementText.trim()) {
+    toastError('请填写条款要求');
+    return;
+  }
+  const id = editingId.value || genId('OBL');
+  const chain = obForm.mapped
+    ? {
+        obligationId: id,
+        obligationName: obForm.title.trim(),
+        stdName: obForm.stdName.trim() || null,
+        processName: obForm.processName.trim() || null,
+        controlName: obForm.controlName.trim() || null,
+        controlId: null,
+        riskName: obForm.riskName.trim() || null,
+        riskId: null
+      }
+    : null;
+  const row: ComplianceObligation = {
+    id,
+    code: obForm.code.trim(),
+    sourceType: obForm.sourceType,
+    sourceName: obForm.sourceName.trim(),
+    articleNo: obForm.articleNo.trim(),
+    title: obForm.title.trim(),
+    requirementText: obForm.requirementText.trim(),
+    effectiveStatus: obForm.effectiveStatus,
+    issueDate: obForm.issueDate || '',
+    effectiveDate: obForm.effectiveDate || '',
+    ownerDept: obForm.ownerDept.trim(),
+    reviewCycle: obForm.reviewCycle.trim(),
+    mapped: obForm.mapped,
+    chain
+  };
+  upsertRow(complianceState.obligations, row);
+  addTrace(
+    traceKey('obligation', id),
+    editingId.value ? '编辑合规义务' : '新增合规义务',
+    `${row.code} ${row.title}；映射状态：${row.mapped ? '已映射' : '未映射'}`
+  );
+  toastOk(editingId.value ? '义务条款已更新（演示内存态）' : '义务条款已新增（演示内存态）');
+  modalShow.value = false;
+  load();
+}
+
 const columns = [
+  { type: 'selection' as const },
   { title: '编号', key: 'code', width: 130, render: (o: ComplianceObligation) => h('span', { class: 'mono' }, o.code) },
   {
     title: '来源',
@@ -170,18 +383,34 @@ const columns = [
     title: '映射状态',
     key: 'mapped',
     width: 100,
+    // 义务二元判断独立走发丝线描边口径，保留「已映射/未映射」业务词，不与缺陷分级或风险色标共用
     render: (o: ComplianceObligation) =>
-      h(NTag, { size: 'small', bordered: false, type: o.mapped ? 'success' : 'error' }, () =>
-        o.mapped ? '已映射' : '未映射'
-      )
+      h(DefenseLineTag, {
+        kind: 'COMPLIANCE_JUDGEMENT',
+        code: o.mapped ? 'COMPLIANT' : 'NON_COMPLIANT',
+        text: o.mapped ? '已映射' : '未映射'
+      })
   },
   { title: '责任部门', key: 'ownerDept', width: 120, ellipsis: { tooltip: true } },
   {
     title: '操作',
     key: 'ops',
-    width: 80,
+    width: 220,
+    fixed: 'right' as const,
     render: (o: ComplianceObligation) =>
-      h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(o) }, () => '详情')
+      h('div', { class: 'row-ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(o) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(o) }, () => '编辑'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openTraces(o.id) }, () => '轨迹'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeObligation(o.id, o.code) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除义务条款「${o.code}」？仅影响演示内存数据，刷新恢复种子。`
+          }
+        )
+      ])
   }
 ];
 
@@ -193,6 +422,7 @@ onMounted(load);
     title="合规义务库"
     desc="外部法规与内部制度拆解出的合规义务条款；映射链路贯通义务 → 制度 → 流程 → 控制 → 风险，未映射义务纳入缺口整改"
   >
+    <PageAiAdvice page-key="compliance/obligation" />
     <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
     <template #actions>
       <AuditFilterBar>
@@ -224,6 +454,17 @@ onMounted(load);
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
+        <NButton size="small" type="primary" @click="openCreate">新增义务</NButton>
+        <NPopconfirm @positive-click="batchRemoveSelected">
+          <template #trigger>
+            <NButton size="small" type="error" ghost :disabled="checkedKeys.length === 0">
+              批量删除{{ checkedKeys.length ? `（已选 ${checkedKeys.length} 条）` : '' }}
+            </NButton>
+          </template>
+          仅删除选中的 {{ checkedKeys.length }} 条演示内存数据，刷新页面后恢复种子，确认删除？
+        </NPopconfirm>
+        <NButton size="small" @click="exportCsvAll">导出 CSV</NButton>
+        <NButton size="small" @click="exportWordAll">导出 Word</NButton>
       </AuditFilterBar>
     </template>
     <div v-if="err" class="err">加载失败：{{ err }}</div>
@@ -260,9 +501,15 @@ onMounted(load);
           size="small"
           :pagination="false"
           :row-key="(r: ComplianceObligation) => r.id"
+          :checked-row-keys="checkedKeys"
+          @update:checked-row-keys="onCheckChange"
         >
           <template #empty>
-            <NEmpty description="暂无符合条件的义务条款" size="small" />
+            <NEmpty description="暂无符合条件的义务条款，可新增外部法规/内部制度拆解条款" size="small">
+              <template #extra>
+                <NButton size="small" type="primary" @click="openCreate">新增义务</NButton>
+              </template>
+            </NEmpty>
           </template>
         </NDataTable>
 
@@ -355,11 +602,110 @@ onMounted(load);
         <NEmpty v-else description="该义务尚未映射到制度 / 流程 / 控制 / 风险，纳入覆盖缺口整改清单。" size="small" />
 
         <div class="d-actions">
+          <NButton
+            size="small"
+            type="primary"
+            @click="
+              detail.show = false;
+              openEdit(detail.data!);
+            "
+          >
+            编辑条款
+          </NButton>
+          <NButton size="small" @click="openTraces(detail.data!.id)">操作轨迹</NButton>
+          <NPopconfirm
+            @positive-click="
+              removeObligation(detail.data!.id, detail.data!.code);
+              detail.show = false;
+            "
+          >
+            <template #trigger>
+              <NButton size="small" type="error">删除</NButton>
+            </template>
+            确认删除该义务条款？仅影响演示内存数据，刷新恢复种子。
+          </NPopconfirm>
           <NButton size="small" @click="gotoControl">查看控制清单</NButton>
           <NButton size="small" @click="gotoRisk">查看风险清单</NButton>
         </div>
       </NDrawerContent>
     </NDrawer>
+
+    <!-- 新增 / 编辑义务 -->
+    <NModal
+      v-model:show="modalShow"
+      preset="card"
+      :title="editingId ? '编辑合规义务' : '新增合规义务'"
+      style="width: 760px"
+      :mask-closable="false"
+    >
+      <NForm label-placement="left" label-width="104px" size="small">
+        <div class="form-grid">
+          <NFormItem label="义务编号" required>
+            <NInput v-model:value="obForm.code" />
+          </NFormItem>
+          <NFormItem label="来源类型" required>
+            <NSelect v-model:value="obForm.sourceType" :options="SOURCE_OPTIONS" />
+          </NFormItem>
+          <NFormItem label="来源名称" required>
+            <NInput v-model:value="obForm.sourceName" placeholder="法规 / 监管规定 / 制度名称" />
+          </NFormItem>
+          <NFormItem label="条款编号">
+            <NInput v-model:value="obForm.articleNo" placeholder="如 第十七条" />
+          </NFormItem>
+          <NFormItem label="条款标题" required>
+            <NInput v-model:value="obForm.title" />
+          </NFormItem>
+          <NFormItem label="责任部门" required>
+            <NInput v-model:value="obForm.ownerDept" />
+          </NFormItem>
+          <NFormItem label="发布日期">
+            <NDatePicker
+              v-model:formatted-value="obForm.issueDate"
+              type="date"
+              value-format="yyyy-MM-dd"
+              style="width: 100%"
+            />
+          </NFormItem>
+          <NFormItem label="生效日期">
+            <NDatePicker
+              v-model:formatted-value="obForm.effectiveDate"
+              type="date"
+              value-format="yyyy-MM-dd"
+              style="width: 100%"
+            />
+          </NFormItem>
+          <NFormItem label="效力状态">
+            <NSelect v-model:value="obForm.effectiveStatus" :options="EFFECTIVE_OPTIONS" />
+          </NFormItem>
+          <NFormItem label="复核周期">
+            <NInput v-model:value="obForm.reviewCycle" placeholder="如 年度复核" />
+          </NFormItem>
+        </div>
+        <NFormItem label="条款要求" required>
+          <NInput v-model:value="obForm.requirementText" type="textarea" :rows="3" />
+        </NFormItem>
+        <NFormItem label="已映射链路">
+          <NSwitch v-model:value="obForm.mapped">
+            <template #checked>已映射</template>
+            <template #unchecked>未映射</template>
+          </NSwitch>
+        </NFormItem>
+        <template v-if="obForm.mapped">
+          <div class="form-grid">
+            <NFormItem label="制度名称"><NInput v-model:value="obForm.stdName" /></NFormItem>
+            <NFormItem label="流程名称"><NInput v-model:value="obForm.processName" /></NFormItem>
+            <NFormItem label="控制名称"><NInput v-model:value="obForm.controlName" /></NFormItem>
+            <NFormItem label="风险名称"><NInput v-model:value="obForm.riskName" /></NFormItem>
+          </div>
+        </template>
+      </NForm>
+      <template #footer>
+        <NButton @click="modalShow = false">取消</NButton>
+        <NButton type="primary" @click="saveObligation">保存</NButton>
+      </template>
+    </NModal>
+
+    <TraceDrawer v-model:show="traceShow" :traces="traceRows" title="合规义务操作轨迹" />
   </AuditPage>
 </template>
 
@@ -409,14 +755,6 @@ onMounted(load);
   align-items: center;
   gap: 12px;
   margin-bottom: 12px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -562,5 +900,17 @@ onMounted(load);
   margin-top: 16px;
   padding-top: 12px;
   border-top: 1px solid var(--pv-border-soft);
+  flex-wrap: wrap;
+}
+.row-ops {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 12px;
 }
 </style>

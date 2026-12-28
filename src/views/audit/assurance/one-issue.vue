@@ -4,11 +4,27 @@
 // 状态流转（整改中 / 待验证 / 已销号）；详情抽屉含整改记录与关联问题；新增问题。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NInputNumber, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import { assuranceOpsApi } from '../api/assurance-ops-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { IssueSeverity, IssueSource, IssueStatus, OneIssue } from '../demo/ext/assurance-ops';
+import { exportTableCsv, fileStamp, requireFields } from '../demo/ext/depth-C10';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditAssuranceOneIssue' });
@@ -39,6 +55,7 @@ const loading = ref(false);
 const err = ref('');
 const rows = ref<OneIssue[]>([]);
 const total = ref(0);
+const exporting = ref(false);
 
 const query = reactive({
   source: null as string | null,
@@ -132,6 +149,7 @@ async function changeStatus(item: OneIssue, status: IssueStatus): Promise<void> 
 const modal = reactive({
   show: false,
   saving: false,
+  editingId: '',
   form: {
     title: '',
     source: 'AUDIT' as IssueSource,
@@ -146,42 +164,59 @@ const modal = reactive({
   }
 });
 
-function openCreate(): void {
-  modal.form = {
+function emptyForm() {
+  return {
     title: '',
-    source: 'AUDIT',
+    source: 'AUDIT' as IssueSource,
     unit: '',
     category: '',
-    severity: 'NORMAL',
+    severity: 'NORMAL' as IssueSeverity,
     amount: 0,
     owner: '',
     dept: '',
     deadline: '',
     facts: ''
   };
+}
+
+function openCreate(): void {
+  modal.editingId = '';
+  modal.form = emptyForm();
+  modal.show = true;
+}
+
+function openEdit(item: OneIssue): void {
+  if (item.status === 'CLOSED') {
+    toastError('已销号问题为只读台账，不可编辑');
+    return;
+  }
+  modal.editingId = item.id;
+  modal.form = {
+    title: item.title,
+    source: item.source,
+    unit: item.unit,
+    category: item.category,
+    severity: item.severity,
+    amount: item.amount,
+    owner: item.owner,
+    dept: item.dept,
+    deadline: item.deadline,
+    facts: item.facts
+  };
   modal.show = true;
 }
 
 async function submit(): Promise<void> {
   const f = modal.form;
-  if (!f.title.trim()) {
-    toastError('请填写问题标题');
-    return;
-  }
-  if (!f.unit.trim()) {
-    toastError('请填写责任单位');
-    return;
-  }
-  if (!f.category.trim()) {
-    toastError('请填写问题类别');
-    return;
-  }
-  if (!f.dept.trim()) {
-    toastError('请填写责任部门');
-    return;
-  }
-  if (!f.owner.trim()) {
-    toastError('请填写责任人');
+  const errMsg = requireFields([
+    { label: '问题标题', value: f.title },
+    { label: '责任单位', value: f.unit },
+    { label: '问题类别', value: f.category },
+    { label: '责任部门', value: f.dept },
+    { label: '责任人', value: f.owner }
+  ]);
+  if (errMsg) {
+    toastError(errMsg);
     return;
   }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(f.deadline)) {
@@ -190,7 +225,7 @@ async function submit(): Promise<void> {
   }
   modal.saving = true;
   try {
-    await assuranceOpsApi.issue.create({
+    const cmd = {
       title: f.title,
       source: f.source,
       unit: f.unit,
@@ -201,14 +236,128 @@ async function submit(): Promise<void> {
       dept: f.dept,
       deadline: f.deadline,
       facts: f.facts
-    });
-    toastOk('问题已登记入一本账');
+    };
+    if (modal.editingId) {
+      await assuranceOpsApi.issue.update(modal.editingId, cmd);
+      toastOk('问题已更新');
+    } else {
+      await assuranceOpsApi.issue.create(cmd);
+      toastOk('问题已登记入一本账');
+    }
     modal.show = false;
     await load();
+    if (detail.item && detail.item.id === modal.editingId) await openDetail(detail.item.id);
   } catch (e) {
     toastError(e);
   } finally {
     modal.saving = false;
+  }
+}
+
+async function removeIssue(item: OneIssue): Promise<void> {
+  try {
+    await assuranceOpsApi.issue.remove(item.id);
+    toastOk(`问题 ${item.code} 已删除`);
+    if (detail.item?.id === item.id) detail.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function exportCsv(): Promise<void> {
+  exporting.value = true;
+  try {
+    const page = await assuranceOpsApi.issue.page({
+      source: query.source,
+      status: query.status,
+      severity: query.severity,
+      keyword: query.keyword.trim(),
+      pageNum: 1,
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
+    });
+    if (!page.rows.length) {
+      toastError('当前筛选结果为空，无可导出数据');
+      return;
+    }
+    exportTableCsv(
+      `问题一本账-${fileStamp()}.csv`,
+      [
+        { title: '编号', key: 'code' },
+        { title: '问题标题', key: 'title' },
+        { title: '来源', render: (r: OneIssue) => SOURCE_MAP[r.source] },
+        { title: '严重度', render: (r: OneIssue) => SEVERITY_MAP[r.severity] },
+        { title: '责任单位', key: 'unit' },
+        { title: '类别', key: 'category' },
+        { title: '责任部门', key: 'dept' },
+        { title: '责任人', key: 'owner' },
+        { title: '涉及金额(万元)', key: 'amount' },
+        { title: '截止日', key: 'deadline' },
+        { title: '状态', render: (r: OneIssue) => STATUS_MAP[r.status] },
+        { title: '进度(%)', key: 'progress' },
+        { title: '关联问题', render: (r: OneIssue) => r.relatedIssues.join('、') },
+        { title: '问题事实', key: 'facts' }
+      ],
+      page.rows
+    );
+    toastOk(`已按当前筛选导出 ${page.rows.length} 条问题（CSV）`);
+  } catch (e) {
+    toastError(e, '导出失败');
+  } finally {
+    exporting.value = false;
+  }
+}
+
+// ---------------- 整改记录 / 关联问题维护 ----------------
+
+const subModal = reactive({
+  show: false,
+  saving: false,
+  kind: 'timeline' as 'timeline' | 'related',
+  id: '',
+  text: '',
+  operator: ''
+});
+
+function openSub(kind: 'timeline' | 'related', item: OneIssue): void {
+  subModal.kind = kind;
+  subModal.id = item.id;
+  subModal.text = '';
+  subModal.operator = item.owner;
+  subModal.show = true;
+}
+
+async function submitSub(): Promise<void> {
+  if (!subModal.text.trim()) {
+    toastError(subModal.kind === 'timeline' ? '请填写整改/跟进记录' : '请填写关联问题编号');
+    return;
+  }
+  subModal.saving = true;
+  try {
+    if (subModal.kind === 'timeline') {
+      await assuranceOpsApi.issue.timelineAdd(subModal.id, subModal.text.trim(), subModal.operator.trim());
+      toastOk('整改记录已追加');
+    } else {
+      await assuranceOpsApi.issue.relatedAdd(subModal.id, subModal.text.trim());
+      toastOk('关联问题已建立');
+    }
+    subModal.show = false;
+    await openDetail(subModal.id);
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    subModal.saving = false;
+  }
+}
+
+async function removeRelated(item: OneIssue, code: string): Promise<void> {
+  try {
+    await assuranceOpsApi.issue.relatedRemove(item.id, code);
+    toastOk('关联已解除');
+    await openDetail(item.id);
+  } catch (e) {
+    toastError(e);
   }
 }
 
@@ -248,10 +397,13 @@ const issueColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 180,
+    width: 250,
     render: (r: OneIssue) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r.id) }, () => '详情'),
+        r.status !== 'CLOSED'
+          ? h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑')
+          : null,
         r.status === 'FIXING'
           ? h(
               NPopconfirm,
@@ -271,6 +423,16 @@ const issueColumns = [
                 default: () => '确认验证通过并对该问题销号？销号后状态不可回退。'
               }
             )
+          : null,
+        r.status !== 'CLOSED'
+          ? h(
+              NPopconfirm,
+              { onPositiveClick: () => removeIssue(r) },
+              {
+                trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+                default: () => `确认删除问题 ${r.code}？仅作用于演示内存态。`
+              }
+            )
           : null
       ])
   }
@@ -279,6 +441,7 @@ const issueColumns = [
 
 <template>
   <AuditPage title="问题一本账" desc="全口径问题统一编号与跟踪：来源、严重度、整改状态与关联记录，跨模块互链">
+    <PageAiAdvice page-key="assurance/one-issue" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -321,6 +484,7 @@ const issueColumns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" :loading="exporting" @click="exportCsv">导出 CSV</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增问题</NButton>
     </template>
 
@@ -338,7 +502,9 @@ const issueColumns = [
           :row-key="r => r.id"
         >
           <template #empty>
-            <NEmpty description="暂无问题记录" size="small" />
+            <NEmpty description="暂无问题记录，可登记审计/外部/巡视等来源问题" size="small">
+              <NButton size="small" type="primary" @click="openCreate">新增问题</NButton>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -384,30 +550,121 @@ const issueColumns = [
           <p>{{ detail.item.facts }}</p>
         </div>
         <div class="d-block">
-          <label>整改记录（{{ detail.item.timeline.length }}）</label>
+          <div class="block-head">
+            <label>整改记录（{{ detail.item.timeline.length }}）</label>
+            <NButton size="tiny" type="primary" ghost @click="openSub('timeline', detail.item!)">追加记录</NButton>
+          </div>
           <div v-if="detail.item.timeline.length" class="timeline">
-            <div v-for="t in detail.item.timeline" :key="t.date" class="tl-row">
+            <div v-for="(t, i) in detail.item.timeline" :key="`${t.date}-${i}`" class="tl-row">
               <span class="mono">{{ t.date }}</span>
-              <span>{{ t.action }}</span>
+              <span class="flex-1">{{ t.action }}</span>
               <span class="sub-text">（{{ t.operator }}）</span>
             </div>
           </div>
-          <NEmpty v-else description="暂无整改记录" size="small" />
+          <NEmpty v-else description="暂无整改记录，可追加" size="small" />
         </div>
         <div class="d-block">
-          <label>关联问题</label>
-          <div v-if="detail.item.relatedIssues.length" class="rel-chips">
-            <button v-for="r in detail.item.relatedIssues" :key="r" class="link" @click="goIssue(r)">{{ r }}</button>
+          <div class="block-head">
+            <label>关联问题（{{ detail.item.relatedIssues.length }}）</label>
+            <NButton size="tiny" type="primary" ghost @click="openSub('related', detail.item!)">关联问题</NButton>
           </div>
-          <div v-else><NEmpty description="暂无关联问题" size="small" /></div>
+          <div v-if="detail.item.relatedIssues.length" class="rel-chips">
+            <span v-for="r in detail.item.relatedIssues" :key="r" class="rel-chip">
+              <button class="link" @click="goIssue(r)">{{ r }}</button>
+              <NPopconfirm @positive-click="removeRelated(detail.item!, r)">
+                <template #trigger>
+                  <NButton size="tiny" text type="error">解除</NButton>
+                </template>
+                确认解除与 {{ r }} 的关联？
+              </NPopconfirm>
+            </span>
+          </div>
+          <div v-else><NEmpty description="暂无关联问题，可建立跨台账互链" size="small" /></div>
           <div class="rel-link">
             <NButton text type="primary" size="tiny" @click="goIssue(detail.item.code)">进入问题详情模块</NButton>
           </div>
         </div>
+
+        <template #footer>
+          <div class="drawer-foot">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton v-if="detail.item.status !== 'CLOSED'" size="small" type="primary" @click="openEdit(detail.item!)">
+              编辑
+            </NButton>
+            <NButton size="small" type="info" @click="openSub('timeline', detail.item!)">追加整改记录</NButton>
+            <NPopconfirm
+              v-if="detail.item.status === 'FIXING'"
+              @positive-click="changeStatus(detail.item!, 'TO_VERIFY')"
+            >
+              <template #trigger>
+                <NButton size="small" type="warning">提交验证</NButton>
+              </template>
+              确认整改完成并提交验证？
+            </NPopconfirm>
+            <NPopconfirm
+              v-if="detail.item.status === 'TO_VERIFY'"
+              @positive-click="changeStatus(detail.item!, 'CLOSED')"
+            >
+              <template #trigger>
+                <NButton size="small" type="success">销号</NButton>
+              </template>
+              确认验证通过并销号？销号后不可回退。
+            </NPopconfirm>
+            <NPopconfirm
+              v-if="detail.item.status !== 'CLOSED'"
+              :positive-button-props="{ type: 'error' }"
+              @positive-click="removeIssue(detail.item!)"
+            >
+              <template #trigger>
+                <NButton size="small" type="error" ghost>删除</NButton>
+              </template>
+              确认删除该问题？仅作用于演示内存态。
+            </NPopconfirm>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
 
-    <NModal v-model:show="modal.show" preset="card" title="新增问题登记" style="width: 640px">
+    <NModal
+      v-model:show="subModal.show"
+      preset="card"
+      :title="subModal.kind === 'timeline' ? '追加整改/跟进记录' : '关联问题编号'"
+      style="width: 480px"
+    >
+      <div class="form-grid">
+        <div v-if="subModal.kind === 'timeline'" class="f-row span2">
+          <label>
+            记录内容
+            <i>*</i>
+          </label>
+          <NInput v-model:value="subModal.text" type="textarea" size="small" :rows="3" maxlength="300" />
+        </div>
+        <div v-else class="f-row span2">
+          <label>
+            问题编号
+            <i>*</i>
+          </label>
+          <NInput v-model:value="subModal.text" size="small" placeholder="如 ISS-2026-03" />
+        </div>
+        <div v-if="subModal.kind === 'timeline'" class="f-row span2">
+          <label>操作人</label>
+          <NInput v-model:value="subModal.operator" size="small" maxlength="30" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="subModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="subModal.saving" @click="submitSub">保存</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <NModal
+      v-model:show="modal.show"
+      preset="card"
+      :title="modal.editingId ? '编辑问题登记' : '新增问题登记'"
+      style="width: 640px"
+    >
       <div class="form-grid">
         <div class="f-row span2">
           <label>
@@ -434,35 +691,46 @@ const issueColumns = [
         </div>
         <div class="f-row">
           <label>
-            责任单位<i>*</i>
+            责任单位
+            <i>*</i>
           </label>
           <NInput v-model:value="modal.form.unit" size="small" />
         </div>
         <div class="f-row">
           <label>
-            问题类别<i>*</i>
+            问题类别
+            <i>*</i>
           </label>
           <NInput v-model:value="modal.form.category" size="small" placeholder="如：资金管理 / 采购招标" />
         </div>
         <div class="f-row">
           <label>
-            责任部门<i>*</i>
+            责任部门
+            <i>*</i>
           </label>
           <NInput v-model:value="modal.form.dept" size="small" />
         </div>
         <div class="f-row">
           <label>
-            责任人<i>*</i>
+            责任人
+            <i>*</i>
           </label>
           <NInput v-model:value="modal.form.owner" size="small" />
         </div>
         <div class="f-row">
           <label>涉及金额（万元）</label>
-          <NInputNumber v-model:value="modal.form.amount" size="small" :min="0" :show-button="false" style="width: 100%" />
+          <NInputNumber
+            v-model:value="modal.form.amount"
+            size="small"
+            :min="0"
+            :show-button="false"
+            style="width: 100%"
+          />
         </div>
         <div class="f-row">
           <label>
-            整改截止<i>*</i>
+            整改截止
+            <i>*</i>
           </label>
           <input v-model="modal.form.deadline" type="date" class="date-native" />
         </div>
@@ -494,14 +762,6 @@ const issueColumns = [
   border-radius: var(--pv-radius);
   padding: 16px 20px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -710,5 +970,36 @@ const issueColumns = [
   display: flex;
   justify-content: flex-end;
   gap: 12px;
+}
+.block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.block-head label {
+  margin-bottom: 0;
+}
+.flex-1 {
+  flex: 1;
+  min-width: 0;
+}
+.drawer-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.rel-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius-sm);
+  background: var(--pv-fill);
+  font-size: 12px;
 }
 </style>

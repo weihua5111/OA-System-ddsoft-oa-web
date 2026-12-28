@@ -10,6 +10,7 @@ import {
   NEmpty,
   NInput,
   NModal,
+  NPopconfirm,
   NSelect,
   NSpin,
   NSwitch,
@@ -19,13 +20,25 @@ import {
 } from 'naive-ui';
 import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import '../demo/ext/depth-advice-C02';
 import PanelCard from '../components/PanelCard.vue';
 import LightTag from '../components/LightTag.vue';
 import HeatmapMatrix from '../components/HeatmapMatrix.vue';
 import { cm2CoreApi } from '../api/cm2-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { cm2State } from '../demo/ext/cm2-core';
 import type { CompDomain, CompRisk, Obligation, RiskLevel } from '../demo/ext/cm2-core';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
+import {
+  DepthEditModal,
+  type DepthField,
+  TraceDrawer,
+  addTrace,
+  genId,
+  traceKey,
+  useC02Depth
+} from '../demo/ext/depth-C02';
 
 defineOptions({ name: 'Cm2Risk' });
 
@@ -139,13 +152,18 @@ async function saveObligation(): Promise<void> {
     return;
   }
   try {
-    await cm2CoreApi.obligation.save({
+    const savedId = await cm2CoreApi.obligation.save({
       id: oDrawer.editing?.id,
       ...oDrawer.form,
       name: oDrawer.form.name.trim(),
       country: oDrawer.form.country.trim(),
       regulator: oDrawer.form.regulator.trim()
     });
+    addTrace(
+      traceKey('cm2-obligation', savedId || oDrawer.editing?.id || 'NEW'),
+      oDrawer.editing ? '编辑合规义务' : '新增合规义务',
+      oDrawer.form.name.trim()
+    );
     toastOk('义务已保存');
     oDrawer.show = false;
     await loadObligations();
@@ -235,6 +253,11 @@ async function saveRisk(): Promise<void> {
       suggestion: rDrawer.suggestion.trim(),
       measure: rDrawer.measure.trim()
     });
+    addTrace(
+      traceKey('cm2-risk', rDrawer.item.id),
+      '风险复评',
+      `${rDrawer.item.name} 定级 ${levelOf(rDrawer.likelihood, rDrawer.impact)}（${rDrawer.likelihood}×${rDrawer.impact}）`
+    );
     toastOk('风险评估已更新并留痕');
     rDrawer.show = false;
     await loadRisks();
@@ -378,6 +401,91 @@ function obligationStatusTone(status: Obligation['status']): 'green' | 'yellow' 
   return 'neutral';
 }
 
+// ---------------- C02 深度：删除 / 轨迹 / 风险新增 ----------------
+
+const obligationDepth = useC02Depth<Obligation>({
+  entity: 'cm2-obligation',
+  label: '合规义务',
+  stateList: cm2State.obligations,
+  baseName: '合规义务库',
+  wordTitle: '合规义务库',
+  columns: [
+    { title: '义务名称', key: 'name' },
+    { title: '来源', key: 'source' },
+    { title: '监管机构', key: 'regulator' },
+    { title: '国别', key: 'country' },
+    { title: '领域', key: 'domain' },
+    { title: '效力', key: 'status' }
+  ],
+  reload: loadObligations
+});
+
+const riskDepth = useC02Depth<CompRisk>({
+  entity: 'cm2-risk',
+  label: '合规风险',
+  stateList: cm2State.risks,
+  baseName: '合规风险清单',
+  wordTitle: '合规风险清单',
+  columns: [
+    { title: '风险名称', key: 'name' },
+    { title: '义务依据', key: 'obligationRef' },
+    { title: '等级', key: 'level' },
+    { title: '可能性', key: 'likelihood' },
+    { title: '影响', key: 'impact' },
+    { title: '责任部门', key: 'owner' },
+    { title: '状态', key: 'status' }
+  ],
+  reload: loadRisks
+});
+
+const riskCreateFields: DepthField[] = [
+  { key: 'name', label: '风险名称', required: true, full: true },
+  { key: 'obligationRef', label: '义务依据', required: true },
+  { key: 'owner', label: '责任部门', required: true },
+  { key: 'source', label: '风险来源' },
+  { key: 'likelihood', label: '可能性(1-5)', type: 'number', min: 1, max: 5, required: true },
+  { key: 'impact', label: '影响(1-5)', type: 'number', min: 1, max: 5, required: true },
+  {
+    key: 'status',
+    label: '处置状态',
+    type: 'select',
+    options: [
+      { label: '评估中', value: '评估中' },
+      { label: '监控中', value: '监控中' },
+      { label: '已处置', value: '已处置' }
+    ]
+  },
+  { key: 'loss', label: '可能损失' },
+  { key: 'cause', label: '原因机制', type: 'textarea', full: true },
+  { key: 'suggestion', label: '处置建议', type: 'textarea', full: true },
+  { key: 'measure', label: '应对措施', type: 'textarea', full: true }
+];
+
+function saveRiskCreate(form: Record<string, unknown>): void {
+  const likelihood = Number(form.likelihood) || 3;
+  const impact = Number(form.impact) || 3;
+  const row: CompRisk = {
+    id: genId('CM2-RISK'),
+    name: String(form.name || ''),
+    obligationRef: String(form.obligationRef || ''),
+    cause: String(form.cause || ''),
+    source: String(form.source || '合规评估'),
+    likelihood,
+    impact,
+    level: levelOf(likelihood, impact),
+    loss: String(form.loss || '待评估'),
+    suggestion: String(form.suggestion || ''),
+    measure: String(form.measure || ''),
+    owner: String(form.owner || '合规管理部'),
+    status: (form.status as CompRisk['status']) || '评估中'
+  };
+  cm2State.risks.unshift(row);
+  addTrace(traceKey('cm2-risk', row.id), '新增合规风险', `${row.name}（${row.level}）`);
+  toastOk('风险已登记（演示内存态），可在列表中继续评估');
+  riskDepth.modalShow.value = false;
+  loadRisks();
+}
+
 const obligationColumns = [
   {
     title: '义务',
@@ -409,9 +517,25 @@ const obligationColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 80,
+    width: 190,
+    fixed: 'right' as const,
     render: (o: Obligation) =>
-      h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openObligationEdit(o) }, () => '编辑')
+      h('div', { class: 'ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openObligationEdit(o) }, () => '编辑'),
+        h(
+          NButton,
+          { text: true, type: 'primary', size: 'tiny', onClick: () => obligationDepth.openTraces(o.id) },
+          () => '轨迹'
+        ),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => obligationDepth.remove(o.id, o.name) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除义务「${o.name}」？仅影响演示内存数据。`
+          }
+        )
+      ])
   }
 ];
 
@@ -439,15 +563,32 @@ const riskColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 80,
+    width: 190,
+    fixed: 'right' as const,
     render: (r: CompRisk) =>
-      h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openRisk(r) }, () => '评估')
+      h('div', { class: 'ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openRisk(r) }, () => '评估'),
+        h(
+          NButton,
+          { text: true, type: 'primary', size: 'tiny', onClick: () => riskDepth.openTraces(r.id) },
+          () => '轨迹'
+        ),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => riskDepth.remove(r.id, r.name) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除风险「${r.name}」？仅影响演示内存数据。`
+          }
+        )
+      ])
   }
 ];
 </script>
 
 <template>
   <AuditPage title="合规义务与风险评估" desc="合规义务库维护、合规风险评估与评估报告生成">
+    <PageAiAdvice page-key="cm2/risk" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar v-if="activeTab === 'obligation'">
@@ -513,7 +654,11 @@ const riskColumns = [
               :row-key="(o: Obligation) => o.id"
             >
               <template #empty>
-                <NEmpty description="暂无符合条件的义务" size="small" />
+                <NEmpty description="暂无符合条件的义务，可新增合规义务并维护关联控制" size="small">
+                  <template #extra>
+                    <NButton size="small" type="primary" @click="openObligationEdit()">新增义务</NButton>
+                  </template>
+                </NEmpty>
               </template>
             </NDataTable>
           </PanelCard>
@@ -540,7 +685,10 @@ const riskColumns = [
               </div>
             </PanelCard>
             <PanelCard title="风险清单" :extra="`${riskFiltered.length} 项`">
-              <template #extra><NButton size="small" @click="openReport">生成评估报告</NButton></template>
+              <template #extra>
+                <NButton size="small" type="primary" @click="riskDepth.openCreate">新增风险</NButton>
+                <NButton size="small" @click="openReport">生成评估报告</NButton>
+              </template>
               <NDataTable
                 class="dt"
                 :columns="riskColumns"
@@ -551,7 +699,11 @@ const riskColumns = [
                 :row-key="(r: CompRisk) => r.id"
               >
                 <template #empty>
-                  <NEmpty description="该格暂无风险" size="small" />
+                  <NEmpty description="该格暂无风险，可新增风险并开展评估" size="small">
+                    <template #extra>
+                      <NButton size="small" type="primary" @click="riskDepth.openCreate">新增风险</NButton>
+                    </template>
+                  </NEmpty>
                 </template>
               </NDataTable>
             </PanelCard>
@@ -617,6 +769,21 @@ const riskColumns = [
         </div>
         <template #footer>
           <div class="m-foot">
+            <NPopconfirm
+              v-if="oDrawer.editing"
+              @positive-click="
+                obligationDepth.remove(oDrawer.editing.id, oDrawer.editing.name);
+                oDrawer.show = false;
+              "
+            >
+              <template #trigger>
+                <NButton size="small" type="error">删除</NButton>
+              </template>
+              确认删除该义务？仅影响演示内存数据。
+            </NPopconfirm>
+            <NButton v-if="oDrawer.editing" size="small" @click="obligationDepth.openTraces(oDrawer.editing.id)">
+              操作轨迹
+            </NButton>
             <NButton size="small" @click="oDrawer.show = false">取消</NButton>
             <NButton size="small" type="primary" @click="saveObligation">保存</NButton>
           </div>
@@ -659,12 +826,41 @@ const riskColumns = [
         </div>
         <template #footer>
           <div class="m-foot">
+            <NPopconfirm
+              @positive-click="
+                riskDepth.remove(rDrawer.item.id, rDrawer.item.name);
+                rDrawer.show = false;
+              "
+            >
+              <template #trigger>
+                <NButton size="small" type="error">删除风险</NButton>
+              </template>
+              确认删除该风险？仅影响演示内存数据。
+            </NPopconfirm>
+            <NButton size="small" @click="riskDepth.openTraces(rDrawer.item.id)">操作轨迹</NButton>
             <NButton size="small" @click="rDrawer.show = false">取消</NButton>
             <NButton size="small" type="primary" @click="saveRisk">保存评估</NButton>
           </div>
         </template>
       </NDrawerContent>
     </NDrawer>
+
+    <DepthEditModal
+      v-model:show="riskDepth.modalShow.value"
+      title="新增合规风险"
+      :fields="riskCreateFields"
+      @save="saveRiskCreate"
+    />
+    <TraceDrawer
+      v-model:show="obligationDepth.traceShow.value"
+      :traces="obligationDepth.traceRows.value"
+      title="合规义务操作轨迹"
+    />
+    <TraceDrawer
+      v-model:show="riskDepth.traceShow.value"
+      :traces="riskDepth.traceRows.value"
+      title="合规风险操作轨迹"
+    />
 
     <!-- 评估报告预览 -->
     <NModal v-model:show="reportShow" preset="card" :style="{ width: '640px' }" title="合规风险评估报告（预览）">
@@ -686,6 +882,13 @@ const riskColumns = [
 </template>
 
 <style scoped>
+.ops {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
 .filters {
   display: flex;
   flex-wrap: wrap;
@@ -699,14 +902,6 @@ const riskColumns = [
   gap: 6px;
   font-size: 12px;
   color: var(--pv-text-2);
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

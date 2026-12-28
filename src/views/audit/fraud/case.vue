@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // 20261225-chenweihua：FE-W07-02 舞弊案例警示教育。
 // 案例卡片/表格（行业/年份/密级 + 关键词筛选），详情抽屉展示案情、手法、处理结果与警示要点；
-// 在线学习进度与考试入口为模拟操作。数据出口：fraudCoreApi.case。
+// 在线学习进度与考试入口为前端演示交互，不写后端。数据出口：fraudCoreApi.case。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import {
   NButton,
@@ -10,17 +10,23 @@ import {
   NDrawerContent,
   NEmpty,
   NInput,
+  NInputNumber,
   NModal,
+  NPopconfirm,
   NRadio,
   NRadioGroup,
   NSelect,
   NTag
 } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { fraudCoreApi } from '../api/fraud-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import type { CaseSecrecy, FraudCase } from '../demo/ext/fraud-core';
+import { downloadCsv, fileStamp, removeSelectedRows } from '../demo/ext/depth-C07';
+import type { CaseCreateCmd, CaseSecrecy, FraudCase } from '../demo/ext/fraud-core';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'FraudCase' });
@@ -139,6 +145,219 @@ async function learn(row: FraudCase): Promise<void> {
   } catch (e) {
     toastError(e);
   }
+}
+
+// ---------------- C07：案例新增 / 编辑 / 删除 / 导出 ----------------
+
+const caseModal = reactive({
+  show: false,
+  saving: false,
+  editingId: null as string | null,
+  form: {
+    title: '',
+    industry: '',
+    year: new Date().getFullYear(),
+    secrecy: 'INTERNAL' as CaseSecrecy,
+    summary: '',
+    modus: '',
+    result: '',
+    lesson: ''
+  }
+});
+
+function resetCaseForm(): void {
+  caseModal.form = {
+    title: '',
+    industry: '',
+    year: new Date().getFullYear(),
+    secrecy: 'INTERNAL',
+    summary: '',
+    modus: '',
+    result: '',
+    lesson: ''
+  };
+}
+
+function openCreateCase(): void {
+  caseModal.editingId = null;
+  resetCaseForm();
+  caseModal.show = true;
+}
+
+function openEditCase(c: FraudCase): void {
+  caseModal.editingId = c.id;
+  caseModal.form = {
+    title: c.title,
+    industry: c.industry,
+    year: c.year,
+    secrecy: c.secrecy,
+    summary: c.summary,
+    modus: c.modus,
+    result: c.result,
+    lesson: c.lesson
+  };
+  caseModal.show = true;
+}
+
+async function submitCase(): Promise<void> {
+  const f = caseModal.form;
+  if (!f.title.trim()) {
+    toastError('请填写案例标题');
+    return;
+  }
+  if (!f.summary.trim()) {
+    toastError('请填写案情摘要');
+    return;
+  }
+  if (!f.industry.trim()) {
+    toastError('请填写行业领域');
+    return;
+  }
+  if (!f.year || f.year < 2000 || f.year > 2100) {
+    toastError('年份须在 2000-2100 之间');
+    return;
+  }
+  const cmd: CaseCreateCmd = {
+    title: f.title.trim(),
+    industry: f.industry.trim(),
+    year: Number(f.year),
+    secrecy: f.secrecy,
+    summary: f.summary.trim(),
+    modus: f.modus.trim(),
+    result: f.result.trim(),
+    lesson: f.lesson.trim()
+  };
+  caseModal.saving = true;
+  try {
+    if (caseModal.editingId) {
+      await fraudCoreApi.case.update(caseModal.editingId, cmd);
+      toastOk('案例已更新');
+    } else {
+      await fraudCoreApi.case.create(cmd);
+      toastOk('案例已登记');
+    }
+    caseModal.show = false;
+    await Promise.all([load(), loadStats(), loadIndustries()]);
+    if (detail.item && detail.item.id === caseModal.editingId) {
+      detail.item = await fraudCoreApi.case.detail(detail.item.id);
+    }
+  } catch (e) {
+    toastError(e);
+  } finally {
+    caseModal.saving = false;
+  }
+}
+
+async function loadIndustries(): Promise<void> {
+  industries.value = await fraudCoreApi.case.industries();
+}
+
+async function removeDetailCase(): Promise<void> {
+  if (detail.item) await removeCase(detail.item);
+}
+
+async function removeCase(c: FraudCase): Promise<void> {
+  try {
+    await fraudCoreApi.case.remove(c.id);
+    toastOk('案例已删除（演示内存态，刷新后复位）');
+    if (detail.item?.id === c.id) detail.show = false;
+    await Promise.all([load(), loadStats(), loadIndustries()]);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+const checkedRowKeys = ref<Array<string | number>>([]);
+const batchRemoving = ref(false);
+
+function onCheckChange(keys: Array<string | number>): void {
+  checkedRowKeys.value = keys;
+}
+
+async function batchRemoveCases(): Promise<void> {
+  if (!checkedRowKeys.value.length || batchRemoving.value) return;
+  batchRemoving.value = true;
+  const selectedIds = new Set(checkedRowKeys.value);
+  try {
+    const count = await removeSelectedRows({
+      rows: rows.value,
+      keys: checkedRowKeys.value,
+      keyOf: c => c.id,
+      remove: c => fraudCoreApi.case.remove(c.id)
+    });
+    checkedRowKeys.value = [];
+    toastOk(`已批量删除 ${count} 条案例（演示内存态，刷新后复位）`);
+    if (detail.show && detail.item && selectedIds.has(detail.item.id)) detail.show = false;
+    await Promise.all([load(), loadStats(), loadIndustries()]);
+  } catch (e) {
+    toastError(e);
+  } finally {
+    batchRemoving.value = false;
+  }
+}
+
+function caseCsvRows(list: FraudCase[]): Array<Array<string | number>> {
+  return list.map(c => [
+    c.code,
+    c.title,
+    c.industry,
+    c.year,
+    SECRECY_MAP[c.secrecy].label,
+    c.summary,
+    c.modus,
+    c.result,
+    c.lesson,
+    c.learnedCount,
+    c.passRate,
+    c.learned ? '已学' : '未学'
+  ]);
+}
+
+async function exportCases(): Promise<void> {
+  try {
+    const page = await fraudCoreApi.case.page({
+      industry: query.industry,
+      year: query.year,
+      secrecy: query.secrecy,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
+    });
+    if (!page.rows.length) {
+      toastError('当前筛选条件下没有可导出的案例');
+      return;
+    }
+    downloadCsv(
+      `舞弊警示案例_${fileStamp()}.csv`,
+      [
+        '编号',
+        '标题',
+        '行业',
+        '年份',
+        '密级',
+        '案情',
+        '手法',
+        '处理结果',
+        '警示要点',
+        '学习人数',
+        '通过率%',
+        '学习状态'
+      ],
+      caseCsvRows(page.rows)
+    );
+    toastOk(`已导出 ${page.rows.length} 条案例（CSV）`);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+function exportCaseDetail(c: FraudCase): void {
+  downloadCsv(
+    `舞弊案例_${c.code}_${fileStamp()}.csv`,
+    ['编号', '标题', '行业', '年份', '密级', '案情', '手法', '处理结果', '警示要点', '学习人数', '通过率%', '学习状态'],
+    caseCsvRows([c])
+  );
+  toastOk('已导出该案例（CSV）');
 }
 
 // ---------------- 案例考试（真实前端交互：作答 / 评分 / 记录留痕） ----------------
@@ -313,7 +532,8 @@ function retryExam(): void {
 
 // ---------------- 案例表格列 ----------------
 
-const caseColumns = [
+const caseColumns: DataTableColumns<FraudCase> = [
+  { type: 'selection' },
   { title: '编号', key: 'code', width: 110, render: (c: FraudCase) => h('span', { class: 'mono' }, c.code) },
   {
     title: '案例标题',
@@ -353,13 +573,23 @@ const caseColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 150,
+    width: 236,
+    fixed: 'right',
     render: (c: FraudCase) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(c) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEditCase(c) }, () => '编辑'),
         !c.learned
-          ? h(NButton, { text: true, type: 'success', size: 'tiny', onClick: () => learn(c) }, () => '在线学习')
-          : null
+          ? h(NButton, { text: true, type: 'success', size: 'tiny', onClick: () => learn(c) }, () => '学习')
+          : null,
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeCase(c) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除案例「${c.title.slice(0, 18)}…」？`
+          }
+        )
       ])
   }
 ];
@@ -370,6 +600,7 @@ const caseColumns = [
     title="舞弊案例警示教育"
     desc="归集工程建设、供应链、制造等领域真实案例，披露案情、舞弊手法与处理结果，配套在线学习与案例考试"
   >
+    <PageAiAdvice page-key="fraud/case" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -412,6 +643,17 @@ const caseColumns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportCases">导出 CSV</NButton>
+      <NPopconfirm @positive-click="batchRemoveCases">
+        <template #trigger>
+          <NButton size="small" type="error" ghost :disabled="!checkedRowKeys.length" :loading="batchRemoving">
+            批量删除
+            <template v-if="checkedRowKeys.length">（{{ checkedRowKeys.length }}）</template>
+          </NButton>
+        </template>
+        确认删除选中的 {{ checkedRowKeys.length }} 条案例？删除仅影响当前演示内存数据。
+      </NPopconfirm>
+      <NButton size="small" type="primary" @click="openCreateCase">新增案例</NButton>
     </template>
 
     <div class="stats">
@@ -444,9 +686,15 @@ const caseColumns = [
         size="small"
         :pagination="false"
         :row-key="r => r.id"
+        :checked-row-keys="checkedRowKeys"
+        @update:checked-row-keys="onCheckChange"
       >
         <template #empty>
-          <NEmpty description="暂无案例记录" size="small" />
+          <NEmpty description="当前筛选下暂无案例记录" size="small">
+            <template #extra>
+              <NButton size="small" type="primary" @click="openCreateCase">新增案例</NButton>
+            </template>
+          </NEmpty>
         </template>
       </NDataTable>
 
@@ -521,7 +769,16 @@ const caseColumns = [
           <NEmpty v-else description="暂无本机考试记录" size="small" />
         </div>
 
-        <div class="d-foot">
+        <div class="d-foot d-foot-wrap">
+          <NButton size="small" @click="detail.show = false">关闭</NButton>
+          <NButton size="small" @click="exportCaseDetail(detail.item)">导出本条</NButton>
+          <NButton size="small" type="primary" ghost @click="openEditCase(detail.item)">编辑</NButton>
+          <NPopconfirm @positive-click="removeDetailCase">
+            <template #trigger>
+              <NButton size="small" type="error" ghost>删除</NButton>
+            </template>
+            确认删除案例「{{ detail.item.title.slice(0, 18) }}…」？
+          </NPopconfirm>
           <NButton v-if="!detail.item.learned" size="small" type="primary" @click="learn(detail.item)">
             继续在线学习
           </NButton>
@@ -529,6 +786,69 @@ const caseColumns = [
         </div>
       </NDrawerContent>
     </NDrawer>
+
+    <!-- 新增 / 编辑案例 -->
+    <NModal
+      v-model:show="caseModal.show"
+      preset="card"
+      :title="caseModal.editingId ? '编辑警示教育案例' : '新增警示教育案例'"
+      style="width: 720px"
+    >
+      <div class="case-form">
+        <div class="cf-row span2">
+          <label>
+            案例标题
+            <i>*</i>
+          </label>
+          <NInput
+            v-model:value="caseModal.form.title"
+            size="small"
+            maxlength="80"
+            placeholder="如：某工程公司项目经理套取分包工程款案"
+          />
+        </div>
+        <div class="cf-row">
+          <label>
+            行业领域
+            <i>*</i>
+          </label>
+          <NInput v-model:value="caseModal.form.industry" size="small" placeholder="如：工程建设 / 供应链" />
+        </div>
+        <div class="cf-row">
+          <label>发生年份</label>
+          <NInputNumber v-model:value="caseModal.form.year" size="small" :min="2000" :max="2100" style="width: 100%" />
+        </div>
+        <div class="cf-row">
+          <label>密级</label>
+          <NSelect v-model:value="caseModal.form.secrecy" size="small" :options="SECRECY_OPTIONS" />
+        </div>
+        <div class="cf-row span2">
+          <label>
+            案情摘要
+            <i>*</i>
+          </label>
+          <NInput v-model:value="caseModal.form.summary" type="textarea" size="small" :rows="3" maxlength="500" />
+        </div>
+        <div class="cf-row span2">
+          <label>舞弊手法</label>
+          <NInput v-model:value="caseModal.form.modus" type="textarea" size="small" :rows="2" maxlength="500" />
+        </div>
+        <div class="cf-row span2">
+          <label>处理结果</label>
+          <NInput v-model:value="caseModal.form.result" type="textarea" size="small" :rows="2" maxlength="500" />
+        </div>
+        <div class="cf-row span2">
+          <label>警示要点</label>
+          <NInput v-model:value="caseModal.form.lesson" type="textarea" size="small" :rows="2" maxlength="500" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="caseModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="caseModal.saving" @click="submitCase">保存</NButton>
+        </div>
+      </template>
+    </NModal>
 
     <!-- 案例考试弹层 -->
     <NModal
@@ -606,14 +926,6 @@ const caseColumns = [
   align-items: center;
   gap: 12px;
   margin-bottom: 12px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -715,6 +1027,37 @@ const caseColumns = [
   display: flex;
   gap: 12px;
   margin-top: 16px;
+}
+.d-foot-wrap {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.case-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 16px;
+}
+.cf-row {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+}
+.cf-row.span2 {
+  grid-column: 1 / -1;
+}
+.cf-row label {
+  color: var(--pv-text-2);
+}
+.cf-row label i {
+  color: var(--pv-error);
+  font-style: normal;
+}
+.m-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
 }
 .exam-modal {
   width: 660px;

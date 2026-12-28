@@ -6,9 +6,11 @@ import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { NButton, NDataTable, NEmpty, NInput, NInputNumber, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import AiAdvice from '../components/AiAdvice.vue';
 import { projectApi } from '../api/project-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { MEMBER_ROLE_MAP } from '../demo/ext/project-ext';
+import { c04Advice, downloadCsv } from '../demo/ext/depth-C04';
 import type { AuditProject, MemberRole, ProjectMember } from '../demo/ext/project-ext';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
@@ -146,6 +148,28 @@ async function remove(m: ProjectMember): Promise<void> {
   }
 }
 
+function exportCsv(): void {
+  if (!filtered.value.length) {
+    toastError('当前筛选条件下没有可导出的成员');
+    return;
+  }
+  downloadCsv(
+    `项目成员_${project.value?.code || pid}.csv`,
+    ['姓名', '工号', '部门', '项目角色', '分工板块', '投入工时', '加入日期', '状态'],
+    filtered.value.map(m => [
+      m.name,
+      m.empNo,
+      m.dept,
+      MEMBER_ROLE_MAP[m.role],
+      m.section,
+      m.hours,
+      m.joinDate,
+      m.status === 'ACTIVE' ? '在岗' : '已退出'
+    ])
+  );
+  toastOk(`已导出 ${filtered.value.length} 名成员（CSV）`);
+}
+
 const memberColumns = [
   { title: '姓名', key: 'name', width: 100 },
   { title: '工号', key: 'empNo', width: 100, render: (m: ProjectMember) => h('span', { class: 'mono' }, m.empNo) },
@@ -193,8 +217,8 @@ const memberColumns = [
             { onPositiveClick: () => remove(m) },
             {
               trigger: () =>
-                h(NButton, { text: true, type: 'error', size: 'tiny', disabled: m.role === 'LEAD' }, () => '移出'),
-              default: () => `确认将「${m.name}」移出项目组？负责人不可移出。`
+                h(NButton, { text: true, type: 'error', size: 'tiny', disabled: m.role === 'LEAD' }, () => '删除'),
+              default: () => `确认删除并将「${m.name}」移出项目组？删除后其成员关系终止（演示态刷新复位），负责人不可移出。`
             }
           )
         );
@@ -210,6 +234,7 @@ const memberColumns = [
     title="项目团队"
     desc="项目组成员、角色分工、投入工时与在岗状态；负责人 / 主审 / 审计员 / 助理 / 专家 / IT 支持"
   >
+    <AiAdvice :advice="c04Advice('project/team')" page-key="project/team" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -241,6 +266,7 @@ const memberColumns = [
         />
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" :disabled="!filtered.length" @click="exportCsv">导出 CSV</NButton>
       <NButton size="small" type="primary" @click="openCreate">添加成员</NButton>
     </template>
 
@@ -395,14 +421,6 @@ const memberColumns = [
   border-radius: var(--pv-radius);
   padding: 12px 16px 16px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

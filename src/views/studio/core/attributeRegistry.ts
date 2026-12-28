@@ -20,6 +20,7 @@
  */
 import type { ComponentType } from '../types/schema';
 import { type CapabilityId, type SelectionCapabilityId, capabilitiesOf } from './capabilities';
+import { B2_UI_TYPES, BASIC_UI_TYPES } from './ui/types';
 
 /**
  * 单个属性分组的注册项
@@ -55,6 +56,9 @@ export interface AttrSectionMeta {
 export type AttrSectionId =
   | 'inspector' // ComponentInspector.vue：组件/实例
   | 'specific' // SpecificPanel.vue：类型特有属性（线型/形状参数/进度/表单/卡片/页签等）
+  | 'basicUi' // BasicUiPanel.vue：B1 Naive UI 常用组件（20261227 STUDIO-AI-02-B1-WP2）
+  | 'b2Ui' // B2UiPanel.vue：B2 Naive UI 缺件（20261227 STUDIO-AI-02-B2-WP3）
+  | 'chart' // ChartPanel.vue：图表统一组件（12 类 chartType）
   | 'data' // DataPanel.vue：数据源/绑定/条件/校验（低代码）
   | 'text' // TextPanel.vue：文本排版
   | 'connector' // ConnectorPanel.vue：连线 / 画笔（linear）
@@ -82,6 +86,26 @@ export type AttrSectionId =
 export const ATTR_SECTIONS: readonly AttrSectionMeta[] = [
   { id: 'inspector', title: '组件实例', capabilities: [], order: 10, tier: 'common' },
   { id: 'specific', title: '组件属性', capabilities: [], order: 20, tier: 'common' },
+  // 20261227-chenweihua（STUDIO-AI-02-B1-WP2）：B1 Naive UI 常用组件的专属属性面板
+  {
+    id: 'basicUi',
+    title: '通用组件',
+    capabilities: [],
+    types: [...BASIC_UI_TYPES] as ComponentType[],
+    order: 21,
+    tier: 'specific'
+  },
+  // 20261227 STUDIO-AI-02：硬性类型限制为 chart（能力不足以区分图表专属配置）
+  { id: 'chart', title: '图表', capabilities: [], types: ['chart'], order: 22, tier: 'specific' },
+  // 20261227-chenweihua（STUDIO-AI-02-B2-WP3）：B2 Naive UI 缺件专属属性面板
+  {
+    id: 'b2Ui',
+    title: '扩展组件',
+    capabilities: [],
+    types: [...B2_UI_TYPES] as ComponentType[],
+    order: 23,
+    tier: 'specific'
+  },
   { id: 'data', title: '数据', capabilities: ['bindable'], order: 25, tier: 'common', collapsedByDefault: true },
   { id: 'text', title: '文本', capabilities: ['textual'], order: 30, tier: 'specific' },
   { id: 'connector', title: '连线', capabilities: ['linear'], order: 40, tier: 'specific' },

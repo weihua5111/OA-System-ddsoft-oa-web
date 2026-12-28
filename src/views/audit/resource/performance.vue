@@ -2,16 +2,36 @@
 // 20261225-chenweihua：FE-W08-06 审计绩效考核。
 // 考核方案卡；考核列表（自评 / 上级评 / 校准 / 结果四阶段，部门 / 年度 / 等级 + 关键词筛选 + 分页）；打分弹窗；结果分布条形图（纯 CSS）。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NInputNumber, NSelect, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NInputNumber,
+  NPopconfirm,
+  NSelect,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
+import AiAdvice from '../components/AiAdvice.vue';
 import { resCoreApi } from '../api/res-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { c12Advice, downloadCsv, fileStamp, pushTrace } from '../demo/ext/depth-C12';
+import type { DepthTrace } from '../demo/ext/depth-C12';
 import type { PerfGrade, PerfReview, PerfScheme } from '../demo/ext/res-core';
 import { PERF_STAGE_MAP } from '../demo/ext/res-core';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditResourcePerformance' });
+
+const traces = ref<DepthTrace[]>([]);
+function addTrace(action: string, note?: string): void {
+  pushTrace(traces.value, action, { note });
+}
 
 const loading = ref(false);
 const err = ref('');
@@ -130,7 +150,11 @@ async function submitScore(): Promise<void> {
       score: Number(scoreModal.score),
       summary: scoreModal.summary
     });
-    toastOk('评分已提交');
+    addTrace(
+      '提交阶段评分',
+      `${scoreModal.item.code} · ${PERF_STAGE_MAP[scoreModal.item.stage]} ${scoreModal.score} 分`
+    );
+    toastOk('评分已提交，阶段已推进');
     scoreModal.show = false;
     await load();
   } catch (e) {
@@ -160,6 +184,7 @@ async function submitFinalize(): Promise<void> {
   finalizeModal.saving = true;
   try {
     await resCoreApi.perf.finalize(finalizeModal.item.id, finalizeModal.grade);
+    addTrace('考核结果定稿', `${finalizeModal.item.code} · ${finalizeModal.grade} 档`);
     toastOk('考核结果已定稿');
     finalizeModal.show = false;
     await load();
@@ -167,6 +192,194 @@ async function submitFinalize(): Promise<void> {
     toastError(e);
   } finally {
     finalizeModal.saving = false;
+  }
+}
+
+// ---------------- 详情抽屉 ----------------
+
+const detail = reactive({ show: false, item: null as PerfReview | null });
+
+function openDetail(item: PerfReview): void {
+  detail.item = item;
+  detail.show = true;
+}
+
+// ---------------- 新增考核记录 / 删除 / 导出 ----------------
+
+const reviewModal = reactive({
+  show: false,
+  saving: false,
+  form: { staffName: '', dept: '', year: new Date().getFullYear() }
+});
+
+function openReviewCreate(): void {
+  reviewModal.form = { staffName: '', dept: depts.value[0] || '审计一部', year: new Date().getFullYear() };
+  reviewModal.show = true;
+}
+
+async function submitReviewCreate(): Promise<void> {
+  const f = reviewModal.form;
+  if (!f.staffName.trim()) {
+    toastError('请填写被考核人姓名');
+    return;
+  }
+  if (!f.dept.trim()) {
+    toastError('请填写所属部门');
+    return;
+  }
+  reviewModal.saving = true;
+  try {
+    await resCoreApi.perf.reviewCreate({ ...f, year: Number(f.year) });
+    addTrace('新增考核记录', `${f.staffName.trim()} · ${f.dept} · ${f.year}`);
+    toastOk('考核记录已创建，进入自评阶段（前端演示内存态，刷新复位）');
+    reviewModal.show = false;
+    query.pageNum = 1;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    reviewModal.saving = false;
+  }
+}
+
+async function removeReview(r: PerfReview): Promise<void> {
+  try {
+    await resCoreApi.perf.reviewRemove(r.id);
+    addTrace('删除考核记录', `${r.code} · ${r.staffName}`);
+    toastOk('考核记录已删除');
+    if (detail.item?.id === r.id) detail.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function exportReviews(): Promise<void> {
+  try {
+    const page = await resCoreApi.perf.reviewPage({ ...query, pageNum: 1, pageSize: AUDIT_EXPORT_PAGE_SIZE });
+    if (!page.rows.length) {
+      toastError('当前筛选结果为空，无可导出记录');
+      return;
+    }
+    downloadCsv(
+      `审计绩效考核-${fileStamp()}.csv`,
+      ['编号', '姓名', '部门', '年度', '阶段', '自评', '上级评', '结果分', '等级', '更新时间', '考核说明'],
+      page.rows.map(r => [
+        r.code,
+        r.staffName,
+        r.dept,
+        r.year,
+        PERF_STAGE_MAP[r.stage],
+        r.selfScore,
+        r.leaderScore,
+        r.resultScore,
+        r.grade ? `${r.grade} 档` : '待定',
+        r.updatedAt,
+        r.summary
+      ])
+    );
+    addTrace('导出考核记录 CSV', `${page.rows.length} 条（按当前筛选全量）`);
+    toastOk(`已导出 ${page.rows.length} 条考核记录（CSV，含 BOM）`);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+// ---------------- 考核方案维护 ----------------
+
+interface SchemeDimRow {
+  dimension: string;
+  weight: number | null;
+}
+
+const schemeModal = reactive({
+  show: false,
+  saving: false,
+  id: '',
+  form: { year: new Date().getFullYear(), title: '', cycle: '年度', desc: '' },
+  dims: [] as SchemeDimRow[]
+});
+
+function openSchemeCreate(): void {
+  schemeModal.id = '';
+  schemeModal.form = { year: new Date().getFullYear(), title: '', cycle: '年度', desc: '' };
+  schemeModal.dims = [
+    { dimension: '审计专业能力', weight: 40 },
+    { dimension: '项目质量与时效', weight: 30 },
+    { dimension: '合规与职业操守', weight: 30 }
+  ];
+  schemeModal.show = true;
+}
+
+function openSchemeEdit(s: PerfScheme): void {
+  schemeModal.id = s.id;
+  schemeModal.form = { year: s.year, title: s.title, cycle: s.cycle, desc: s.desc };
+  schemeModal.dims = s.dimension.map((d, i) => ({ dimension: d, weight: s.weight[i] ?? null }));
+  schemeModal.show = true;
+}
+
+function addDimRow(): void {
+  schemeModal.dims.push({ dimension: '', weight: null });
+}
+
+function removeDimRow(idx: number): void {
+  schemeModal.dims.splice(idx, 1);
+}
+
+const schemeWeightSum = computed(() => schemeModal.dims.reduce((sum, d) => sum + (Number(d.weight) || 0), 0));
+
+async function submitScheme(): Promise<void> {
+  const f = schemeModal.form;
+  if (!f.title.trim()) {
+    toastError('请填写方案名称');
+    return;
+  }
+  if (!schemeModal.dims.length) {
+    toastError('至少配置一个考核维度');
+    return;
+  }
+  if (schemeModal.dims.some(d => !d.dimension.trim())) {
+    toastError('存在未填写名称的考核维度');
+    return;
+  }
+  if (schemeModal.dims.some(d => d.weight === null || Number.isNaN(Number(d.weight)) || Number(d.weight) < 0)) {
+    toastError('每个维度都需要填写不小于 0 的权重');
+    return;
+  }
+  if (Math.abs(schemeWeightSum.value - 100) > 0.01) {
+    toastError(`维度权重合计须为 100%，当前为 ${schemeWeightSum.value}%`);
+    return;
+  }
+  schemeModal.saving = true;
+  try {
+    await resCoreApi.perf.schemeSave({
+      id: schemeModal.id || undefined,
+      year: Number(f.year),
+      title: f.title,
+      cycle: f.cycle,
+      desc: f.desc,
+      dimension: schemeModal.dims.map(d => d.dimension.trim()),
+      weight: schemeModal.dims.map(d => Number(d.weight))
+    });
+    addTrace(schemeModal.id ? '编辑考核方案' : '新增考核方案', f.title.trim());
+    toastOk(schemeModal.id ? '方案已更新' : '方案已新增（前端演示内存态，刷新复位）');
+    schemeModal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    schemeModal.saving = false;
+  }
+}
+
+async function removeScheme(s: PerfScheme): Promise<void> {
+  try {
+    await resCoreApi.perf.schemeRemove(s.id);
+    addTrace('删除考核方案', s.title);
+    toastOk('方案已删除');
+    await load();
+  } catch (e) {
+    toastError(e);
   }
 }
 
@@ -216,20 +429,49 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 150,
+    width: 250,
     render: (r: PerfReview) => {
-      if (r.stage === 'RESULT') return h('div', { class: 'ops' });
-      return h('div', { class: 'ops' }, [
-        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openScore(r) }, () => '打分'),
-        h(NButton, { text: true, type: 'success', size: 'tiny', onClick: () => openFinalize(r) }, () => '定稿')
-      ]);
+      const btns = [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情')
+      ];
+      if (r.stage !== 'RESULT') {
+        btns.push(h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openScore(r) }, () => '打分'));
+        if (r.leaderScore) {
+          btns.push(
+            h(NButton, { text: true, type: 'success', size: 'tiny', onClick: () => openFinalize(r) }, () => '定稿')
+          );
+        } else {
+          btns.push(
+            h(
+              NButton,
+              { text: true, type: 'success', size: 'tiny', disabled: true, title: '需先完成上级评分' },
+              () => '定稿'
+            )
+          );
+        }
+        btns.push(
+          h(
+            NPopconfirm,
+            { onPositiveClick: () => removeReview(r) },
+            {
+              trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+              default: () => `确认删除考核记录「${r.code} · ${r.staffName}」？已定稿记录不可删除。`
+            }
+          )
+        );
+      }
+      return h('div', { class: 'ops' }, btns);
     }
   }
 ];
 </script>
 
 <template>
-  <AuditPage title="审计绩效考核" desc="年度考核方案、自评 / 上级评 / 校准 / 结果四阶段打分与等级分布">
+  <AuditPage
+    title="审计绩效考核"
+    desc="年度考核方案、自评 / 上级评 / 校准 / 结果四阶段打分与等级分布（演示写操作仅保存在当前页面内存，刷新复位）"
+  >
+    <AiAdvice :advice="c12Advice('resource/performance')" page-key="resource/performance" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -270,29 +512,56 @@ const columns = [
         />
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportReviews">导出 CSV</NButton>
+      <NButton size="small" type="primary" @click="openReviewCreate">新增考核记录</NButton>
     </template>
 
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
-
-    <div class="scheme-grid">
-      <div v-for="s in schemes" :key="s.id" class="scheme-card">
-        <div class="scheme-head">
-          <span class="scheme-title">{{ s.title }}</span>
-          <NTag size="tiny" :bordered="false" type="info">{{ s.cycle }}</NTag>
-        </div>
-        <div class="scheme-desc">{{ s.desc }}</div>
-        <div class="dim-list">
-          <div v-for="(d, i) in s.dimension" :key="d" class="dim-item">
-            <span>{{ d }}</span>
-            <span class="dim-weight">权重 {{ s.weight[i] }}%</span>
-          </div>
-        </div>
-      </div>
-      <NEmpty v-if="!schemes.length" description="暂无考核方案" size="small" />
+    <div v-if="err" class="err">
+      加载失败：{{ err }}
+      <NButton size="tiny" type="primary" @click="load">重试</NButton>
     </div>
 
+    <PanelCard title="考核方案">
+      <template #extra>
+        <NButton size="tiny" type="primary" @click="openSchemeCreate">新增方案</NButton>
+      </template>
+      <div class="scheme-grid">
+        <div v-for="s in schemes" :key="s.id" class="scheme-card">
+          <div class="scheme-head">
+            <span class="scheme-title">{{ s.title }}</span>
+            <span class="scheme-ops">
+              <NTag size="tiny" :bordered="false" type="info">{{ s.year }} · {{ s.cycle }}</NTag>
+              <NButton text size="tiny" type="primary" @click="openSchemeEdit(s)">编辑</NButton>
+              <NPopconfirm @positive-click="removeScheme(s)">
+                <template #trigger>
+                  <NButton text size="tiny" type="error">删除</NButton>
+                </template>
+                确认删除考核方案「{{ s.title }}」？历史考核记录不受影响。
+              </NPopconfirm>
+            </span>
+          </div>
+          <div class="scheme-desc">{{ s.desc || '暂无方案说明' }}</div>
+          <div class="dim-list">
+            <div v-for="(d, i) in s.dimension" :key="d" class="dim-item">
+              <span>{{ d }}</span>
+              <span class="dim-weight">权重 {{ s.weight[i] }}%</span>
+            </div>
+          </div>
+        </div>
+        <NEmpty v-if="!schemes.length" description="暂无考核方案" size="small">
+          <template #extra>
+            <NButton size="small" type="primary" @click="openSchemeCreate">新增方案</NButton>
+          </template>
+        </NEmpty>
+      </div>
+    </PanelCard>
+
     <div class="cols">
-      <PanelCard title="考核列表" :extra="`共 ${total} 条`">
+      <PanelCard title="考核列表">
+        <template #extra>
+          <span class="card-extra">共 {{ total }} 条</span>
+          <NButton size="tiny" @click="exportReviews">导出 CSV</NButton>
+        </template>
         <template #default>
           <NDataTable
             class="dt"
@@ -304,7 +573,11 @@ const columns = [
             :row-key="(r: PerfReview) => r.id"
           >
             <template #empty>
-              <NEmpty description="暂无考核记录" size="small" />
+              <NEmpty description="当前筛选下暂无考核记录" size="small">
+                <template #extra>
+                  <NButton size="small" type="primary" @click="openReviewCreate">新增考核记录</NButton>
+                </template>
+              </NEmpty>
             </template>
           </NDataTable>
           <div class="pager">
@@ -334,6 +607,180 @@ const columns = [
         </template>
       </PanelCard>
     </div>
+
+    <PanelCard title="本次会话操作轨迹" class="trace-card">
+      <div v-if="!traces.length" class="trace-empty">
+        暂无写操作记录；方案维护、考核记录新增 / 删除、评分、定稿与导出后在此留痕（仅本次会话）。
+      </div>
+      <ul v-else class="trace-list">
+        <li v-for="(t, i) in traces" :key="i">
+          <span class="trace-at">{{ t.at }}</span>
+          <span class="trace-action">{{ t.action }}</span>
+          <span v-if="t.note" class="trace-note">{{ t.note }}</span>
+          <span class="trace-op">{{ t.operator }}</span>
+        </li>
+      </ul>
+    </PanelCard>
+
+    <!-- 详情抽屉 -->
+    <NDrawer v-model:show="detail.show" :width="520" placement="right">
+      <NDrawerContent v-if="detail.item" closable>
+        <div class="d-head">
+          <div class="d-name">{{ detail.item.staffName }} · {{ detail.item.dept }}</div>
+          <div class="d-meta">
+            <NTag size="small" :bordered="false" :type="stageTagType[detail.item.stage]">
+              {{ PERF_STAGE_MAP[detail.item.stage] }}
+            </NTag>
+            <NTag v-if="detail.item.grade" size="small" :bordered="false" :type="gradeTagType[detail.item.grade]">
+              {{ detail.item.grade }} 档
+            </NTag>
+            <span class="mono">{{ detail.item.code }}</span>
+            <span>{{ detail.item.year }} 年度</span>
+          </div>
+        </div>
+        <div class="d-grid">
+          <div>
+            <label>自评</label>
+            {{ detail.item.selfScore || '-' }}
+          </div>
+          <div>
+            <label>上级评</label>
+            {{ detail.item.leaderScore || '-' }}
+          </div>
+          <div>
+            <label>结果分</label>
+            {{ detail.item.resultScore || '-' }}
+          </div>
+        </div>
+        <div class="d-block">
+          <label>考核说明 / 最新意见</label>
+          <p>{{ detail.item.summary || '暂无' }}</p>
+        </div>
+        <div class="d-block">
+          <label>最近更新</label>
+          <p>{{ detail.item.updatedAt }}</p>
+        </div>
+        <template #footer>
+          <div class="m-foot">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton
+              v-if="detail.item.stage !== 'RESULT'"
+              size="small"
+              type="primary"
+              @click="
+                openScore(detail.item);
+                detail.show = false;
+              "
+            >
+              打分
+            </NButton>
+            <NPopconfirm v-if="detail.item.stage !== 'RESULT'" @positive-click="removeReview(detail.item)">
+              <template #trigger>
+                <NButton size="small" type="error">删除</NButton>
+              </template>
+              确认删除考核记录「{{ detail.item.code }}」？
+            </NPopconfirm>
+          </div>
+        </template>
+      </NDrawerContent>
+    </NDrawer>
+
+    <!-- 新增考核记录 -->
+    <NDrawer v-model:show="reviewModal.show" :width="480" placement="right">
+      <NDrawerContent title="新增考核记录" closable>
+        <div class="form-grid">
+          <div class="f-row span2">
+            <label>
+              姓名
+              <i>*</i>
+            </label>
+            <NInput v-model:value="reviewModal.form.staffName" size="small" placeholder="被考核人姓名" />
+          </div>
+          <div class="f-row">
+            <label>
+              部门
+              <i>*</i>
+            </label>
+            <NInput v-model:value="reviewModal.form.dept" size="small" />
+          </div>
+          <div class="f-row">
+            <label>
+              年度
+              <i>*</i>
+            </label>
+            <NInputNumber
+              v-model:value="reviewModal.form.year"
+              size="small"
+              :min="2000"
+              :max="2100"
+              style="width: 100%"
+            />
+          </div>
+        </div>
+        <template #footer>
+          <div class="m-foot">
+            <NButton size="small" :disabled="reviewModal.saving" @click="reviewModal.show = false">取消</NButton>
+            <NButton size="small" type="primary" :loading="reviewModal.saving" @click="submitReviewCreate">
+              创建
+            </NButton>
+          </div>
+        </template>
+      </NDrawerContent>
+    </NDrawer>
+
+    <!-- 考核方案新增 / 编辑 -->
+    <NDrawer v-model:show="schemeModal.show" :width="560" placement="right">
+      <NDrawerContent :title="schemeModal.id ? '编辑考核方案' : '新增考核方案'" closable>
+        <div class="form-grid">
+          <div class="f-row span2">
+            <label>
+              方案名称
+              <i>*</i>
+            </label>
+            <NInput v-model:value="schemeModal.form.title" size="small" />
+          </div>
+          <div class="f-row">
+            <label>年度</label>
+            <NInputNumber
+              v-model:value="schemeModal.form.year"
+              size="small"
+              :min="2000"
+              :max="2100"
+              style="width: 100%"
+            />
+          </div>
+          <div class="f-row">
+            <label>考核周期</label>
+            <NSelect
+              v-model:value="schemeModal.form.cycle"
+              size="small"
+              :options="['年度', '半年度', '季度', '项目制'].map(c => ({ label: c, value: c }))"
+            />
+          </div>
+          <div class="f-row span2">
+            <label>方案说明</label>
+            <NInput v-model:value="schemeModal.form.desc" type="textarea" size="small" :rows="2" />
+          </div>
+          <div class="f-row span2">
+            <label>考核维度与权重（合计 {{ schemeWeightSum }}%）</label>
+            <div class="dim-edit">
+              <div v-for="(d, i) in schemeModal.dims" :key="i" class="dim-edit-row">
+                <NInput v-model:value="d.dimension" size="small" placeholder="维度名称" />
+                <NInputNumber v-model:value="d.weight" size="small" :min="0" :max="100" style="width: 110px" />
+                <NButton size="tiny" type="error" text @click="removeDimRow(i)">移除</NButton>
+              </div>
+              <NButton size="tiny" dashed block @click="addDimRow">+ 增加维度</NButton>
+            </div>
+          </div>
+        </div>
+        <template #footer>
+          <div class="m-foot">
+            <NButton size="small" :disabled="schemeModal.saving" @click="schemeModal.show = false">取消</NButton>
+            <NButton size="small" type="primary" :loading="schemeModal.saving" @click="submitScheme">保存方案</NButton>
+          </div>
+        </template>
+      </NDrawerContent>
+    </NDrawer>
 
     <!-- 打分弹窗 -->
     <NDrawer v-model:show="scoreModal.show" :width="480" placement="right">
@@ -452,14 +899,6 @@ const columns = [
   gap: 12px;
   margin-bottom: 12px;
 }
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
-}
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
   font-size: 12px;
@@ -576,8 +1015,130 @@ const columns = [
   justify-content: flex-end;
   gap: 12px;
 }
+.scheme-ops {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.card-extra {
+  font-size: 12px;
+  color: var(--pv-muted);
+  margin-right: 8px;
+}
+.d-head {
+  margin-bottom: 12px;
+}
+.d-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.d-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.d-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 16px 0;
+  font-size: 12px;
+  color: var(--pv-text);
+}
+.d-grid label {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--pv-muted);
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.f-row {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+}
+.f-row.span2 {
+  grid-column: 1 / -1;
+}
+.f-row label {
+  color: var(--pv-text-2);
+}
+.f-row label i {
+  color: var(--pv-error);
+  font-style: normal;
+}
+.dim-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+.dim-edit-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 110px 44px;
+  gap: 8px;
+  align-items: center;
+}
+.trace-card {
+  margin-top: 16px;
+}
+.trace-empty {
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.trace-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.trace-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  padding: 6px 8px;
+  border-radius: var(--pv-radius-sm);
+  background: var(--pv-fill);
+}
+.trace-at {
+  color: var(--pv-muted);
+  font-variant-numeric: tabular-nums;
+}
+.trace-action {
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.trace-note {
+  color: var(--pv-text-2);
+}
+.trace-op {
+  margin-left: auto;
+  color: var(--pv-muted);
+}
+.err {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
 @media (max-width: 1280px) {
   .cols {
+    grid-template-columns: 1fr;
+  }
+  .form-grid {
     grid-template-columns: 1fr;
   }
 }

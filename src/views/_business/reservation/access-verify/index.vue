@@ -1,32 +1,141 @@
 <script setup lang="ts">
 /**
- * 20261007-chenweihua
- * 门禁核验端 /reservation/access-verify：扫码/刷证 → /access/verify → 放行绿/拒绝红。
- * 拒绝必须显示后端给的 reason，不能只显示"验证失败"。
- *
- * 依赖：accessVerify / accessCheckout 接口
- * 约束：核验设备端无登录态，接口本身匿名；结果色只用规范内的成功/异常色。
- * UI：NaiveUI（NInput/NText；状态区为远距可视大字大屏，保留整屏色彩反馈不套卡片）
+ * 20261228-chenweihua
+ * 门禁核验 /reservation/access-verify：扫码/刷证 → 核验 → 放行/拒绝反馈 + 订单信息 + 最近记录。
+ * 依赖：accessVerify / accessCheckout / fetchOrderDetail、localDateTimeStr。
+ * 约束：拒绝原因优先后端 reason；核验成功自动出场核销并 5 秒复位；仅回车触发，避免人工输入误核验。
  */
-import { onMounted, onUnmounted, ref } from 'vue';
-import { type InputInst, NInput } from 'naive-ui';
-import { accessCheckout, accessVerify } from '@/service/api/reservation';
-import { usePortalText } from '@/hooks/reservation';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { type InputInst, NButton, NInput, NText } from 'naive-ui';
+import { accessCheckout, accessVerify, fetchOrderDetail } from '@/service/api/reservation';
+import { localDateTimeStr, usePortalText } from '@/hooks/reservation';
+import RsvIcon from '../components/RsvIcon.vue';
+import AccessResultCard from './AccessResultCard.vue';
+import AccessSidePanel from './AccessSidePanel.vue';
 
 const { t } = usePortalText();
-
 type Result = { allow: boolean; reason: string; orderId?: string } | null;
+interface RecentRecord {
+  id: number;
+  time: string;
+  token: string;
+  allow: boolean;
+  reason: string;
+}
 
 const token = ref('');
 const gateId = ref('');
 const verifying = ref(false);
 const result = ref<Result>(null);
+const orderInfo = ref<Api.Reservation.OrderDetail | null>(null);
+const orderLoading = ref(false);
+const checkoutLoading = ref(false);
+const checkedOut = ref(false);
+const records = ref<RecentRecord[]>([]);
+const clock = ref(localDateTimeStr());
+let seq = 0;
 /** 放行后停留时长（毫秒），之后自动复位等待下一位 */
 const holdMs = 5000;
 let resetTimer: number | undefined;
 
+const passCount = computed(() => records.value.filter(r => r.allow).length);
+const denyCount = computed(() => records.value.filter(r => !r.allow).length);
+
 function clearInput() {
   token.value = '';
+}
+function maskToken(raw: string) {
+  return raw.length > 10 ? `${raw.slice(0, 4)}****${raw.slice(-4)}` : raw;
+}
+function pushRecord(raw: string, allow: boolean, reason: string) {
+  seq += 1;
+  records.value.unshift({ id: seq, time: localDateTimeStr(), token: maskToken(raw), allow, reason });
+  if (records.value.length > 8) records.value = records.value.slice(0, 8);
+}
+
+async function loadOrderInfo(orderId: string) {
+  orderLoading.value = true;
+  try {
+    const res = await fetchOrderDetail(orderId);
+    if (result.value?.orderId === orderId) orderInfo.value = res?.data ?? null;
+  } catch (e) {
+    // eslint-disable-next-line no-console
+    console.error('[access-verify] load order failed:', e);
+  } finally {
+    orderLoading.value = false;
+  }
+}
+
+async function runCheckout(orderId: string, auto = false) {
+  if (checkoutLoading.value) return;
+  checkoutLoading.value = true;
+  try {
+    const res = await accessCheckout({ orderId, gateId: gateId.value || undefined });
+    if (res?.error) {
+      window.$message?.error((res.error as Error).message || '出场核销失败');
+      return;
+    }
+    if (res?.data?.allow === false) {
+      window.$message?.warning(res.data.reason || '出场核销未通过');
+      return;
+    }
+    checkedOut.value = true;
+    if (!auto) window.$message?.success('出场核销成功');
+  } catch (e) {
+    // eslint-disable-next-line no-console
+    console.error('[access-verify] checkout failed:', e);
+    if (!auto) window.$message?.error('出场核销失败，请重试');
+  } finally {
+    checkoutLoading.value = false;
+  }
+}
+
+function manualCheckout() {
+  const orderId = result.value?.orderId;
+  if (!orderId || checkoutLoading.value) return;
+  runCheckout(orderId);
+}
+
+type VerifyRes = { data?: { allow: boolean; reason: string; orderId?: string } | null; error?: unknown };
+
+/** 组装核验入参：18 位身份证走 idcard 模式，其余走 qrcode */
+function buildVerifyParams(raw: string) {
+  const isIdNo = /^\d{17}[\dXx]$/.test(raw);
+  // gateId 空时不传（传 'default' 后端 Long 反序列化直接 400）；verifyMode 用冻结枚举 idcard
+  return {
+    token: isIdNo ? undefined : raw,
+    idNo: isIdNo ? raw : undefined,
+    gateId: gateId.value || undefined,
+    verifyMode: isIdNo ? 'idcard' : 'qrcode',
+    deviceIp: ''
+  };
+}
+
+/** 拒绝原因优先取后端 reason；请求层错误取 message，绝不出空提示 */
+function errorTextOf(error: unknown) {
+  if (typeof error === 'object' && error && 'message' in error) {
+    return String((error as { message?: string }).message ?? '');
+  }
+  return '';
+}
+
+/** 放行且有订单时：自动出场核销 + 拉订单信息 + 5 秒后自动复位 */
+function afterAllow(orderId: string) {
+  runCheckout(orderId, true);
+  loadOrderInfo(orderId);
+  window.clearTimeout(resetTimer);
+  resetTimer = window.setTimeout(() => {
+    result.value = null;
+    orderInfo.value = null;
+  }, holdMs);
+}
+
+function applyVerifyResult(raw: string, res: VerifyRes) {
+  result.value = res?.data ?? { allow: false, reason: errorTextOf(res?.error) || '--' };
+  pushRecord(raw, Boolean(result.value?.allow), result.value?.reason || '--');
+  clearInput();
+  const oid = result.value?.orderId;
+  if (result.value?.allow && oid) afterAllow(oid);
 }
 
 /** 核验：token 可以是二维码内容，也可以是证件号（刷证） */
@@ -35,173 +144,270 @@ async function verify() {
   if (!raw || verifying.value) return;
   verifying.value = true;
   result.value = null;
-  const isIdNo = /^\d{17}[\dXx]$/.test(raw);
-  // 审计修复：gateId 空时不传（传 'default' 后端 Long 反序列化直接 400）；
-  // verifyMode 用冻结枚举 idcard（原 id_card 后端不识别）
-  let res: { data?: { allow: boolean; reason: string; orderId?: string } | null; error?: unknown };
+  orderInfo.value = null;
+  checkedOut.value = false;
+  let res: VerifyRes;
   try {
-    // 20261008-审计修复：biz 500 会被 flatRequest re-throw，补 try/catch 防 Uncaught
-    res = await accessVerify({
-      token: isIdNo ? undefined : raw,
-      idNo: isIdNo ? raw : undefined,
-      gateId: gateId.value || undefined,
-      verifyMode: isIdNo ? 'idcard' : 'qrcode',
-      deviceIp: ''
-    });
+    res = await accessVerify(buildVerifyParams(raw));
   } catch (e) {
-    res = {
-      data: null,
-      error: { message: String((e as { message?: string })?.message ?? '核验请求失败') }
-    };
+    res = { error: { message: String((e as { message?: string })?.message ?? '核验请求失败') } };
   }
   verifying.value = false;
-  // 20261007-chenweihua: 拒绝原因优先取后端 reason；请求层错误取 message，绝不出空提示
-  const errText =
-    typeof res.error === 'object' && res.error && 'message' in res.error
-      ? String((res.error as { message?: string }).message)
-      : '';
-  result.value = res.data ?? { allow: false, reason: errText || '--' };
-  clearInput();
-  // 放行时自动安排出场核销与复位
-  if (result.value?.allow && result.value.orderId) {
-    accessCheckout({ orderId: result.value.orderId, gateId: gateId.value || undefined });
-    window.clearTimeout(resetTimer);
-    resetTimer = window.setTimeout(() => (result.value = null), holdMs);
-  }
+  applyVerifyResult(raw, res);
 }
 
-/** 20261007-chenweihua: 只在回车时核验——扫码枪/读卡器回传固定以回车结尾；
- *  不做超时自动核验（人工输入中途会触发大量错误核验请求） */
+/** 只在回车时核验——扫码枪/读卡器回传固定以回车结尾 */
 function onKeyup(e: KeyboardEvent) {
-  if (e.key === 'Enter') {
-    verify();
-  }
+  if (e.key === 'Enter') verify();
 }
 
 const tokenInput = ref<InputInst | null>(null);
-onMounted(() => tokenInput.value?.focus());
+onMounted(() => {
+  tokenInput.value?.focus();
+  clock.value = localDateTimeStr();
+});
 onUnmounted(() => window.clearTimeout(resetTimer));
 </script>
 
 <template>
   <div class="rsv-av" :class="{ 'is-allow': result?.allow, 'is-deny': result && !result.allow }">
-    <div class="rsv-av__gate">
-      <NText depth="3" size="small">{{ t('nav', 'gate') }}</NText>
-      <NInput
-        :value="gateId"
-        size="tiny"
-        placeholder=""
-        class="rsv-av__gate-input"
-        @update:value="(v: any) => (gateId = v)"
-      />
-    </div>
-
-    <div class="rsv-av__stage">
-      <!-- 待机 / 核验中 / 放行 / 拒绝 四态 -->
-      <div v-if="verifying" class="rsv-av__state rsv-av__state--wait">...</div>
-      <div v-else-if="result?.allow" class="rsv-av__state rsv-av__state--allow">✓</div>
-      <div v-else-if="result" class="rsv-av__state rsv-av__state--deny">
-        <span class="rsv-av__mark">&times;</span>
-        <!-- 拒绝原因必须展示，来源于后端 reason -->
-        <span class="rsv-av__reason">{{ result.reason }}</span>
+    <header class="rsv-av__head">
+      <div class="rsv-av__brand">
+        <span class="rsv-av__logo"><RsvIcon name="shield" :size="24" /></span>
+        <div>
+          <span class="rsv-av__eyebrow">ACCESS VERIFY</span>
+          <h1 class="rsv-av__title">门禁核验</h1>
+        </div>
       </div>
-      <div v-else class="rsv-av__state rsv-av__state--idle">--</div>
-    </div>
+      <div class="rsv-av__head-right">
+        <span class="rsv-av__clock">{{ clock }}</span>
+        <div class="rsv-av__gate">
+          <NText depth="3" size="small">{{ t('nav', 'gate') }}</NText>
+          <NInput
+            :value="gateId"
+            size="tiny"
+            placeholder=""
+            class="rsv-av__gate-input"
+            @update:value="(v: string) => (gateId = v)"
+          />
+        </div>
+      </div>
+    </header>
 
-    <!-- 输入区对扫码枪/读卡器透明：自动聚焦、回车即核验 -->
-    <NInput
-      ref="tokenInput"
-      class="rsv-av__input"
-      :value="token"
-      autofocus
-      @keyup="onKeyup"
-      @update:value="(v: string) => (token = v)"
-    />
+    <div class="rsv-av__layout">
+      <section class="rsv-av__main">
+        <div class="rsv-av__stage">
+          <!-- 待机 / 核验中 / 放行 / 拒绝 四态 -->
+          <div v-if="verifying" class="rsv-av__state rsv-av__state--wait">...</div>
+          <div v-else-if="result?.allow" class="rsv-av__state rsv-av__state--allow">✓</div>
+          <div v-else-if="result" class="rsv-av__state rsv-av__state--deny">
+            <span class="rsv-av__mark">&times;</span>
+            <span class="rsv-av__reason">{{ result.reason }}</span>
+          </div>
+          <div v-else class="rsv-av__state rsv-av__state--idle">--</div>
+        </div>
+
+        <div class="rsv-av__scan">
+          <NInput
+            ref="tokenInput"
+            class="rsv-av__input"
+            :value="token"
+            autofocus
+            placeholder="扫描 / 粘贴凭证码，或输入 18 位证件号后回车核验"
+            @keyup="onKeyup"
+            @update:value="(v: string) => (token = v)"
+          />
+          <NButton
+            type="primary"
+            :loading="verifying"
+            :disabled="verifying || !token.trim()"
+            class="rsv-av__verify-btn"
+            @click="verify"
+          >
+            开始核验
+          </NButton>
+        </div>
+
+        <AccessResultCard
+          v-if="result"
+          :result="result"
+          :order-info="orderInfo"
+          :order-loading="orderLoading"
+          :checked-out="checkedOut"
+          :checkout-loading="checkoutLoading"
+          @checkout="manualCheckout"
+        />
+      </section>
+
+      <AccessSidePanel :records="records" :pass-count="passCount" :deny-count="denyCount" />
+    </div>
   </div>
 </template>
 
 <style scoped>
+/* 核验终端深色既定特例：用 rgb 深底 + 语义变量，通过/拒绝整屏反馈 */
 .rsv-av {
-  min-height: 100vh;
-  background: #0b1220;
-  color: #e2e8f0;
+  --av-panel: rgb(17 26 44 / 0.92);
+  --av-border: rgb(148 163 184 / 0.2);
+  --av-text: rgb(226 232 240);
+  --av-muted: rgb(148 163 184 / 0.78);
+  min-height: calc(100vh - 112px);
+  border-radius: var(--pv-radius);
+  background: radial-gradient(circle at 50% 0%, rgb(14 165 233 / 0.12), transparent 48%), rgb(9 16 30);
+  color: var(--av-text);
+  padding: 22px 28px;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 28px;
-  padding: 32px;
+  gap: 18px;
   transition: background 0.3s;
 }
-/* 放行绿 / 拒绝红：整屏背景反馈，远距离可辨 */
 .rsv-av.is-allow {
-  background: #064e3b;
+  background: radial-gradient(circle at 50% 0%, rgb(74 222 128 / 0.2), transparent 52%), rgb(6 54 42);
 }
 .rsv-av.is-deny {
-  background: #7f1d1d;
+  background: radial-gradient(circle at 50% 0%, rgb(248 113 113 / 0.2), transparent 52%), rgb(69 10 10);
+}
+.rsv-av__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--av-border);
+}
+.rsv-av__brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.rsv-av__logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  color: var(--pv-primary);
+  background: rgb(var(--primary-color) / 0.16);
+}
+.rsv-av__eyebrow {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 0.24em;
+  color: var(--av-muted);
+}
+.rsv-av__title {
+  margin: 0;
+  font-size: 21px;
+  letter-spacing: 0.12em;
+  color: var(--av-text);
+}
+.rsv-av__head-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+.rsv-av__clock {
+  font-size: 15px;
+  color: var(--av-muted);
+  font-variant-numeric: tabular-nums;
 }
 .rsv-av__gate {
-  position: fixed;
-  top: 16px;
-  right: 16px;
   display: flex;
   align-items: center;
   gap: 8px;
-  opacity: 0.5;
 }
-.rsv-av__gate label {
-  font-size: 12px;
-  color: var(--text-3);
-}
-.rsv-av__gate input {
+.rsv-av__gate-input {
   width: 120px;
-  background: #111a2c;
-  border: 1px solid #1e293b;
+}
+.rsv-av__gate :deep(.n-input) {
+  background: rgb(15 23 42 / 0.8);
+  border: 1px solid var(--av-border);
   border-radius: 6px;
-  color: #e2e8f0;
-  padding: 4px 8px;
+  color: var(--av-text);
   font-size: 12px;
+  padding: 4px 8px;
+}
+.rsv-av__layout {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(280px, 0.85fr);
+  gap: 18px;
+  align-items: stretch;
+}
+.rsv-av__main {
+  background: var(--av-panel);
+  border: 1px solid var(--av-border);
+  border-radius: 14px;
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
 }
 .rsv-av__stage {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 40vh;
+  min-height: 30vh;
 }
 .rsv-av__state {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
+  gap: 14px;
   font-variant-numeric: tabular-nums;
 }
 .rsv-av__state--idle,
 .rsv-av__state--wait {
-  font-size: 48px;
-  color: #334155;
+  font-size: 52px;
+  color: rgb(71 85 105);
 }
 .rsv-av__state--allow {
-  font-size: 120px;
-  color: #4ade80;
+  font-size: 118px;
+  line-height: 1;
+  color: var(--pv-success);
 }
 .rsv-av__state--deny {
   font-size: 24px;
-  color: #fecaca;
+  color: rgb(254 202 202);
 }
 .rsv-av__mark {
-  font-size: 120px;
+  font-size: 108px;
   line-height: 1;
-  color: #f87171;
+  color: var(--pv-error);
 }
 .rsv-av__reason {
   max-width: 60vw;
   text-align: center;
-  font-size: 26px;
+  font-size: 24px;
   line-height: 1.5;
 }
-/* 输入区隐藏但保持可聚焦，避免大屏出现多余 UI */
+.rsv-av__scan {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
 .rsv-av__input {
-  position: fixed;
-  left: -9999px;
+  flex: 1 1 260px;
+}
+.rsv-av__input :deep(.n-input),
+.rsv-av__input {
+  background: rgb(15 23 42 / 0.85);
+  border: 1px solid var(--av-border);
+  border-radius: 8px;
+  color: var(--av-text);
+  padding: 9px 12px;
+  font-size: 14px;
+}
+.rsv-av__verify-btn {
+  flex: none;
+}
+@media (max-width: 960px) {
+  .rsv-av__layout {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

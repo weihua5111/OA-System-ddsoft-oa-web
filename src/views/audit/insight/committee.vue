@@ -22,6 +22,7 @@ import {
   type SelectOption
 } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import {
   committeeAddExportLog,
   committeeBlockOptions,
@@ -55,6 +56,7 @@ import {
   type CommitteeReportModel,
   TOPIC_STATUS_TEXT,
   VOTE_CHOICE_TEXT,
+  downloadReportDocx,
   downloadReportMarkdown,
   downloadReportWord,
   printReport
@@ -447,7 +449,12 @@ async function submitVote(): Promise<void> {
     choice: voteModal.choiceMap[m.id] || 'FOR',
     time: nowDateTime()
   }));
-  const decision = voteModal.action === 'PASS' ? 'PASSED' : voteModal.action === 'REJECT' ? 'REJECTED' : 'POSTPONED';
+  const decisionMap: Record<typeof voteModal.action, 'PASSED' | 'REJECTED' | 'POSTPONED'> = {
+    PASS: 'PASSED',
+    REJECT: 'REJECTED',
+    POSTPONE: 'POSTPONED'
+  };
+  const decision = decisionMap[voteModal.action];
   voteModal.saving = true;
   try {
     committeeTopicDecide(t.id, {
@@ -552,6 +559,16 @@ function doExportMarkdown(): void {
   }
 }
 
+async function doExportDocx(): Promise<void> {
+  try {
+    const filename = await downloadReportDocx(previewModel.value);
+    logExport('Word(.docx/OOXML)', filename, `报告全文 · ${chapters.value.length} 章 / ${topics.value.length} 项议题`);
+    toastOk(`已触发浏览器下载（OOXML .docx）：${filename}`);
+  } catch (e) {
+    toastError(e, 'Word（.docx）导出失败');
+  }
+}
+
 function doPrint(): void {
   const ok = printReport(previewModel.value);
   if (!ok) {
@@ -568,15 +585,17 @@ function doPrint(): void {
 }
 
 const exportOptions: DropdownOption[] = [
-  { label: '导出 Word（.doc）', key: 'word' },
+  { label: '导出 Word（.docx，OOXML）', key: 'docx' },
+  { label: '导出 Word（.doc，HTML 兼容）', key: 'word' },
   { label: '导出 Markdown（.md）', key: 'md' },
   { label: '打印 / 另存为 PDF', key: 'print' },
   { type: 'divider', key: 'd1' },
   { label: '查看导出留痕记录', key: 'logs' }
 ];
 
-function onExportSelect(key: string | number): void {
-  if (key === 'word') doExportWord();
+async function onExportSelect(key: string | number): Promise<void> {
+  if (key === 'docx') await doExportDocx();
+  else if (key === 'word') doExportWord();
   else if (key === 'md') doExportMarkdown();
   else if (key === 'print') doPrint();
   else if (key === 'logs') exportLogModal.show = true;
@@ -590,6 +609,8 @@ onMounted(load);
     title="审计委员会工作报告"
     desc="报告章节编排、动态数据块插入、议题审议表决与决议留痕，支持完整预览及 Word / Markdown / PDF 导出"
   >
+    <!-- 20261227-chenweihua：AI 解读统一放在页面内容最上方，与其它审计页位置一致 -->
+    <PageAiAdvice page-key="insight/committee" />
     <template #actions>
       <NInput
         v-model:value="operator"
@@ -603,6 +624,15 @@ onMounted(load);
       <NButton size="small" @click="exportLogModal.show = true">导出记录</NButton>
       <NButton size="small" @click="previewShow = true">生成预览</NButton>
       <NButton size="small" type="primary" @click="doExportWord">导出 Word</NButton>
+      <NButton
+        size="small"
+        type="primary"
+        ghost
+        title="导出真正的 OOXML .docx（Word/WPS 可直接编辑），保留原 .doc 兼容导出"
+        @click="doExportDocx"
+      >
+        导出 Word（.docx）
+      </NButton>
       <NDropdown :options="exportOptions" trigger="click" @select="onExportSelect">
         <NButton size="small" type="primary" ghost>更多导出</NButton>
       </NDropdown>
@@ -1375,7 +1405,7 @@ onMounted(load);
   gap: 6px;
 }
 .bm-value {
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 700;
   color: var(--pv-primary);
   font-variant-numeric: tabular-nums;
@@ -1801,7 +1831,7 @@ onMounted(load);
 .rp-title {
   margin: 0 0 8px;
   text-align: center;
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 700;
 }
 .rp-sub {

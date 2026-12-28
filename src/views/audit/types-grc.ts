@@ -120,6 +120,8 @@ export interface IntelEvent {
   aiConfidence: number;
   source: string;
   linkedRisk: string;
+  /** 转预警后生成的预警单号（C06 维护态，无则为空） */
+  warnTicketNo?: string;
 }
 
 /** 债务台账（R1 §1.3 / W33-01~05） */

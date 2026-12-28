@@ -3977,6 +3977,15 @@ export const generatedRoutes = [
         },
         children: [
           {
+            name: 'reservation_admin_asset',
+            path: '/reservation/admin/asset',
+            component: 'view.reservation_admin_asset',
+            meta: {
+              title: 'reservation_admin_asset',
+              i18nKey: 'route.reservation_admin_asset'
+            }
+          },
+          {
             name: 'reservation_admin_bi-panel',
             path: '/reservation/admin/bi-panel',
             component: 'view.reservation_admin_bi-panel',

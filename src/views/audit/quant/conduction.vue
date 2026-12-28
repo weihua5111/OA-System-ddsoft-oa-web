@@ -4,12 +4,14 @@
 // 传导计算面板（输入初始冲击 % → 沿链路逐级衰减计算 → 结果表：各节点影响值 / P50 / P90 / 预测值）。
 // 数据出口：quantCoreApi（/audit/v1/quant/**）。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NEmpty, NInput, NModal, NSelect, NSpin } from 'naive-ui';
+import { NButton, NDataTable, NEmpty, NInput, NInputNumber, NModal, NPopconfirm, NSelect, NSpin } from 'naive-ui';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { quantCoreApi } from '../api/quant-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import type { ConductionChain, ConductionResultRow } from '../demo/ext/quant-core';
+import { c08Now } from '../demo/ext/depth-C08';
+import type { ChainNode, ConductionChain, ConductionResultRow } from '../demo/ext/quant-core';
 
 // 类型适配：NInput 的 value/type 声明未覆盖 number 场景（运行时原生透传）；
 // 以下仅做模板类型收口，显示与赋值行为和原 v-model + type="number" 完全一致。
@@ -160,6 +162,120 @@ async function submitEdit(): Promise<void> {
   }
 }
 
+// ---------------- 传导链 / 节点维护（前端演示内存态，刷新复位） ----------------
+
+const chainModal = reactive({
+  show: false,
+  form: { name: '', source: '', target: '', description: '' }
+});
+
+function openChainCreate(): void {
+  chainModal.form = { name: '', source: '', target: '', description: '' };
+  chainModal.show = true;
+}
+
+function submitChain(): void {
+  const f = chainModal.form;
+  if (!f.name.trim() || !f.source.trim() || !f.target.trim()) {
+    toastError('请填写链路名称、起点风险因子与终点影响对象');
+    return;
+  }
+  const id = `CH-NEW-${Date.now()}`;
+  const chain: ConductionChain = {
+    id,
+    code: `CH-NEW-${String(chains.value.length + 1).padStart(2, '0')}`,
+    name: f.name.trim(),
+    source: f.source.trim(),
+    target: f.target.trim(),
+    description: f.description.trim() || '本会话新建传导链（演示内存态）',
+    nodes: [],
+    edges: [],
+    updatedAt: c08Now()
+  };
+  chains.value.push(chain);
+  activeId.value = id;
+  result.value = [];
+  chainModal.show = false;
+  toastOk('传导链已新增，可继续维护节点（演示内存态）');
+}
+
+function removeChain(c: ConductionChain): void {
+  chains.value = chains.value.filter(x => x.id !== c.id);
+  if (activeId.value === c.id) activeId.value = chains.value[0]?.id || '';
+  result.value = [];
+  toastOk(`传导链「${c.name}」已删除（演示内存态，刷新复位）`);
+}
+
+const nodeModal = reactive({
+  show: false,
+  form: { name: '', weight: 0.5, elasticity: 1, currentValue: 0 }
+});
+
+function openNodeCreate(): void {
+  if (!active.value) {
+    toastError('请先选择或新增传导链');
+    return;
+  }
+  nodeModal.form = { name: '', weight: 0.5, elasticity: 1, currentValue: 0 };
+  nodeModal.show = true;
+}
+
+function rebuildEdges(chain: ConductionChain): void {
+  chain.edges = chain.nodes.slice(0, -1).map((n, i) => ({
+    from: n.id,
+    to: chain.nodes[i + 1].id,
+    weight: chain.edges[i]?.weight ?? 1
+  }));
+}
+
+function submitNode(): void {
+  const chain = active.value;
+  if (!chain) return;
+  const f = nodeModal.form;
+  if (!f.name.trim()) {
+    toastError('请填写节点名称');
+    return;
+  }
+  if (!Number.isFinite(f.weight) || f.weight < 0 || f.weight > 1) {
+    toastError('节点权重须在 0–1 之间');
+    return;
+  }
+  if (!Number.isFinite(f.elasticity) || f.elasticity < 0 || f.elasticity > 2) {
+    toastError('节点弹性须在 0–2 之间');
+    return;
+  }
+  if (!Number.isFinite(f.currentValue)) {
+    toastError('当前值须为数字');
+    return;
+  }
+  const node: ChainNode = {
+    id: `N-NEW-${Date.now()}`,
+    name: f.name.trim(),
+    weight: f.weight,
+    elasticity: f.elasticity,
+    currentValue: f.currentValue,
+    level: chain.nodes.length
+  };
+  chain.nodes.push(node);
+  rebuildEdges(chain);
+  nodeModal.show = false;
+  toastOk('节点已新增（演示内存态）');
+}
+
+function removeNode(node: ChainNode): void {
+  const chain = active.value;
+  if (!chain) return;
+  chain.nodes = chain.nodes.filter(n => n.id !== node.id);
+  rebuildEdges(chain);
+  editModal.show = false;
+  toastOk(`节点「${node.name}」已删除（演示内存态）`);
+}
+
+function removeEditingNode(): void {
+  const node = active.value?.nodes.find(n => n.id === editModal.nodeId);
+  if (node) removeNode(node);
+}
+
 const resultColumns = [
   { title: '节点', key: 'name' },
   {
@@ -198,8 +314,10 @@ const resultColumns = [
 
 <template>
   <AuditPage title="风险传导链" desc="风险因子沿链路逐级传导 · 节点权重与弹性参数 · 冲击情景下的影响测算与分位数区间">
+    <PageAiAdvice page-key="quant/conduction" />
     <template #actions>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" type="primary" @click="openChainCreate">新增传导链</NButton>
     </template>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
@@ -207,7 +325,7 @@ const resultColumns = [
     <NSpin :show="loading">
       <PanelCard title="传导链选择" :extra="active ? `${active.source} → ${active.target}` : ''">
         <div class="chain-list">
-          <button
+          <div
             v-for="c in chains"
             :key="c.id"
             class="chain-item"
@@ -216,8 +334,16 @@ const resultColumns = [
           >
             <span class="chain-name">{{ c.name }}</span>
             <span class="chain-desc">{{ c.description }}</span>
-          </button>
-          <NEmpty v-if="!chains.length" description="暂无传导链" size="small" />
+            <NPopconfirm @positive-click.stop="removeChain(c)">
+              <template #trigger>
+                <NButton text type="error" size="tiny" class="chain-del" @click.stop>删除</NButton>
+              </template>
+              确认删除传导链「{{ c.name }}」及其节点？演示内存态，刷新复位。
+            </NPopconfirm>
+          </div>
+          <NEmpty v-if="!chains.length" description="暂无传导链，可新增" size="small">
+            <NButton size="small" type="primary" @click="openChainCreate">新增传导链</NButton>
+          </NEmpty>
         </div>
       </PanelCard>
 
@@ -249,8 +375,14 @@ const resultColumns = [
               <text :x="nodePos(i).x" :y="nodePos(i).y + 28" class="node-meta">现值 {{ n.currentValue }}</text>
             </g>
           </svg>
-          <div class="graph-hint">点击节点可编辑权重 / 弹性 / 当前值</div>
+          <div class="graph-hint">
+            <span>点击节点可编辑权重 / 弹性 / 当前值</span>
+            <NButton size="tiny" type="primary" ghost @click="openNodeCreate">新增节点</NButton>
+          </div>
         </div>
+        <NEmpty v-else description="请先选择或新增传导链" size="small">
+          <NButton size="small" type="primary" @click="openChainCreate">新增传导链</NButton>
+        </NEmpty>
       </PanelCard>
 
       <PanelCard title="传导计算" extra="影响沿链路按边权重与节点弹性逐级衰减，区间为弹性调整后的分位数估计">
@@ -332,8 +464,103 @@ const resultColumns = [
       </div>
       <template #footer>
         <div class="m-foot">
+          <NPopconfirm v-if="active" @positive-click="removeEditingNode()">
+            <template #trigger>
+              <NButton size="small" type="error" ghost>删除节点</NButton>
+            </template>
+            确认删除该节点？链路将自动重连。
+          </NPopconfirm>
           <NButton size="small" @click="editModal.show = false">取消</NButton>
           <NButton size="small" type="primary" :loading="editModal.saving" @click="submitEdit">保存</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <!-- 新增传导链 -->
+    <NModal v-model:show="chainModal.show" preset="card" class="c08-modal" title="新增风险传导链">
+      <div class="form-grid">
+        <div class="f-row span2">
+          <label>
+            链路名称
+            <i>*</i>
+          </label>
+          <NInput v-model:value="chainModal.form.name" size="small" placeholder="如：房地产融资风险传导链" />
+        </div>
+        <div class="f-row">
+          <label>
+            起点风险因子
+            <i>*</i>
+          </label>
+          <NInput v-model:value="chainModal.form.source" size="small" placeholder="如：利率上行" />
+        </div>
+        <div class="f-row">
+          <label>
+            终点影响对象
+            <i>*</i>
+          </label>
+          <NInput v-model:value="chainModal.form.target" size="small" placeholder="如：房企信用敞口" />
+        </div>
+        <div class="f-row span2">
+          <label>链路说明</label>
+          <NInput v-model:value="chainModal.form.description" type="textarea" size="small" :rows="2" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="chainModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" @click="submitChain">创建并维护节点</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <!-- 新增节点 -->
+    <NModal v-model:show="nodeModal.show" preset="card" class="c08-modal" title="新增传导节点">
+      <div class="form-grid">
+        <div class="f-row span2">
+          <label>
+            节点名称
+            <i>*</i>
+          </label>
+          <NInput v-model:value="nodeModal.form.name" size="small" placeholder="如：城投平台现金流" />
+        </div>
+        <div class="f-row">
+          <label>权重（0–1）</label>
+          <NInputNumber
+            v-model:value="nodeModal.form.weight"
+            size="small"
+            :min="0"
+            :max="1"
+            :step="0.1"
+            :show-button="false"
+            class="full-width"
+          />
+        </div>
+        <div class="f-row">
+          <label>弹性（0–2）</label>
+          <NInputNumber
+            v-model:value="nodeModal.form.elasticity"
+            size="small"
+            :min="0"
+            :max="2"
+            :step="0.1"
+            :show-button="false"
+            class="full-width"
+          />
+        </div>
+        <div class="f-row span2">
+          <label>当前值</label>
+          <NInputNumber
+            v-model:value="nodeModal.form.currentValue"
+            size="small"
+            :show-button="false"
+            class="full-width"
+          />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="nodeModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" @click="submitNode">保存节点</NButton>
         </div>
       </template>
     </NModal>
@@ -448,14 +675,6 @@ const resultColumns = [
 }
 .shock-input {
   width: 120px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

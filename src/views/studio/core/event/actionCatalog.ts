@@ -48,19 +48,113 @@ export const LOWCODE_ACTION_TYPES: readonly EventActionType[] = [
 ] as const;
 
 /**
- * 低代码动作中「预览壳已接线」的子集；其余面板标「未实现」。
- * toast 有 console 回落。20260923-chenweihua（审计 C6）
+ * 低代码动作中「运行时已接线」的子集；其余面板标「未实现」。
+ * STUDIO-FE-08：submitForm 接入 Action Mesh（/action/invoke + HITL 回执），6 项全部实现。
  */
 export const LOWCODE_IMPLEMENTED: ReadonlySet<EventActionType> = new Set([
   'toast',
   'fetchData',
   'validateForm',
+  'submitForm',
   'refreshComponent',
   'openDrawer'
 ]);
 
 export function isLowcodeStub(type: EventActionType): boolean {
   return (LOWCODE_ACTION_TYPES as readonly EventActionType[]).includes(type) && !LOWCODE_IMPLEMENTED.has(type);
+}
+
+export type ActionGovernanceKind = 'local' | 'managed-proxy' | 'action-mesh' | 'runtime' | 'validation';
+
+export interface ActionCapabilityMeta {
+  /** 是否需要预览 runtime（nodeOverrides/variables/overlays）才生效 */
+  requiresRuntime: boolean;
+  /** 是否写副作用（提交 / 受管写 Action 需 HITL 回执） */
+  sideEffect: boolean;
+  /** 是否可能返回 HITL 待确认回执（不得伪造成功） */
+  hitl: boolean;
+  /** 动作执行时的治理通道 */
+  governance: ActionGovernanceKind;
+  /** 运行时执行器是否已实现（与 LOWCODE_IMPLEMENTED 对齐） */
+  implemented: boolean;
+}
+
+const CORE_ACTIONS_WITH_RUNTIME: ReadonlySet<EventActionType> = new Set<EventActionType>([
+  'openOverlay',
+  'swapOverlay',
+  'closeOverlay',
+  'showHide',
+  'changeVariant',
+  'focus',
+  'resize',
+  'move',
+  'rotate',
+  'zOrder',
+  'setVariable',
+  'conditional',
+  'setText',
+  'setImage',
+  'enableDisable',
+  'setSelected',
+  'setOpacity',
+  'raiseEvent'
+]);
+
+/**
+ * STUDIO-FE-08：动作治理元数据（面板 / 审计 / 单测共用）。
+ * 治理口径：
+ *   - fetchData：经 PRD DataSource 受管代理（后端 data-source/proxy）；
+ *   - submitForm：经 Action Mesh（/action/invoke，写操作 HITL 默认开启）；
+ *   - validateForm：本地表单校验（只读）；
+ *   - openDrawer / refreshComponent：驱动预览运行时状态；
+ *   - toast：本地提示。
+ */
+export const LOWCODE_ACTION_META: Readonly<Record<EventActionType, ActionCapabilityMeta>> = {
+  fetchData: { requiresRuntime: true, sideEffect: true, hitl: true, governance: 'managed-proxy', implemented: true },
+  submitForm: { requiresRuntime: true, sideEffect: true, hitl: true, governance: 'action-mesh', implemented: true },
+  validateForm: { requiresRuntime: true, sideEffect: false, hitl: false, governance: 'validation', implemented: true },
+  toast: { requiresRuntime: false, sideEffect: false, hitl: false, governance: 'local', implemented: true },
+  openDrawer: { requiresRuntime: true, sideEffect: false, hitl: false, governance: 'runtime', implemented: true },
+  refreshComponent: { requiresRuntime: true, sideEffect: false, hitl: false, governance: 'runtime', implemented: true },
+  // 核心动作补齐默认项，便于统一查表；未列出的动作按运行时表推断
+  navigate: { requiresRuntime: false, sideEffect: false, hitl: false, governance: 'runtime', implemented: true },
+  back: { requiresRuntime: false, sideEffect: false, hitl: false, governance: 'runtime', implemented: true },
+  openUrl: { requiresRuntime: false, sideEffect: false, hitl: false, governance: 'local', implemented: true },
+  scrollTo: { requiresRuntime: false, sideEffect: false, hitl: false, governance: 'runtime', implemented: true },
+  openOverlay: { requiresRuntime: true, sideEffect: false, hitl: false, governance: 'runtime', implemented: true },
+  swapOverlay: { requiresRuntime: true, sideEffect: false, hitl: false, governance: 'runtime', implemented: true },
+  closeOverlay: { requiresRuntime: true, sideEffect: false, hitl: false, governance: 'runtime', implemented: true },
+  showHide: { requiresRuntime: true, sideEffect: false, hitl: false, governance: 'runtime', implemented: true },
+  changeVariant: { requiresRuntime: true, sideEffect: false, hitl: false, governance: 'runtime', implemented: true },
+  focus: { requiresRuntime: false, sideEffect: false, hitl: false, governance: 'runtime', implemented: true },
+  resize: { requiresRuntime: true, sideEffect: false, hitl: false, governance: 'runtime', implemented: true },
+  move: { requiresRuntime: true, sideEffect: false, hitl: false, governance: 'runtime', implemented: true },
+  rotate: { requiresRuntime: true, sideEffect: false, hitl: false, governance: 'runtime', implemented: true },
+  zOrder: { requiresRuntime: true, sideEffect: false, hitl: false, governance: 'runtime', implemented: true },
+  setVariable: { requiresRuntime: true, sideEffect: false, hitl: false, governance: 'runtime', implemented: true },
+  setVariableMode: { requiresRuntime: false, sideEffect: false, hitl: false, governance: 'local', implemented: true },
+  conditional: { requiresRuntime: true, sideEffect: false, hitl: false, governance: 'runtime', implemented: true },
+  wait: { requiresRuntime: false, sideEffect: false, hitl: false, governance: 'local', implemented: true },
+  mediaPlay: { requiresRuntime: false, sideEffect: false, hitl: false, governance: 'runtime', implemented: true },
+  setText: { requiresRuntime: true, sideEffect: false, hitl: false, governance: 'runtime', implemented: true },
+  setImage: { requiresRuntime: true, sideEffect: false, hitl: false, governance: 'runtime', implemented: true },
+  enableDisable: { requiresRuntime: true, sideEffect: false, hitl: false, governance: 'runtime', implemented: true },
+  setSelected: { requiresRuntime: true, sideEffect: false, hitl: false, governance: 'runtime', implemented: true },
+  setOpacity: { requiresRuntime: true, sideEffect: false, hitl: false, governance: 'runtime', implemented: true },
+  raiseEvent: { requiresRuntime: true, sideEffect: false, hitl: false, governance: 'runtime', implemented: true }
+};
+
+/** 查动作治理元数据：低代码动作取显式表，核心动作按是否依赖 runtime 推断。 */
+export function actionCapabilityMeta(type: EventActionType): ActionCapabilityMeta {
+  const meta = LOWCODE_ACTION_META[type];
+  if (meta) return meta;
+  return {
+    requiresRuntime: CORE_ACTIONS_WITH_RUNTIME.has(type),
+    sideEffect: false,
+    hitl: false,
+    governance: 'runtime',
+    implemented: true
+  };
 }
 
 export const ACTION_LABELS: Readonly<Record<EventActionType, string>> = {

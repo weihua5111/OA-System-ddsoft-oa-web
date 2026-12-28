@@ -3,17 +3,51 @@
 // 境外机构台账筛选（国别 / 状态 / 关键词）+ 资料清单提交率 + 问题导入明细抽屉 + 发起资料收集操作。
 // 数据出口：specialItInvApi.overseas。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
-import { specialItInvApi } from '../api/special-it-inv-ext-api';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import { c10SpecialItInvApi, specialItInvApi } from '../api/special-it-inv-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import { OVS_STATUS_MAP, OVS_STATUS_OPTIONS, type OverseasEntity, type OvsStatus } from '../demo/ext/special-it-inv';
+import { createTraceMap, exportTableCsv, fileStamp, requireFields, useBatchSelection } from '../demo/ext/depth-C10';
+import {
+  OVS_STATUS_MAP,
+  OVS_STATUS_OPTIONS,
+  type OverseasEntity,
+  type OvsIssue,
+  type OvsStatus
+} from '../demo/ext/special-it-inv';
+import OverseasBench from './bench/overseas/OverseasBench.vue';
+import SpecialMethodPanel from './parts/SpecialMethodPanel.vue';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditSpecialOverseas' });
 
+const trails = createTraceMap();
+
+const OVS_NEXT: Record<OvsStatus, { value: OvsStatus; label: string }[]> = {
+  NOT_STARTED: [{ value: 'COLLECTING', label: '启动收集' }],
+  COLLECTING: [{ value: 'REVIEWING', label: '提交审核' }],
+  REVIEWING: [
+    { value: 'CLOSED', label: '审核完成' },
+    { value: 'COLLECTING', label: '退回补充' }
+  ],
+  CLOSED: []
+};
+
 const loading = ref(false);
-const err = ref('');
+const loadError = ref('');
 const rows = ref<OverseasEntity[]>([]);
 
 const query = reactive({
@@ -70,12 +104,12 @@ function issueStatusText(status: 'OPEN' | 'FIXING' | 'CLOSED'): string {
 
 async function load(): Promise<void> {
   loading.value = true;
-  err.value = '';
+  loadError.value = '';
   try {
     const page = await specialItInvApi.overseas.page({ pageNum: 1, pageSize: 500 });
     rows.value = page.rows || [];
   } catch (e) {
-    err.value = errText(e);
+    loadError.value = errText(e);
     rows.value = [];
   } finally {
     loading.value = false;
@@ -109,14 +143,203 @@ async function openDetail(item: OverseasEntity): Promise<void> {
 async function collect(item: OverseasEntity): Promise<void> {
   try {
     await specialItInvApi.overseas.collect(item.id);
+    trails.push(item.id, '发起资料收集');
     toastOk('资料收集任务已发起');
+    await load();
+    await refreshDetail(item.id);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function refreshDetail(id: string): Promise<void> {
+  if (detail.show && detail.item?.id === id) detail.item = await specialItInvApi.overseas.detail(id);
+}
+
+// ---------------- 机构维护 ----------------
+
+const formModal = reactive({
+  show: false,
+  saving: false,
+  editingId: '',
+  form: { code: '', country: '', orgName: '', bizType: '', owner: '', note: '' }
+});
+
+function openCreate(): void {
+  formModal.editingId = '';
+  formModal.form = { code: '', country: '', orgName: '', bizType: '', owner: '', note: '' };
+  formModal.show = true;
+}
+
+function openEdit(r: OverseasEntity): void {
+  formModal.editingId = r.id;
+  formModal.form = {
+    code: r.code,
+    country: r.country,
+    orgName: r.orgName,
+    bizType: r.bizType,
+    owner: r.owner,
+    note: r.note
+  };
+  formModal.show = true;
+}
+
+async function submitForm(): Promise<void> {
+  const f = formModal.form;
+  const msg = requireFields([
+    { label: '国家/地区', value: f.country },
+    { label: '机构名称', value: f.orgName }
+  ]);
+  if (msg) {
+    toastError(msg);
+    return;
+  }
+  formModal.saving = true;
+  try {
+    if (formModal.editingId) {
+      await c10SpecialItInvApi.overseas.update(formModal.editingId, { ...f });
+      trails.push(formModal.editingId, '编辑境外机构', { note: f.orgName });
+      toastOk('机构台账已更新');
+      await refreshDetail(formModal.editingId);
+    } else {
+      const id = await c10SpecialItInvApi.overseas.create({ ...f });
+      trails.ensure(id, [{ time: '', operator: '当前用户', action: '新增境外机构', note: f.orgName }]);
+      toastOk('机构已新增（演示内存态，刷新复位）');
+    }
+    formModal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    formModal.saving = false;
+  }
+}
+
+async function removeRow(r: OverseasEntity): Promise<void> {
+  try {
+    await c10SpecialItInvApi.overseas.remove(r.id);
+    toastOk(`机构 ${r.code} 已删除`);
+    if (detail.item?.id === r.id) detail.show = false;
     await load();
   } catch (e) {
     toastError(e);
   }
 }
 
+const { checkedRowKeys, batchDeleting, checkedCount, onCheckedChange, batchRemove } =
+  useBatchSelection<OverseasEntity>();
+
+async function batchRemoveRows(): Promise<void> {
+  const { success, failed } = await batchRemove(rows.value, r => c10SpecialItInvApi.overseas.remove(r.id));
+  await load();
+  if (failed) toastError(`批量删除完成：成功 ${success} 条，失败 ${failed} 条`);
+  else if (success) toastOk(`已批量删除 ${success} 个境外机构（演示内存态）`);
+}
+
+async function changeStatus(r: OverseasEntity, status: OvsStatus): Promise<void> {
+  try {
+    await c10SpecialItInvApi.overseas.status(r.id, status);
+    trails.push(r.id, `状态流转为${OVS_STATUS_MAP[status]}`);
+    toastOk(`状态已更新为${OVS_STATUS_MAP[status]}`);
+    await load();
+    await refreshDetail(r.id);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+function exportCsv(): void {
+  if (!filtered.value.length) {
+    toastError('当前筛选结果为空');
+    return;
+  }
+  exportTableCsv(
+    `境外审计台账-${fileStamp()}.csv`,
+    [
+      { title: '编号', key: 'code' },
+      { title: '国家/地区', key: 'country' },
+      { title: '机构名称', key: 'orgName' },
+      { title: '业务类型', key: 'bizType' },
+      { title: '资料提交率(%)', key: 'submitRate' },
+      { title: '问题数', key: 'issueCount' },
+      { title: '状态', render: (r: OverseasEntity) => OVS_STATUS_MAP[r.status] },
+      { title: '负责人', key: 'owner' },
+      { title: '更新时间', key: 'updatedAt' },
+      { title: '备注', key: 'note' }
+    ],
+    filtered.value
+  );
+  toastOk(`已导出 ${filtered.value.length} 个机构（CSV）`);
+}
+
+// ---------------- 问题子表 ----------------
+
+const issueModal = reactive({
+  show: false,
+  saving: false,
+  entityId: '',
+  editingId: '',
+  form: { code: '', title: '', level: 'MID' as OvsIssue['level'], owner: '', status: 'OPEN' as OvsIssue['status'] }
+});
+
+function openIssueCreate(e: OverseasEntity): void {
+  issueModal.entityId = e.id;
+  issueModal.editingId = '';
+  issueModal.form = { code: '', title: '', level: 'MID', owner: e.owner, status: 'OPEN' };
+  issueModal.show = true;
+}
+
+function openIssueEdit(e: OverseasEntity, issue: OvsIssue): void {
+  issueModal.entityId = e.id;
+  issueModal.editingId = issue.id;
+  issueModal.form = {
+    code: issue.code,
+    title: issue.title,
+    level: issue.level,
+    owner: issue.owner,
+    status: issue.status
+  };
+  issueModal.show = true;
+}
+
+async function submitIssue(): Promise<void> {
+  const f = issueModal.form;
+  if (!f.title.trim()) {
+    toastError('请填写问题标题');
+    return;
+  }
+  issueModal.saving = true;
+  try {
+    await c10SpecialItInvApi.overseas.issueSave(issueModal.entityId, {
+      id: issueModal.editingId || `OVI-c10-${Date.now()}`,
+      ...f
+    });
+    trails.push(issueModal.entityId, issueModal.editingId ? '编辑境外问题' : '新增境外问题', { note: f.title });
+    toastOk('问题已保存');
+    issueModal.show = false;
+    await load();
+    await refreshDetail(issueModal.entityId);
+  } catch (e) {
+    toastError(e);
+  } finally {
+    issueModal.saving = false;
+  }
+}
+
+async function removeIssue(e: OverseasEntity, issue: OvsIssue): Promise<void> {
+  try {
+    await c10SpecialItInvApi.overseas.issueRemove(e.id, issue.id);
+    trails.push(e.id, '删除境外问题', { note: issue.title });
+    toastOk('问题已删除');
+    await load();
+    await refreshDetail(e.id);
+  } catch (err) {
+    toastError(err);
+  }
+}
+
 const overseasColumns = [
+  { type: 'selection' as const, width: 42 },
   { title: '编号', key: 'code', width: 110, render: (r: OverseasEntity) => h('span', { class: 'mono' }, r.code) },
   {
     title: '境外机构 / 国别',
@@ -155,15 +378,39 @@ const overseasColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 150,
+    width: 250,
+    fixed: 'right' as const,
     render: (r: OverseasEntity) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
+        r.status !== 'CLOSED'
+          ? h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑')
+          : null,
         h(
           NButton,
           { text: true, type: 'warning', size: 'tiny', disabled: r.status === 'CLOSED', onClick: () => collect(r) },
-          () => '发起收集'
-        )
+          () => '收集'
+        ),
+        ...OVS_NEXT[r.status].map(a =>
+          h(
+            NPopconfirm,
+            { onPositiveClick: () => changeStatus(r, a.value) },
+            {
+              trigger: () => h(NButton, { text: true, type: 'info', size: 'tiny' }, () => a.label),
+              default: () => `确认流转为「${OVS_STATUS_MAP[a.value]}」？非法流转将被阻断。`
+            }
+          )
+        ),
+        r.status !== 'CLOSED'
+          ? h(
+              NPopconfirm,
+              { onPositiveClick: () => removeRow(r) },
+              {
+                trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+                default: () => `确认删除机构 ${r.code}？仅作用于演示内存态。`
+              }
+            )
+          : null
       ])
   }
 ];
@@ -171,6 +418,8 @@ const overseasColumns = [
 
 <template>
   <AuditPage title="境外审计" desc="境外机构经营合规、资料归集与境外问题整改跟踪">
+    <PageAiAdvice page-key="special/overseas" />
+    <OverseasBench />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -204,6 +453,16 @@ const overseasColumns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportCsv">导出 CSV</NButton>
+      <NPopconfirm @positive-click="batchRemoveRows">
+        <template #trigger>
+          <NButton size="small" type="error" ghost :disabled="!checkedCount" :loading="batchDeleting">
+            批量删除{{ checkedCount ? `（${checkedCount}）` : '' }}
+          </NButton>
+        </template>
+        确认删除选中的 {{ checkedCount }} 个境外机构？此操作仅作用于演示内存态。
+      </NPopconfirm>
+      <NButton size="small" type="primary" @click="openCreate">新增境外机构</NButton>
     </template>
 
     <div class="kpi-row">
@@ -225,7 +484,7 @@ const overseasColumns = [
       </div>
     </div>
 
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
+    <div v-if="loadError" class="err">加载失败：{{ loadError }}</div>
 
     <div class="card">
       <NSpin :show="loading">
@@ -237,9 +496,13 @@ const overseasColumns = [
           size="small"
           :pagination="false"
           :row-key="(r: OverseasEntity) => r.id"
+          :checked-row-keys="checkedRowKeys"
+          @update:checked-row-keys="onCheckedChange"
         >
           <template #empty>
-            <NEmpty description="暂无境外机构台账" size="small" />
+            <NEmpty description="暂无境外机构台账，可新增境外审计对象" size="small">
+              <NButton size="small" type="primary" @click="openCreate">新增境外机构</NButton>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -288,45 +551,216 @@ const overseasColumns = [
         </div>
 
         <div class="d-block">
-          <label>问题导入明细</label>
+          <label>
+            境外问题明细（{{ detail.item.issues.length }}）
+            <NButton
+              v-if="detail.item.status !== 'CLOSED'"
+              size="tiny"
+              quaternary
+              type="primary"
+              @click="openIssueCreate(detail.item)"
+            >
+              新增问题
+            </NButton>
+          </label>
           <div v-if="detail.item.issues.length" class="issue-list">
             <div v-for="issue in detail.item.issues" :key="issue.id" class="issue-row">
               <div class="issue-head">
                 <span class="issue-title">{{ issue.title }}</span>
-                <NTag size="small" :bordered="false" :type="levelTagType(issue.level)">
-                  {{ issue.level === 'HIGH' ? '高' : issue.level === 'MID' ? '中' : '低' }}
-                </NTag>
+                <span class="issue-tags">
+                  <NTag size="small" :bordered="false" :type="levelTagType(issue.level)">
+                    {{ issue.level === 'HIGH' ? '高' : issue.level === 'MID' ? '中' : '低' }}
+                  </NTag>
+                  <NTag
+                    size="tiny"
+                    :bordered="false"
+                    :type="issue.status === 'CLOSED' ? 'success' : issue.status === 'FIXING' ? 'warning' : 'info'"
+                  >
+                    {{ issueStatusText(issue.status) }}
+                  </NTag>
+                </span>
               </div>
               <div class="issue-meta">
                 <span>责任人 {{ issue.owner }}</span>
-                <NTag
-                  size="tiny"
-                  :bordered="false"
-                  :type="issue.status === 'CLOSED' ? 'success' : issue.status === 'FIXING' ? 'warning' : 'info'"
-                >
-                  {{ issueStatusText(issue.status) }}
-                </NTag>
+                <span v-if="detail.item.status !== 'CLOSED'" class="issue-ops">
+                  <NButton size="tiny" text type="primary" @click="openIssueEdit(detail.item!, issue)">编辑</NButton>
+                  <NPopconfirm @positive-click="removeIssue(detail.item!, issue)">
+                    <template #trigger>
+                      <NButton size="tiny" text type="error">删除</NButton>
+                    </template>
+                    确认删除该问题？
+                  </NPopconfirm>
+                </span>
               </div>
             </div>
           </div>
-          <div v-else><NEmpty description="暂无导入问题" size="small" /></div>
+          <NEmpty v-else description="暂无问题，可新增并跟踪整改" size="small">
+            <NButton
+              v-if="detail.item.status !== 'CLOSED'"
+              size="tiny"
+              type="primary"
+              @click="openIssueCreate(detail.item)"
+            >
+              新增问题
+            </NButton>
+          </NEmpty>
+        </div>
+
+        <div class="d-block">
+          <label>操作轨迹（演示内存态）</label>
+          <ul class="trace-list">
+            <li v-for="(t, i) in trails.map[detail.item.id] || []" :key="i">
+              <span class="trace-time">{{ t.time }}</span>
+              <span class="trace-action">{{ t.action }}</span>
+              <span class="trace-meta">
+                {{ t.operator }}
+                <template v-if="t.note">· {{ t.note }}</template>
+              </span>
+            </li>
+            <li v-if="!(trails.map[detail.item.id] || []).length" class="trace-empty">暂无写操作轨迹</li>
+          </ul>
         </div>
 
         <template #footer>
-          <div class="m-foot">
+          <div class="drawer-foot">
             <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton v-if="detail.item.status !== 'CLOSED'" size="small" type="primary" @click="openEdit(detail.item!)">
+              编辑机构
+            </NButton>
             <NButton
               size="small"
-              type="primary"
+              type="warning"
               :disabled="detail.item.status === 'CLOSED'"
-              @click="collect(detail.item)"
+              @click="collect(detail.item!)"
             >
               发起资料收集
             </NButton>
+            <NPopconfirm
+              v-for="a in OVS_NEXT[detail.item.status]"
+              :key="a.value"
+              @positive-click="changeStatus(detail.item!, a.value)"
+            >
+              <template #trigger>
+                <NButton size="small" type="info">{{ a.label }}</NButton>
+              </template>
+              确认流转为「{{ OVS_STATUS_MAP[a.value] }}」？
+            </NPopconfirm>
+            <NPopconfirm
+              v-if="detail.item.status !== 'CLOSED'"
+              :positive-button-props="{ type: 'error' }"
+              @positive-click="removeRow(detail.item!)"
+            >
+              <template #trigger>
+                <NButton size="small" type="error" ghost>删除</NButton>
+              </template>
+              确认删除该机构？仅作用于演示内存态。
+            </NPopconfirm>
           </div>
         </template>
       </NDrawerContent>
     </NDrawer>
+
+    <NModal
+      v-model:show="formModal.show"
+      preset="card"
+      :title="formModal.editingId ? '编辑境外机构' : '新增境外机构'"
+      style="width: 560px"
+    >
+      <div class="form-grid">
+        <div class="f-row">
+          <label>机构编号</label>
+          <NInput v-model:value="formModal.form.code" size="small" placeholder="留空自动生成" />
+        </div>
+        <div class="f-row">
+          <label>业务类型</label>
+          <NInput v-model:value="formModal.form.bizType" size="small" />
+        </div>
+        <div class="f-row">
+          <label>
+            国家/地区
+            <i>*</i>
+          </label>
+          <NInput v-model:value="formModal.form.country" size="small" placeholder="如：新加坡" />
+        </div>
+        <div class="f-row">
+          <label>负责人</label>
+          <NInput v-model:value="formModal.form.owner" size="small" />
+        </div>
+        <div class="f-row span2">
+          <label>
+            机构名称
+            <i>*</i>
+          </label>
+          <NInput v-model:value="formModal.form.orgName" size="small" />
+        </div>
+        <div class="f-row span2">
+          <label>备注</label>
+          <NInput v-model:value="formModal.form.note" type="textarea" size="small" :rows="2" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="formModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="formModal.saving" @click="submitForm">保存</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <NModal
+      v-model:show="issueModal.show"
+      preset="card"
+      :title="issueModal.editingId ? '编辑境外问题' : '新增境外问题'"
+      style="width: 520px"
+    >
+      <div class="form-grid">
+        <div class="f-row span2">
+          <label>
+            问题标题
+            <i>*</i>
+          </label>
+          <NInput v-model:value="issueModal.form.title" size="small" />
+        </div>
+        <div class="f-row">
+          <label>风险等级</label>
+          <NSelect
+            v-model:value="issueModal.form.level"
+            size="small"
+            :options="[
+              { label: '高', value: 'HIGH' },
+              { label: '中', value: 'MID' },
+              { label: '低', value: 'LOW' }
+            ]"
+          />
+        </div>
+        <div class="f-row">
+          <label>整改状态</label>
+          <NSelect
+            v-model:value="issueModal.form.status"
+            size="small"
+            :options="[
+              { label: '待整改', value: 'OPEN' },
+              { label: '整改中', value: 'FIXING' },
+              { label: '已闭环', value: 'CLOSED' }
+            ]"
+          />
+        </div>
+        <div class="f-row">
+          <label>责任人</label>
+          <NInput v-model:value="issueModal.form.owner" size="small" />
+        </div>
+        <div class="f-row">
+          <label>问题编号</label>
+          <NInput v-model:value="issueModal.form.code" size="small" placeholder="留空自动" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="issueModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="issueModal.saving" @click="submitIssue">保存</NButton>
+        </div>
+      </template>
+    </NModal>
+    <SpecialMethodPanel type-key="special/overseas" />
   </AuditPage>
 </template>
 
@@ -368,14 +802,6 @@ const overseasColumns = [
   border-radius: var(--pv-radius);
   padding: 12px 16px 16px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -576,5 +1002,70 @@ const overseasColumns = [
   display: flex;
   justify-content: flex-end;
   gap: 12px;
+}
+.drawer-foot {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.issue-tags {
+  display: inline-flex;
+  gap: 6px;
+}
+.issue-ops {
+  display: inline-flex;
+  gap: 8px;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.f-row {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+}
+.f-row.span2 {
+  grid-column: 1 / -1;
+}
+.f-row label {
+  color: var(--pv-text-2);
+}
+.f-row label i {
+  color: var(--pv-error);
+  font-style: normal;
+}
+.trace-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.trace-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--pv-muted);
+  padding: 6px 8px;
+  background: var(--pv-fill);
+  border-radius: var(--pv-radius-sm);
+}
+.trace-time {
+  font-variant-numeric: tabular-nums;
+  color: var(--pv-text-2);
+}
+.trace-action {
+  color: var(--pv-text);
+  font-weight: 600;
+}
+.trace-empty {
+  justify-content: center;
 }
 </style>

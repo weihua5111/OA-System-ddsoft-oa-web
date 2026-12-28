@@ -3,10 +3,14 @@
 // 依赖：demo/nav（navGroups）。被依赖：asset-shell.vue。
 // 约束：徽标口径来自 demo/nav；颜色一律走全局语义变量（UI 规范 §3）。
 import { useRoute, useRouter } from 'vue-router';
+import { useSidebarCollapsed } from '@/composables/use-sidebar-collapsed';
 import { navGroups } from '../demo/nav';
 
 const route = useRoute();
 const router = useRouter();
+
+/** 20261228-chenweihua：左侧栏整体收起/展开（与 AsTopbar 共享状态，按钮已移至顶栏面包屑左侧） */
+const sideCollapsed = useSidebarCollapsed('asset');
 
 function isActive(path: string): boolean {
   return route.path === path || route.path.startsWith(`${path}/`);
@@ -18,7 +22,7 @@ function go(path: string): void {
 </script>
 
 <template>
-  <aside class="as-side">
+  <aside class="as-side" :class="{ 'is-collapsed': sideCollapsed }">
     <div class="brand">
       <div class="brand-mark">
         <SvgIcon icon="mdi:warehouse" />
@@ -50,12 +54,17 @@ function go(path: string): void {
 
 <style scoped>
 .as-side {
+  position: relative;
   display: flex;
   flex: 0 0 220px;
   flex-direction: column;
   width: 220px;
   background: var(--surface-bg-color);
   border-right: 1px solid var(--line-color);
+}
+/* 20261228-chenweihua：收起后侧栏完全隐藏、不占列；收起/展开按钮在顶栏面包屑左侧内联显示 */
+.as-side.is-collapsed {
+  display: none;
 }
 
 .brand {

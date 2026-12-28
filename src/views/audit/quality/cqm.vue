@@ -2,10 +2,15 @@
 // 20261225-chenweihua：FE-W21-03 质量控制手册：章节目录 + 条文内容区 + 版本信息 + 复核记录筛选分页 + 详情抽屉。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
+import GapBCrudModal from '../components/gap/gapB-CrudModal.vue';
+import GapBConfirmButton from '../components/gap/gapB-ConfirmButton.vue';
+import { type GapBField, gapBToast } from '../components/gap/gapB-kit';
 import { qmsCoreApi } from '../api/qms-core-ext-api';
-import { errText, toastError } from '../feedback';
+import { errText, toastError, toastOk } from '../feedback';
+import { exportRowsAuto } from '../demo/ext/depth-C11';
 import { CQM_REVIEW_STATUS_MAP, CQM_REVIEW_STATUS_OPTIONS } from '../demo/ext/qms-core';
 import type { QmsCqmManual, QmsCqmReview } from '../demo/ext/qms-core';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
@@ -69,9 +74,18 @@ const reviewColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 80,
+    width: 176,
     render: (row: QmsCqmReview) =>
-      h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(row) }, () => '详情')
+      h('div', { class: 'gapb-row-ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(row) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => gapBOpenEdit(row) }, () => '编辑'),
+        h(GapBConfirmButton, {
+          text: '删除',
+          size: 'tiny',
+          title: `确认删除复核记录「${row.code}」？删除仅作用于当前页面内存态，刷新后复位。`,
+          onConfirm: () => gapBDelete(row)
+        })
+      ])
   }
 ];
 
@@ -135,12 +149,119 @@ const detailShow = computed({
   }
 });
 
+const C11_TITLE_MAP = {
+  id: '编号',
+  code: '编号',
+  name: '名称',
+  title: '标题',
+  status: '状态',
+  createdAt: '创建时间',
+  updatedAt: '更新时间',
+  ownerName: '负责人',
+  owner: '责任部门',
+  description: '描述',
+  level: '等级',
+  type: '类型',
+  version: '版本',
+  reviewer: '复核人',
+  reviewAt: '复核时间',
+  conclusion: '复核结论',
+  opinion: '复核意见',
+  manualName: '手册名称',
+  chapter: '章节',
+  result: '结果'
+};
+
+async function c11ExportCsv(): Promise<void> {
+  try {
+    const data = await qmsCoreApi.cqm.reviews({ ...query, pageNum: 1, pageSize: 5000 });
+    const list = Array.isArray(data) ? data : data.rows || [];
+    exportRowsAuto({
+      fileBase: '质量控制手册评审',
+      title: '质量控制手册评审记录',
+      rows: list as Record<string, unknown>[],
+      titleMap: C11_TITLE_MAP
+    });
+    toastOk(`已导出 ${list.length} 条记录（CSV）`);
+  } catch (e) {
+    toastError(e, '导出失败');
+  }
+}
+
+function exportDetail(): void {
+  if (!detail.value) return;
+  exportRowsAuto({
+    fileBase: `CQM评审-${detail.value.code}`,
+    title: '质量控制手册复核记录',
+    rows: [detail.value] as unknown as Record<string, unknown>[],
+    titleMap: C11_TITLE_MAP
+  });
+  toastOk('已导出当前复核记录（CSV）');
+}
+
+// ---------------- B 批：复核记录内存态编辑 / 删除（刷新复位） ----------------
+
+const gapBEditShow = ref(false);
+const gapBEditing = ref<QmsCqmReview | null>(null);
+const gapBForm = ref<Record<string, unknown>>({});
+const gapBFields: GapBField[] = [
+  { key: 'code', label: '记录编号', required: true, placeholder: '请输入编号' },
+  { key: 'reviewer', label: '复核人', required: true, placeholder: '请输入复核人' },
+  { key: 'reviewDate', label: '复核日期', placeholder: 'YYYY-MM-DD' },
+  { key: 'problemCount', label: '问题数', type: 'number', min: 0, max: 9999 },
+  { key: 'status', label: '复核结论', type: 'select', options: CQM_REVIEW_STATUS_OPTIONS },
+  { key: 'manualTitle', label: '手册版本', placeholder: '手册版本名称' },
+  { key: 'summary', label: '复核摘要', type: 'textarea', span: 2 },
+  { key: 'conclusion', label: '复核意见', type: 'textarea', span: 2 }
+];
+
+function gapBOpenEdit(row: QmsCqmReview): void {
+  gapBEditing.value = row;
+  gapBForm.value = {
+    code: row.code,
+    reviewer: row.reviewer,
+    reviewDate: row.reviewDate,
+    problemCount: row.problemCount,
+    status: row.status,
+    manualTitle: row.manualTitle,
+    summary: row.summary,
+    conclusion: row.conclusion
+  };
+  gapBEditShow.value = true;
+}
+
+function gapBSubmitEdit(values: Record<string, unknown>): void {
+  const row = gapBEditing.value;
+  if (!row) return;
+  row.code = String(values.code ?? '');
+  row.reviewer = String(values.reviewer ?? '');
+  row.reviewDate = String(values.reviewDate ?? '');
+  row.problemCount = Number(values.problemCount ?? 0) || 0;
+  row.status = String(values.status ?? row.status) as QmsCqmReview['status'];
+  row.manualTitle = String(values.manualTitle ?? '');
+  row.summary = String(values.summary ?? '');
+  row.conclusion = String(values.conclusion ?? '');
+  if (detail.value?.id === row.id) detail.value = { ...detail.value, ...row };
+  gapBEditShow.value = false;
+  gapBToast('复核记录已更新');
+}
+
+function gapBDelete(row: QmsCqmReview): void {
+  const idx = reviews.value.findIndex(r => r.id === row.id);
+  if (idx >= 0) reviews.value.splice(idx, 1);
+  total.value = Math.max(0, total.value - 1);
+  if (detail.value?.id === row.id) detail.value = null;
+  gapBToast('复核记录已删除');
+}
+
 onMounted(loadAll);
 </script>
 
 <template>
   <AuditPage title="质量控制手册" desc="质量控制手册章节条文、版本信息与复核记录跟踪">
+    <PageAiAdvice page-key="quality/cqm" />
     <template #actions>
+      <NButton size="small" @click="c11ExportCsv">导出 CSV</NButton>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
         <NSelect
@@ -275,8 +396,24 @@ onMounted(loadAll);
           <label>复核意见</label>
           <p>{{ detail.conclusion }}</p>
         </div>
+        <template #footer>
+          <div style="display: flex; justify-content: flex-end; gap: 8px">
+            <NButton size="small" @click="detailShow = false">关闭</NButton>
+            <NButton size="small" type="primary" @click="exportDetail">导出本条</NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
+
+    <!-- B 批：编辑复核记录（内存态） -->
+    <GapBCrudModal
+      v-model:show="gapBEditShow"
+      title="编辑复核记录（演示）"
+      :fields="gapBFields"
+      :initial="gapBForm"
+      submit-text="保存修改"
+      @submit="gapBSubmitEdit"
+    />
   </AuditPage>
 </template>
 
@@ -369,14 +506,6 @@ onMounted(loadAll);
   color: var(--pv-text-2);
   line-height: 1.6;
 }
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
-}
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
   font-size: 12px;
@@ -459,5 +588,10 @@ onMounted(loadAll);
   margin: 0;
   color: var(--pv-text);
   line-height: 1.55;
+}
+.gapb-row-ops {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 </style>

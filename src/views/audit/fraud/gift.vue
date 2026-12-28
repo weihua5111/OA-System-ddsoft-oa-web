@@ -4,11 +4,15 @@
 // 数据出口：fraudIntegrityApi.gift。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { NButton, NDataTable, NEmpty, NInput, NModal, NPopconfirm, NSelect, NTag } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { fraudIntegrityApi } from '../api/fraud-integrity-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { downloadCsv, fileStamp, removeSelectedRows } from '../demo/ext/depth-C07';
 import type { GiftItem, GiftStatus, GiftType } from '../demo/ext/fraud-integrity';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 // 类型适配：NInput 的 value/type 声明未覆盖 number 场景（运行时原生透传）；
@@ -155,11 +159,26 @@ onMounted(async () => {
 const modal = reactive({
   show: false,
   saving: false,
+  editingId: null as string | null,
   form: { name: '', type: '礼品' as GiftType, giver: '', giverUnit: '', value: 0, desc: '' }
 });
 
 function openCreate(): void {
+  modal.editingId = null;
   modal.form = { name: '', type: '礼品', giver: '', giverUnit: '', value: 0, desc: '' };
+  modal.show = true;
+}
+
+function openEdit(g: GiftItem): void {
+  modal.editingId = g.id;
+  modal.form = {
+    name: g.name,
+    type: g.type,
+    giver: g.giver,
+    giverUnit: g.giverUnit,
+    value: g.value,
+    desc: g.desc
+  };
   modal.show = true;
 }
 
@@ -175,14 +194,99 @@ async function submit(): Promise<void> {
   }
   modal.saving = true;
   try {
-    await fraudIntegrityApi.gift.create({ ...modal.form, value });
-    toastOk('礼品已登记');
+    if (modal.editingId) {
+      await fraudIntegrityApi.gift.update(modal.editingId, { ...modal.form, value });
+      pushTrail(modal.editingId, '编辑礼品登记', modal.form.name);
+      toastOk('礼品记录已更新');
+    } else {
+      await fraudIntegrityApi.gift.create({ ...modal.form, value });
+      toastOk('礼品已登记');
+    }
     modal.show = false;
     await Promise.all([load(), loadStats()]);
   } catch (e) {
     toastError(e);
   } finally {
     modal.saving = false;
+  }
+}
+
+async function removeRow(g: GiftItem): Promise<void> {
+  try {
+    await fraudIntegrityApi.gift.remove(g.id);
+    toastOk('礼品记录已删除（演示内存态，刷新后复位）');
+    if (historyModal.item?.id === g.id) historyModal.show = false;
+    await Promise.all([load(), loadStats()]);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+const checkedRowKeys = ref<Array<string | number>>([]);
+const batchRemoving = ref(false);
+
+function onCheckChange(keys: Array<string | number>): void {
+  checkedRowKeys.value = keys;
+}
+
+async function batchRemoveRows(): Promise<void> {
+  if (!checkedRowKeys.value.length || batchRemoving.value) return;
+  batchRemoving.value = true;
+  const selectedIds = new Set(checkedRowKeys.value);
+  // HANDED（已上交）记录受数据层保护禁止删除，批量时先剔除并提示
+  const targets = rows.value.filter(r => selectedIds.has(r.id) && r.status !== 'HANDED');
+  const skipped = selectedIds.size - targets.length;
+  try {
+    const count = await removeSelectedRows({
+      rows: targets,
+      keys: targets.map(r => r.id),
+      keyOf: r => r.id,
+      remove: r => fraudIntegrityApi.gift.remove(r.id)
+    });
+    checkedRowKeys.value = [];
+    toastOk(
+      `已批量删除 ${count} 条礼品记录${skipped ? `，跳过 ${skipped} 条已上交记录` : ''}（演示内存态，刷新后复位）`
+    );
+    if (historyModal.item && selectedIds.has(historyModal.item.id)) historyModal.show = false;
+    await Promise.all([load(), loadStats()]);
+  } catch (e) {
+    toastError(e);
+  } finally {
+    batchRemoving.value = false;
+  }
+}
+
+async function exportRows(): Promise<void> {
+  try {
+    const page = await fraudIntegrityApi.gift.page({
+      status: query.status,
+      type: query.type,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
+    });
+    if (!page.rows.length) {
+      toastError('当前筛选条件下没有可导出的礼品记录');
+      return;
+    }
+    downloadCsv(
+      `礼品登记台账_${fileStamp()}.csv`,
+      ['编号', '礼品名称', '类型', '赠送方', '赠送方单位', '金额(元)', '状态', '登记日期', '情况说明'],
+      page.rows.map(g => [
+        g.code,
+        g.name,
+        g.type,
+        g.giver,
+        g.giverUnit,
+        g.value,
+        STATUS_MAP[g.status].label,
+        g.registerDate,
+        g.desc
+      ])
+    );
+    toastOk(`已导出 ${page.rows.length} 条礼品记录（CSV）`);
+  } catch (e) {
+    toastError(e);
   }
 }
 
@@ -223,7 +327,8 @@ async function report(row: GiftItem): Promise<void> {
 
 // ---------------- 礼品台账表格列 ----------------
 
-const giftColumns = [
+const giftColumns: DataTableColumns<GiftItem> = [
+  { type: 'selection' },
   { title: '编号', key: 'code', width: 100, render: (g: GiftItem) => h('span', { class: 'mono' }, g.code) },
   {
     title: '礼品名称',
@@ -259,11 +364,26 @@ const giftColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 250,
+    width: 360,
+    fixed: 'right',
     render: (g: GiftItem) => {
       const canAct = g.status === 'REGISTERED' || g.status === 'REPORTED';
+      const editable = g.status !== 'HANDED';
       return h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openHistory(g) }, () => '轨迹'),
+        editable
+          ? h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(g) }, () => '编辑')
+          : null,
+        editable
+          ? h(
+              NPopconfirm,
+              { onPositiveClick: () => removeRow(g) },
+              {
+                trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+                default: () => `确认删除礼品记录「${g.code}」？已上交记录受台账保护不可删除。`
+              }
+            )
+          : null,
         g.status === 'REGISTERED'
           ? h(
               NPopconfirm,
@@ -303,6 +423,7 @@ const giftColumns = [
 
 <template>
   <AuditPage title="礼品登记与上交" desc="对外往来中收受礼品、礼金、有价证券与宴请的登记、报备、上交与退回跟踪">
+    <PageAiAdvice page-key="fraud/gift" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -336,6 +457,16 @@ const giftColumns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportRows">导出 CSV</NButton>
+      <NPopconfirm @positive-click="batchRemoveRows">
+        <template #trigger>
+          <NButton size="small" type="error" ghost :disabled="!checkedRowKeys.length" :loading="batchRemoving">
+            批量删除
+            <template v-if="checkedRowKeys.length">（{{ checkedRowKeys.length }}）</template>
+          </NButton>
+        </template>
+        确认删除选中的 {{ checkedRowKeys.length }} 条礼品记录？已上交（HANDED）记录将自动跳过。
+      </NPopconfirm>
       <NButton size="small" type="primary" @click="openCreate">登记礼品</NButton>
     </template>
 
@@ -373,9 +504,15 @@ const giftColumns = [
         size="small"
         :pagination="false"
         :row-key="r => r.id"
+        :checked-row-keys="checkedRowKeys"
+        @update:checked-row-keys="onCheckChange"
       >
         <template #empty>
-          <NEmpty description="暂无礼品登记记录" size="small" />
+          <NEmpty description="当前筛选下暂无礼品记录" size="small">
+            <template #extra>
+              <NButton size="small" type="primary" @click="openCreate">登记礼品</NButton>
+            </template>
+          </NEmpty>
         </template>
       </NDataTable>
 
@@ -389,8 +526,13 @@ const giftColumns = [
       </div>
     </PanelCard>
 
-    <!-- 登记弹窗 -->
-    <NModal v-model:show="modal.show" preset="card" title="登记礼品" style="width: 640px">
+    <!-- 登记 / 编辑弹窗 -->
+    <NModal
+      v-model:show="modal.show"
+      preset="card"
+      :title="modal.editingId ? '编辑礼品登记' : '登记礼品'"
+      style="width: 640px"
+    >
       <div class="form-grid">
         <div class="f-row span2">
           <label>
@@ -500,14 +642,6 @@ const giftColumns = [
   align-items: center;
   gap: 12px;
   margin-bottom: 12px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

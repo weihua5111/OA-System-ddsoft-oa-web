@@ -5,14 +5,17 @@
 import { ref } from 'vue';
 import { NInput } from 'naive-ui';
 import { useThemeStore } from '@/store/modules/theme';
+import { useSidebarCollapsed } from '@/composables/use-sidebar-collapsed';
 import UserAvatar from '@/layouts/modules/global-header/components/user-avatar.vue';
+import SidebarCollapseToggle from '@/components/common/sidebar-collapse-toggle.vue';
 
 defineProps<{ title: string; demoMode: boolean }>();
 const emit = defineEmits<{
   search: [keyword: string];
   toggleDemo: [on: boolean];
 }>();
-
+/** 20261228-chenweihua：与 McSidebar 共享收起状态，按钮内联放在顶栏面包屑左侧 */
+const sideCollapsed = useSidebarCollapsed('meeting-center');
 const themeStore = useThemeStore();
 const keyword = ref('');
 
@@ -31,6 +34,12 @@ function toggleDark(): void {
 
 <template>
   <header class="mc-top">
+    <SidebarCollapseToggle
+      inline
+      :collapsed="sideCollapsed"
+      label="会议中心导航"
+      @toggle="sideCollapsed = !sideCollapsed"
+    />
     <div class="crumb">
       <span class="crumb-root">会议中心</span>
       <span class="crumb-sep">/</span>
@@ -95,6 +104,8 @@ function toggleDark(): void {
 .crumb {
   display: flex;
   flex: 0 1 auto;
+  /* 20261228-chenweihua：顶栏左侧新增收起按钮后，面包屑用 auto 间距把右侧操作区推到最右 */
+  margin-right: auto;
   gap: 6px;
   align-items: center;
   min-width: 0;

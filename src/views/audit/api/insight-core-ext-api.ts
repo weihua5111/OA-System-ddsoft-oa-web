@@ -9,6 +9,7 @@ import type {
   BiCard,
   BiChartType,
   BiTemplate,
+  BiTemplateCmd,
   Briefing,
   BriefingCmd,
   BriefingStatus,
@@ -17,6 +18,7 @@ import type {
   InsightKpi,
   NameValue,
   ProfileKind,
+  ProfileUpdateCmd,
   StatRow,
   SubCmd,
   Subscription,
@@ -108,6 +110,21 @@ export const insightCoreApi = {
       via(
         () => demo.profileDetail(id),
         () => http<UnitProfile>({ url: `${BASE}/insight/profile/${id}`, method: 'get' })
+      ),
+    update: (id: string, cmd: ProfileUpdateCmd) =>
+      via(
+        () => demo.profileUpdate(id, cmd),
+        () => http<UnitProfile>({ url: `${BASE}/insight/profile/${id}/update`, method: 'post', data: cmd })
+      ),
+    issueAdd: (id: string, issue: { code: string; title: string; date: string; level: string }) =>
+      via(
+        () => demo.profileIssueAdd(id, issue),
+        () => http({ url: `${BASE}/insight/profile/${id}/issue`, method: 'post', data: issue })
+      ),
+    issueRemove: (id: string, code: string) =>
+      via(
+        () => demo.profileIssueRemove(id, code),
+        () => http({ url: `${BASE}/insight/profile/${id}/issue/${code}`, method: 'delete' })
       )
   },
 
@@ -141,6 +158,26 @@ export const insightCoreApi = {
       via(
         () => demo.briefingClose(id),
         () => http({ url: `${BASE}/insight/briefing/${id}/close`, method: 'post' })
+      ),
+    update: (id: string, cmd: BriefingCmd) =>
+      via(
+        () => demo.briefingUpdate(id, cmd),
+        () => http({ url: `${BASE}/insight/briefing/${id}/update`, method: 'post', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.briefingRemove(id),
+        () => http({ url: `${BASE}/insight/briefing/${id}`, method: 'delete' })
+      ),
+    updateProgress: (id: string, cmd: { progress: number; note?: string; operator?: string }) =>
+      via(
+        () => demo.briefingUpdateProgress(id, cmd),
+        () => http({ url: `${BASE}/insight/briefing/${id}/progress`, method: 'post', data: cmd })
+      ),
+    remarkRemove: (id: string, remarkId: string) =>
+      via(
+        () => demo.briefingRemoveRemark(id, remarkId),
+        () => http({ url: `${BASE}/insight/briefing/${id}/remark/${remarkId}`, method: 'delete' })
       )
   },
 
@@ -164,6 +201,11 @@ export const insightCoreApi = {
       via(
         () => demo.subRemind(id),
         () => http({ url: `${BASE}/insight/subscription/${id}/remind`, method: 'post' })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.subRemove(id),
+        () => http({ url: `${BASE}/insight/subscription/${id}`, method: 'delete' })
       )
   },
 
@@ -198,10 +240,35 @@ export const insightCoreApi = {
         () => demo.biSetChartType(id, chartType),
         () => http({ url: `${BASE}/insight/bi/card/${id}/chart-type`, method: 'post', data: { chartType } })
       ),
+    renameCard: (id: string, title: string) =>
+      via(
+        () => demo.biRenameCard(id, title),
+        () => http({ url: `${BASE}/insight/bi/card/${id}/rename`, method: 'post', data: { title } })
+      ),
+    templateCreate: (cmd: BiTemplateCmd) =>
+      via(
+        () => demo.biTemplateCreate(cmd),
+        () => http<string>({ url: `${BASE}/insight/bi/template/create`, method: 'post', data: cmd })
+      ),
+    templateRemove: (id: string) =>
+      via(
+        () => demo.biTemplateRemove(id),
+        () => http({ url: `${BASE}/insight/bi/template/${id}`, method: 'delete' })
+      ),
+    saveLayout: () =>
+      via(
+        () => demo.biSaveLayout(),
+        () => http<{ savedAt: string; cardCount: number }>({ url: `${BASE}/insight/bi/layout/save`, method: 'post' })
+      ),
+    lastSaved: () =>
+      via(
+        () => demo.biLastSaved(),
+        () => http<string | null>({ url: `${BASE}/insight/bi/layout/last-saved`, method: 'get' })
+      ),
     publish: () =>
       via(
         () => demo.biPublish(),
-        () => http<{ cardCount: number }>({ url: `${BASE}/insight/bi/publish`, method: 'post' })
+        () => http<{ cardCount: number; publishedAt: string }>({ url: `${BASE}/insight/bi/publish`, method: 'post' })
       )
   }
 };

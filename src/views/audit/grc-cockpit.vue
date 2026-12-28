@@ -10,8 +10,10 @@ import PanelCard from './components/PanelCard.vue';
 import LightTag from './components/LightTag.vue';
 import RiskBar from './components/RiskBar.vue';
 import AiAdvice from './components/AiAdvice.vue';
+import GapAReadonlyBadge from './components/gap/GapAReadonlyBadge.vue';
 import { grcApi } from './api-grc';
-import { errText } from './feedback';
+import { errText, toastError, toastOk } from './feedback';
+import { downloadWord, escapeHtml, fileStamp } from './demo/ext/depth-C06';
 import type {
   AiAdviceData,
   IndicatorRiskLink,
@@ -97,6 +99,41 @@ function pct(v: number): number {
   return Math.round((v / lightTotal.value) * 100);
 }
 
+// C06：驾驶舱快照导出（导航型看板，写操作均在各业务页维护；本页仅导出当前聚合结果）
+function exportSnapshotWord(): void {
+  if (!links.value.length && !tree.value) {
+    toastError('驾驶舱数据尚未加载完成');
+    return;
+  }
+  const k = kpi.value;
+  const linkRows = links.value
+    .map(
+      x =>
+        `<tr><td>${escapeHtml(x.indicatorCode)}</td><td>${escapeHtml(x.indicatorName)}</td><td>${x.value}${escapeHtml(
+          x.unit
+        )}</td><td>${x.light}</td><td>${escapeHtml(x.linkedRiskName)}</td><td>${escapeHtml(x.orgName)}</td><td>${escapeHtml(
+          x.owner
+        )}</td></tr>`
+    )
+    .join('');
+  const nodeRows = topNodes.value
+    .map(n => `<tr><td>${escapeHtml(n.node.name)}</td><td>${escapeHtml(n.node.level)}</td><td>${n.node.riskScore}</td></tr>`)
+    .join('');
+  const body = `
+    <h2>GRC 一体化驾驶舱快照</h2>
+    <p>导出时间：${new Date().toLocaleString('zh-CN', { hour12: false })}；数据来源：当前 GRC 演示内存态（刷新复位）。</p>
+    <h3>一、态势概览</h3>
+    <p>指标亮灯：红 ${k.lights.red} / 黄 ${k.lights.yellow} / 绿 ${k.lights.green}；已转预警 ${k.warn} 项。</p>
+    <p>待核实情报 ${k.pendingIntel}；在办提示函 ${k.openLetters}；在办巡检单 ${k.openTickets}；穿透问题线索 ${k.openIssues}（高风险 ${k.highIssues}）。</p>
+    <h3>二、指标×风险联动（${links.value.length}）</h3>
+    <table border="1" cellspacing="0" cellpadding="4"><thead><tr><th>指标编码</th><th>指标</th><th>当前值</th><th>亮灯</th><th>关联风险</th><th>组织</th><th>责任人</th></tr></thead><tbody>${linkRows}</tbody></table>
+    <h3>三、穿透风险评分 TOP5</h3>
+    <table border="1" cellspacing="0" cellpadding="4"><thead><tr><th>节点</th><th>层级</th><th>风险评分</th></tr></thead><tbody>${nodeRows}</tbody></table>
+  `;
+  downloadWord(`GRC驾驶舱快照-${fileStamp()}.doc`, 'GRC 一体化驾驶舱快照', body);
+  toastOk('GRC 驾驶舱快照 Word 已导出');
+}
+
 const TODO_ITEMS = computed(() => [
   {
     key: 'letters',
@@ -160,7 +197,14 @@ function go(path: string): void {
   >
     <!-- 20261227-chenweihua：AI 解读统一放在页面内容最上方，与其它审计页位置一致 -->
     <AiAdvice :advice="advice" />
+    <!-- 20261227 L2-A：驾驶舱只读展示标注，不做假表单；页面跳转与导出保持原逻辑 -->
+    <GapAReadonlyBadge
+      block
+      label="只读驾驶舱"
+      reason="本页为 GRC 一体化只读驾驶舱，集中展示核心体征、风险预警与穿透监管入口，数据来自各业务台账与指标聚合；本页不提供新增、编辑、删除等台账维护操作，处理动作请通过右侧事项跳转至对应业务页面完成。"
+    />
     <template #actions>
+      <NButton size="small" @click="exportSnapshotWord">导出快照（Word）</NButton>
       <NButton size="small" @click="go('/audit/linkage/indicator')">指标×风险联动</NButton>
       <NButton size="small" type="primary" @click="go('/audit/supervision/penetration')">穿透式监管</NButton>
     </template>

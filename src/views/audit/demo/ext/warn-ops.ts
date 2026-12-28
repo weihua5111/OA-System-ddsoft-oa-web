@@ -1722,3 +1722,345 @@ export function dqGenerateTicket(ruleId: string, issueId: string): WarnTicket {
   warnOpsState.tickets.push(ticket);
   return ticket;
 }
+
+// ============================================================================
+// C08 深度补齐：台账新增 / 编辑 / 删除 / 子表维护（前端演示内存态，刷新复位）
+// 既有种子 ID 与跨模块引用保持不变；以下函数仅做会话内增量与删除。
+// ============================================================================
+
+function assertText(v: unknown, label: string): string {
+  const s = String(v ?? '').trim();
+  if (!s) throw new Error(`AUD-WARN-400 ${label}不能为空`);
+  return s;
+}
+
+// ---------------- 预警事件 ----------------
+
+export interface EventCmd {
+  indicatorName: string;
+  indicatorCode?: string;
+  objectName?: string;
+  orgName?: string;
+  level: WarnEventLevel;
+  currentValue: number;
+  threshold: number;
+  unit?: string;
+  ownerName?: string;
+  ruleCode?: string;
+}
+
+export function eventCreate(cmd: EventCmd): string {
+  const indicatorName = assertText(cmd.indicatorName, '预警指标');
+  const currentValue = Number(cmd.currentValue);
+  const threshold = Number(cmd.threshold);
+  if (!Number.isFinite(currentValue) || !Number.isFinite(threshold)) {
+    throw new TypeError('AUD-WARN-400 当前值与阈值必须为数字');
+  }
+  if (currentValue < 0 || threshold < 0) throw new Error('AUD-WARN-422 数值不能为负');
+  const id = uid('evt');
+  const ts = now();
+  const ev: WarnEvent = {
+    id,
+    code: `WARN-EVT-${String(warnOpsState.events.length + 1).padStart(3, '0')}`,
+    indicatorCode: cmd.indicatorCode || 'MANUAL',
+    indicatorName,
+    objectName: cmd.objectName || '人工登记',
+    orgName: cmd.orgName || '内控管理部',
+    level: cmd.level,
+    status: 'NEW',
+    currentValue,
+    threshold,
+    unit: cmd.unit || '',
+    exceedRatio: threshold > 0 ? Math.round(((currentValue - threshold) / threshold) * 1000) / 10 : 0,
+    trend: [currentValue],
+    firstAt: ts,
+    lastAt: ts,
+    ownerName: cmd.ownerName || '值班审计员',
+    ruleCode: cmd.ruleCode || 'MANUAL-REG',
+    opinion: '',
+    mergedInto: null
+  };
+  warnOpsState.events.unshift(ev);
+  return id;
+}
+
+export function eventRemove(id: string): void {
+  const ev = findEvent(id);
+  const openTicket = warnOpsState.tickets.find(t => t.eventId === ev.id && t.status !== 'CLOSED');
+  if (openTicket) {
+    throw new Error(`AUD-WARN-409 事件已关联未关闭工单「${openTicket.code}」，请先闭环或删除工单`);
+  }
+  warnOpsState.events = warnOpsState.events.filter(e => e.id !== id);
+}
+
+// ---------------- 预警工单 ----------------
+
+export interface TicketCmd {
+  title: string;
+  eventName?: string;
+  orgName?: string;
+  level?: WarnEventLevel;
+  assignee?: string;
+  deadline?: string;
+}
+
+export function ticketCreate(cmd: TicketCmd): string {
+  const title = assertText(cmd.title, '工单标题');
+  const id = uid('tkt');
+  const ts = now();
+  const ticket: WarnTicket = {
+    id,
+    code: `WARN-TKT-${String(warnOpsState.tickets.length + 1).padStart(3, '0')}`,
+    eventId: null,
+    eventCode: 'MANUAL',
+    eventName: cmd.eventName || '人工建单',
+    orgName: cmd.orgName || '内控管理部',
+    title,
+    level: cmd.level || 'MEDIUM',
+    status: 'VERIFY',
+    overdueDays: 0,
+    deadline: cmd.deadline || dayjs().add(7, 'day').format('YYYY-MM-DD'),
+    assignee: cmd.assignee || '内控管理部',
+    createdAt: ts,
+    timeline: [
+      { stage: 'VERIFY', action: '核实', by: cmd.assignee || '内控管理部', at: ts, opinion: '人工创建工单，待核实。' }
+    ],
+    attachments: []
+  };
+  warnOpsState.tickets.unshift(ticket);
+  return id;
+}
+
+export function ticketUpdate(
+  id: string,
+  patch: Partial<Pick<WarnTicket, 'title' | 'assignee' | 'deadline' | 'level' | 'orgName'>>
+): void {
+  const t = findTicket(id);
+  if (t.status === 'CLOSED') throw new Error('AUD-WARN-409 已关闭工单不可编辑');
+  if (patch.title !== undefined) t.title = assertText(patch.title, '工单标题');
+  if (patch.assignee !== undefined) t.assignee = assertText(patch.assignee, '承办人');
+  if (patch.deadline !== undefined) t.deadline = assertText(patch.deadline, '截止日期');
+  if (patch.level !== undefined) t.level = patch.level;
+  if (patch.orgName !== undefined) t.orgName = patch.orgName;
+}
+
+export function ticketRemove(id: string): void {
+  const t = findTicket(id);
+  if (t.status === 'CLOSED') throw new Error('AUD-WARN-409 已关闭工单为闭环留痕记录，不可删除');
+  warnOpsState.tickets = warnOpsState.tickets.filter(x => x.id !== id);
+}
+
+export function ticketAttachmentRemove(id: string, index: number): void {
+  const t = findTicket(id);
+  if (index < 0 || index >= t.attachments.length) throw new Error('AUD-WARN-404 附件不存在');
+  t.attachments.splice(index, 1);
+}
+
+// ---------------- 预警报告 / 订阅 ----------------
+
+export interface ReportCmd {
+  title: string;
+  template: string;
+  period: string;
+}
+
+export function reportCreate(cmd: ReportCmd): string {
+  const title = assertText(cmd.title, '报告标题');
+  const id = uid('rpt');
+  const r: WarnReport = {
+    id,
+    code: `WARN-RPT-${String(warnOpsState.reports.length + 1).padStart(3, '0')}`,
+    title,
+    template: cmd.template || '月度预警报告',
+    period: cmd.period || dayjs().format('YYYY-MM'),
+    status: 'DRAFT',
+    generatedAt: null,
+    publisher: '',
+    total: 0,
+    critical: 0,
+    high: 0,
+    medium: 0,
+    low: 0,
+    handledRate: 0,
+    topIndicators: []
+  };
+  warnOpsState.reports.unshift(r);
+  return id;
+}
+
+export function reportUpdate(id: string, cmd: ReportCmd): void {
+  const r = warnOpsState.reports.find(x => x.id === id);
+  if (!r) throw new Error('AUD-WARN-404 预警报告不存在');
+  if (r.status !== 'DRAFT') throw new Error('AUD-WARN-409 仅草稿状态报告可编辑，已生成/发布报告请新建版本');
+  r.title = assertText(cmd.title, '报告标题');
+  r.template = cmd.template;
+  r.period = cmd.period;
+}
+
+export function reportRemove(id: string): void {
+  const r = warnOpsState.reports.find(x => x.id === id);
+  if (!r) throw new Error('AUD-WARN-404 预警报告不存在');
+  if (r.status !== 'DRAFT') throw new Error('AUD-WARN-409 仅草稿报告可删除，已生成/发布报告须保留留痕');
+  warnOpsState.reports = warnOpsState.reports.filter(x => x.id !== id);
+}
+
+export function subscriptionRemove(id: string): void {
+  warnOpsState.subscriptions = warnOpsState.subscriptions.filter(s => s.id !== id);
+}
+
+// ---------------- 指数模型 ----------------
+
+export function indexModelRemove(id: string): void {
+  const m = indexModelDetail(id);
+  if (m.status === 'PUBLISHED') throw new Error('AUD-WARN-409 已发布指数模型不可删除，请先停用或保留版本');
+  warnOpsState.indexModels = warnOpsState.indexModels.filter(x => x.id !== id);
+}
+
+export interface IndexModelCmd {
+  name: string;
+  code?: string;
+  scope?: string;
+}
+
+export function indexModelCreate(cmd: IndexModelCmd): string {
+  const name = assertText(cmd.name, '模型名称');
+  const id = uid('idx');
+  const dims = ['风险暴露', '控制有效性', '整改闭环', '数据质量'];
+  const weights = dims.map(dimension => ({ dimension, weight: 25 }));
+  const model: WarnIndexModel = {
+    id,
+    code: cmd.code || `WARN-IDX-${String(warnOpsState.indexModels.length + 1).padStart(3, '0')}`,
+    name,
+    scope: cmd.scope || '集团合并口径',
+    status: 'DRAFT',
+    score: 0,
+    weights,
+    trend: [],
+    dimensionRows: dims.map(dimension => ({ dimension, score: 0, weight: 25, status: '待评估' })),
+    publishedAt: null
+  };
+  warnOpsState.indexModels.unshift(model);
+  return id;
+}
+
+// ---------------- 对标管理 ----------------
+
+export interface BenchmarkCmd {
+  code: string;
+  name: string;
+  mode: WarnBenchmarkRow['mode'];
+  orgName: string;
+  metricName: string;
+  selfValue: number;
+  benchmarkValue: number;
+  unit: string;
+  rank: number;
+  total: number;
+  note?: string;
+}
+
+function normalizeBenchmark(cmd: BenchmarkCmd): Omit<WarnBenchmarkRow, 'id'> {
+  const code = assertText(cmd.code, '对标编号');
+  const name = assertText(cmd.name, '对标名称');
+  const metricName = assertText(cmd.metricName, '指标名称');
+  const selfValue = Number(cmd.selfValue);
+  const benchmarkValue = Number(cmd.benchmarkValue);
+  if (!Number.isFinite(selfValue) || !Number.isFinite(benchmarkValue)) {
+    throw new TypeError('AUD-WARN-400 对标数值必须为数字');
+  }
+  const gap = Math.round((selfValue - benchmarkValue) * 100) / 100;
+  let badge: WarnBenchmarkRow['badge'] = 'NONE';
+  if (gap > 0) badge = 'RED';
+  else if (gap < 0) badge = 'BLACK';
+  return {
+    code,
+    name,
+    mode: cmd.mode === 'EXTERNAL' ? 'EXTERNAL' : 'INTERNAL',
+    orgName: cmd.orgName || '集团总部',
+    metricName,
+    selfValue,
+    benchmarkValue,
+    unit: cmd.unit || '',
+    gap,
+    rank: Number(cmd.rank) || 0,
+    total: Number(cmd.total) || 0,
+    badge,
+    note: cmd.note || ''
+  };
+}
+
+export function benchmarkCreate(cmd: BenchmarkCmd): string {
+  const row: WarnBenchmarkRow = { id: uid('bm'), ...normalizeBenchmark(cmd) };
+  warnOpsState.benchmarks.unshift(row);
+  return row.id;
+}
+
+export function benchmarkUpdate(id: string, cmd: BenchmarkCmd): void {
+  const row = warnOpsState.benchmarks.find(b => b.id === id);
+  if (!row) throw new Error('AUD-WARN-404 对标记录不存在');
+  Object.assign(row, normalizeBenchmark(cmd));
+}
+
+export function benchmarkRemove(id: string): void {
+  warnOpsState.benchmarks = warnOpsState.benchmarks.filter(b => b.id !== id);
+}
+
+// ---------------- 数据质量规则与问题 ----------------
+
+export interface DqRuleCmd {
+  code: string;
+  name: string;
+  dataset: string;
+  dimension: string;
+  threshold: number;
+  result?: WarnDqResult;
+}
+
+export function dqRuleCreate(cmd: DqRuleCmd): string {
+  const name = assertText(cmd.name, '规则名称');
+  const id = uid('dq');
+  const rule: WarnDqRule = {
+    id,
+    code: cmd.code || `DQ-RULE-${String(warnOpsState.dqRules.length + 1).padStart(3, '0')}`,
+    name,
+    dataset: assertText(cmd.dataset, '监控数据集'),
+    dimension: cmd.dimension || '完整性',
+    result: cmd.result || 'WARN',
+    score: 0,
+    lastRunAt: now(),
+    issueCount: 0,
+    threshold: Number(cmd.threshold) || 0,
+    issues: []
+  };
+  warnOpsState.dqRules.unshift(rule);
+  return id;
+}
+
+export function dqRuleUpdate(id: string, cmd: DqRuleCmd): void {
+  const r = dqRuleDetail(id);
+  r.name = assertText(cmd.name, '规则名称');
+  r.dataset = assertText(cmd.dataset, '监控数据集');
+  r.dimension = cmd.dimension || r.dimension;
+  r.threshold = Number(cmd.threshold) || 0;
+  if (cmd.result) r.result = cmd.result;
+}
+
+export function dqRuleRemove(id: string): void {
+  warnOpsState.dqRules = warnOpsState.dqRules.filter(r => r.id !== id);
+}
+
+export function dqIssueAdd(ruleId: string, issue: { desc: string; level: WarnEventLevel; refCode: string }): string {
+  const r = dqRuleDetail(ruleId);
+  const desc = assertText(issue.desc, '问题描述');
+  const id = uid('dq-iss');
+  const refCode = issue.refCode || `DQ-${Date.now().toString(36).toUpperCase()}`;
+  r.issues.push({ id, desc, level: issue.level || 'MEDIUM', refCode });
+  r.issueCount = r.issues.length;
+  return id;
+}
+
+export function dqIssueRemove(ruleId: string, issueId: string): void {
+  const r = dqRuleDetail(ruleId);
+  r.issues = r.issues.filter(i => i.id !== issueId);
+  r.issueCount = r.issues.length;
+}

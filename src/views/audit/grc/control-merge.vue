@@ -9,16 +9,32 @@ import {
   NDrawerContent,
   NEmpty,
   NInput,
+  NInputNumber,
   NModal,
   NPopconfirm,
   NSelect,
   NSpin,
   NTag
 } from 'naive-ui';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { grcArchMainApi } from '../api/grc-arch-main-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import {
+  C01TraceTimeline,
+  addTrace,
+  exportCsv,
+  fileStamp,
+  overlayList,
+  overlayNewId,
+  overlayPage,
+  overlayRemove,
+  overlayUpsert,
+  todayText,
+  traceScope
+} from '../demo/ext/depth-C01';
+import type { C01Column } from '../demo/ext/depth-C01';
 import type { MergeItem, MergeStatus, MergeSuggestion } from '../demo/ext/grc-arch-main';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 import {
@@ -78,9 +94,10 @@ async function load(): Promise<void> {
       // 「整合后控制清单」为独立全量视图，不能只取当前分页中的 MERGED 行
       grcArchMainApi.merge.page({ status: 'MERGED', pageNum: 1, pageSize: 200 })
     ]);
-    rows.value = page.rows || [];
-    total.value = page.total || 0;
-    mergedList.value = mergedPage.rows || [];
+    const mergedPageRows = overlayPage('c01-merge', page.rows || [], page.total || 0);
+    rows.value = mergedPageRows.rows;
+    total.value = mergedPageRows.total;
+    mergedList.value = overlayList('c01-merge', mergedPage.rows || []).filter(r => r.status === 'MERGED');
   } catch (e) {
     err.value = errText(e);
     rows.value = [];
@@ -113,8 +130,151 @@ const detail = ref<MergeItem | null>(null);
 
 async function openDetail(item: MergeItem): Promise<void> {
   try {
-    detail.value = await grcArchMainApi.merge.detail(item.id);
+    const fetched = await grcArchMainApi.merge.detail(item.id);
+    const [merged] = overlayList('c01-merge', [fetched]);
+    detail.value = merged ?? fetched;
     detailShow.value = true;
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+function isLocal(item: MergeItem): boolean {
+  return item.id.startsWith('C01MRG-');
+}
+
+// ---------------- 新增 / 编辑 / 删除 / 导出 ----------------
+
+const editModal = reactive({
+  show: false,
+  editId: '',
+  form: {
+    code: '',
+    aCode: '',
+    aName: '',
+    bCode: '',
+    bName: '',
+    similarity: 80,
+    owner: '',
+    suggestion: 'REVIEW' as MergeSuggestion
+  }
+});
+
+function openCreate(): void {
+  editModal.editId = '';
+  editModal.form = {
+    code: `MRG-LOCAL-${Date.now().toString(36).toUpperCase()}`,
+    aCode: '',
+    aName: '',
+    bCode: '',
+    bName: '',
+    similarity: 80,
+    owner: '',
+    suggestion: 'REVIEW'
+  };
+  editModal.show = true;
+}
+
+function openEdit(item: MergeItem): void {
+  editModal.editId = item.id;
+  editModal.form = {
+    code: item.code,
+    aCode: item.controlA.code,
+    aName: item.controlA.name,
+    bCode: item.controlB.code,
+    bName: item.controlB.name,
+    similarity: item.similarity,
+    owner: item.owner,
+    suggestion: item.suggestion
+  };
+  editModal.show = true;
+}
+
+function validateMergeForm(): boolean {
+  const f = editModal.form;
+  if (!f.aCode.trim() || !f.aName.trim() || !f.bCode.trim() || !f.bName.trim()) {
+    toastError('请完整填写控制 A / 控制 B 的编号与名称');
+    return false;
+  }
+  if (f.similarity === null || f.similarity < 0 || f.similarity > 100) {
+    toastError('相似度需为 0-100 的数值');
+    return false;
+  }
+  if (!f.owner.trim()) {
+    toastError('请填写责任部门');
+    return false;
+  }
+  return true;
+}
+
+function buildMergeItem(): MergeItem {
+  const f = editModal.form;
+  const origin = rows.value.find(r => r.id === editModal.editId) ?? detail.value;
+  return {
+    id: editModal.editId || overlayNewId('C01MRG'),
+    code: f.code.trim(),
+    controlA: { code: f.aCode.trim(), name: f.aName.trim() },
+    controlB: { code: f.bCode.trim(), name: f.bName.trim() },
+    similarity: Number(f.similarity),
+    suggestion: f.suggestion,
+    status: origin?.status ?? 'PENDING',
+    reason: origin?.reason ?? '',
+    mergedName: origin?.mergedName ?? null,
+    owner: f.owner.trim(),
+    updatedAt: todayText()
+  };
+}
+
+function submitEdit(): void {
+  if (!validateMergeForm()) return;
+  const existed = Boolean(editModal.editId);
+  const item = buildMergeItem();
+  overlayUpsert('c01-merge', item, existed);
+  addTrace(
+    traceScope('grc-merge', item.id),
+    existed ? '编辑控制对' : '新增控制对',
+    `${item.code} ${item.controlA.name} ↔ ${item.controlB.name}`
+  );
+  toastOk(existed ? '控制对已更新（演示内存态）' : '控制对已登记（演示内存态，刷新复位）');
+  editModal.show = false;
+  if (detail.value?.id === item.id) detail.value = item;
+  load();
+}
+
+async function removeItem(item: MergeItem): Promise<void> {
+  overlayRemove('c01-merge', item.id);
+  addTrace(traceScope('grc-merge', item.id), '删除控制对', item.code);
+  toastOk('控制对已删除（演示内存态，刷新复位）');
+  if (detail.value?.id === item.id) detailShow.value = false;
+  await load();
+}
+
+const exportColumns: C01Column<MergeItem>[] = [
+  { title: '编号', key: 'code' },
+  { title: '控制A编号', key: 'aCode', format: r => r.controlA.code },
+  { title: '控制A名称', key: 'aName', format: r => r.controlA.name },
+  { title: '控制B编号', key: 'bCode', format: r => r.controlB.code },
+  { title: '控制B名称', key: 'bName', format: r => r.controlB.name },
+  { title: '相似度%', key: 'similarity' },
+  { title: '建议', key: 'suggestion', format: r => MERGE_SUGGESTION_MAP[r.suggestion] },
+  { title: '状态', key: 'status', format: r => MERGE_STATUS_MAP[r.status] },
+  { title: '责任部门', key: 'owner' },
+  { title: '整合后控制', key: 'mergedName', format: r => r.mergedName ?? '' },
+  { title: '更新时间', key: 'updatedAt' }
+];
+
+async function exportMerges(): Promise<void> {
+  try {
+    const page = await grcArchMainApi.merge.page({
+      suggestion: query.suggestion || undefined,
+      status: query.status || undefined,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: 500
+    });
+    const exportRows = overlayList('c01-merge', page.rows || []);
+    const count = exportCsv(`控制整合台账-${fileStamp()}`, exportColumns, exportRows);
+    toastOk(`已按当前筛选导出 ${count} 条控制对（CSV）`);
   } catch (e) {
     toastError(e);
   }
@@ -145,13 +305,40 @@ async function submitDecide(): Promise<void> {
   }
   decideModal.saving = true;
   try {
-    await grcArchMainApi.merge.decide(decideModal.target.id, decideModal.decision, decideModal.reason.trim());
-    toastOk('决策已保存');
-    decideModal.show = false;
-    await load();
-    if (detail.value) {
-      detail.value = await grcArchMainApi.merge.detail(detail.value.id);
+    const target = decideModal.target;
+    if (isLocal(target)) {
+      const nextStatus: MergeStatus = decideModal.decision === 'MERGE' ? 'MERGED' : 'DECIDED';
+      const updated: MergeItem = {
+        ...target,
+        suggestion: decideModal.decision,
+        status: nextStatus,
+        reason: decideModal.reason.trim(),
+        mergedName: decideModal.decision === 'MERGE' ? target.controlA.name : target.mergedName,
+        updatedAt: todayText()
+      };
+      overlayUpsert('c01-merge', updated, true);
+      addTrace(
+        traceScope('grc-merge', target.id),
+        '整合决策',
+        `${MERGE_SUGGESTION_MAP[decideModal.decision]}：${decideModal.reason.trim()}`
+      );
+      if (detail.value?.id === target.id) detail.value = updated;
+    } else {
+      await grcArchMainApi.merge.decide(target.id, decideModal.decision, decideModal.reason.trim());
+      addTrace(
+        traceScope('grc-merge', target.id),
+        '整合决策',
+        `${MERGE_SUGGESTION_MAP[decideModal.decision]}：${decideModal.reason.trim()}`
+      );
+      toastOk('决策已保存');
+      await load();
+      if (detail.value) {
+        const fetched = await grcArchMainApi.merge.detail(detail.value.id);
+        const [merged] = overlayList('c01-merge', [fetched]);
+        detail.value = merged ?? fetched;
+      }
     }
+    decideModal.show = false;
   } catch (e) {
     toastError(e);
   } finally {
@@ -211,9 +398,21 @@ const pendingColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 90,
+    width: 170,
+    fixed: 'right' as const,
     render: (item: MergeItem) =>
-      h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(item) }, () => '详情')
+      h('div', { class: 'row-ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(item) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(item) }, () => '编辑'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeItem(item) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除控制对「${item.code}」？`
+          }
+        )
+      ])
   }
 ];
 
@@ -241,6 +440,7 @@ const mergedColumns = [
 
 <template>
   <AuditPage title="控制整合" desc="识别重复与相近控制，评估合并、保留或待评估，沉淀整合后标准控制清单">
+    <PageAiAdvice page-key="grc/control-merge" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -274,6 +474,8 @@ const mergedColumns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportMerges">导出 CSV</NButton>
+      <NButton size="small" type="primary" @click="openCreate">新增控制对</NButton>
     </template>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
@@ -389,8 +591,107 @@ const mergedColumns = [
           </template>
           确认将该控制对退回待评估？
         </NPopconfirm>
+
+        <div class="d-block">
+          <label>本会话操作留痕</label>
+          <C01TraceTimeline :id="detail.id" entity="grc-merge" />
+        </div>
+        <template #footer>
+          <div class="drawer-foot">
+            <NButton size="small" @click="detailShow = false">关闭</NButton>
+            <NButton size="small" @click="exportMerges">导出</NButton>
+            <NButton size="small" @click="openEdit(detail)">编辑</NButton>
+            <NButton v-if="detail.status !== 'MERGED'" size="small" type="success" @click="openDecide(detail, 'MERGE')">
+              合并
+            </NButton>
+            <NButton v-if="detail.status !== 'MERGED'" size="small" @click="openDecide(detail, 'KEEP')">
+              保留独立
+            </NButton>
+            <NButton
+              v-if="detail.status !== 'MERGED'"
+              size="small"
+              type="warning"
+              @click="openDecide(detail, 'REVIEW')"
+            >
+              待评估
+            </NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
+
+    <NModal
+      v-model:show="editModal.show"
+      preset="card"
+      :title="editModal.editId ? '编辑控制对' : '新增控制对'"
+      :style="{ width: '620px' }"
+    >
+      <div class="form-grid">
+        <div class="f-row">
+          <label>
+            编号
+            <i>*</i>
+          </label>
+          <NInput v-model:value="editModal.form.code" size="small" />
+        </div>
+        <div class="f-row">
+          <label>
+            责任部门
+            <i>*</i>
+          </label>
+          <NInput v-model:value="editModal.form.owner" size="small" placeholder="如：采购管理部" />
+        </div>
+        <div class="f-row">
+          <label>
+            控制 A 编号
+            <i>*</i>
+          </label>
+          <NInput v-model:value="editModal.form.aCode" size="small" />
+        </div>
+        <div class="f-row">
+          <label>
+            控制 A 名称
+            <i>*</i>
+          </label>
+          <NInput v-model:value="editModal.form.aName" size="small" />
+        </div>
+        <div class="f-row">
+          <label>
+            控制 B 编号
+            <i>*</i>
+          </label>
+          <NInput v-model:value="editModal.form.bCode" size="small" />
+        </div>
+        <div class="f-row">
+          <label>
+            控制 B 名称
+            <i>*</i>
+          </label>
+          <NInput v-model:value="editModal.form.bName" size="small" />
+        </div>
+        <div class="f-row">
+          <label>相似度（0-100）</label>
+          <NInputNumber
+            v-model:value="editModal.form.similarity"
+            size="small"
+            :min="0"
+            :max="100"
+            :precision="0"
+            style="width: 100%"
+          />
+        </div>
+        <div class="f-row">
+          <label>初步建议</label>
+          <NSelect v-model:value="editModal.form.suggestion" size="small" :options="MERGE_SUGGESTION_OPTIONS" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="editModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" @click="submitEdit">保存</NButton>
+        </div>
+      </template>
+    </NModal>
 
     <NModal v-model:show="decideModal.show" preset="card" :style="{ width: '520px' }" title="控制整合决策">
       <div class="form-grid">
@@ -422,6 +723,18 @@ const mergedColumns = [
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
+}
+.row-ops {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.drawer-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
 }
 .tbl {
   width: 100%;
@@ -629,14 +942,6 @@ const mergedColumns = [
   display: flex;
   justify-content: flex-end;
   gap: 12px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

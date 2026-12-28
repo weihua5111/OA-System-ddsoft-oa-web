@@ -15,7 +15,7 @@
 import { flushPromises } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fail, mountRsv, ok, resetRouter, routeState, routerPush } from './reservation-harness';
+import { fail, mountRsv, ok, pageOk, resetRouter, routeState, routerPush } from './reservation-harness';
 
 vi.mock('naive-ui', async () => (await import('./reservation-harness')).naiveStubs);
 vi.mock('@/service/api/reservation', async () => (await import('./reservation-harness')).autoSpyReservationApi());
@@ -58,13 +58,15 @@ async function api() {
   const runtime = vi.mocked(rsv.fetchServiceRuntimeConfig);
   const checkinFn = vi.mocked(rsv.checkin);
   const submitFn = vi.mocked(rsv.submitExecute);
+  const pendingFn = vi.mocked(rsv.fetchWorkbenchPending);
   const req = vi.mocked(reqMod.request);
-  for (const fn of [detailFn, runtime, checkinFn, submitFn, req]) fn.mockReset();
+  for (const fn of [detailFn, runtime, checkinFn, submitFn, pendingFn, req]) fn.mockReset();
   return {
     fetchExecuteDetail: detailFn,
     fetchServiceRuntimeConfig: runtime,
     checkin: checkinFn,
     submitExecute: submitFn,
+    fetchWorkbenchPending: pendingFn,
     request: req
   };
 }
@@ -252,6 +254,7 @@ describe('execute 服务执行页', () => {
     await flushPromises();
 
     expect(routerPush).not.toHaveBeenCalled();
+    expect(wrapper.find('.rsv-exe__alert').text()).toContain('参数不合法');
   });
 
   it('提交 reject 时进 catch、留日志、submitting 复位让按钮可再点', async () => {
@@ -430,5 +433,45 @@ describe('execute 服务执行页', () => {
     await flushPromises();
 
     expect(a.request).not.toHaveBeenCalled();
+  });
+
+  it('无 orderId 时展示可执行订单（去重），点「开始执行」跳转带 orderId', async () => {
+    const a = await api();
+    a.fetchWorkbenchPending.mockImplementation(((params: { tab: string }) => {
+      const rows =
+        params.tab === 'pending_service'
+          ? [
+              { id: 'o1', orderNo: 'R1', serviceName: '保洁', status: 'pending_service' },
+              { id: 'o2', orderNo: 'R2', serviceName: '维修' }
+            ]
+          : [
+              { id: 'o2', orderNo: 'R2', serviceName: '维修' },
+              { id: 'o3', orderNo: 'R3', serviceName: '巡检' }
+            ];
+      return Promise.resolve(pageOk(rows));
+    }) as never);
+
+    const wrapper = await mountPage();
+    await flushPromises();
+
+    expect(a.fetchWorkbenchPending).toHaveBeenCalledWith({ pageNum: 1, pageSize: 20, tab: 'pending_service' });
+    expect(a.fetchWorkbenchPending).toHaveBeenCalledWith({ pageNum: 1, pageSize: 20, tab: 'serving' });
+    const rows = wrapper.findAll('.rsv-exe__pending-row');
+    expect(rows).toHaveLength(3);
+    expect(rows[0].text()).toContain('保洁');
+
+    await rows[0].find('.n-button').trigger('click');
+    expect(routerPush).toHaveBeenCalledWith({ path: '/reservation/execute', query: { orderId: 'o1' } });
+  });
+
+  it('无 orderId 且无待执行订单时展示空态', async () => {
+    const a = await api();
+    a.fetchWorkbenchPending.mockResolvedValue(pageOk([]) as never);
+
+    const wrapper = await mountPage();
+    await flushPromises();
+
+    expect(wrapper.findAll('.rsv-exe__pending-row')).toHaveLength(0);
+    expect(wrapper.findComponent({ name: 'NEmpty' }).exists()).toBe(true);
   });
 });

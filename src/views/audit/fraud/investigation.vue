@@ -11,16 +11,21 @@ import {
   NDrawerContent,
   NEmpty,
   NInput,
+  NInputNumber,
   NModal,
   NPopconfirm,
   NSelect,
   NTag
 } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { fraudCoreApi } from '../api/fraud-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { downloadCsv, fileStamp, removeSelectedRows } from '../demo/ext/depth-C07';
 import type { FraudInvestigation, InvStage } from '../demo/ext/fraud-core';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'FraudInvestigation' });
@@ -170,11 +175,25 @@ async function openDetail(row: FraudInvestigation): Promise<void> {
 const modal = reactive({
   show: false,
   saving: false,
+  editingId: null as string | null,
   form: { name: '', leader: '', members: '', ticketCode: '', deadline: dateOffset(14) }
 });
 
 function openCreate(): void {
+  modal.editingId = null;
   modal.form = { name: '', leader: '', members: '', ticketCode: '', deadline: dateOffset(14) };
+  modal.show = true;
+}
+
+function openEdit(row: FraudInvestigation): void {
+  modal.editingId = row.id;
+  modal.form = {
+    name: row.name,
+    leader: row.leader,
+    members: row.members.join('、'),
+    ticketCode: row.ticketCode === '—' ? '' : row.ticketCode,
+    deadline: row.deadline
+  };
   modal.show = true;
 }
 
@@ -191,25 +210,199 @@ async function submit(): Promise<void> {
     toastError('请选择截止日期');
     return;
   }
+  const members = modal.form.members
+    .split(/[,，、]/)
+    .map(s => s.trim())
+    .filter(Boolean);
   modal.saving = true;
   try {
-    await fraudCoreApi.investigation.create({
-      name: modal.form.name,
-      leader: modal.form.leader,
-      members: modal.form.members
-        .split(/[,，、]/)
-        .map(s => s.trim())
-        .filter(Boolean),
-      ticketCode: modal.form.ticketCode,
-      deadline: modal.form.deadline
-    });
-    toastOk('调查项目已创建');
+    if (modal.editingId) {
+      await fraudCoreApi.investigation.update(modal.editingId, {
+        name: modal.form.name,
+        leader: modal.form.leader,
+        members,
+        ticketCode: modal.form.ticketCode,
+        deadline: modal.form.deadline
+      });
+      pushTrail(modal.editingId, '编辑项目信息', modal.form.name);
+      toastOk('调查项目已更新');
+    } else {
+      await fraudCoreApi.investigation.create({
+        name: modal.form.name,
+        leader: modal.form.leader,
+        members,
+        ticketCode: modal.form.ticketCode,
+        deadline: modal.form.deadline
+      });
+      toastOk('调查项目已创建');
+    }
     modal.show = false;
     await load();
+    if (detail.item && detail.item.id === modal.editingId) {
+      detail.item = await fraudCoreApi.investigation.detail(detail.item.id);
+    }
   } catch (e) {
     toastError(e);
   } finally {
     modal.saving = false;
+  }
+}
+
+async function removeProject(row: FraudInvestigation): Promise<void> {
+  try {
+    await fraudCoreApi.investigation.remove(row.id);
+    toastOk('调查项目已删除（演示内存态，刷新后复位）');
+    if (detail.item?.id === row.id) detail.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+const checkedRowKeys = ref<Array<string | number>>([]);
+const batchRemoving = ref(false);
+
+function onCheckChange(keys: Array<string | number>): void {
+  checkedRowKeys.value = keys;
+}
+
+async function batchRemoveProjects(): Promise<void> {
+  if (!checkedRowKeys.value.length || batchRemoving.value) return;
+  batchRemoving.value = true;
+  const selectedIds = new Set(checkedRowKeys.value);
+  try {
+    const count = await removeSelectedRows({
+      rows: rows.value,
+      keys: checkedRowKeys.value,
+      keyOf: i => i.id,
+      remove: i => fraudCoreApi.investigation.remove(i.id)
+    });
+    checkedRowKeys.value = [];
+    toastOk(`已批量删除 ${count} 个调查项目（演示内存态，刷新后复位）`);
+    if (detail.show && detail.item && selectedIds.has(detail.item.id)) detail.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    batchRemoving.value = false;
+  }
+}
+
+// ---------------- C07：调查结果 / 证据数 / 模板维护 ----------------
+
+const resultModal = reactive({
+  show: false,
+  saving: false,
+  id: '',
+  evidenceCount: 0,
+  report: '',
+  conclusion: ''
+});
+const tplInput = ref('');
+
+function openResult(row: FraudInvestigation): void {
+  resultModal.id = row.id;
+  resultModal.evidenceCount = row.evidenceCount;
+  resultModal.report = row.report;
+  resultModal.conclusion = row.conclusion;
+  resultModal.show = true;
+}
+
+async function submitResult(): Promise<void> {
+  resultModal.saving = true;
+  try {
+    await fraudCoreApi.investigation.update(resultModal.id, {
+      evidenceCount: Number(resultModal.evidenceCount) || 0,
+      report: resultModal.report,
+      conclusion: resultModal.conclusion
+    });
+    pushTrail(resultModal.id, '更新调查结果', `取证 ${resultModal.evidenceCount} 份，报告/结论已维护`);
+    toastOk('调查结果已保存');
+    resultModal.show = false;
+    await load();
+    if (detail.item?.id === resultModal.id) {
+      detail.item = await fraudCoreApi.investigation.detail(resultModal.id);
+    }
+  } catch (e) {
+    toastError(e);
+  } finally {
+    resultModal.saving = false;
+  }
+}
+
+async function addTemplate(): Promise<void> {
+  if (!detail.item) return;
+  const name = tplInput.value.trim();
+  if (!name) {
+    toastError('请输入模板名称');
+    return;
+  }
+  try {
+    await fraudCoreApi.investigation.templateAdd(detail.item.id, name);
+    tplInput.value = '';
+    toastOk('模板已添加');
+    detail.item = await fraudCoreApi.investigation.detail(detail.item.id);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function removeTemplate(index: number): Promise<void> {
+  if (!detail.item) return;
+  try {
+    await fraudCoreApi.investigation.templateRemove(detail.item.id, index);
+    toastOk('模板已删除');
+    detail.item = await fraudCoreApi.investigation.detail(detail.item.id);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function exportProjects(): Promise<void> {
+  try {
+    const page = await fraudCoreApi.investigation.page({
+      stage: query.stage,
+      leader: query.leader,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
+    });
+    if (!page.rows.length) {
+      toastError('当前筛选条件下没有可导出的调查项目');
+      return;
+    }
+    downloadCsv(
+      `调查项目台账_${fileStamp()}.csv`,
+      [
+        '编号',
+        '项目名称',
+        '关联工单',
+        '阶段',
+        '牵头人',
+        '成员',
+        '取证份数',
+        '启动日期',
+        '截止日期',
+        '调查报告',
+        '调查结论'
+      ],
+      page.rows.map(i => [
+        i.code,
+        i.name,
+        i.ticketCode,
+        STAGE_MAP[i.stage].label,
+        i.leader,
+        i.members.join('、'),
+        i.evidenceCount,
+        i.startDate,
+        i.deadline,
+        i.report,
+        i.conclusion
+      ])
+    );
+    toastOk(`已导出 ${page.rows.length} 个调查项目（CSV）`);
+  } catch (e) {
+    toastError(e);
   }
 }
 
@@ -233,7 +426,8 @@ async function advance(row: FraudInvestigation): Promise<void> {
 
 // ---------------- 项目清单表格列 ----------------
 
-const investigationColumns = [
+const investigationColumns: DataTableColumns<FraudInvestigation> = [
+  { type: 'selection' },
   { title: '编号', key: 'code', width: 100, render: (i: FraudInvestigation) => h('span', { class: 'mono' }, i.code) },
   {
     title: '项目名称',
@@ -274,20 +468,30 @@ const investigationColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 170,
+    width: 250,
+    fixed: 'right',
     render: (i: FraudInvestigation) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(i) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(i) }, () => '编辑'),
         i.stage !== 'CLOSED'
           ? h(
               NPopconfirm,
               { onPositiveClick: () => advance(i) },
               {
-                trigger: () => h(NButton, { text: true, type: 'warning', size: 'tiny' }, () => '推进阶段'),
+                trigger: () => h(NButton, { text: true, type: 'warning', size: 'tiny' }, () => '推进'),
                 default: () => `确认将「${i.code}」推进到下一阶段？`
               }
             )
-          : null
+          : null,
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeProject(i) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除调查项目「${i.code}」？`
+          }
+        )
       ])
   }
 ];
@@ -298,6 +502,7 @@ const investigationColumns = [
     title="调查项目管理"
     desc="舞弊线索调查项目的组建、访谈取证、证据固定与报告形成跟踪，关联举报工单与取证材料"
   >
+    <PageAiAdvice page-key="fraud/investigation" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -331,6 +536,16 @@ const investigationColumns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportProjects">导出 CSV</NButton>
+      <NPopconfirm @positive-click="batchRemoveProjects">
+        <template #trigger>
+          <NButton size="small" type="error" ghost :disabled="!checkedRowKeys.length" :loading="batchRemoving">
+            批量删除
+            <template v-if="checkedRowKeys.length">（{{ checkedRowKeys.length }}）</template>
+          </NButton>
+        </template>
+        确认删除选中的 {{ checkedRowKeys.length }} 个调查项目？删除仅影响当前演示内存数据。
+      </NPopconfirm>
       <NButton size="small" type="primary" @click="openCreate">新增调查项目</NButton>
     </template>
 
@@ -345,9 +560,15 @@ const investigationColumns = [
         size="small"
         :pagination="false"
         :row-key="r => r.id"
+        :checked-row-keys="checkedRowKeys"
+        @update:checked-row-keys="onCheckChange"
       >
         <template #empty>
-          <NEmpty description="暂无调查项目" size="small" />
+          <NEmpty description="当前筛选下暂无调查项目" size="small">
+            <template #extra>
+              <NButton size="small" type="primary" @click="openCreate">新增调查项目</NButton>
+            </template>
+          </NEmpty>
         </template>
       </NDataTable>
 
@@ -399,11 +620,30 @@ const investigationColumns = [
         </div>
 
         <div class="d-block">
-          <label>笔录模板 / 取证清单</label>
+          <div class="block-head">
+            <label>笔录模板 / 取证清单（{{ detail.item.templates.length }}）</label>
+          </div>
+          <div class="tpl-add">
+            <NInput
+              v-model:value="tplInput"
+              size="small"
+              placeholder="新增模板/清单名称，回车或点击添加"
+              @keyup.enter="addTemplate"
+            />
+            <NButton size="small" type="primary" ghost @click="addTemplate">添加</NButton>
+          </div>
           <ul v-if="detail.item.templates.length" class="tpl-list">
-            <li v-for="t in detail.item.templates" :key="t">{{ t }}</li>
+            <li v-for="(t, idx) in detail.item.templates" :key="`${t}-${idx}`" class="tpl-item">
+              <span>{{ t }}</span>
+              <NPopconfirm @positive-click="removeTemplate(idx)">
+                <template #trigger>
+                  <NButton size="tiny" text type="error">删除</NButton>
+                </template>
+                确认删除模板「{{ t }}」？
+              </NPopconfirm>
+            </li>
           </ul>
-          <NEmpty v-else size="small" description="暂无笔录模板 / 取证清单" />
+          <NEmpty v-else size="small" description="暂无模板，可在上方输入新增" />
         </div>
 
         <div class="d-block">
@@ -433,11 +673,36 @@ const investigationColumns = [
           </ul>
           <NEmpty v-else description="暂无推进轨迹" size="small" />
         </div>
+
+        <template #footer>
+          <div class="d-foot">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton size="small" @click="openResult(detail.item)">维护结果/证据</NButton>
+            <NButton size="small" type="primary" ghost @click="openEdit(detail.item)">编辑项目</NButton>
+            <NPopconfirm v-if="detail.item.stage !== 'CLOSED'" @positive-click="advance(detail.item)">
+              <template #trigger>
+                <NButton size="small" type="warning">推进阶段</NButton>
+              </template>
+              确认推进到下一阶段？
+            </NPopconfirm>
+            <NPopconfirm @positive-click="removeProject(detail.item)">
+              <template #trigger>
+                <NButton size="small" type="error" ghost>删除</NButton>
+              </template>
+              确认删除该调查项目？
+            </NPopconfirm>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
 
-    <!-- 新增项目 -->
-    <NModal v-model:show="modal.show" preset="card" title="新增调查项目" style="width: 640px">
+    <!-- 新增 / 编辑项目 -->
+    <NModal
+      v-model:show="modal.show"
+      preset="card"
+      :title="modal.editingId ? '编辑调查项目' : '新增调查项目'"
+      style="width: 640px"
+    >
       <div class="form-grid">
         <div class="f-row span2">
           <label>
@@ -484,6 +749,36 @@ const investigationColumns = [
         </div>
       </template>
     </NModal>
+
+    <!-- 维护调查结果 / 证据数 / 报告结论 -->
+    <NModal v-model:show="resultModal.show" preset="card" title="维护调查结果与取证" style="width: 680px">
+      <div class="form-grid">
+        <div class="f-row">
+          <label>取证材料份数</label>
+          <NInputNumber
+            v-model:value="resultModal.evidenceCount"
+            size="small"
+            :min="0"
+            :max="9999"
+            style="width: 100%"
+          />
+        </div>
+        <div class="f-row span2">
+          <label>调查报告</label>
+          <NInput v-model:value="resultModal.report" type="textarea" size="small" :rows="4" maxlength="1000" />
+        </div>
+        <div class="f-row span2">
+          <label>调查结论</label>
+          <NInput v-model:value="resultModal.conclusion" type="textarea" size="small" :rows="3" maxlength="600" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="resultModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="resultModal.saving" @click="submitResult">保存结果</NButton>
+        </div>
+      </template>
+    </NModal>
   </AuditPage>
 </template>
 
@@ -494,14 +789,6 @@ const investigationColumns = [
   align-items: center;
   gap: 12px;
   margin-bottom: 12px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -608,13 +895,45 @@ const investigationColumns = [
   flex-wrap: wrap;
   gap: 8px;
 }
+.block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.block-head label {
+  margin-bottom: 0;
+}
+.tpl-add {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
 .tpl-list {
   margin: 0;
-  padding-left: 16px;
+  padding-left: 0;
+  list-style: none;
   display: flex;
   flex-direction: column;
   gap: 4px;
   color: var(--pv-text-2);
+}
+.tpl-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px;
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius);
+  font-size: 12px;
+}
+.d-foot {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 .form-grid {
   display: grid;

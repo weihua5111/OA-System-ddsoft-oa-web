@@ -5,11 +5,13 @@
 // 约束：搜索跳转与演示数据开关只上抛事件，由外壳统一做路由跳转与数据源切换，顶栏不直接改全局数据。
 import { ref } from 'vue';
 import { useThemeStore } from '@/store/modules/theme';
+import { useSidebarCollapsed } from '@/composables/use-sidebar-collapsed';
 // 20261226-chenweihua：AI 语义入口改用全站统一的极光漩涡图标（与右下角悬浮 AI 按钮同源）
 import AiTechIcon from '@/components/AiTechIcon/index.vue';
 // 20261115-chenweihua：右上角原为写死的「陈」字头像，与登录账号脱节；改用主系统全局头部的
 // UserAvatar，头像/昵称取自 auth store，下拉菜单（个人中心/语言/主题/退出）与主系统保持一致。
 import UserAvatar from '@/layouts/modules/global-header/components/user-avatar.vue';
+import SidebarCollapseToggle from '@/components/common/sidebar-collapse-toggle.vue';
 
 defineProps<{ title: string; demoMode: boolean }>();
 const emit = defineEmits<{
@@ -19,6 +21,8 @@ const emit = defineEmits<{
   openAi: [];
 }>();
 
+/** 20261228-chenweihua：与 PvPartnerSidebar 共享收起状态，按钮内联放在顶栏面包屑左侧 */
+const sideCollapsed = useSidebarCollapsed('partner');
 const themeStore = useThemeStore();
 const keyword = ref('');
 
@@ -32,6 +36,12 @@ const icons: Record<string, string> = {
 
 <template>
   <header class="pv-top">
+    <SidebarCollapseToggle
+      inline
+      :collapsed="sideCollapsed"
+      label="生态伙伴平台导航"
+      @toggle="sideCollapsed = !sideCollapsed"
+    />
     <div class="crumb">
       <span class="crumb-root">生态伙伴平台</span>
       <span class="crumb-sep">/</span>
@@ -114,6 +124,8 @@ const icons: Record<string, string> = {
 .crumb {
   display: flex;
   flex: 0 1 auto;
+  /* 20261228-chenweihua：顶栏新增左侧收起按钮后，面包屑用 auto 间距把右侧操作区推到最右 */
+  margin-right: auto;
   gap: 6px;
   align-items: center;
   min-width: 0;

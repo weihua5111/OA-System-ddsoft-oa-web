@@ -4,15 +4,25 @@
 // 受理、退回、分办为内存操作，详情跳转举报件详情页。数据出口：fraudCoreApi.ticket。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NButton, NDataTable, NEmpty, NInput, NModal, NSelect, NTag } from 'naive-ui';
+import { NButton, NDataTable, NEmpty, NInput, NModal, NPopconfirm, NSelect, NTag } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import GapBCrudHost from '../components/gap/gapB-CrudHost.vue';
+import GapBConfirmButton from '../components/gap/gapB-ConfirmButton.vue';
+import { type GapBField } from '../components/gap/gapB-kit';
 import PanelCard from '../components/PanelCard.vue';
 import { fraudCoreApi } from '../api/fraud-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { downloadCsv, fileStamp } from '../demo/ext/depth-C07';
 import type { FraudTicket, TicketStatus, TicketUrgency } from '../demo/ext/fraud-core';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'FraudTicket' });
+
+// B 批：工单台账内存态编辑/删除宿主（列 render 先于下方定义，ref 提前声明）
+const gapBHost = ref<InstanceType<typeof GapBCrudHost> | null>(null);
 
 const router = useRouter();
 const loading = ref(false);
@@ -56,6 +66,30 @@ const URGENCY_OPTIONS = (Object.keys(URGENCY_MAP) as TicketUrgency[]).map(v => (
   label: URGENCY_MAP[v].label,
   value: v
 }));
+
+// B 批：工单基础信息内存态编辑字段（受理/分办/推进/退回仍走既有流转）
+const gapBFields: GapBField[] = [
+  { key: 'code', label: '工单编号', required: true },
+  { key: 'category', label: '举报分类', required: true },
+  { key: 'targetName', label: '举报对象', required: true },
+  { key: 'targetUnit', label: '事发单位' },
+  { key: 'handler', label: '承办人' },
+  { key: 'dept', label: '承办部门' },
+  { key: 'deadline', label: '办理时限', placeholder: 'YYYY-MM-DD' },
+  {
+    key: 'urgency',
+    label: '紧急度',
+    type: 'select',
+    options: URGENCY_OPTIONS
+  },
+  {
+    key: 'status',
+    label: '状态',
+    type: 'select',
+    options: STATUS_OPTIONS
+  },
+  { key: 'matter', label: '举报事项', type: 'textarea', span: 2 }
+];
 
 const pageCount = computed(() => Math.max(1, Math.ceil(total.value / query.pageSize)));
 const rangeText = computed(() => {
@@ -200,9 +234,86 @@ async function submitAssign(): Promise<void> {
   }
 }
 
+// ---------------- C07：阶段推进 / 导出 ----------------
+
+const ADVANCE_LABEL: Partial<Record<TicketStatus, string>> = {
+  ACCEPTED: '转初核',
+  INITIAL: '立案',
+  FILED: '转调查',
+  INVESTIGATING: '提交反馈',
+  FEEDBACK: '办结'
+};
+
+async function advanceTicket(t: FraudTicket): Promise<void> {
+  try {
+    const next = await fraudCoreApi.ticket.advance(t.id);
+    toastOk(`工单已推进至「${STATUS_MAP[next].label}」，流转记录已追加`);
+    await Promise.all([load(), loadStats()]);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function exportTickets(): Promise<void> {
+  try {
+    const page = await fraudCoreApi.ticket.page({
+      status: query.status,
+      category: query.category,
+      urgency: query.urgency,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
+    });
+    if (!page.rows.length) {
+      toastError('当前筛选条件下没有可导出的工单');
+      return;
+    }
+    downloadCsv(
+      `举报工单台账_${fileStamp()}.csv`,
+      [
+        '工单编号',
+        '查询码',
+        '举报分类',
+        '被举报对象',
+        '事发单位',
+        '举报事项',
+        '紧急度',
+        '状态',
+        '承办人',
+        '承办部门',
+        '受理日期',
+        '办理时限',
+        '是否超期',
+        '调查结论',
+        '反馈意见'
+      ],
+      page.rows.map(t => [
+        t.code,
+        t.queryCode,
+        t.category,
+        t.targetName,
+        t.targetUnit,
+        t.matter,
+        URGENCY_MAP[t.urgency].label,
+        STATUS_MAP[t.status].label,
+        t.handler,
+        t.dept,
+        t.acceptDate,
+        t.deadline,
+        t.overdue ? '是' : '否',
+        t.conclusion,
+        t.feedback
+      ])
+    );
+    toastOk(`已导出 ${page.rows.length} 条工单（CSV）`);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
 // ---------------- 工单表格列 ----------------
 
-const ticketColumns = [
+const ticketColumns: DataTableColumns<FraudTicket> = [
   { title: '编号', key: 'code', width: 110, render: (t: FraudTicket) => h('span', { class: 'mono' }, t.code) },
   {
     title: '举报分类 / 对象',
@@ -242,20 +353,57 @@ const ticketColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 210,
-    render: (t: FraudTicket) =>
-      h('div', { class: 'ops' }, [
-        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => goDetail(t) }, () => '查看详情'),
+    width: 372,
+    fixed: 'right',
+    render: (t: FraudTicket) => {
+      const terminal = t.status === 'CLOSED' || t.status === 'REJECTED';
+      const advanceLabel = ADVANCE_LABEL[t.status];
+      const needConclusion = t.status === 'INVESTIGATING' && !t.conclusion.trim();
+      let advanceNode = null;
+      if (advanceLabel) {
+        if (needConclusion) {
+          advanceNode = h(
+            NButton,
+            { text: true, type: 'warning', size: 'tiny', onClick: () => goDetail(t) },
+            () => '登记结论'
+          );
+        } else {
+          advanceNode = h(
+            NPopconfirm,
+            { onPositiveClick: () => advanceTicket(t) },
+            {
+              trigger: () => h(NButton, { text: true, type: 'success', size: 'tiny' }, () => advanceLabel),
+              default: () => `确认将工单「${t.code}」推进到下一办理环节？流转将写入时间线。`
+            }
+          );
+        }
+      }
+      return h('div', { class: 'gapb-ops-cell' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => goDetail(t) }, () => '详情'),
+        h(
+          NButton,
+          { text: true, type: 'primary', size: 'tiny', onClick: () => gapBHost.value?.openEdit(t) },
+          () => '编辑'
+        ),
         t.status === 'PENDING'
           ? h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openAccept(t) }, () => '受理')
           : null,
-        t.status !== 'CLOSED' && t.status !== 'REJECTED'
+        advanceNode,
+        !terminal
           ? h(NButton, { text: true, type: 'warning', size: 'tiny', onClick: () => openAssign(t) }, () => '分办')
           : null,
-        t.status !== 'CLOSED' && t.status !== 'REJECTED'
+        !terminal
           ? h(NButton, { text: true, type: 'error', size: 'tiny', onClick: () => openReject(t) }, () => '退回')
-          : null
-      ])
+          : null,
+        h(GapBConfirmButton, {
+          text: '删除',
+          type: 'error',
+          size: 'tiny',
+          title: `确认从当前页面移除工单「${t.code}」？仅删除前端内存态展示，刷新后恢复；正式举报件须按保密与档案规定办理，不得物理删除。`,
+          onConfirm: () => gapBHost.value?.remove(t)
+        })
+      ]);
+    }
   }
 ];
 </script>
@@ -265,6 +413,7 @@ const ticketColumns = [
     title="举报办理工作台"
     desc="举报线索受理、初核、立案与调查跟踪；举报人信息按保密要求脱敏展示，仅授权角色可见明细"
   >
+    <PageAiAdvice page-key="fraud/ticket" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -307,6 +456,7 @@ const ticketColumns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportTickets">导出 CSV</NButton>
     </template>
 
     <div class="secrecy-bar">保密提醒：工单涉及人员与线索信息仅限承办范围内使用，严禁对外泄露或截留举报人信息。</div>
@@ -351,7 +501,13 @@ const ticketColumns = [
         :row-key="r => r.id"
       >
         <template #empty>
-          <NEmpty description="暂无举报工单" size="small" />
+          <NEmpty description="当前筛选下暂无举报工单" size="small">
+            <template #extra>
+              <NButton size="small" type="primary" @click="router.push('/audit/portal/report')">
+                前往举报门户登记线索
+              </NButton>
+            </template>
+          </NEmpty>
         </template>
       </NDataTable>
 
@@ -427,10 +583,27 @@ const ticketColumns = [
         </div>
       </template>
     </NModal>
+
+    <!-- B 批：编辑 / 删除工单（内存态，刷新复位；流转仍走既有弹窗） -->
+    <GapBCrudHost
+      ref="gapBHost"
+      v-model:rows="rows"
+      v-model:total="total"
+      :fields="gapBFields"
+      id-prefix="FRAUD"
+      title="举报工单"
+      edit-title="编辑工单基础信息（演示）"
+    />
   </AuditPage>
 </template>
 
 <style scoped>
+.gapb-ops-cell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
 .secrecy-bar {
   padding: 12px 16px;
   border: 1px solid var(--pv-border-soft);
@@ -470,14 +643,6 @@ const ticketColumns = [
   align-items: center;
   gap: 12px;
   margin-bottom: 12px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

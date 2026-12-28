@@ -148,3 +148,80 @@ export const stratOpsApi = {
 };
 
 export default stratOpsApi;
+
+// 20261227-C10 深度补齐：增改删 / 流转包装（演示内存态 + 后台契约双态）。
+export const c10StratOpsApi = {
+  invest: {
+    update: (id: string, cmd: demo.InvestUpdateCmd) =>
+      via(
+        () => demo.investUpdate(id, cmd),
+        () => http({ url: `${BASE}/strat/invest/${id}/update`, method: 'post', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.investRemove(id),
+        () => http({ url: `${BASE}/strat/invest/${id}/remove`, method: 'post' })
+      ),
+    status: (id: string, status: InvestStatus) =>
+      via(
+        () => demo.investStatus(id, status),
+        () => http({ url: `${BASE}/strat/invest/${id}/status`, method: 'post', data: { status } })
+      )
+  },
+  econResp: {
+    create: (cmd: demo.EconRespCmd) =>
+      via(
+        () => demo.econRespCreate(cmd),
+        () => http<string>({ url: `${BASE}/strat/econ-resp/create`, method: 'post', data: cmd })
+      ),
+    update: (id: string, cmd: demo.EconRespCmd) =>
+      via(
+        () => demo.econRespUpdate(id, cmd),
+        () => http({ url: `${BASE}/strat/econ-resp/${id}/update`, method: 'post', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.econRespRemove(id),
+        () => http({ url: `${BASE}/strat/econ-resp/${id}/remove`, method: 'post' })
+      )
+  },
+  research: {
+    update: (id: string, cmd: demo.ResearchUpdateCmd) =>
+      via(
+        () => demo.researchUpdate(id, cmd),
+        () => http({ url: `${BASE}/strat/research/${id}/update`, method: 'post', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.researchRemove(id),
+        () => http({ url: `${BASE}/strat/research/${id}/remove`, method: 'post' })
+      )
+  },
+  diagnosis: {
+    issueCreate: (cmd: demo.DiagnosisIssueCmd) =>
+      via(
+        () => demo.diagnosisIssueCreate(cmd),
+        () => http<string>({ url: `${BASE}/strat/diagnosis/issue/create`, method: 'post', data: cmd })
+      ),
+    issueUpdate: (id: string, cmd: demo.DiagnosisIssueCmd) =>
+      via(
+        () => demo.diagnosisIssueUpdate(id, cmd),
+        () => http({ url: `${BASE}/strat/diagnosis/issue/${id}/update`, method: 'post', data: cmd })
+      ),
+    issueRemove: (id: string) =>
+      via(
+        () => demo.diagnosisIssueRemove(id),
+        () => http({ url: `${BASE}/strat/diagnosis/issue/${id}/remove`, method: 'post' })
+      ),
+    dimensionUpdate: (key: DiagnosisDimension, cmd: demo.DimensionUpdateCmd) =>
+      via(
+        () => demo.diagnosisDimensionUpdate(key, cmd),
+        () =>
+          http({
+            url: `${BASE}/strat/diagnosis/dimension/${key}/update`,
+            method: 'post',
+            data: cmd
+          })
+      )
+  }
+};

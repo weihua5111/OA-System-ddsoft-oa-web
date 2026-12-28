@@ -7,8 +7,10 @@ import { useRoute, useRouter } from 'vue-router';
 import { NButton, NDataTable, NDatePicker, NEmpty, NInputNumber, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
+import AiAdvice from '../components/AiAdvice.vue';
 import { planningApi } from '../api/planning-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { c04Advice, downloadCsv } from '../demo/ext/depth-C04';
 import type { AuditPlan, EntryCmd, PlanEntry } from '../demo/ext/planning-ext';
 
 defineOptions({ name: 'AuditPlanEditor' });
@@ -156,6 +158,27 @@ async function saveDraft(): Promise<void> {
   }
 }
 
+function exportEntries(): void {
+  if (!entries.value.length) {
+    toastError('暂无计划条目可导出');
+    return;
+  }
+  downloadCsv(
+    `计划条目_${plan.value?.title || ''}.csv`,
+    ['审计对象', '项目类型', '计划工时', '开始日期', '结束日期', '审计组', '是否必审'],
+    entries.value.map(e => [
+      e.objectName,
+      e.projectType,
+      e.planHours,
+      e.startDate,
+      e.endDate,
+      e.team,
+      requiredIds.value.includes(e.objectId) ? '是' : '否'
+    ])
+  );
+  toastOk(`已导出 ${entries.value.length} 条计划条目（CSV）`);
+}
+
 async function submitReview(): Promise<void> {
   if (!plan.value || saving.value) return;
   const message = validateEntries(true);
@@ -290,8 +313,10 @@ const columns = [
     :title="plan ? `计划编辑器 · ${plan.title}` : '计划编辑器'"
     desc="从建议池选取审计对象，编排项目类型、工时、档期与审计组；校验通过后保存草稿或提交审批"
   >
+    <AiAdvice :advice="c04Advice('plan/editor')" page-key="plan/editor" />
     <template #actions>
       <NButton size="small" @click="router.push('/audit/plan/list')">返回列表</NButton>
+      <NButton size="small" :disabled="!entries.length" @click="exportEntries">导出条目</NButton>
       <NButton size="small" :disabled="readOnly || saving" :loading="saving" @click="saveDraft">保存草稿</NButton>
       <NButton size="small" type="primary" :disabled="readOnly || saving" :loading="saving" @click="submitReview">提交审批</NButton>
     </template>
@@ -452,14 +477,6 @@ const columns = [
   margin-top: 2px;
   font-size: 11px;
   color: var(--pv-muted);
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

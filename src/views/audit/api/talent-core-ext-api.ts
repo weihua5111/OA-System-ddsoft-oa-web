@@ -9,11 +9,14 @@ import type {
   CompetencyAssess,
   CompetencyLevel,
   Expert,
+  ExpertReview,
   ExpertStatus,
   StaffTitle,
   TrainStatus,
   TrainingClass,
+  TrainingCourse,
   TrainingStatus,
+  TrainingStudent,
   TrainingType
 } from '../demo/ext/talent-core';
 import type { PageData } from '../types';
@@ -74,6 +77,51 @@ export const talentCoreApi = {
       via(
         () => demo.staffCreate(cmd),
         () => http<string>({ url: `${BASE}/talent/staff/create`, method: 'post', data: cmd })
+      ),
+    update: (id: string, cmd: Parameters<typeof demo.staffUpdate>[1]) =>
+      via(
+        () => demo.staffUpdate(id, cmd),
+        () => http({ url: `${BASE}/talent/staff/${id}/update`, method: 'post', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.staffRemove(id),
+        () => http({ url: `${BASE}/talent/staff/${id}`, method: 'delete' })
+      ),
+    setStatus: (id: string, status: TrainStatus) =>
+      via(
+        () => demo.staffSetTrainStatus(id, status),
+        () => http({ url: `${BASE}/talent/staff/${id}/status`, method: 'post', data: { status } })
+      ),
+    trainingSave: (id: string, record: Parameters<typeof demo.staffTrainingSave>[1], index?: number) =>
+      via(
+        () => demo.staffTrainingSave(id, record, index),
+        () => http({ url: `${BASE}/talent/staff/${id}/training/save`, method: 'post', data: { record, index } })
+      ),
+    trainingRemove: (id: string, index: number) =>
+      via(
+        () => demo.staffTrainingRemove(id, index),
+        () => http({ url: `${BASE}/talent/staff/${id}/training/${index}`, method: 'delete' })
+      ),
+    certSave: (id: string, cert: Parameters<typeof demo.staffCertSave>[1], index?: number) =>
+      via(
+        () => demo.staffCertSave(id, cert, index),
+        () => http({ url: `${BASE}/talent/staff/${id}/cert/save`, method: 'post', data: { cert, index } })
+      ),
+    certRemove: (id: string, index: number) =>
+      via(
+        () => demo.staffCertRemove(id, index),
+        () => http({ url: `${BASE}/talent/staff/${id}/cert/${index}`, method: 'delete' })
+      ),
+    careerAdd: (id: string, event: string, date?: string) =>
+      via(
+        () => demo.staffCareerAdd(id, event, date),
+        () => http({ url: `${BASE}/talent/staff/${id}/career`, method: 'post', data: { event, date } })
+      ),
+    careerRemove: (id: string, index: number) =>
+      via(
+        () => demo.staffCareerRemove(id, index),
+        () => http({ url: `${BASE}/talent/staff/${id}/career/${index}`, method: 'delete' })
       )
   },
 
@@ -112,6 +160,21 @@ export const talentCoreApi = {
       via(
         () => demo.competencyLaunch(staffId),
         () => http<string>({ url: `${BASE}/talent/competency/launch`, method: 'post', data: { staffId } })
+      ),
+    saveScores: (id: string, scores: number[]) =>
+      via(
+        () => demo.competencySaveScores(id, scores),
+        () => http({ url: `${BASE}/talent/competency/${id}/scores`, method: 'post', data: { scores } })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.competencyRemove(id),
+        () => http({ url: `${BASE}/talent/competency/${id}`, method: 'delete' })
+      ),
+    modelSave: (weights: number[]) =>
+      via(
+        () => demo.competencyModelSave(weights),
+        () => http({ url: `${BASE}/talent/competency/model/save`, method: 'post', data: { weights } })
       )
   },
 
@@ -158,6 +221,50 @@ export const talentCoreApi = {
       via(
         () => demo.trainingFinish(id),
         () => http({ url: `${BASE}/talent/training/${id}/finish`, method: 'post' })
+      ),
+    cancel: (id: string) =>
+      via(
+        () => demo.trainingCancel(id),
+        () => http({ url: `${BASE}/talent/training/${id}/cancel`, method: 'post' })
+      ),
+    update: (
+      id: string,
+      cmd: { name: string; type: TrainingType; instructor: string; orgDate: string; capacity: number; summary: string }
+    ) =>
+      via(
+        () => demo.trainingUpdate(id, cmd),
+        () => http({ url: `${BASE}/talent/training/${id}`, method: 'put', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.trainingRemove(id),
+        () => http({ url: `${BASE}/talent/training/${id}`, method: 'delete' })
+      ),
+    courseSave: (classId: string, course: TrainingCourse, index?: number) =>
+      via(
+        () => demo.courseSave(classId, course, index),
+        () => http({ url: `${BASE}/talent/training/${classId}/courses`, method: 'post', data: { course, index } })
+      ),
+    courseRemove: (classId: string, index: number) =>
+      via(
+        () => demo.courseRemove(classId, index),
+        () => http({ url: `${BASE}/talent/training/${classId}/courses/${index}`, method: 'delete' })
+      ),
+    studentSave: (classId: string, student: TrainingStudent, index?: number) =>
+      via(
+        () => demo.studentSave(classId, student, index),
+        () => http({ url: `${BASE}/talent/training/${classId}/students`, method: 'post', data: { student, index } })
+      ),
+    studentRemove: (classId: string, index: number) =>
+      via(
+        () => demo.studentRemove(classId, index),
+        () => http({ url: `${BASE}/talent/training/${classId}/students/${index}`, method: 'delete' })
+      ),
+    studentSetStatus: (classId: string, index: number, status: TrainingStudent['status']) =>
+      via(
+        () => demo.studentSetStatus(classId, index, status),
+        () =>
+          http({ url: `${BASE}/talent/training/${classId}/students/${index}/status`, method: 'post', data: { status } })
       )
   },
 
@@ -192,6 +299,41 @@ export const talentCoreApi = {
       via(
         () => demo.expertToggle(id),
         () => http({ url: `${BASE}/talent/expert/${id}/toggle`, method: 'post' })
+      ),
+    update: (id: string, cmd: { name: string; field: string; org: string; title: string; resume: string }) =>
+      via(
+        () => demo.expertUpdate(id, cmd),
+        () => http({ url: `${BASE}/talent/expert/${id}`, method: 'put', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.expertRemove(id),
+        () => http({ url: `${BASE}/talent/expert/${id}`, method: 'delete' })
+      ),
+    skillSave: (id: string, skill: string, index?: number) =>
+      via(
+        () => demo.expertSkillSave(id, skill, index),
+        () => http({ url: `${BASE}/talent/expert/${id}/skills`, method: 'post', data: { skill, index } })
+      ),
+    skillRemove: (id: string, index: number) =>
+      via(
+        () => demo.expertSkillRemove(id, index),
+        () => http({ url: `${BASE}/talent/expert/${id}/skills/${index}`, method: 'delete' })
+      ),
+    reviewSave: (id: string, review: ExpertReview, index?: number) =>
+      via(
+        () => demo.expertReviewSave(id, review, index),
+        () => http({ url: `${BASE}/talent/expert/${id}/reviews`, method: 'post', data: { review, index } })
+      ),
+    reviewRemove: (id: string, index: number) =>
+      via(
+        () => demo.expertReviewRemove(id, index),
+        () => http({ url: `${BASE}/talent/expert/${id}/reviews/${index}`, method: 'delete' })
+      ),
+    projectAdd: (id: string) =>
+      via(
+        () => demo.expertProjectAdd(id),
+        () => http({ url: `${BASE}/talent/expert/${id}/projects`, method: 'post' })
       )
   }
 };

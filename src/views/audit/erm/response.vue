@@ -13,12 +13,15 @@ import {
   NInputNumber,
   NPopconfirm,
   NSelect,
+  NSpin,
   NTag
 } from 'naive-ui';
 import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
-import { toastError, toastOk } from '../feedback';
-import AuditFilterBar from '../components/AuditFilterBar.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import { errText, toastError, toastOk } from '../feedback';
+import { remediationApi } from '../api/remediation-ext-api';
+import { ISSUE_STATUS_MAP, type Issue } from '../demo/ext/remediation-ext';
 import {
   ACTION_STATUS_MAP,
   type ActionStatus,
@@ -35,6 +38,8 @@ import {
   type ResponseStrategy,
   responsePlans
 } from '../demo/ext/fe-audit-101-114';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditErmResponse' });
 
@@ -122,7 +127,10 @@ function transitionPlan(plan: ResponsePlan): void {
   const cfg = NEXT_STATUS[plan.status];
   if (!cfg) return;
   plan.status = cfg.next;
-  if (cfg.next === 'EXECUTING' && plan.progress === 0) plan.progress = 10;
+  if (cfg.next === 'EXECUTING') {
+    if (plan.actions.length) syncPlanProgress(plan);
+    else if (plan.progress === 0) plan.progress = 10;
+  }
   if (cfg.next === 'CLOSED') plan.progress = 100;
   ensureTrail(plan).push({
     at: dayjs().format('YYYY-MM-DD HH:mm'),
@@ -131,6 +139,40 @@ function transitionPlan(plan: ResponsePlan): void {
     note: `当前状态：${PLAN_STATUS_MAP[cfg.next]}`
   });
   toastOk(`方案 ${plan.code} 已更新为「${PLAN_STATUS_MAP[cfg.next]}」`);
+}
+
+/** 追加方案操作留痕（行动项 / 联动问题维护与状态流转共用同一时间线） */
+function pushLog(plan: ResponsePlan, action: string, note?: string): void {
+  ensureTrail(plan).push({
+    at: dayjs().format('YYYY-MM-DD HH:mm'),
+    action,
+    operator: '内控管理员（演示态）',
+    note
+  });
+}
+
+function clampProgress(v: unknown): number {
+  const n = Number(v);
+  if (Number.isNaN(n)) return 0;
+  return Math.max(0, Math.min(100, Math.round(n)));
+}
+
+/** 方案整体进度：存在行动项时按行动项进度算术平均自动汇总；无行动项时保留方案原值（兼容种子数据） */
+function effectiveProgress(plan: ResponsePlan): number {
+  // 闭环关闭为显式状态流转，整体进度按 100% 展示
+  if (plan.status === 'CLOSED') return 100;
+  if (!plan.actions.length) return clampProgress(plan.progress);
+  const sum = plan.actions.reduce((s, a) => s + clampProgress(a.progress), 0);
+  return Math.round(sum / plan.actions.length);
+}
+
+function syncPlanProgress(plan: ResponsePlan): void {
+  plan.progress = effectiveProgress(plan);
+}
+
+/** 已闭环方案为只读台账，禁止再维护行动项 / 联动关系 */
+function isPlanReadonly(plan: ResponsePlan | null): boolean {
+  return !plan || plan.status === 'CLOSED';
 }
 
 const rows = ref<ResponsePlan[]>(responsePlans.map(r => ({ ...r, actions: [...r.actions], links: [...r.links] })));
@@ -178,7 +220,7 @@ const stats = computed(() => ({
   total: rows.value.length,
   running: rows.value.filter(r => r.status === 'EXECUTING' || r.status === 'MONITORING').length,
   high: rows.value.filter(r => r.priority === 'HIGH').length,
-  avgProgress: Math.round(rows.value.reduce((s, r) => s + r.progress, 0) / Math.max(1, rows.value.length)),
+  avgProgress: Math.round(rows.value.reduce((s, r) => s + effectiveProgress(r), 0) / Math.max(1, rows.value.length)),
   links: rows.value.reduce((s, r) => s + r.links.length, 0),
   overdueActions: rows.value.reduce((s, r) => s + r.actions.filter(a => a.status === 'OVERDUE').length, 0)
 }));
@@ -261,6 +303,31 @@ const actionColumns = [
         h('div', { class: 'prog-track' }, h('div', { class: 'prog-bar', style: { width: `${r.progress}%` } })),
         h('span', { class: 'prog-txt' }, `${r.progress}%`)
       ])
+  },
+  {
+    title: '操作',
+    key: 'ops',
+    width: 112,
+    fixed: 'right' as const,
+    render: (r: ResponseAction) => {
+      const plan = detail.plan;
+      if (!plan || isPlanReadonly(plan)) return h('span', { class: 'sub-text' }, '只读');
+      return h('div', { class: 'ops' }, [
+        h(
+          NButton,
+          { text: true, type: 'primary', size: 'tiny', onClick: () => openActionModal(plan, r) },
+          () => '编辑'
+        ),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeAction(plan, r) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除行动项「${r.content}」？删除后方案整体进度将重新汇总。`
+          }
+        )
+      ]);
+    }
   }
 ];
 
@@ -288,6 +355,24 @@ const linkColumns = [
         h('div', { class: 'prog-track' }, h('div', { class: 'prog-bar', style: { width: `${r.progress}%` } })),
         h('span', { class: 'prog-txt' }, `${r.progress}%`)
       ])
+  },
+  {
+    title: '操作',
+    key: 'ops',
+    width: 96,
+    fixed: 'right' as const,
+    render: (r: RemediationLink) => {
+      const plan = detail.plan;
+      if (!plan || isPlanReadonly(plan)) return h('span', { class: 'sub-text' }, '只读');
+      return h(
+        NPopconfirm,
+        { onPositiveClick: () => unlinkIssue(plan, r) },
+        {
+          trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '解除关联'),
+          default: () => `确认解除方案与整改问题「${r.issueCode} ${r.title}」的关联？联动总表将同步移除。`
+        }
+      );
+    }
   }
 ];
 
@@ -342,6 +427,246 @@ const linkTableColumns = [
   }
 ];
 
+// ---------------- 行动项维护（新增 / 编辑 / 进度状态 / 删除） ----------------
+
+const actionStatusOptions = (Object.entries(ACTION_STATUS_MAP) as [ActionStatus, string][]).map(([value, label]) => ({
+  label,
+  value
+}));
+
+const actionModal = reactive({
+  show: false,
+  saving: false,
+  planId: '',
+  editId: '',
+  form: {
+    content: '',
+    ownerOrg: '',
+    ownerName: '',
+    dueAt: null as string | null,
+    status: 'TODO' as ActionStatus,
+    progress: 0
+  }
+});
+
+function findPlan(planId: string): ResponsePlan | undefined {
+  return rows.value.find(p => p.id === planId);
+}
+
+/** 状态-进度一致性归一化：未开始=0、已完成=100；进行中/逾期夹取到 1-99（兼容历史种子的不一致值） */
+function normalizeActionProgress(status: ActionStatus, progress: number): number {
+  const p = clampProgress(progress);
+  if (status === 'TODO') return 0;
+  if (status === 'DONE') return 100;
+  if (p <= 0) return status === 'OVERDUE' ? 80 : 10;
+  if (p >= 100) return 99;
+  return p;
+}
+
+function openActionModal(plan: ResponsePlan, action?: ResponseAction): void {
+  actionModal.planId = plan.id;
+  actionModal.editId = action?.id ?? '';
+  actionModal.form = action
+    ? {
+        content: action.content,
+        ownerOrg: action.ownerOrg,
+        ownerName: action.ownerName,
+        dueAt: action.dueAt || null,
+        status: action.status,
+        progress: normalizeActionProgress(action.status, action.progress)
+      }
+    : {
+        content: '',
+        ownerOrg: plan.ownerOrg,
+        ownerName: plan.ownerName,
+        dueAt: plan.dueAt || null,
+        status: 'TODO',
+        progress: 0
+      };
+  actionModal.show = true;
+}
+
+/** 状态与进度联动：未开始=0、已完成=100；进行中/逾期在 1-99 之间 */
+function onActionStatusChange(status: ActionStatus): void {
+  actionModal.form.progress = normalizeActionProgress(status, actionModal.form.progress);
+}
+
+function submitAction(): void {
+  const plan = findPlan(actionModal.planId);
+  if (!plan) {
+    toastError('方案不存在或已被移除');
+    return;
+  }
+  const f = actionModal.form;
+  if (!f.content.trim()) {
+    toastError('请填写行动项内容');
+    return;
+  }
+  if (!f.ownerOrg.trim() || !f.ownerName.trim()) {
+    toastError('请填写责任单位与责任人');
+    return;
+  }
+  if (!f.dueAt) {
+    toastError('请选择行动项截止日期');
+    return;
+  }
+  const progress = clampProgress(f.progress);
+  if (f.status === 'TODO' && progress !== 0) {
+    toastError('状态为“未开始”时进度必须为 0%');
+    return;
+  }
+  if (f.status === 'DONE' && progress !== 100) {
+    toastError('状态为“已完成”时进度必须为 100%');
+    return;
+  }
+  if ((f.status === 'DOING' || f.status === 'OVERDUE') && (progress <= 0 || progress >= 100)) {
+    toastError('“进行中 / 已逾期”状态进度须在 1-99% 之间；全部完成请选择“已完成”');
+    return;
+  }
+  actionModal.saving = true;
+  try {
+    if (actionModal.editId) {
+      const target = plan.actions.find(a => a.id === actionModal.editId);
+      if (!target) throw new Error('行动项不存在或已被删除');
+      Object.assign(target, {
+        content: f.content.trim(),
+        ownerOrg: f.ownerOrg.trim(),
+        ownerName: f.ownerName.trim(),
+        dueAt: f.dueAt,
+        status: f.status,
+        progress
+      });
+      pushLog(plan, '编辑行动项', `${target.content}（${ACTION_STATUS_MAP[target.status]} ${target.progress}%）`);
+    } else {
+      const action: ResponseAction = {
+        id: `act-${Date.now()}`,
+        content: f.content.trim(),
+        ownerOrg: f.ownerOrg.trim(),
+        ownerName: f.ownerName.trim(),
+        dueAt: f.dueAt,
+        status: f.status,
+        progress
+      };
+      plan.actions.push(action);
+      pushLog(plan, '新增行动项', `${action.content}（${ACTION_STATUS_MAP[action.status]} ${action.progress}%）`);
+    }
+    syncPlanProgress(plan);
+    actionModal.show = false;
+    toastOk('行动项已保存，方案整体进度已按行动项自动汇总');
+  } catch (e) {
+    toastError(e);
+  } finally {
+    actionModal.saving = false;
+  }
+}
+
+function removeAction(plan: ResponsePlan, action: ResponseAction): void {
+  const idx = plan.actions.findIndex(a => a.id === action.id);
+  if (idx < 0) return;
+  plan.actions.splice(idx, 1);
+  syncPlanProgress(plan);
+  pushLog(plan, '删除行动项', action.content);
+  toastOk('行动项已删除，方案整体进度已重新汇总');
+}
+
+// ---------------- 联动 ISS 整改台账（关联 / 解除） ----------------
+
+const linkModal = reactive({
+  show: false,
+  loading: false,
+  error: '',
+  planId: '',
+  keyword: '',
+  list: [] as Issue[],
+  selectedCode: ''
+});
+
+const linkedCodes = computed<Set<string>>(() => {
+  const plan = findPlan(linkModal.planId);
+  return new Set((plan?.links || []).map(l => l.issueCode));
+});
+
+const issueColumns = [
+  { title: 'ISS 编号', key: 'id', width: 120, render: (r: Issue) => h('span', { class: 'mono' }, r.id) },
+  { title: '问题标题', key: 'title', minWidth: 240 },
+  { title: '责任单位', key: 'unit', width: 170 },
+  {
+    title: '台账状态',
+    key: 'status',
+    width: 96,
+    render: (r: Issue) =>
+      h(
+        NTag,
+        { size: 'tiny', bordered: false, type: r.progress >= 100 ? 'success' : 'warning' },
+        () => ISSUE_STATUS_MAP[r.status]
+      )
+  },
+  { title: '进度', key: 'progress', width: 80, render: (r: Issue) => h('span', { class: 'num' }, `${r.progress}%`) }
+];
+
+async function openLinkModal(plan: ResponsePlan): Promise<void> {
+  linkModal.planId = plan.id;
+  linkModal.keyword = '';
+  linkModal.selectedCode = '';
+  linkModal.list = [];
+  linkModal.error = '';
+  linkModal.show = true;
+  await loadIssues();
+}
+
+async function loadIssues(): Promise<void> {
+  linkModal.loading = true;
+  linkModal.error = '';
+  try {
+    const page = await remediationApi.issue.page({
+      keyword: linkModal.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
+    });
+    // 已关联问题不进入候选，避免重复关联
+    linkModal.list = (page.rows || []).filter(i => !linkedCodes.value.has(i.id));
+  } catch (e) {
+    linkModal.error = errText(e);
+    linkModal.list = [];
+  } finally {
+    linkModal.loading = false;
+  }
+}
+
+function confirmLink(): void {
+  const plan = findPlan(linkModal.planId);
+  if (!plan) {
+    toastError('方案不存在或已被移除');
+    return;
+  }
+  const issue = linkModal.list.find(i => i.id === linkModal.selectedCode);
+  if (!issue) {
+    toastError('请先在台账列表中选择一个 ISS 整改问题');
+    return;
+  }
+  if (plan.links.some(l => l.issueCode === issue.id)) {
+    toastError('该问题已关联，请勿重复关联');
+    return;
+  }
+  plan.links.push({
+    issueCode: issue.id,
+    title: issue.title,
+    status: ISSUE_STATUS_MAP[issue.status],
+    progress: issue.progress
+  });
+  pushLog(plan, '关联整改问题', `${issue.id} ${issue.title}`);
+  linkModal.show = false;
+  toastOk('已关联 ISS 台账问题，整改联动总表已同步');
+}
+
+function unlinkIssue(plan: ResponsePlan, link: RemediationLink): void {
+  const idx = plan.links.findIndex(l => l.issueCode === link.issueCode);
+  if (idx < 0) return;
+  plan.links.splice(idx, 1);
+  pushLog(plan, '解除整改关联', `${link.issueCode} ${link.title}`);
+  toastOk('已解除关联，整改联动总表已同步移除');
+}
+
 // ---------------- 新增方案（本地内存） ----------------
 
 const createModal = reactive({
@@ -355,7 +680,7 @@ const createModal = reactive({
     ownerName: '',
     target: '',
     budgetWan: 0,
-    dueAt: ''
+    dueAt: null as string | null
   }
 });
 
@@ -369,7 +694,7 @@ function openCreate(): void {
     ownerName: '',
     target: '',
     budgetWan: 0,
-    dueAt: ''
+    dueAt: null
   };
   createModal.show = true;
 }
@@ -428,7 +753,9 @@ function submitCreate(): void {
   trailMap.set(plan.id, [{ at: dayjs().format('YYYY-MM-DD HH:mm'), action: '方案登记', operator: f.ownerName.trim() }]);
   createModal.show = false;
   query.pageNum = 1;
-  toastOk('应对方案已登记（演示内存态，已记录留痕）');
+  // 创建后直接进入详情，便于维护行动项与关联 ISS，避免 actions/links 被迫为空
+  openDetail(plan);
+  toastOk('应对方案已登记，可在详情中维护行动项与关联 ISS（演示内存态）');
 }
 
 /** 导出当前筛选方案台账 CSV */
@@ -469,7 +796,7 @@ function exportPlansCsv(): void {
       r.ownerOrg,
       r.ownerName,
       r.budgetWan,
-      r.progress,
+      effectiveProgress(r),
       r.startAt,
       r.dueAt,
       r.actions.length,
@@ -536,7 +863,7 @@ function exportPlanWord(plan: ResponsePlan): void {
 <tr><th>风险事项</th><td colspan="3">${escapeHtml(plan.riskName)}</td></tr>
 <tr><th>应对策略</th><td>${escapeHtml(RESPONSE_STRATEGY_MAP[plan.strategy])}</td><th>优先级</th><td>${escapeHtml(PLAN_PRIORITY_MAP[plan.priority])}</td></tr>
 <tr><th>责任单位 / 人</th><td>${escapeHtml(plan.ownerOrg)} / ${escapeHtml(plan.ownerName)}</td><th>预算（万元）</th><td>${plan.budgetWan.toLocaleString('zh-CN')}</td></tr>
-<tr><th>启动 / 计划完成</th><td>${escapeHtml(plan.startAt)} / ${escapeHtml(plan.dueAt)}</td><th>整体进度</th><td>${plan.progress}%</td></tr>
+<tr><th>启动 / 计划完成</th><td>${escapeHtml(plan.startAt)} / ${escapeHtml(plan.dueAt)}</td><th>整体进度（行动项自动汇总）</th><td>${effectiveProgress(plan)}%</td></tr>
 <tr><th>风险偏好编号</th><td>${escapeHtml(plan.appetiteCode)}</td><th>剩余风险等级</th><td>${escapeHtml(plan.residualLevel)}</td></tr>
 <tr><th>应对目标</th><td colspan="3">${escapeHtml(plan.target).replace(/\n/g, '<br/>')}</td></tr>
 <tr><th>关键指标</th><td colspan="3">${escapeHtml(plan.kpi).replace(/\n/g, '<br/>')}</td></tr>
@@ -611,8 +938,12 @@ const planColumns = [
     width: 150,
     render: (r: ResponsePlan) =>
       h('div', { class: 'prog' }, [
-        h('div', { class: 'prog-track' }, h('div', { class: 'prog-bar', style: { width: `${r.progress}%` } })),
-        h('span', { class: 'prog-txt' }, `${r.progress}%`)
+        h(
+          'div',
+          { class: 'prog-track' },
+          h('div', { class: 'prog-bar', style: { width: `${effectiveProgress(r)}%` } })
+        ),
+        h('span', { class: 'prog-txt' }, `${effectiveProgress(r)}%`)
       ])
   },
   { title: '截止日期', key: 'dueAt', width: 104, render: (r: ResponsePlan) => h('span', { class: 'num' }, r.dueAt) },
@@ -632,6 +963,7 @@ const planColumns = [
     title="ERM 风险应对方案"
     desc="风险应对策略（规避/降低/转移/承担）方案、行动项与整改联动跟踪；方案承接风险偏好限额，行动项与审计整改问题双向关联"
   >
+    <PageAiAdvice page-key="erm/response" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -819,15 +1151,34 @@ const planColumns = [
           <p>{{ detail.plan.kpi }}</p>
         </div>
         <div class="d-block">
-          <label>整体进度</label>
+          <label>
+            整体进度
+            <span v-if="detail.plan.actions.length" class="hint-text">
+              （由 {{ detail.plan.actions.length }} 项行动项进度自动汇总）
+            </span>
+          </label>
           <div class="prog prog-lg">
-            <div class="prog-track"><div class="prog-bar" :style="{ width: `${detail.plan.progress}%` }" /></div>
-            <span class="prog-txt">{{ detail.plan.progress }}%</span>
+            <div class="prog-track">
+              <div class="prog-bar" :style="{ width: `${effectiveProgress(detail.plan)}%` }" />
+            </div>
+            <span class="prog-txt">{{ effectiveProgress(detail.plan) }}%</span>
           </div>
         </div>
 
         <div class="block">
-          <label>行动项（{{ detail.plan.actions.length }}）</label>
+          <div class="block-head">
+            <label>行动项（{{ detail.plan.actions.length }}）</label>
+            <NButton
+              v-if="!isPlanReadonly(detail.plan)"
+              size="tiny"
+              type="primary"
+              ghost
+              @click="openActionModal(detail.plan)"
+            >
+              新增行动项
+            </NButton>
+            <NTag v-else size="tiny" :bordered="false" type="default">已闭环方案只读</NTag>
+          </div>
           <NDataTable
             class="dt"
             :columns="actionColumns"
@@ -835,14 +1186,29 @@ const planColumns = [
             :bordered="false"
             size="small"
             :pagination="false"
+            :scroll-x="760"
             :row-key="(r: ResponseAction) => r.id"
           >
-            <template #empty><NEmpty description="暂未分解行动项" size="small" /></template>
+            <template #empty>
+              <NEmpty description="暂未分解行动项，点击右上角“新增行动项”维护" size="small" />
+            </template>
           </NDataTable>
         </div>
 
         <div class="block">
-          <label>联动整改问题（{{ detail.plan.links.length }}）</label>
+          <div class="block-head">
+            <label>联动整改问题（{{ detail.plan.links.length }}）</label>
+            <NButton
+              v-if="!isPlanReadonly(detail.plan)"
+              size="tiny"
+              type="primary"
+              ghost
+              @click="openLinkModal(detail.plan)"
+            >
+              关联 ISS 台账
+            </NButton>
+            <NTag v-else size="tiny" :bordered="false" type="default">已闭环方案只读</NTag>
+          </div>
           <NDataTable
             class="dt"
             :columns="linkColumns"
@@ -850,9 +1216,12 @@ const planColumns = [
             :bordered="false"
             size="small"
             :pagination="false"
+            :scroll-x="720"
             :row-key="(r: RemediationLink) => r.issueCode"
           >
-            <template #empty><NEmpty description="暂无联动整改问题" size="small" /></template>
+            <template #empty>
+              <NEmpty description="暂无联动整改问题，点击右上角“关联 ISS 台账”选择" size="small" />
+            </template>
           </NDataTable>
         </div>
 
@@ -975,6 +1344,151 @@ const planColumns = [
         </template>
       </NDrawerContent>
     </NDrawer>
+
+    <!-- 行动项新增 / 编辑 -->
+    <NDrawer v-model:show="actionModal.show" :width="560" placement="right">
+      <NDrawerContent :title="actionModal.editId ? '编辑行动项' : '新增行动项'" closable>
+        <div class="form-grid">
+          <div class="f-row span2">
+            <label>
+              行动项内容
+              <i>*</i>
+            </label>
+            <NInput
+              v-model:value="actionModal.form.content"
+              type="textarea"
+              size="small"
+              :rows="3"
+              maxlength="200"
+              show-count
+              placeholder="描述具体整改 / 应对动作、交付物与验收口径"
+            />
+          </div>
+          <div class="f-row">
+            <label>
+              责任单位
+              <i>*</i>
+            </label>
+            <NInput v-model:value="actionModal.form.ownerOrg" size="small" />
+          </div>
+          <div class="f-row">
+            <label>
+              责任人
+              <i>*</i>
+            </label>
+            <NInput v-model:value="actionModal.form.ownerName" size="small" />
+          </div>
+          <div class="f-row">
+            <label>
+              截止日期
+              <i>*</i>
+            </label>
+            <NDatePicker
+              v-model:formatted-value="actionModal.form.dueAt"
+              type="date"
+              value-format="yyyy-MM-dd"
+              size="small"
+              clearable
+              class="w-full"
+              placeholder="选择截止日期"
+            />
+          </div>
+          <div class="f-row">
+            <label>
+              状态
+              <i>*</i>
+            </label>
+            <NSelect
+              v-model:value="actionModal.form.status"
+              size="small"
+              :options="actionStatusOptions"
+              @update:value="onActionStatusChange"
+            />
+          </div>
+          <div class="f-row">
+            <label>进度（%）</label>
+            <NInputNumber
+              v-model:value="actionModal.form.progress"
+              size="small"
+              :min="0"
+              :max="100"
+              :step="5"
+              class="w-full"
+            />
+          </div>
+          <div class="f-row span2">
+            <p class="form-tip">
+              状态与进度联动：未开始=0%，已完成=100%；进行中 / 已逾期须为
+              1-99%。保存后方案整体进度按全部行动项自动平均汇总。
+            </p>
+          </div>
+        </div>
+        <template #footer>
+          <div class="m-foot">
+            <NButton size="small" @click="actionModal.show = false">取消</NButton>
+            <NButton size="small" type="primary" :loading="actionModal.saving" @click="submitAction">
+              保存行动项
+            </NButton>
+          </div>
+        </template>
+      </NDrawerContent>
+    </NDrawer>
+
+    <!-- 关联 ISS 整改台账 -->
+    <NDrawer v-model:show="linkModal.show" :width="880" placement="right">
+      <NDrawerContent title="关联 ISS 整改问题" closable>
+        <div class="link-search">
+          <NInput
+            v-model:value="linkModal.keyword"
+            size="small"
+            clearable
+            placeholder="搜索 ISS 编号 / 标题 / 责任单位"
+            class="w-280"
+            @keyup.enter="loadIssues"
+          />
+          <NButton size="small" type="primary" :loading="linkModal.loading" @click="loadIssues">查询台账</NButton>
+          <NButton size="small" :loading="linkModal.loading" @click="loadIssues">刷新</NButton>
+          <span class="hint-text">仅展示尚未关联的 ISS 问题，点击行选中</span>
+        </div>
+        <div v-if="linkModal.error" class="err">ISS 台账加载失败：{{ linkModal.error }}</div>
+        <NSpin :show="linkModal.loading">
+          <NDataTable
+            class="dt"
+            :columns="issueColumns"
+            :data="linkModal.list"
+            :bordered="false"
+            size="small"
+            :pagination="false"
+            :scroll-x="760"
+            :row-key="(r: Issue) => r.id"
+            :row-class-name="(r: Issue) => (r.id === linkModal.selectedCode ? 'row-selected' : '')"
+            :row-props="
+              (r: Issue) => ({
+                style: 'cursor: pointer',
+                onClick: () => {
+                  linkModal.selectedCode = r.id;
+                }
+              })
+            "
+          >
+            <template #empty>
+              <NEmpty
+                :description="linkModal.loading ? '正在加载 ISS 台账…' : '没有可关联的 ISS 问题（可能已全部关联）'"
+                size="small"
+              />
+            </template>
+          </NDataTable>
+        </NSpin>
+        <template #footer>
+          <div class="m-foot">
+            <NButton size="small" @click="linkModal.show = false">取消</NButton>
+            <NButton size="small" type="primary" :disabled="!linkModal.selectedCode" @click="confirmLink">
+              确认关联{{ linkModal.selectedCode ? `（${linkModal.selectedCode}）` : '' }}
+            </NButton>
+          </div>
+        </template>
+      </NDrawerContent>
+    </NDrawer>
   </AuditPage>
 </template>
 
@@ -1052,14 +1566,6 @@ const planColumns = [
 .panel-extra {
   display: flex;
   gap: 8px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -1209,6 +1715,50 @@ const planColumns = [
 }
 .block {
   margin-bottom: 16px;
+}
+.block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.block-head label {
+  margin: 0;
+}
+.ops {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.err {
+  padding: 12px 16px;
+  margin-bottom: 12px;
+  border: 1px solid var(--pv-error);
+  border-radius: var(--pv-radius);
+  color: var(--pv-error);
+  font-size: 12px;
+}
+.hint-text {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--pv-muted);
+}
+.form-tip {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--pv-muted);
+}
+.link-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.row-selected td {
+  background-color: var(--pv-fill) !important;
 }
 .form-grid {
   display: grid;

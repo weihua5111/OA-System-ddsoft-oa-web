@@ -4,8 +4,9 @@
 // 提交后生成工单与查询码，回执卡片展示查询码并跳转进度查询。数据出口：fraudCoreApi.report。
 import { defineOptions, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NButton, NInput, NSelect, NSpin, NSwitch, NTag } from 'naive-ui';
+import { NButton, NEmpty, NInput, NPopconfirm, NSelect, NSpin, NSwitch, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { fraudCoreApi } from '../api/fraud-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -99,29 +100,45 @@ function removeAttachment(idx: number): void {
   attachments.value.splice(idx, 1);
 }
 
-async function submit(): Promise<void> {
+const submitConfirm = ref(false);
+
+function validateForm(): boolean {
   if (!form.category) {
     toastError('请选择举报分类');
-    return;
+    return false;
   }
   if (!form.targetName.trim()) {
     toastError('请填写被举报对象');
-    return;
+    return false;
   }
   if (!form.matter.trim()) {
     toastError('请填写举报事项描述');
-    return;
+    return false;
   }
   if (!form.anonymous && !form.reporter.trim()) {
     toastError('实名举报请填写举报人姓名');
-    return;
+    return false;
   }
   if (form.captcha.trim().length !== 4) {
     toastError('请输入 4 位验证码');
-    return;
+    return false;
   }
   if (form.captcha.trim() !== CAPTCHA_CODE) {
     toastError('验证码不正确，请按右侧字符输入');
+    return false;
+  }
+  return true;
+}
+
+// 二次确认弹窗仅在表单校验通过后打开，避免无效提交进入确认态
+function onConfirmShow(show: boolean): void {
+  if (show && !validateForm()) return;
+  submitConfirm.value = show;
+}
+
+async function submit(): Promise<void> {
+  if (!validateForm()) {
+    submitConfirm.value = false;
     return;
   }
   loading.value = true;
@@ -129,7 +146,7 @@ async function submit(): Promise<void> {
   try {
     const res = await fraudCoreApi.report.submit({
       anonymous: form.anonymous,
-      category: form.category,
+      category: form.category || '',
       targetName: form.targetName,
       targetUnit: form.targetUnit,
       matter: form.matter,
@@ -144,6 +161,7 @@ async function submit(): Promise<void> {
     toastError(e);
   } finally {
     loading.value = false;
+    submitConfirm.value = false;
   }
 }
 
@@ -161,10 +179,33 @@ function resetForm(): void {
 function goQuery(): void {
   router.push('/audit/portal/report/query');
 }
+
+async function copyQueryCode(): Promise<void> {
+  if (!receipt.value) return;
+  const code = receipt.value.queryCode;
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(code);
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = code;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    toastOk('查询码已复制到剪贴板');
+  } catch (e) {
+    toastError(`复制失败，请手动记录：${code}（${errText(e)}）`);
+  }
+}
 </script>
 
 <template>
   <AuditPage title="廉洁举报入口" desc="面向员工与外部人员的舞弊线索举报渠道，全程保密受理；提交后凭查询码跟踪办理进度">
+    <PageAiAdvice page-key="portal/report" />
     <template #actions>
       <NButton size="small" @click="goQuery">查询办理进度</NButton>
     </template>
@@ -184,7 +225,10 @@ function goQuery(): void {
           <div class="receipt-grid">
             <div>
               <label>查询码</label>
-              <span class="mono">{{ receipt.queryCode }}</span>
+              <div class="code-line">
+                <span class="mono">{{ receipt.queryCode }}</span>
+                <NButton size="tiny" type="primary" ghost @click="copyQueryCode">复制</NButton>
+              </div>
             </div>
             <div>
               <label>工单编号</label>
@@ -272,7 +316,12 @@ function goQuery(): void {
                 <NButton size="small" @click="pickAttachment">选择附件</NButton>
                 <span class="attach-hint">支持 PDF / Office / 压缩包 / 图片，单个不超过 20MB，最多 10 个</span>
               </div>
-              <div v-if="!attachments.length" class="attach-empty">暂未选择附件（演示态仅记录文件名与大小）</div>
+              <NEmpty
+                v-if="!attachments.length"
+                size="small"
+                description="暂未选择附件（演示态仅记录文件名与大小）"
+                class="attach-empty"
+              />
             </div>
           </div>
           <div class="f-row">
@@ -296,7 +345,18 @@ function goQuery(): void {
         <div v-if="err" class="err">提交失败：{{ err }}</div>
 
         <div class="form-foot">
-          <NButton size="small" type="primary" :loading="loading" @click="submit">提交举报</NButton>
+          <NPopconfirm
+            :show="submitConfirm"
+            positive-text="确认提交"
+            negative-text="再检查一下"
+            @update:show="onConfirmShow"
+            @positive-click="submit"
+          >
+            <template #trigger>
+              <NButton size="small" type="primary" :loading="loading">提交举报</NButton>
+            </template>
+            确认提交该举报线索？提交后将生成查询码，请妥善保存。
+          </NPopconfirm>
           <NButton size="small" @click="resetForm">清空表单</NButton>
         </div>
       </NSpin>
@@ -451,6 +511,11 @@ function goQuery(): void {
   font-size: 11px;
   font-weight: 600;
   color: var(--pv-text);
+}
+.code-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .receipt-actions {
   display: flex;

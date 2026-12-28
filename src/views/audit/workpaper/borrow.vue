@@ -5,6 +5,7 @@ import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
+import AiAdvice from '../components/AiAdvice.vue';
 import { workpaperApi } from '../api/workpaper-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import {
@@ -13,6 +14,7 @@ import {
   BORROW_STATUS_MAP,
   BORROW_STATUS_OPTIONS
 } from '../demo/ext/workpaper-ext';
+import { c04Advice, downloadCsv } from '../demo/ext/depth-C04';
 import type { BorrowMethod, BorrowOrder, BorrowPurpose, Workpaper } from '../demo/ext/workpaper-ext';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
@@ -151,9 +153,79 @@ async function submit(): Promise<void> {
   }
 }
 
-// ---------------- 审批 / 归还 ----------------
+// ---------------- 详情 / 待审批单编辑 / 撤回 ----------------
 
 const detail = reactive({ show: false, item: null as BorrowOrder | null });
+
+const editModal = reactive({
+  show: false,
+  saving: false,
+  id: '',
+  form: {
+    borrower: '',
+    dept: '',
+    purpose: 'OTHER_PROJECT' as BorrowPurpose,
+    method: 'ONLINE' as BorrowMethod,
+    deadline: '',
+    reason: ''
+  }
+});
+
+function openEdit(b: BorrowOrder): void {
+  editModal.id = b.id;
+  editModal.form = {
+    borrower: b.borrower,
+    dept: b.dept === '-' ? '' : b.dept,
+    purpose: b.purpose,
+    method: b.method,
+    deadline: b.deadline,
+    reason: b.opinion && b.opinion !== '同意借阅。' ? b.opinion : ''
+  };
+  editModal.show = true;
+}
+
+async function submitEdit(): Promise<void> {
+  if (!editModal.form.borrower.trim()) {
+    toastError('请填写借阅人');
+    return;
+  }
+  if (!editModal.form.dept.trim()) {
+    toastError('请填写所属部门');
+    return;
+  }
+  if (!editModal.form.deadline) {
+    toastError('请选择归还期限');
+    return;
+  }
+  if (!editModal.form.reason.trim()) {
+    toastError('请填写用途说明');
+    return;
+  }
+  editModal.saving = true;
+  try {
+    await workpaperApi.borrow.update(editModal.id, { ...editModal.form, borrower: editModal.form.borrower.trim() });
+    toastOk('借阅申请已更新');
+    editModal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    editModal.saving = false;
+  }
+}
+
+async function removeBorrow(b: BorrowOrder): Promise<void> {
+  try {
+    await workpaperApi.borrow.remove(b.id);
+    toastOk('待审批借阅单已撤回删除');
+    detail.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+// ---------------- 审批 / 归还 ----------------
 
 async function openDetail(b: BorrowOrder): Promise<void> {
   detail.item = b;
@@ -190,6 +262,7 @@ async function submitOpinion(): Promise<void> {
       toastOk('已驳回，驳回意见已留痕');
     }
     opinionModal.show = false;
+    detail.show = false;
     await load();
   } catch (e) {
     toastError(e);
@@ -202,10 +275,36 @@ async function returnOrder(b: BorrowOrder): Promise<void> {
   try {
     await workpaperApi.borrow.return(b.id);
     toastOk('已登记归还，归还时间已记录');
+    detail.show = false;
     await load();
   } catch (e) {
     toastError(e);
   }
+}
+
+function exportCsv(): void {
+  if (!rows.value.length) {
+    toastError('当前没有可导出的借阅单');
+    return;
+  }
+  downloadCsv(
+    '底稿借阅导出.csv',
+    ['借阅单号', '底稿编号', '底稿名称', '借阅人', '部门', '用途', '方式', '申请日期', '应还日期', '状态', '审批意见'],
+    rows.value.map(b => [
+      b.id,
+      b.workpaperCode,
+      b.workpaperName,
+      b.borrower,
+      b.dept,
+      BORROW_PURPOSE_MAP[b.purpose],
+      BORROW_METHOD_MAP[b.method],
+      b.applyDate,
+      b.deadline,
+      BORROW_STATUS_MAP[b.status],
+      b.opinion
+    ])
+  );
+  toastOk(`已导出 ${rows.value.length} 条借阅记录（CSV）`);
 }
 
 function statusTagType(s: BorrowOrder['status']): 'default' | 'success' | 'error' | 'warning' | 'info' {
@@ -253,13 +352,22 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 210,
+    width: 290,
     render: (r: BorrowOrder) => {
       const btns = [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情')
       ];
       if (r.status === 'PENDING') {
         btns.push(
+          h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑'),
+          h(
+            NPopconfirm,
+            { onPositiveClick: () => removeBorrow(r) },
+            {
+              trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '撤回'),
+              default: () => `确认撤回删除待审批借阅单「${r.id}」？已处理单据保留调阅轨迹。`
+            }
+          ),
           h(
             NButton,
             { text: true, type: 'success', size: 'tiny', onClick: () => openOpinion(r, 'approve') },
@@ -288,6 +396,7 @@ const columns = [
 
 <template>
   <AuditPage title="底稿借阅与调阅" desc="底稿借阅申请、审批、归还与逾期跟踪记录">
+    <AiAdvice :advice="c04Advice('workpaper/borrow')" page-key="workpaper/borrow" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -321,6 +430,7 @@ const columns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" :disabled="!rows.length" @click="exportCsv">导出 CSV</NButton>
       <NButton size="small" type="primary" @click="openApply">发起借阅</NButton>
     </template>
 
@@ -343,7 +453,10 @@ const columns = [
       </div>
     </div>
 
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
+    <div v-if="err" class="err">
+      <span>加载失败：{{ err }}</span>
+      <NButton size="tiny" @click="load">重试</NButton>
+    </div>
 
     <PanelCard title="借阅清单" :extra="`共 ${total} 单`">
       <NSpin :show="loading">
@@ -425,6 +538,47 @@ const columns = [
       </NDrawerContent>
     </NDrawer>
 
+    <!-- 编辑待审批借阅单 -->
+    <NDrawer v-model:show="editModal.show" :width="620" placement="right">
+      <NDrawerContent title="编辑借阅申请" closable>
+        <div class="form-grid">
+          <div class="f-row">
+            <label>
+              借阅人
+              <i>*</i>
+            </label>
+            <NInput v-model:value="editModal.form.borrower" size="small" />
+          </div>
+          <div class="f-row">
+            <label>所属部门<i>*</i></label>
+            <NInput v-model:value="editModal.form.dept" size="small" />
+          </div>
+          <div class="f-row">
+            <label>借阅用途</label>
+            <NSelect v-model:value="editModal.form.purpose" size="small" :options="purposeOptions" />
+          </div>
+          <div class="f-row">
+            <label>借阅方式</label>
+            <NSelect v-model:value="editModal.form.method" size="small" :options="methodOptions" />
+          </div>
+          <div class="f-row">
+            <label>归还期限<i>*</i></label>
+            <input v-model="editModal.form.deadline" type="date" class="date-native" />
+          </div>
+          <div class="f-row span2">
+            <label>用途说明<i>*</i></label>
+            <NInput v-model:value="editModal.form.reason" type="textarea" :rows="3" placeholder="请说明借阅用途与调阅范围" />
+          </div>
+        </div>
+        <template #footer>
+          <div class="m-foot">
+            <NButton size="small" @click="editModal.show = false">取消</NButton>
+            <NButton size="small" type="primary" :loading="editModal.saving" @click="submitEdit">保存修改</NButton>
+          </div>
+        </template>
+      </NDrawerContent>
+    </NDrawer>
+
     <!-- 详情抽屉 -->
     <NDrawer v-model:show="detail.show" :width="560" placement="right">
       <NDrawerContent v-if="detail.item" closable>
@@ -467,6 +621,31 @@ const columns = [
           <label>审批 / 处理意见</label>
           <p>{{ detail.item.opinion || '-' }}</p>
         </div>
+        <template #footer>
+          <div class="m-foot">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <template v-if="detail.item.status === 'PENDING'">
+              <NButton size="small" @click="openEdit(detail.item)">编辑</NButton>
+              <NPopconfirm @positive-click="removeBorrow(detail.item)">
+                <template #trigger>
+                  <NButton size="small" type="error">撤回</NButton>
+                </template>
+                确认撤回删除该待审批借阅单？
+              </NPopconfirm>
+              <NButton size="small" type="error" @click="openOpinion(detail.item, 'reject')">驳回</NButton>
+              <NButton size="small" type="success" @click="openOpinion(detail.item, 'approve')">批准</NButton>
+            </template>
+            <NPopconfirm
+              v-if="detail.item.status === 'APPROVED' || detail.item.status === 'OVERDUE'"
+              @positive-click="returnOrder(detail.item)"
+            >
+              <template #trigger>
+                <NButton size="small" type="primary">登记归还</NButton>
+              </template>
+              确认登记该底稿已归还？归还后借阅单状态变为“已归还”。
+            </NPopconfirm>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
 
@@ -550,14 +729,6 @@ const columns = [
   align-items: center;
   gap: 12px;
 }
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
-}
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
   font-size: 12px;
@@ -622,6 +793,10 @@ const columns = [
   color: var(--pv-text-2);
 }
 .err {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   padding: 12px 16px;
   border: 1px solid var(--pv-error);
   border-radius: var(--pv-radius);

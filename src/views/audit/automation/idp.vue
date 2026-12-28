@@ -17,9 +17,11 @@ import {
 } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import { procAiApi } from '../api/proc-ai-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import type { IdpDoc, IdpStatus } from '../demo/ext/proc-ai';
+import type { IdpDoc, IdpField, IdpStatus } from '../demo/ext/proc-ai';
+import { DepthFormDrawer, DepthTrailTimeline, downloadCsv, uid, useDepthTrail } from '../demo/ext/depth-C09';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditProcIdp' });
@@ -118,6 +120,186 @@ async function openDetail(d: IdpDoc): Promise<void> {
   }
 }
 
+// ---------------- 任务与识别字段维护（页面演示内存态，刷新复位） ----------------
+
+const { trailMap, log: logTrail } = useDepthTrail();
+
+const docModal = reactive({
+  show: false,
+  saving: false,
+  editId: '',
+  model: {
+    fileName: '',
+    docType: '发票' as IdpDoc['docType'],
+    ownerOrg: '',
+    status: 'PENDING' as IdpStatus,
+    accuracy: 0,
+    fieldCount: 0
+  }
+});
+const docFields = [
+  { key: 'fileName', label: '文件名', required: true },
+  {
+    key: 'docType',
+    label: '文档类型',
+    type: 'select' as const,
+    required: true,
+    options: DOC_TYPES.map(t => ({ label: t, value: t }))
+  },
+  { key: 'ownerOrg', label: '所属单位', required: true },
+  {
+    key: 'status',
+    label: '状态',
+    type: 'select' as const,
+    options: [
+      { label: '待识别', value: 'PENDING' },
+      { label: '已识别', value: 'DONE' },
+      { label: '识别失败', value: 'FAILED' }
+    ]
+  },
+  { key: 'accuracy', label: '准确率(%)', type: 'number' as const, min: 0, max: 100 },
+  { key: 'fieldCount', label: '字段数', type: 'number' as const, min: 0 }
+];
+
+function openDocCreate(): void {
+  docModal.editId = '';
+  docModal.model = { fileName: '', docType: '发票', ownerOrg: '', status: 'PENDING', accuracy: 0, fieldCount: 0 };
+  docModal.show = true;
+}
+
+function openDocEdit(d: IdpDoc): void {
+  docModal.editId = d.id;
+  docModal.model = {
+    fileName: d.fileName,
+    docType: d.docType,
+    ownerOrg: d.ownerOrg,
+    status: d.status,
+    accuracy: d.accuracy,
+    fieldCount: d.fieldCount
+  };
+  docModal.show = true;
+}
+
+function submitDoc(): void {
+  const m = docModal.model;
+  if (!m.fileName.trim() || !m.ownerOrg.trim()) {
+    toastError('文件名与所属单位必填');
+    return;
+  }
+  if (docModal.editId) {
+    const target = docs.value.find(x => x.id === docModal.editId);
+    if (target) Object.assign(target, { ...m, fileName: m.fileName.trim() });
+    logTrail(docModal.editId, '编辑识别任务', m.fileName);
+    toastOk('任务已更新（演示内存态）');
+  } else {
+    const item: IdpDoc = {
+      id: uid('IDP'),
+      ...m,
+      fileName: m.fileName.trim(),
+      processedAt: '',
+      fields: []
+    };
+    docs.value.unshift(item);
+    logTrail(item.id, '新增识别任务', item.fileName);
+    toastOk('识别任务已新增（演示内存态，刷新复位）');
+  }
+  docModal.show = false;
+}
+
+function removeDoc(d: IdpDoc): void {
+  docs.value = docs.value.filter(x => x.id !== d.id);
+  logTrail(d.id, '删除识别任务', d.fileName);
+  if (detail.doc?.id === d.id) detail.show = false;
+  toastOk('任务已删除（演示内存态）');
+}
+
+function exportCsv(): void {
+  const list = filtered.value;
+  if (!list.length) {
+    toastError('当前筛选结果为空，无可导出任务');
+    return;
+  }
+  const n = downloadCsv(
+    `IDP识别任务-${new Date().toISOString().slice(0, 10)}.csv`,
+    ['编号', '文件名', '类型', '字段数', '准确率(%)', '状态', '所属单位', '处理时间'],
+    list.map(d => [
+      d.id,
+      d.fileName,
+      d.docType,
+      d.fieldCount,
+      d.accuracy,
+      STATUS_MAP[d.status],
+      d.ownerOrg,
+      d.processedAt
+    ])
+  );
+  toastOk(`已导出 ${n} 条任务（CSV，基于当前筛选全量）`);
+}
+
+// ---------------- 识别字段子表 ----------------
+
+const fieldModal = reactive({
+  show: false,
+  saving: false,
+  index: -1,
+  model: { name: '', value: '', confidence: 95 }
+});
+const fieldFields = [
+  { key: 'name', label: '字段名', required: true },
+  { key: 'value', label: '识别值', type: 'textarea' as const, required: true },
+  { key: 'confidence', label: '置信度(%)', type: 'number' as const, min: 0, max: 100 }
+];
+
+function openFieldCreate(): void {
+  fieldModal.index = -1;
+  fieldModal.model = { name: '', value: '', confidence: 95 };
+  fieldModal.show = true;
+}
+
+function openFieldEdit(f: IdpField, index: number): void {
+  fieldModal.index = index;
+  fieldModal.model = { ...f };
+  fieldModal.show = true;
+}
+
+function syncDocStats(d: IdpDoc): void {
+  d.fieldCount = d.fields.length;
+  if (d.fields.length) {
+    d.accuracy = Math.round((d.fields.reduce((s, f) => s + f.confidence, 0) / d.fields.length) * 10) / 10;
+  }
+  const row = docs.value.find(x => x.id === d.id);
+  if (row) Object.assign(row, { fieldCount: d.fieldCount, accuracy: d.accuracy });
+}
+
+function submitField(): void {
+  const d = detail.doc;
+  if (!d) return;
+  const m = fieldModal.model;
+  if (!m.name.trim() || !m.value.trim()) {
+    toastError('字段名与识别值必填');
+    return;
+  }
+  if (fieldModal.index >= 0) {
+    d.fields[fieldModal.index] = { ...m, name: m.name.trim() };
+    logTrail(d.id, '编辑识别字段', m.name);
+  } else {
+    d.fields.push({ ...m, name: m.name.trim() });
+    logTrail(d.id, '新增识别字段', m.name);
+  }
+  syncDocStats(d);
+  toastOk('识别字段已保存（演示内存态）');
+  fieldModal.show = false;
+}
+
+function removeField(index: number): void {
+  const d = detail.doc;
+  if (!d) return;
+  const [removed] = d.fields.splice(index, 1);
+  syncDocStats(d);
+  logTrail(d.id, '删除识别字段', removed?.name || '');
+  toastOk('字段已删除（演示内存态）');
+}
+
 const docColumns = [
   {
     title: '文件名',
@@ -162,16 +344,26 @@ const docColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 140,
+    width: 210,
+    fixed: 'right' as const,
     render: (d: IdpDoc) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(d) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDocEdit(d) }, () => '编辑'),
         h(
           NPopconfirm,
           { onPositiveClick: () => recognize(d) },
           {
             trigger: () => h(NButton, { text: true, type: 'success', size: 'tiny' }, () => '重新识别'),
             default: () => `确认对文档「${d.fileName}」重新执行要素识别？`
+          }
+        ),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeDoc(d) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除任务「${d.fileName}」？仅作用于当前演示内存态。`
           }
         )
       ])
@@ -181,6 +373,7 @@ const docColumns = [
 
 <template>
   <AuditPage title="智能文档处理" desc="发票 / 合同 / 凭证 / 报告要素识别：字段抽取准确率与识别状态跟踪">
+    <PageAiAdvice page-key="automation/idp" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -219,6 +412,8 @@ const docColumns = [
           @keyup.enter="search"
         />
       </AuditFilterBar>
+      <NButton size="small" secondary :disabled="!filtered.length" @click="exportCsv">导出任务</NButton>
+      <NButton size="small" type="primary" @click="openDocCreate">新增识别任务</NButton>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
@@ -253,7 +448,9 @@ const docColumns = [
           :row-key="(d: IdpDoc) => d.id"
         >
           <template #empty>
-            <NEmpty description="暂无识别任务" size="small" />
+            <NEmpty description="暂无识别任务，可点击右上角新增" size="small">
+              <NButton size="tiny" type="primary" @click="openDocCreate">新增识别任务</NButton>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -292,21 +489,68 @@ const docColumns = [
           </div>
         </div>
         <div class="d-block">
-          <label>识别字段明细</label>
+          <div class="field-toolbar">
+            <label>识别字段明细（{{ detail.doc.fields.length }}）</label>
+            <NButton size="tiny" type="primary" ghost @click="openFieldCreate">新增字段</NButton>
+          </div>
           <div v-if="detail.doc.fields.length" class="field-list">
-            <div v-for="f in detail.doc.fields" :key="f.name" class="field-row">
+            <div v-for="(f, i) in detail.doc.fields" :key="`${f.name}-${i}`" class="field-row">
               <div class="field-head">
                 <span class="field-name">{{ f.name }}</span>
-                <span class="num">{{ f.confidence }}%</span>
+                <span class="field-ops">
+                  <span class="num">{{ f.confidence }}%</span>
+                  <NButton text type="primary" size="tiny" @click="openFieldEdit(f, i)">编辑</NButton>
+                  <NPopconfirm @positive-click="removeField(i)">
+                    <template #trigger>
+                      <NButton text type="error" size="tiny">删除</NButton>
+                    </template>
+                    确认删除字段「{{ f.name }}」？
+                  </NPopconfirm>
+                </span>
               </div>
               <div class="field-value">{{ f.value }}</div>
               <div class="conf-track"><div class="conf-fill" :style="{ width: `${f.confidence}%` }" /></div>
             </div>
           </div>
-          <NEmpty v-else description="暂无字段，可点击重新识别" size="small" />
+          <NEmpty v-else description="暂无字段，可点击新增或重新识别" size="small">
+            <NButton size="tiny" type="primary" @click="openFieldCreate">新增字段</NButton>
+          </NEmpty>
         </div>
+        <div class="d-block">
+          <label>维护留痕</label>
+          <DepthTrailTimeline :items="trailMap.get(detail.doc.id) || []" />
+        </div>
+        <template #footer>
+          <div class="drawer-footer">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton size="small" type="primary" @click="openDocEdit(detail.doc)">编辑任务</NButton>
+            <NPopconfirm @positive-click="removeDoc(detail.doc)">
+              <template #trigger>
+                <NButton size="small" type="error" ghost>删除</NButton>
+              </template>
+              确认删除该任务？仅作用于当前演示内存态。
+            </NPopconfirm>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
+
+    <DepthFormDrawer
+      v-model:show="docModal.show"
+      :title="docModal.editId ? '编辑识别任务' : '新增识别任务'"
+      :fields="docFields"
+      :model="docModal.model"
+      :saving="docModal.saving"
+      @submit="submitDoc"
+    />
+    <DepthFormDrawer
+      v-model:show="fieldModal.show"
+      :title="fieldModal.index >= 0 ? '编辑识别字段' : '新增识别字段'"
+      :fields="fieldFields"
+      :model="fieldModal.model"
+      :saving="fieldModal.saving"
+      @submit="submitField"
+    />
   </AuditPage>
 </template>
 
@@ -342,14 +586,6 @@ const docColumns = [
   align-items: center;
   gap: 12px;
   margin-bottom: 12px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -494,5 +730,26 @@ const docColumns = [
   height: 100%;
   border-radius: var(--pv-radius-sm);
   background: var(--pv-primary);
+}
+.field-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.field-toolbar label {
+  margin: 0;
+}
+.field-ops {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.drawer-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
 }
 </style>

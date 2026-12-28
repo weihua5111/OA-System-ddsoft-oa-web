@@ -1,4 +1,5 @@
 <script setup lang="tsx">
+import type { FlatResponseData } from '@sa/axios';
 import { ref } from 'vue';
 import type { Ref } from 'vue';
 import { NDivider } from 'naive-ui';

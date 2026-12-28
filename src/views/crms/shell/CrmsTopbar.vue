@@ -13,7 +13,9 @@
 import { computed } from 'vue';
 import { NTag, NTooltip } from 'naive-ui';
 import { useThemeStore } from '@/store/modules/theme';
+import { useSidebarCollapsed } from '@/composables/use-sidebar-collapsed';
 import UserAvatar from '@/layouts/modules/global-header/components/user-avatar.vue';
+import SidebarCollapseToggle from '@/components/common/sidebar-collapse-toggle.vue';
 
 const props = defineProps<{
   /** 面包屑：板块 → 页面；找不到时只给板块 */
@@ -25,6 +27,9 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'openTheme'): void;
 }>();
+
+/** 20261228-chenweihua：与 CrmsSidebar 共享收起状态，按钮内联放在顶栏面包屑左侧 */
+const sideCollapsed = useSidebarCollapsed('crms');
 
 const themeStore = useThemeStore();
 
@@ -38,6 +43,12 @@ const crumbs = computed(() => {
 
 <template>
   <header class="crms-top">
+    <SidebarCollapseToggle
+      inline
+      :collapsed="sideCollapsed"
+      label="客户中台导航"
+      @toggle="sideCollapsed = !sideCollapsed"
+    />
     <div class="crumb">
       <span class="crumb-root">客户中台</span>
       <template v-for="(item, index) in crumbs" :key="item + index">
@@ -121,6 +132,8 @@ const crumbs = computed(() => {
 .crumb {
   display: flex;
   flex: 0 1 auto;
+  /* 20261228-chenweihua：顶栏新增左侧收起按钮后，面包屑用 auto 间距把右侧操作区推到最右 */
+  margin-right: auto;
   align-items: center;
   gap: 6px;
   min-width: 0;

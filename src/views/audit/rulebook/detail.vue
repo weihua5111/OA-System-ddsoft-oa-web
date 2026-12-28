@@ -2,16 +2,85 @@
 // 20261225-chenweihua：FE-W27-02 实施细则领域详情。
 // 顶部领域概览 + 6 个 Tab（目标 / 风险 / 流程 / 控制点 / 授权矩阵 / 检查表）；5 个一键生成按钮在内存生成草稿并展示结果清单；
 // 找不到 id 显示空态并返回领域库。数据出口：rulebookApi。
-import { computed, defineOptions, h, onMounted, ref } from 'vue';
+import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NButton, NDataTable, NEmpty, NSpin, NTabPane, NTabs, NTag } from 'naive-ui';
+import { NButton, NDataTable, NEmpty, NPopconfirm, NSpin, NTabPane, NTabs, NTag } from 'naive-ui';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { rulebookApi } from '../api/rulebook-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import {
+  type C11ExportColumn,
+  type C11Field,
+  C11FormModal,
+  exportRowsCsv,
+  nextId
+} from '../demo/ext/depth-C11';
 import type { AuthMatrixRow, ChecklistItem, GeneratedDraft, RulebookDomain } from '../demo/ext/rulebook-ext';
 
 defineOptions({ name: 'AuditRulebookDetail' });
+
+type SubTab = 'goals' | 'risks' | 'processes' | 'controls' | 'auth' | 'checklist';
+
+const SUB_FIELDS: Record<SubTab, C11Field[]> = {
+  goals: [
+    { key: 'code', label: '目标编号', required: true },
+    { key: 'title', label: '目标标题', required: true, span: true },
+    { key: 'description', label: '目标说明', type: 'textarea', span: true }
+  ],
+  risks: [
+    { key: 'code', label: '风险编号', required: true },
+    { key: 'name', label: '风险名称', required: true },
+    {
+      key: 'level',
+      label: '风险等级',
+      type: 'select',
+      options: [
+        { label: '高', value: 'HIGH' },
+        { label: '中', value: 'MEDIUM' },
+        { label: '低', value: 'LOW' }
+      ]
+    },
+    { key: 'description', label: '风险描述', type: 'textarea', span: true }
+  ],
+  processes: [
+    { key: 'code', label: '流程编号', required: true },
+    { key: 'name', label: '流程名称', required: true },
+    { key: 'owner', label: '责任岗位' },
+    { key: 'description', label: '流程说明', type: 'textarea', span: true }
+  ],
+  controls: [
+    { key: 'code', label: '控制编号', required: true },
+    { key: 'name', label: '控制点名称', required: true, span: true },
+    { key: 'riskRef', label: '关联风险编号' },
+    { key: 'frequency', label: '控制频率' },
+    { key: 'description', label: '控制描述', type: 'textarea', span: true }
+  ],
+  auth: [
+    { key: 'code', label: '事项编号', required: true },
+    { key: 'name', label: '授权事项', required: true, span: true },
+    { key: 'amountMin', label: '金额下限(元)', type: 'number', min: 0 },
+    { key: 'amountMax', label: '金额上限(元)', type: 'number', min: 0 },
+    { key: 'chainText', label: '审批层级链（以 → 分隔）', span: true },
+    { key: 'finalApprover', label: '最终审批人' }
+  ],
+  checklist: [
+    { key: 'code', label: '题目编号', required: true },
+    { key: 'method', label: '检查方法' },
+    { key: 'controlRef', label: '关联控制编号' },
+    { key: 'description', label: '检查项描述', type: 'textarea', required: true, span: true }
+  ]
+};
+
+const SUB_TITLES: Record<SubTab, string> = {
+  goals: '业务与财务目标',
+  risks: '经营与财务风险',
+  processes: '关键业务流程',
+  controls: '关键控制点',
+  auth: '授权矩阵',
+  checklist: '检查表题'
+};
 
 const route = useRoute();
 const router = useRouter();
@@ -22,7 +91,168 @@ const domain = ref<RulebookDomain | null>(null);
 const auths = ref<AuthMatrixRow[]>([]);
 const checklists = ref<ChecklistItem[]>([]);
 const drafts = ref<GeneratedDraft[]>([]);
-const activeTab = ref('goals');
+const goals = ref<GoalRow[]>([]);
+const risks = ref<RiskRow[]>([]);
+const processes = ref<ProcessRow[]>([]);
+const controls = ref<ControlRow[]>([]);
+const activeTab = ref<SubTab>('goals');
+
+const subModal = reactive({
+  show: false,
+  saving: false,
+  tab: 'goals' as SubTab,
+  mode: 'create' as 'create' | 'edit',
+  id: '',
+  form: {} as Record<string, unknown>
+});
+
+function subList(tab: SubTab): { id: string }[] {
+  if (tab === 'goals') return goals.value;
+  if (tab === 'risks') return risks.value;
+  if (tab === 'processes') return processes.value;
+  if (tab === 'controls') return controls.value;
+  if (tab === 'auth') return auths.value;
+  return checklists.value;
+}
+
+function openSubCreate(tab: SubTab): void {
+  subModal.tab = tab;
+  subModal.mode = 'create';
+  subModal.id = '';
+  subModal.form = {
+    code: `${tab.toUpperCase().slice(0, 3)}-${Date.now().toString().slice(-5)}`,
+    level: 'MEDIUM',
+    amountMin: 0,
+    amountMax: 0,
+    chainText: '',
+    finalApprover: '',
+    method: '询问+检查',
+    controlRef: '',
+    owner: '',
+    riskRef: '',
+    frequency: '每年一次'
+  };
+  subModal.show = true;
+}
+
+function openSubEdit(tab: SubTab, row: { id: string } & Record<string, unknown>): void {
+  subModal.tab = tab;
+  subModal.mode = 'edit';
+  subModal.id = row.id;
+  subModal.form = { ...row, chainText: tab === 'auth' ? (row.approverChain as string[]).join(' → ') : '' };
+  subModal.show = true;
+}
+
+function validateSub(tab: SubTab, f: Record<string, unknown>): string {
+  if (!String(f.code || '').trim()) return '编号必填';
+  let nameKey = 'name';
+  if (tab === 'goals') nameKey = 'title';
+  if (tab === 'checklist') nameKey = 'description';
+  if (!String(f[nameKey] || '').trim()) return `${SUB_TITLES[tab]}名称/描述必填`;
+  return '';
+}
+
+function buildSubRow(tab: SubTab, f: Record<string, unknown>, id: string): { id: string } & Record<string, unknown> {
+  const base = { id, code: String(f.code) };
+  switch (tab) {
+    case 'goals':
+      return { ...base, title: String(f.title), description: String(f.description || '') };
+    case 'risks':
+      return { ...base, name: String(f.name), level: f.level, description: String(f.description || '') };
+    case 'processes':
+      return { ...base, name: String(f.name), owner: String(f.owner || ''), description: String(f.description || '') };
+    case 'controls':
+      return {
+        ...base,
+        name: String(f.name),
+        riskRef: String(f.riskRef || ''),
+        frequency: String(f.frequency || ''),
+        description: String(f.description || '')
+      };
+    case 'auth':
+      return {
+        ...base,
+        name: String(f.name),
+        amountMin: Number(f.amountMin) || 0,
+        amountMax: Number(f.amountMax) || 0,
+        approverChain: String(f.chainText || '')
+          .split(/→|->|,/)
+          .map(s => s.trim())
+          .filter(Boolean),
+        finalApprover: String(f.finalApprover || '')
+      };
+    default:
+      return {
+        ...base,
+        description: String(f.description),
+        method: String(f.method || ''),
+        controlRef: String(f.controlRef || '')
+      };
+  }
+}
+
+function targetList(tab: SubTab): { value: { id: string }[] } {
+  if (tab === 'goals') return goals as unknown as { value: { id: string }[] };
+  if (tab === 'risks') return risks as unknown as { value: { id: string }[] };
+  if (tab === 'processes') return processes as unknown as { value: { id: string }[] };
+  if (tab === 'controls') return controls as unknown as { value: { id: string }[] };
+  if (tab === 'auth') return auths as unknown as { value: { id: string }[] };
+  return checklists as unknown as { value: { id: string }[] };
+}
+
+async function submitSub(): Promise<void> {
+  const tab = subModal.tab;
+  const f = subModal.form;
+  const invalid = validateSub(tab, f);
+  if (invalid) {
+    toastError(invalid);
+    return;
+  }
+  subModal.saving = true;
+  try {
+    const id = subModal.id || nextId(tab.toUpperCase().slice(0, 4));
+    upsert(targetList(tab), buildSubRow(tab, f, id));
+    subModal.show = false;
+    toastOk(subModal.mode === 'create' ? '已新增（演示内存态，刷新还原）' : '已保存（演示内存态）');
+  } catch (e) {
+    toastError(e);
+  } finally {
+    subModal.saving = false;
+  }
+}
+
+function upsert<T extends { id: string }>(list: { value: T[] }, row: T): void {
+  const idx = list.value.findIndex(x => x.id === row.id);
+  if (idx >= 0) list.value[idx] = row;
+  else list.value.push(row);
+}
+
+function removeSub(tab: SubTab, row: { id: string }): void {
+  const list = subList(tab);
+  const idx = list.findIndex(x => x.id === row.id);
+  if (idx >= 0) list.splice(idx, 1);
+  toastOk('已删除（演示内存态）');
+}
+
+function exportSub(tab: SubTab): void {
+  const rows = subList(tab) as Record<string, unknown>[];
+  const columns: C11ExportColumn<Record<string, unknown>>[] = SUB_FIELDS[tab]
+    .filter(f => f.key !== 'chainText')
+    .map(f => ({ title: f.label, key: f.key }));
+  if (tab === 'auth')
+    columns.push({
+      title: '审批层级链',
+      key: 'approverChain',
+      format: (r: Record<string, unknown>) => ((r.approverChain as string[]) || []).join(' → ')
+    });
+  exportRowsCsv({
+    fileBase: `实施细则-${domain.value?.code || ''}-${SUB_TITLES[tab]}`,
+    title: `${domain.value?.name || ''} - ${SUB_TITLES[tab]}`,
+    columns,
+    rows
+  });
+  toastOk(`已导出 ${rows.length} 条「${SUB_TITLES[tab]}」（CSV）`);
+}
 
 const LEVEL_MAP: Record<string, { label: string; type: 'error' | 'warning' | 'success' }> = {
   HIGH: { label: '高风险', type: 'error' },
@@ -49,9 +279,13 @@ async function load(): Promise<void> {
   try {
     const d = await rulebookApi.domain.detail(routeId.value);
     domain.value = d;
+    goals.value = d.goals || [];
+    risks.value = d.risks || [];
+    processes.value = d.processes || [];
+    controls.value = d.controls || [];
     const [a, c, dr] = await Promise.all([
       rulebookApi.auth.list({ domainId: d.id }),
-      rulebookApi.checklist.page({ domainId: d.id, pageSize: 50 }),
+      rulebookApi.checklist.page({ domainId: d.id, pageSize: 500 }),
       rulebookApi.draft.list(d.id)
     ]);
     auths.value = a;
@@ -185,6 +419,42 @@ const checklistColumns = [
     render: (c: ChecklistItem) => h('span', { class: 'cell-sub' }, c.controlRef)
   }
 ];
+
+function opsColumn(tab: SubTab) {
+  return {
+    title: '操作',
+    key: '__ops',
+    width: 120,
+    render: (row: { id: string }) =>
+      h('div', { class: 'ops' }, [
+        h(
+          NButton,
+          {
+            text: true,
+            type: 'primary',
+            size: 'tiny',
+            onClick: () => openSubEdit(tab, row as Record<string, unknown> & { id: string })
+          },
+          () => '编辑'
+        ),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeSub(tab, row) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => '确认删除该条目？演示态刷新后还原。'
+          }
+        )
+      ])
+  };
+}
+
+const goalTableColumns = computed(() => [...goalColumns, opsColumn('goals')]);
+const riskTableColumns = computed(() => [...riskColumns, opsColumn('risks')]);
+const processTableColumns = computed(() => [...processColumns, opsColumn('processes')]);
+const controlTableColumns = computed(() => [...controlColumns, opsColumn('controls')]);
+const authTableColumns = computed(() => [...authColumns, opsColumn('auth')]);
+const checklistTableColumns = computed(() => [...checklistColumns, opsColumn('checklist')]);
 </script>
 
 <template>
@@ -192,6 +462,7 @@ const checklistColumns = [
     :title="domain ? domain.name : '实施细则领域详情'"
     desc="领域业务目标、风险、流程、控制点、授权矩阵与检查表题；一键生成风险 / 控制 / SoD / CSA / 测试程序草稿"
   >
+    <PageAiAdvice page-key="rulebook/detail/:id" />
     <template #actions>
       <NButton size="small" @click="back">返回领域库</NButton>
     </template>
@@ -262,73 +533,108 @@ const checklistColumns = [
         <PanelCard title="">
           <NTabs v-model:value="activeTab" type="line" size="small">
             <NTabPane name="goals" tab="业务与财务目标">
+              <div class="sub-toolbar">
+                <span class="sub-count">共 {{ goals.length }} 条</span>
+                <span class="sub-actions">
+                  <NButton size="tiny" @click="exportSub('goals')">导出</NButton>
+                  <NButton size="tiny" type="primary" @click="openSubCreate('goals')">新增目标</NButton>
+                </span>
+              </div>
               <NDataTable
                 class="dt"
-                :columns="goalColumns"
-                :data="domain.goals"
+                :columns="goalTableColumns"
+                :data="goals"
                 :bordered="false"
                 size="small"
                 :pagination="false"
                 :row-key="(g: GoalRow) => g.id"
               >
                 <template #empty>
-                  <NEmpty description="暂无业务与财务目标" size="small" />
+                  <NEmpty description="暂无业务与财务目标，点击右上角新增" size="small" />
                 </template>
               </NDataTable>
             </NTabPane>
 
             <NTabPane name="risks" tab="经营与财务风险">
+              <div class="sub-toolbar">
+                <span class="sub-count">共 {{ risks.length }} 条</span>
+                <span class="sub-actions">
+                  <NButton size="tiny" @click="exportSub('risks')">导出</NButton>
+                  <NButton size="tiny" type="primary" @click="openSubCreate('risks')">新增风险</NButton>
+                </span>
+              </div>
               <NDataTable
                 class="dt"
-                :columns="riskColumns"
-                :data="domain.risks"
+                :columns="riskTableColumns"
+                :data="risks"
                 :bordered="false"
                 size="small"
                 :pagination="false"
                 :row-key="(r: RiskRow) => r.id"
               >
                 <template #empty>
-                  <NEmpty description="暂无经营与财务风险" size="small" />
+                  <NEmpty description="暂无经营与财务风险，点击右上角新增" size="small" />
                 </template>
               </NDataTable>
             </NTabPane>
 
             <NTabPane name="processes" tab="关键业务流程">
+              <div class="sub-toolbar">
+                <span class="sub-count">共 {{ processes.length }} 条</span>
+                <span class="sub-actions">
+                  <NButton size="tiny" @click="exportSub('processes')">导出</NButton>
+                  <NButton size="tiny" type="primary" @click="openSubCreate('processes')">新增流程</NButton>
+                </span>
+              </div>
               <NDataTable
                 class="dt"
-                :columns="processColumns"
-                :data="domain.processes"
+                :columns="processTableColumns"
+                :data="processes"
                 :bordered="false"
                 size="small"
                 :pagination="false"
                 :row-key="(p: ProcessRow) => p.id"
               >
                 <template #empty>
-                  <NEmpty description="暂无关键业务流程" size="small" />
+                  <NEmpty description="暂无关键业务流程，点击右上角新增" size="small" />
                 </template>
               </NDataTable>
             </NTabPane>
 
             <NTabPane name="controls" tab="关键控制点">
+              <div class="sub-toolbar">
+                <span class="sub-count">共 {{ controls.length }} 条</span>
+                <span class="sub-actions">
+                  <NButton size="tiny" @click="exportSub('controls')">导出</NButton>
+                  <NButton size="tiny" type="primary" @click="openSubCreate('controls')">新增控制点</NButton>
+                </span>
+              </div>
               <NDataTable
                 class="dt"
-                :columns="controlColumns"
-                :data="domain.controls"
+                :columns="controlTableColumns"
+                :data="controls"
                 :bordered="false"
                 size="small"
                 :pagination="false"
                 :row-key="(c: ControlRow) => c.id"
               >
                 <template #empty>
-                  <NEmpty description="暂无关键控制点" size="small" />
+                  <NEmpty description="暂无关键控制点，点击右上角新增" size="small" />
                 </template>
               </NDataTable>
             </NTabPane>
 
             <NTabPane name="auth" tab="授权矩阵">
+              <div class="sub-toolbar">
+                <span class="sub-count">共 {{ auths.length }} 条</span>
+                <span class="sub-actions">
+                  <NButton size="tiny" @click="exportSub('auth')">导出</NButton>
+                  <NButton size="tiny" type="primary" @click="openSubCreate('auth')">新增授权事项</NButton>
+                </span>
+              </div>
               <NDataTable
                 class="dt"
-                :columns="authColumns"
+                :columns="authTableColumns"
                 :data="auths"
                 :bordered="false"
                 size="small"
@@ -336,15 +642,22 @@ const checklistColumns = [
                 :row-key="(a: AuthMatrixRow) => a.id"
               >
                 <template #empty>
-                  <NEmpty description="暂无授权事项" size="small" />
+                  <NEmpty description="暂无授权事项，点击右上角新增" size="small" />
                 </template>
               </NDataTable>
             </NTabPane>
 
             <NTabPane name="checklist" tab="检查表">
+              <div class="sub-toolbar">
+                <span class="sub-count">共 {{ checklists.length }} 条</span>
+                <span class="sub-actions">
+                  <NButton size="tiny" @click="exportSub('checklist')">导出</NButton>
+                  <NButton size="tiny" type="primary" @click="openSubCreate('checklist')">新增检查题</NButton>
+                </span>
+              </div>
               <NDataTable
                 class="dt"
-                :columns="checklistColumns"
+                :columns="checklistTableColumns"
                 :data="checklists"
                 :bordered="false"
                 size="small"
@@ -352,7 +665,7 @@ const checklistColumns = [
                 :row-key="(c: ChecklistItem) => c.id"
               >
                 <template #empty>
-                  <NEmpty description="暂无检查表题" size="small" />
+                  <NEmpty description="暂无检查表题，点击右上角新增" size="small" />
                 </template>
               </NDataTable>
             </NTabPane>
@@ -360,6 +673,15 @@ const checklistColumns = [
         </PanelCard>
       </template>
     </NSpin>
+
+    <C11FormModal
+      v-model:show="subModal.show"
+      :title="`${subModal.mode === 'create' ? '新增' : '编辑'}${SUB_TITLES[subModal.tab]}`"
+      :fields="SUB_FIELDS[subModal.tab]"
+      :model="subModal.form"
+      :saving="subModal.saving"
+      @save="submitSub"
+    />
   </AuditPage>
 </template>
 
@@ -446,14 +768,6 @@ const checklistColumns = [
   font-variant-numeric: tabular-nums;
   color: var(--pv-text-2);
 }
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
-}
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
   font-size: 12px;
@@ -473,5 +787,26 @@ const checklistColumns = [
 }
 .missing {
   padding: 24px 0;
+}
+.sub-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.sub-count {
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.sub-actions {
+  display: inline-flex;
+  gap: 8px;
+}
+.dt :deep(.ops) {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  white-space: nowrap;
 }
 </style>

@@ -18,12 +18,31 @@ import {
   NTag
 } from 'naive-ui';
 import dayjs from 'dayjs';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { grcMainApi } from '../api/grc-core-main-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import type { DecisionItem, DecisionLevel, ExecStatus } from '../demo/ext/grc-core-main';
+import {
+  C01TraceTimeline,
+  addTrace,
+  exportCsv,
+  fileStamp,
+  overlayList,
+  overlayPage,
+  overlayRemove,
+  overlayUpsert,
+  traceScope
+} from '../demo/ext/depth-C01';
+import type { C01Column } from '../demo/ext/depth-C01';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
+import type {
+  DecisionAttendee,
+  DecisionItem,
+  DecisionLevel,
+  DecisionTrack,
+  ExecStatus
+} from '../demo/ext/grc-core-main';
 
 defineOptions({ name: 'AuditGrcDecision' });
 
@@ -84,8 +103,9 @@ async function load(): Promise<void> {
       pageNum: query.pageNum,
       pageSize: query.pageSize
     });
-    rows.value = page.rows || [];
-    total.value = page.total || 0;
+    const mergedPage = overlayPage('c01-decision', page.rows || [], page.total || 0);
+    rows.value = mergedPage.rows;
+    total.value = mergedPage.total;
   } catch (e) {
     err.value = errText(e);
     rows.value = [];
@@ -114,9 +134,18 @@ function reset(): void {
 
 const detail = reactive({ show: false, item: null as DecisionItem | null });
 
+const modal = reactive({
+  show: false,
+  saving: false,
+  editId: '',
+  form: { subject: '', level: 'BOARD' as DecisionLevel, topic: '', decisionDate: '', basis: '' }
+});
+
 async function openDetail(item: DecisionItem): Promise<void> {
   try {
-    detail.item = await grcMainApi.decision.detail(item.id);
+    const fetched = await grcMainApi.decision.detail(item.id);
+    const [merged] = overlayList('c01-decision', [fetched]);
+    detail.item = merged ?? fetched;
     detail.show = true;
   } catch (e) {
     toastError(e);
@@ -125,9 +154,11 @@ async function openDetail(item: DecisionItem): Promise<void> {
 
 async function advance(status: ExecStatus): Promise<void> {
   if (!detail.item) return;
+  const before = detail.item.execStatus;
   try {
     await grcMainApi.decision.advance(detail.item.id, status);
-    toastOk('执行状态已更新');
+    addTrace(traceScope('grc-decision', detail.item.id), '执行状态流转', `${EXEC_MAP[before]} → ${EXEC_MAP[status]}`);
+    toastOk('执行状态已更新并留痕');
     await openDetail(detail.item);
     await load();
   } catch (e) {
@@ -135,15 +166,164 @@ async function advance(status: ExecStatus): Promise<void> {
   }
 }
 
-// ---------------- 登记事项 ----------------
+// ---------------- 编辑 / 删除 / 导出 ----------------
 
-const modal = reactive({
+function openEdit(item: DecisionItem): void {
+  modal.editId = item.id;
+  modal.form = {
+    subject: item.subject,
+    level: item.level,
+    topic: item.topic,
+    decisionDate: item.decisionDate,
+    basis: item.basis
+  };
+  modal.show = true;
+}
+
+async function removeDecision(item: DecisionItem): Promise<void> {
+  overlayRemove('c01-decision', item.id);
+  addTrace(traceScope('grc-decision', item.id), '删除决策事项', `${item.code} ${item.subject}`);
+  toastOk('决策事项已删除（演示内存态，刷新复位）');
+  if (detail.item?.id === item.id) detail.show = false;
+  await load();
+}
+
+const exportColumns: C01Column<DecisionItem>[] = [
+  { title: '编号', key: 'code' },
+  { title: '决策事项', key: 'subject' },
+  { title: '决策层级', key: 'level', format: d => LEVEL_MAP[d.level] },
+  { title: '议题', key: 'topic' },
+  { title: '决策日期', key: 'decisionDate' },
+  { title: '执行状态', key: 'execStatus', format: d => EXEC_MAP[d.execStatus] },
+  { title: '决策依据', key: 'basis' }
+];
+
+async function exportDecisions(): Promise<void> {
+  try {
+    const page = await grcMainApi.decision.page({
+      level: query.level || undefined,
+      execStatus: query.execStatus || undefined,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: 500
+    });
+    const exportRows = overlayList('c01-decision', page.rows || []);
+    const count = exportCsv(`决策事项台账-${fileStamp()}`, exportColumns, exportRows);
+    addTrace(traceScope('grc-decision', '*'), '导出决策台账 CSV', `导出 ${count} 条`);
+    toastOk(`已按当前筛选导出 ${count} 条决策事项（CSV）`);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+// ---------------- 参会人员子表 ----------------
+
+const attendeeModal = reactive({
   show: false,
-  saving: false,
-  form: { subject: '', level: 'BOARD' as DecisionLevel, topic: '', decisionDate: '', basis: '' }
+  editIndex: -1,
+  form: { name: '', role: '' }
 });
 
+function openAttendeeCreate(): void {
+  attendeeModal.editIndex = -1;
+  attendeeModal.form = { name: '', role: '' };
+  attendeeModal.show = true;
+}
+
+function openAttendeeEdit(index: number): void {
+  const a = detail.item?.attendees[index];
+  if (!a) return;
+  attendeeModal.editIndex = index;
+  attendeeModal.form = { name: a.name, role: a.role };
+  attendeeModal.show = true;
+}
+
+function persistDecision(): void {
+  if (!detail.item) return;
+  overlayUpsert('c01-decision', detail.item, true);
+}
+
+function submitAttendee(): void {
+  const item = detail.item;
+  if (!item) return;
+  if (!attendeeModal.form.name.trim()) {
+    toastError('请填写参会人姓名');
+    return;
+  }
+  if (!attendeeModal.form.role.trim()) {
+    toastError('请填写参会角色（如 董事 / 监事 / 部门负责人）');
+    return;
+  }
+  const attendee: DecisionAttendee = {
+    name: attendeeModal.form.name.trim(),
+    role: attendeeModal.form.role.trim()
+  };
+  if (attendeeModal.editIndex >= 0) item.attendees.splice(attendeeModal.editIndex, 1, attendee);
+  else item.attendees.push(attendee);
+  persistDecision();
+  addTrace(traceScope('grc-decision', item.id), '维护参会人员', `${attendee.name} · ${attendee.role}`);
+  attendeeModal.show = false;
+  toastOk('参会人员已保存');
+}
+
+function removeAttendee(index: number): void {
+  const item = detail.item;
+  if (!item) return;
+  const [removed] = item.attendees.splice(index, 1);
+  persistDecision();
+  addTrace(traceScope('grc-decision', item.id), '移除参会人员', removed?.name ?? '');
+  toastOk('参会人员已移除');
+}
+
+// ---------------- 执行跟踪子表 ----------------
+
+const trackModal = reactive({ show: false, form: { action: '', owner: '', date: dayjs().format('YYYY-MM-DD') } });
+
+function openTrackCreate(): void {
+  trackModal.form = { action: '', owner: '', date: dayjs().format('YYYY-MM-DD') };
+  trackModal.show = true;
+}
+
+function submitTrack(): void {
+  const item = detail.item;
+  if (!item) return;
+  if (!trackModal.form.action.trim()) {
+    toastError('请填写跟踪动作 / 进展说明');
+    return;
+  }
+  if (!trackModal.form.owner.trim()) {
+    toastError('请填写经办责任人');
+    return;
+  }
+  if (!trackModal.form.date) {
+    toastError('请选择跟踪日期');
+    return;
+  }
+  const record: DecisionTrack = {
+    date: trackModal.form.date,
+    action: trackModal.form.action.trim(),
+    owner: trackModal.form.owner.trim()
+  };
+  item.track.unshift(record);
+  persistDecision();
+  addTrace(traceScope('grc-decision', item.id), '追加执行跟踪', `${record.date} ${record.action}`);
+  trackModal.show = false;
+  toastOk('跟踪记录已追加');
+}
+
+function removeTrack(index: number): void {
+  const item = detail.item;
+  if (!item) return;
+  const [removed] = item.track.splice(index, 1);
+  persistDecision();
+  addTrace(traceScope('grc-decision', item.id), '删除跟踪记录', removed?.action ?? '');
+  toastOk('跟踪记录已删除');
+}
+
+// ---------------- 登记 / 编辑事项 ----------------
+
 function openCreate(): void {
+  modal.editId = '';
   modal.form = {
     subject: '',
     level: 'BOARD',
@@ -166,8 +346,26 @@ async function submitCreate(): Promise<void> {
   }
   modal.saving = true;
   try {
-    await grcMainApi.decision.create(f);
-    toastOk('事项已登记');
+    if (modal.editId) {
+      const origin = rows.value.find(d => d.id === modal.editId) ?? detail.item;
+      if (!origin) throw new Error('决策事项不存在或已被删除');
+      const updated: DecisionItem = {
+        ...origin,
+        subject: f.subject.trim(),
+        level: f.level,
+        topic: f.topic.trim(),
+        decisionDate: f.decisionDate,
+        basis: f.basis.trim()
+      };
+      overlayUpsert('c01-decision', updated, true);
+      addTrace(traceScope('grc-decision', updated.id), '编辑决策事项', `${updated.code} ${updated.subject}`);
+      toastOk('事项已更新（演示内存态，刷新复位）');
+      if (detail.item?.id === updated.id) detail.item = updated;
+    } else {
+      await grcMainApi.decision.create(f);
+      addTrace(traceScope('grc-decision', '*'), '登记决策事项', `${f.subject}（${LEVEL_MAP[f.level]}）`);
+      toastOk('事项已登记');
+    }
     modal.show = false;
     await load();
   } catch (e) {
@@ -215,15 +413,28 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 90,
+    width: 180,
+    fixed: 'right' as const,
     render: (d: DecisionItem) =>
-      h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(d) }, () => '详情')
+      h('div', { class: 'ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(d) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(d) }, () => '编辑'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeDecision(d) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除决策事项「${d.subject}」？删除仅在当前演示会话生效。`
+          }
+        )
+      ])
   }
 ];
 </script>
 
 <template>
   <AuditPage title="决策事项管理" desc="「三重一大」决策事项台账：决策层级、议题、决策依据、参会人员与执行跟踪闭环">
+    <PageAiAdvice page-key="grc/decision" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -257,6 +468,7 @@ const columns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportDecisions">导出 CSV</NButton>
       <NButton size="small" type="primary" @click="openCreate">登记事项</NButton>
     </template>
 
@@ -271,11 +483,13 @@ const columns = [
           :bordered="false"
           size="small"
           :pagination="false"
-          :scroll-x="980"
+          :scroll-x="1160"
           :row-key="(r: DecisionItem) => r.id"
         >
           <template #empty>
-            <NEmpty description="暂无决策事项" size="small" />
+            <NEmpty description="暂无符合条件的决策事项" size="small">
+              <NButton size="tiny" type="primary" @click="openCreate">登记决策事项</NButton>
+            </NEmpty>
           </template>
         </NDataTable>
         <div class="pager">
@@ -319,57 +533,96 @@ const columns = [
           <p>{{ detail.item.basis }}</p>
         </div>
         <div class="d-block">
-          <label>参会人员（{{ detail.item.attendees.length }}）</label>
-          <div class="chip-row">
-            <NTag v-for="a in detail.item.attendees" :key="a.name" size="small" :bordered="false" type="info">
-              {{ a.name }} · {{ a.role }}
-            </NTag>
-            <NEmpty v-if="!detail.item.attendees.length" description="暂无参会记录" size="small" />
+          <div class="d-label-row">
+            <label>参会人员（{{ detail.item.attendees.length }}）</label>
+            <NButton size="tiny" type="primary" ghost @click="openAttendeeCreate">新增参会人</NButton>
+          </div>
+          <div class="attendee-list">
+            <div v-for="(a, i) in detail.item.attendees" :key="`${a.name}-${i}`" class="attendee-row">
+              <NTag size="small" :bordered="false" type="info">{{ a.name }} · {{ a.role }}</NTag>
+              <span class="row-ops">
+                <NButton text type="primary" size="tiny" @click="openAttendeeEdit(i)">编辑</NButton>
+                <NPopconfirm @positive-click="removeAttendee(i)">
+                  <template #trigger>
+                    <NButton text type="error" size="tiny">移除</NButton>
+                  </template>
+                  确认移除参会人「{{ a.name }}」？
+                </NPopconfirm>
+              </span>
+            </div>
+            <NEmpty v-if="!detail.item.attendees.length" description="暂无参会记录，点击右上角新增" size="small">
+              <NButton size="tiny" type="primary" @click="openAttendeeCreate">新增参会人</NButton>
+            </NEmpty>
           </div>
         </div>
         <div class="d-block">
-          <label>执行跟踪（{{ detail.item.track.length }}）</label>
+          <div class="d-label-row">
+            <label>执行跟踪（{{ detail.item.track.length }}）</label>
+            <NButton size="tiny" type="primary" ghost @click="openTrackCreate">追加跟踪</NButton>
+          </div>
           <div class="track-list">
-            <div v-for="(t, i) in detail.item.track" :key="i" class="track-item">
+            <div v-for="(t, i) in detail.item.track" :key="`${t.date}-${i}`" class="track-item">
               <span class="muted">{{ t.date }}</span>
               <div class="track-main">
                 <div>{{ t.action }}</div>
                 <div class="muted">经办：{{ t.owner }}</div>
               </div>
+              <NPopconfirm @positive-click="removeTrack(i)">
+                <template #trigger>
+                  <NButton text type="error" size="tiny">删除</NButton>
+                </template>
+                确认删除该条跟踪记录？
+              </NPopconfirm>
             </div>
-            <NEmpty v-if="!detail.item.track.length" description="尚未启动执行跟踪" size="small" />
+            <NEmpty v-if="!detail.item.track.length" description="尚未启动执行跟踪，可手动追加" size="small">
+              <NButton size="tiny" type="primary" @click="openTrackCreate">追加跟踪记录</NButton>
+            </NEmpty>
           </div>
         </div>
-        <div class="d-foot">
-          <NPopconfirm @positive-click="advance('EXECUTING')">
-            <template #trigger>
-              <NButton
-                size="small"
-                :disabled="detail.item.execStatus === 'EXECUTING' || detail.item.execStatus === 'DONE'"
-              >
-                启动执行
-              </NButton>
-            </template>
-            确认将该事项状态更新为执行中？
-          </NPopconfirm>
-          <NPopconfirm @positive-click="advance('DONE')">
-            <template #trigger>
-              <NButton size="small" type="success" :disabled="detail.item.execStatus === 'DONE'">标记完成</NButton>
-            </template>
-            确认该事项已执行完成？
-          </NPopconfirm>
-          <NPopconfirm @positive-click="advance('BLOCKED')">
-            <template #trigger>
-              <NButton size="small" type="warning" :disabled="detail.item.execStatus === 'BLOCKED'">标记受阻</NButton>
-            </template>
-            确认将该事项标记为执行受阻？状态变更将记入执行跟踪。
-          </NPopconfirm>
+        <div class="d-block">
+          <label>本会话操作留痕</label>
+          <C01TraceTimeline :id="detail.item.id" entity="grc-decision" />
         </div>
+        <template #footer>
+          <div class="d-foot">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton size="small" @click="exportDecisions">导出台账</NButton>
+            <NButton size="small" @click="openEdit(detail.item)">编辑</NButton>
+            <NPopconfirm @positive-click="advance('EXECUTING')">
+              <template #trigger>
+                <NButton
+                  size="small"
+                  :disabled="detail.item.execStatus === 'EXECUTING' || detail.item.execStatus === 'DONE'"
+                >
+                  启动执行
+                </NButton>
+              </template>
+              确认将该事项状态更新为执行中？
+            </NPopconfirm>
+            <NPopconfirm @positive-click="advance('DONE')">
+              <template #trigger>
+                <NButton size="small" type="success" :disabled="detail.item.execStatus === 'DONE'">标记完成</NButton>
+              </template>
+              确认该事项已执行完成？
+            </NPopconfirm>
+            <NPopconfirm @positive-click="advance('BLOCKED')">
+              <template #trigger>
+                <NButton size="small" type="warning" :disabled="detail.item.execStatus === 'BLOCKED'">标记受阻</NButton>
+              </template>
+              确认将该事项标记为执行受阻？状态变更将记入执行跟踪。
+            </NPopconfirm>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
 
-    <!-- 登记事项 -->
-    <NModal v-model:show="modal.show" preset="card" title="登记决策事项" style="width: 640px">
+    <!-- 登记 / 编辑事项 -->
+    <NModal
+      v-model:show="modal.show"
+      preset="card"
+      :title="modal.editId ? '编辑决策事项' : '登记决策事项'"
+      style="width: 640px"
+    >
       <div class="form-grid">
         <div class="f-row span2">
           <label>
@@ -407,6 +660,66 @@ const columns = [
         <div class="m-foot">
           <NButton size="small" @click="modal.show = false">取消</NButton>
           <NButton size="small" type="primary" :loading="modal.saving" @click="submitCreate">保存</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <!-- 参会人新增 / 编辑 -->
+    <NModal
+      v-model:show="attendeeModal.show"
+      preset="card"
+      :title="attendeeModal.editIndex >= 0 ? '编辑参会人' : '新增参会人'"
+      style="width: 420px"
+    >
+      <div class="form-block">
+        <label>
+          姓名
+          <i>*</i>
+        </label>
+        <NInput v-model:value="attendeeModal.form.name" size="small" placeholder="参会人姓名" />
+        <label>
+          角色
+          <i>*</i>
+        </label>
+        <NInput v-model:value="attendeeModal.form.role" size="small" placeholder="如 董事 / 监事 / 部门负责人" />
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="attendeeModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" @click="submitAttendee">保存</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <!-- 追加执行跟踪 -->
+    <NModal v-model:show="trackModal.show" preset="card" title="追加执行跟踪记录" style="width: 460px">
+      <div class="form-block">
+        <label>
+          跟踪日期
+          <i>*</i>
+        </label>
+        <NDatePicker
+          v-model:formatted-value="trackModal.form.date"
+          type="date"
+          value-format="yyyy-MM-dd"
+          size="small"
+          style="width: 100%"
+        />
+        <label>
+          进展 / 动作说明
+          <i>*</i>
+        </label>
+        <NInput v-model:value="trackModal.form.action" type="textarea" :rows="3" size="small" />
+        <label>
+          经办责任人
+          <i>*</i>
+        </label>
+        <NInput v-model:value="trackModal.form.owner" size="small" />
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="trackModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" @click="submitTrack">追加</NButton>
         </div>
       </template>
     </NModal>
@@ -578,10 +891,49 @@ const columns = [
 .d-foot {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 16px;
-  padding-top: 12px;
-  border-top: 1px solid var(--pv-border-soft);
+  align-items: center;
+  gap: 8px;
+}
+.d-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.d-label-row label {
+  margin: 0;
+}
+.attendee-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.attendee-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.row-ops {
+  display: inline-flex;
+  gap: 2px;
+  flex: 0 0 auto;
+}
+.form-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12px;
+}
+.form-block label {
+  color: var(--pv-text-2);
+}
+.form-block label i,
+.f-row label i {
+  color: var(--pv-error);
+  font-style: normal;
+  margin-left: 2px;
 }
 .form-grid {
   display: grid;
@@ -609,14 +961,6 @@ const columns = [
   display: flex;
   justify-content: flex-end;
   gap: 12px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

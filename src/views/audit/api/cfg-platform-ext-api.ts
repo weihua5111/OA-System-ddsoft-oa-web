@@ -53,6 +53,11 @@ export const cfgPlatformApi = {
             method: 'post'
           })
       ),
+    providerRemove: (id: string) =>
+      via(
+        () => demo.providerRemove(id),
+        () => http({ url: `${BASE}/cfg/ai/provider/${id}`, method: 'delete' })
+      ),
     agents: () =>
       via(
         () => demo.agentList(),
@@ -62,6 +67,11 @@ export const cfgPlatformApi = {
       via(
         () => demo.agentToggle(id),
         () => http({ url: `${BASE}/cfg/ai/agent/${id}/toggle`, method: 'post' })
+      ),
+    agentSave: (cmd: { id: string; threshold: number; promptSummary: string; enabled: boolean }) =>
+      via(
+        () => demo.agentSave(cmd),
+        () => http({ url: `${BASE}/cfg/ai/agent/save`, method: 'post', data: cmd })
       ),
     evalSets: () =>
       via(
@@ -103,6 +113,50 @@ export const cfgPlatformApi = {
       via(
         () => demo.releaseList(),
         () => http<ReleaseRecord[]>({ url: `${BASE}/cfg/monitor/releases`, method: 'get' })
+      ),
+    healthProbe: (id: string) =>
+      via(
+        () => demo.healthProbe(id),
+        () =>
+          http<{ latency: number; status: string; message: string }>({
+            url: `${BASE}/cfg/monitor/health/${id}/probe`,
+            method: 'post'
+          })
+      ),
+    healthRestart: (id: string) =>
+      via(
+        () => demo.healthRestart(id),
+        () => http<{ message: string }>({ url: `${BASE}/cfg/monitor/health/${id}/restart`, method: 'post' })
+      ),
+    backupCreate: (cmd: { type: '全量备份' | '增量备份'; name?: string }) =>
+      via(
+        () => demo.backupCreate(cmd),
+        () => http<string>({ url: `${BASE}/cfg/monitor/backup/create`, method: 'post', data: cmd })
+      ),
+    backupRemove: (id: string) =>
+      via(
+        () => demo.backupRemove(id),
+        () => http({ url: `${BASE}/cfg/monitor/backup/${id}`, method: 'delete' })
+      ),
+    backupUpdate: (id: string, cmd: { type: '全量备份' | '增量备份'; name?: string }) =>
+      via(
+        () => demo.backupUpdate(id, cmd),
+        () => http({ url: `${BASE}/cfg/monitor/backup/${id}/update`, method: 'post', data: cmd })
+      ),
+    releaseCreate: (cmd: { version: string; title: string; note: string; by: string }) =>
+      via(
+        () => demo.releaseCreate(cmd),
+        () => http<string>({ url: `${BASE}/cfg/monitor/release/create`, method: 'post', data: cmd })
+      ),
+    releaseRemove: (id: string) =>
+      via(
+        () => demo.releaseRemove(id),
+        () => http({ url: `${BASE}/cfg/monitor/release/${id}`, method: 'delete' })
+      ),
+    releaseUpdate: (id: string, cmd: { version: string; title: string; note: string; by: string }) =>
+      via(
+        () => demo.releaseUpdate(id, cmd),
+        () => http({ url: `${BASE}/cfg/monitor/release/${id}/update`, method: 'post', data: cmd })
       )
   },
   tenant: {
@@ -120,6 +174,21 @@ export const cfgPlatformApi = {
       via(
         () => demo.tenantToggle(id),
         () => http({ url: `${BASE}/cfg/tenant/${id}/toggle`, method: 'post' })
+      ),
+    update: (cmd: { id: string; name: string; package: string; expireAt: string; ownerName: string }) =>
+      via(
+        () => demo.tenantUpdate(cmd),
+        () => http({ url: `${BASE}/cfg/tenant/update`, method: 'post', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.tenantRemove(id),
+        () => http({ url: `${BASE}/cfg/tenant/${id}`, method: 'delete' })
+      ),
+    renew: (id: string, expireAt: string) =>
+      via(
+        () => demo.tenantRenew(id, expireAt),
+        () => http({ url: `${BASE}/cfg/tenant/${id}/renew`, method: 'post', data: { expireAt } })
       ),
     i18nGet: () =>
       via(

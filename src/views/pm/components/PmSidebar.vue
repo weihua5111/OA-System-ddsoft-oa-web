@@ -6,10 +6,14 @@
 import { useRoute, useRouter } from 'vue-router';
 import { NIcon } from 'naive-ui';
 import { BriefcaseOutline } from '@vicons/ionicons5';
+import { useSidebarCollapsed } from '@/composables/use-sidebar-collapsed';
 import { PM_NAV } from '../nav';
 
 const route = useRoute();
 const router = useRouter();
+
+/** 20261228-chenweihua：左侧栏整体收起/展开（与 PmTopbar 共享状态，收/展按钮已移至顶栏面包屑左侧） */
+const sideCollapsed = useSidebarCollapsed('pm');
 
 /**
  * 20261127-chenweihua：只在子段边界上前缀匹配，避免将来出现 /pm/projects-archive
@@ -27,7 +31,7 @@ function go(path: string): void {
 </script>
 
 <template>
-  <aside class="pm-side">
+  <aside class="pm-side" :class="{ 'is-collapsed': sideCollapsed }">
     <div class="brand">
       <div class="brand-mark">
         <NIcon :size="20"><BriefcaseOutline /></NIcon>
@@ -63,6 +67,7 @@ function go(path: string): void {
 
 <style scoped>
 .pm-side {
+  position: relative;
   width: 216px;
   flex: 0 0 216px;
   display: flex;
@@ -70,6 +75,10 @@ function go(path: string): void {
   min-height: 0;
   background: var(--pv-surface);
   border-right: 1px solid var(--pv-border-soft);
+}
+/* 20261228-chenweihua：收起后侧栏完全隐藏、不占列；收起/展开按钮在 PmTopbar 面包屑左侧内联显示 */
+.pm-side.is-collapsed {
+  display: none;
 }
 
 .brand {

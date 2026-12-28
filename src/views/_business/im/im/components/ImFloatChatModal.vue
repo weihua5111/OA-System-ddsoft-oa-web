@@ -181,8 +181,18 @@ onBeforeUnmount(() => {
   <div class="im-float-layer" :class="{ 'is-hidden': !props.show }" @pointerdown.self="closeModal">
     <div class="im-float-card" role="dialog" aria-modal="true">
       <div class="im-modal-body">
-        <!-- chatList 传空数组：组件内声明了该 prop（仅父组件兼容用），真实数据走共享 Store -->
-        <WecomChat class="im-modal-chat" :chat-list="[]" />
+        <!--
+          20261227-chenweihua：浮层内启用会话列表首位虚拟「AI 助手」入口；
+          modal-active 同步浮层显隐，用于打开时优先未读 IM 会话、无未读时默认停 AI 助手。
+          chatList 传空数组：组件内声明了该 prop（仅父组件兼容用），真实数据走共享 Store。
+        -->
+        <WecomChat
+          class="im-modal-chat"
+          :chat-list="[]"
+          :show-ai-entry="true"
+          :modal-active="props.show"
+          @close="closeModal"
+        />
 
         <!--
           20261204-chenweihua：原先是整块遮罩 + 转圈，首开必须等会话/历史全部拉完才能用，

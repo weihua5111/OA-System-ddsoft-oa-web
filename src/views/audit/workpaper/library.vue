@@ -30,6 +30,10 @@ import {
 } from '../demo/ext/workpaper-ext';
 import type { ReviewStatus, Workpaper, WpConclusion } from '../demo/ext/workpaper-ext';
 import PageAiAdvice from '../components/PageAiAdvice.vue';
+import GapAToolbar from '../components/gap/GapAToolbar.vue';
+import { useGapAForm } from '../components/gap/gapA-kit';
+import { downloadMarkdown } from '../demo/ext/depth-C04';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditWorkpaperLibrary' });
@@ -121,14 +125,26 @@ async function exportCsv(): Promise<void> {
       ...query,
       projectId: query.projectId ?? undefined,
       pageNum: 1,
-      pageSize: 9999
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
     });
     const list = page.rows || [];
     if (!list.length) {
       toastError('当前筛选条件下没有可导出的底稿');
       return;
     }
-    const header = ['底稿编号', '名称', '所属项目', '业务循环', '审计程序', '索引号', '编制人', '编制日期', '复核状态', '结论', '底稿状态'];
+    const header = [
+      '底稿编号',
+      '名称',
+      '所属项目',
+      '业务循环',
+      '审计程序',
+      '索引号',
+      '编制人',
+      '编制日期',
+      '复核状态',
+      '结论',
+      '底稿状态'
+    ];
     const lines = [
       header.join(','),
       ...list.map(w =>
@@ -247,6 +263,39 @@ function goProject(w: Workpaper): void {
   router.push(`/audit/workpaper/${w.projectId}/index`);
 }
 
+function exportDetail(w: Workpaper): void {
+  const md = [
+    `# 审计工作底稿 · ${w.name}`,
+    '',
+    `- 底稿编号：${w.code || w.id}`,
+    `- 索引编号：${w.indexNo || '-'}`,
+    `- 所属项目：${w.projectName || w.projectId}`,
+    `- 编制人：${w.preparer || '-'}`,
+    `- 复核状态：${REVIEW_STATUS_MAP[w.reviewStatus] || w.reviewStatus}`,
+    `- 审计结论：${WP_CONCLUSION_MAP[w.conclusion] || w.conclusion || '-'}`,
+    `- 审计程序：${w.procedure || '-'}`,
+    '',
+    '## 审计目标',
+    w.objective || '-',
+    '',
+    '## 程序执行记录',
+    w.procedureRecord || '-',
+    '',
+    '## 审计发现',
+    w.findings || '-',
+    '',
+    '## 审计结论说明',
+    w.conclusionText || '-',
+    '',
+    '## 复核轨迹',
+    ...(w.timeline?.length
+      ? w.timeline.map(t => `- ${t.time || ''} ${t.actor || ''} ${t.action || ''} ${t.opinion || ''}`)
+      : ['- 暂无'])
+  ].join('\n');
+  downloadMarkdown(`审计底稿_${w.code || w.id}.md`, md);
+  toastOk('底稿已导出（Markdown）');
+}
+
 function reviewTagType(s: ReviewStatus): 'default' | 'info' | 'success' | 'warning' {
   if (s === 'REVIEWED') return 'success';
   if (s === 'REVIEWING') return 'info';
@@ -333,6 +382,17 @@ const columns = [
     }
   }
 ];
+// 20261227 L2-A：底稿删除入口（演示内存态；新增/复核流程沿用既有逻辑）
+const {
+  selectedId: gapASelectedId,
+  rowOptions: gapAOptions,
+  removeSelected: removeGapA
+} = useGapAForm<Workpaper>(rows, {
+  label: '审计底稿',
+  idPrefix: 'WP-LIB',
+  fields: [],
+  optionLabel: row => `${row.code} ${row.name}`
+});
 </script>
 
 <template>
@@ -403,7 +463,10 @@ const columns = [
       </div>
     </div>
 
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
+    <div v-if="err" class="err">
+      <span>加载失败：{{ err }}</span>
+      <NButton size="tiny" @click="load">重试</NButton>
+    </div>
 
     <PanelCard title="底稿清单" :extra="`共 ${total} 份底稿`">
       <NSpin :show="loading">
@@ -444,8 +507,16 @@ const columns = [
             <NInput v-model:value="modal.form.name" size="small" placeholder="如：货币资金实质性程序底稿" />
           </div>
           <div class="f-row">
-            <label>所属项目<i>*</i></label>
-            <NSelect v-model:value="modal.form.projectId" size="small" :options="projectOptions" placeholder="请选择项目" />
+            <label>
+              所属项目
+              <i>*</i>
+            </label>
+            <NSelect
+              v-model:value="modal.form.projectId"
+              size="small"
+              :options="projectOptions"
+              placeholder="请选择项目"
+            />
           </div>
           <div class="f-row">
             <label>业务循环</label>
@@ -456,11 +527,17 @@ const columns = [
             />
           </div>
           <div class="f-row">
-            <label>审计程序<i>*</i></label>
+            <label>
+              审计程序
+              <i>*</i>
+            </label>
             <NInput v-model:value="modal.form.procedure" size="small" placeholder="如：货币资金实质性程序" />
           </div>
           <div class="f-row">
-            <label>索引号<i>*</i></label>
+            <label>
+              索引号
+              <i>*</i>
+            </label>
             <NInput v-model:value="modal.form.indexNo" size="small" placeholder="如：C1-01" />
           </div>
         </div>
@@ -529,11 +606,23 @@ const columns = [
         <template #footer>
           <div class="m-foot">
             <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton size="small" @click="exportDetail(detail.item)">导出本底稿</NButton>
             <NButton size="small" type="primary" @click="goEditor(detail.item)">进入编辑器</NButton>
           </div>
         </template>
       </NDrawerContent>
     </NDrawer>
+    <!-- 20261227 L2-A：底稿删除（演示内存态，刷新复位） -->
+    <GapAToolbar
+      v-model:selected-id="gapASelectedId"
+      label="审计底稿"
+      :options="gapAOptions"
+      :show-create="false"
+      :show-edit="false"
+      delete-text="删除底稿"
+      confirm-text="确认删除选中的审计底稿？删除后仅在当前页面内存移除，刷新页面后复位，不影响既有演示数据与复核轨迹。"
+      @delete="removeGapA"
+    />
   </AuditPage>
 </template>
 
@@ -568,14 +657,6 @@ const columns = [
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -641,6 +722,10 @@ const columns = [
   color: var(--pv-text-2);
 }
 .err {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   padding: 12px 16px;
   border: 1px solid var(--pv-error);
   border-radius: var(--pv-radius);

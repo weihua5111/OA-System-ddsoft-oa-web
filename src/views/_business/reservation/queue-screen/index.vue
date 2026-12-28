@@ -1,28 +1,18 @@
 <script setup lang="ts">
 /**
- * 20261007-chenweihua
- * 排队叫号大屏 /reservation/queue-screen：等待队列 + 当前呼叫 + 已过号。
- * 大屏风格：深底大字，不做花哨动画（BI 大屏之外的另一处深色例外）。
- * 每 5 秒轮询刷新，断网时保留上次数据不清屏。
- *
- * 20261007-chenweihua（P4 审计修复）：原实现用
- * `workbench/pending?tab=queue_waiting|queue_calling|queue_passed` 分三次拉队列，
- * 而后端 workbenchTab 只认 pending_accept/pending_dispatch/sla_warn，
- * 未知 Tab 走「不加条件」分支 → 三列拿到的是同一份全量订单，
- * 大屏显示的不是队列而是订单流水。现改用专用接口 GET /reservation/queue/list
- * 一次拿全量，再按 status（waiting/calling/passed）分组，请求数从 3 降到 1。
- *
- * 依赖：fetchQueueList
- * 约束：不引第三方大屏库；号码用 tabular-nums 大字号。
- * UI：NaiveUI（NTag/NEmpty；大屏深底大字为 BI 类页面的既定特例，布局保留纯 CSS）
+ * 20261228-chenweihua
+ * 排队叫号大屏 /reservation/queue-screen：当前叫号 + 等待队列 + 已过号三列。
+ * 依赖：fetchQueueList / callQueue / passQueue、localDateTimeStr、usePortalText。
+ * 约束：每 5 秒轮询一次，断网保留旧数据不清屏；时钟每秒走字，卸载时清理全部定时器。
  */
 import { onMounted, onUnmounted, ref } from 'vue';
-import { fetchQueueList } from '@/service/api/reservation';
-import { usePortalText } from '@/hooks/reservation';
+import { NButton, NEmpty, NTag } from 'naive-ui';
+import { callQueue, fetchQueueList, passQueue } from '@/service/api/reservation';
+import { localDateTimeStr, usePortalText } from '@/hooks/reservation';
+import RsvIcon from '../components/RsvIcon.vue';
 
 const { t } = usePortalText();
-
-/** 三列各自的展示条数上限：大屏可视高度有限，超出部分不做滚动（滚动会让远处看不清） */
+/** 三列展示上限：大屏可视高度有限，超出不滚动 */
 const CALLING_LIMIT = 5;
 const WAITING_LIMIT = 20;
 const PASSED_LIMIT = 10;
@@ -31,13 +21,20 @@ const waiting = ref<Api.Reservation.QueueTicket[]>([]);
 const calling = ref<Api.Reservation.QueueTicket[]>([]);
 const passed = ref<Api.Reservation.QueueTicket[]>([]);
 const offline = ref(false);
+const refreshing = ref(false);
+const acting = ref('');
+const clock = ref(localDateTimeStr());
 let timer: number | undefined;
+let clockTimer: number | undefined;
+
+function tickClock() {
+  clock.value = localDateTimeStr();
+}
 
 async function load() {
   let res: { data?: Api.Reservation.QueueTicket[] | null; error?: unknown } | undefined;
   try {
-    // 20261008-审计修复：biz 500 会被 flatRequest re-throw，不会走进 res.error，
-    // 需要 try/catch 才能命中「保留旧数据」的离线分支
+    // 20261008-审计修复：flatRequest 对 biz 500 直接 re-throw，需要 try/catch 命中离线分支
     res = await fetchQueueList();
   } catch (e) {
     // eslint-disable-next-line no-console
@@ -46,65 +43,178 @@ async function load() {
     return;
   }
   if (!res || res.error) {
-    // 断网保留旧数据不清屏，只挂离线标记
     offline.value = true;
     return;
   }
   offline.value = false;
-  // 显式标注：request 封装在泛型推断失败时会退化成 any[]，
-  // 不标注会让下面的 filter 回调参数变成隐式 any（TS7006）。
   const all: Api.Reservation.QueueTicket[] = res.data ?? [];
   calling.value = all.filter(tk => tk.status === 'calling').slice(0, CALLING_LIMIT);
   waiting.value = all.filter(tk => tk.status === 'waiting').slice(0, WAITING_LIMIT);
   passed.value = all.filter(tk => tk.status === 'passed').slice(0, PASSED_LIMIT);
 }
 
+async function refresh() {
+  if (refreshing.value) return;
+  refreshing.value = true;
+  try {
+    await load();
+  } finally {
+    refreshing.value = false;
+  }
+}
+
+async function callTicket(tk: Api.Reservation.QueueTicket) {
+  const key = `call-${tk.ticketNo}`;
+  if (acting.value) return;
+  acting.value = key;
+  try {
+    const res = await callQueue({ ticketNo: tk.ticketNo, windowId: tk.windowId });
+    if (res?.error) {
+      window.$message?.error((res.error as Error).message || '叫号失败');
+      return;
+    }
+    window.$message?.success(`已叫号 ${tk.ticketNo}`);
+    await load();
+  } catch (e) {
+    // eslint-disable-next-line no-console
+    console.error('[queue-screen] call failed:', e);
+    window.$message?.error('叫号失败，请重试');
+  } finally {
+    acting.value = '';
+  }
+}
+
+async function passTicket(tk: Api.Reservation.QueueTicket, policy: 'void' | 'requeue') {
+  const key = `pass-${tk.ticketNo}`;
+  if (acting.value) return;
+  acting.value = key;
+  try {
+    const res = await passQueue({ ticketNo: tk.ticketNo, policy });
+    if (res?.error) {
+      window.$message?.error((res.error as Error).message || '过号处理失败');
+      return;
+    }
+    window.$message?.success(policy === 'requeue' ? `已重新排队 ${tk.ticketNo}` : `已过号 ${tk.ticketNo}`);
+    await load();
+  } catch (e) {
+    // eslint-disable-next-line no-console
+    console.error('[queue-screen] pass failed:', e);
+    window.$message?.error('过号处理失败，请重试');
+  } finally {
+    acting.value = '';
+  }
+}
+
 onMounted(() => {
+  tickClock();
   load();
   // 大屏通常常显，但切到后台时仍跳过刷新
   timer = window.setInterval(() => {
     if (!document.hidden) load();
   }, 5000);
+  clockTimer = window.setInterval(tickClock, 1000);
 });
-onUnmounted(() => window.clearInterval(timer));
+onUnmounted(() => {
+  window.clearInterval(timer);
+  window.clearInterval(clockTimer);
+});
 </script>
 
 <template>
   <div class="rsv-qs">
     <header class="rsv-qs__head">
-      <span class="rsv-qs__title">{{ t('nav', 'qs_title') }}</span>
-      <NTag v-if="offline" type="error" size="small" :bordered="false" class="rsv-qs__offline">
-        {{ t('nav', 'offline') }}
-      </NTag>
+      <div class="rsv-qs__brand">
+        <span class="rsv-qs__logo"><RsvIcon name="tv" :size="26" /></span>
+        <div>
+          <span class="rsv-qs__eyebrow">QUEUE SCREEN</span>
+          <span class="rsv-qs__title">{{ t('nav', 'qs_title') }}</span>
+        </div>
+      </div>
+      <div class="rsv-qs__head-right">
+        <span class="rsv-qs__stat">
+          <i class="is-primary" />
+          叫号 {{ calling.length }}
+        </span>
+        <span class="rsv-qs__stat">
+          <i class="is-warn" />
+          等待 {{ waiting.length }}
+        </span>
+        <NTag v-if="offline" type="error" size="small" :bordered="false" class="rsv-qs__offline">
+          {{ t('nav', 'offline') }}
+        </NTag>
+        <time class="rsv-qs__clock">{{ clock }}</time>
+        <NButton size="small" secondary :loading="refreshing" @click="refresh">
+          <template #icon><RsvIcon name="refresh" :size="14" /></template>
+          刷新
+        </NButton>
+      </div>
     </header>
 
     <div class="rsv-qs__columns">
-      <!-- 当前呼叫：最醒目 -->
       <section class="rsv-qs__col rsv-qs__col--calling">
-        <h2>{{ t('nav', 'qs_calling') }}</h2>
-        <div v-for="t in calling" :key="t.id" class="rsv-qs__calling">
-          <span class="rsv-qs__no">{{ t.ticketNo }}</span>
-          <span class="rsv-qs__name">{{ t.windowId || t.queueType || '--' }}</span>
+        <div class="rsv-qs__col-head">
+          <h2>{{ t('nav', 'qs_calling') }}</h2>
+          <span class="rsv-qs__limit">最多 {{ CALLING_LIMIT }} 位</span>
+        </div>
+        <div v-for="tk in calling" :key="tk.id" class="rsv-qs__calling">
+          <div class="rsv-qs__calling-main">
+            <span class="rsv-qs__no">{{ tk.ticketNo }}</span>
+            <span class="rsv-qs__name">{{ tk.windowId || tk.queueType || '--' }}</span>
+          </div>
+          <div class="rsv-qs__calling-side">
+            <span v-if="tk.callCount" class="rsv-qs__call-count">已叫 {{ tk.callCount }} 次</span>
+            <div class="rsv-qs__acts">
+              <NButton
+                size="tiny"
+                secondary
+                :loading="acting === `pass-${tk.ticketNo}`"
+                :disabled="!!acting"
+                @click="passTicket(tk, 'void')"
+              >
+                过号
+              </NButton>
+              <NButton size="tiny" tertiary :disabled="!!acting" @click="passTicket(tk, 'requeue')">重新排队</NButton>
+            </div>
+          </div>
         </div>
         <NEmpty v-if="!calling.length" description="--" class="rsv-qs__blank" />
       </section>
 
-      <!-- 等待队列 -->
       <section class="rsv-qs__col">
-        <h2>{{ t('nav', 'qs_waiting') }}</h2>
-        <div v-for="(t, i) in waiting" :key="t.id" class="rsv-qs__row">
+        <div class="rsv-qs__col-head">
+          <h2>{{ t('nav', 'qs_waiting') }}</h2>
+          <span class="rsv-qs__limit">最多 {{ WAITING_LIMIT }} 位</span>
+        </div>
+        <div v-for="(tk, i) in waiting" :key="tk.id" class="rsv-qs__row">
           <span class="rsv-qs__idx">{{ i + 1 }}</span>
-          <span class="rsv-qs__no">{{ t.ticketNo }}</span>
-          <span class="rsv-qs__name">{{ t.windowId || t.queueType || '--' }}</span>
+          <span class="rsv-qs__no">{{ tk.ticketNo }}</span>
+          <span class="rsv-qs__name">{{ tk.windowId || tk.queueType || '--' }}</span>
+          <NButton
+            size="tiny"
+            secondary
+            type="primary"
+            class="rsv-qs__row-act"
+            :loading="acting === `call-${tk.ticketNo}`"
+            :disabled="!!acting"
+            @click="callTicket(tk)"
+          >
+            叫号
+          </NButton>
         </div>
         <NEmpty v-if="!waiting.length" description="--" class="rsv-qs__blank" />
       </section>
 
-      <!-- 已过号 -->
       <section class="rsv-qs__col rsv-qs__col--passed">
-        <h2>{{ t('nav', 'qs_passed') }}</h2>
-        <div v-for="t in passed" :key="t.id" class="rsv-qs__row">
-          <span class="rsv-qs__no">{{ t.ticketNo }}</span>
+        <div class="rsv-qs__col-head">
+          <h2>{{ t('nav', 'qs_passed') }}</h2>
+          <span class="rsv-qs__limit">最多 {{ PASSED_LIMIT }} 位</span>
+        </div>
+        <div v-for="tk in passed" :key="tk.id" class="rsv-qs__row">
+          <span class="rsv-qs__no">{{ tk.ticketNo }}</span>
+          <span class="rsv-qs__name">{{ tk.windowId || tk.queueType || '--' }}</span>
+          <NButton size="tiny" tertiary class="rsv-qs__row-act" :disabled="!!acting" @click="passTicket(tk, 'requeue')">
+            重新排队
+          </NButton>
         </div>
         <NEmpty v-if="!passed.length" description="--" class="rsv-qs__blank" />
       </section>
@@ -113,93 +223,226 @@ onUnmounted(() => window.clearInterval(timer));
 </template>
 
 <style scoped>
-/* 大屏：深底大字，唯一与浅色规范并列的深色例外（同 BI 大屏） */
+/* 大屏深色既定特例：背景用深色 rgb，强调色跟随 --pv-* 语义变量 */
 .rsv-qs {
-  min-height: 100vh;
-  background: #0b1220;
-  color: #e2e8f0;
-  padding: 24px 32px;
+  --qs-panel: rgb(17 26 44 / 0.92);
+  --qs-border: rgb(148 163 184 / 0.18);
+  --qs-text: rgb(226 232 240);
+  --qs-muted: rgb(148 163 184 / 0.72);
+  min-height: calc(100vh - 104px);
+  background: radial-gradient(circle at 22% 0%, rgb(14 165 233 / 0.14), transparent 42%), rgb(9 16 30);
+  color: var(--qs-text);
+  padding: 22px 28px;
   display: flex;
   flex-direction: column;
+  gap: 18px;
+  border-radius: var(--pv-radius);
 }
 .rsv-qs__head {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 20px;
+  gap: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--qs-border);
+}
+.rsv-qs__brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.rsv-qs__logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  color: var(--pv-primary);
+  background: rgb(var(--primary-color) / 0.16);
+}
+.rsv-qs__eyebrow {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 0.24em;
+  color: var(--qs-muted);
 }
 .rsv-qs__title {
-  font-size: 22px;
-  letter-spacing: 0.3em;
-  color: #38bdf8;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  color: var(--qs-text);
+}
+.rsv-qs__head-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.rsv-qs__stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--qs-muted);
+  font-variant-numeric: tabular-nums;
+}
+.rsv-qs__stat i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.rsv-qs__stat i.is-primary {
+  background: var(--pv-primary);
+}
+.rsv-qs__stat i.is-warn {
+  background: var(--pv-warning);
 }
 .rsv-qs__offline {
-  font-size: 13px;
-  color: var(--text-3);
+  font-size: 12px;
+}
+.rsv-qs__clock {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--qs-text);
   font-variant-numeric: tabular-nums;
 }
 .rsv-qs__columns {
   flex: 1;
   display: grid;
-  grid-template-columns: 1.2fr 1fr 0.8fr;
-  gap: 20px;
+  grid-template-columns: 1.25fr 1fr 0.85fr;
+  gap: 18px;
+  min-height: 0;
 }
 .rsv-qs__col {
-  background: #111a2c;
-  border: 1px solid #1e293b;
-  border-radius: 10px;
-  padding: 18px 22px;
+  background: var(--qs-panel);
+  border: 1px solid var(--qs-border);
+  border-radius: 12px;
+  padding: 16px 18px;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.rsv-qs__col-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--qs-border);
 }
 .rsv-qs__col h2 {
-  margin: 0 0 14px;
+  margin: 0;
   font-size: 14px;
-  letter-spacing: 0.25em;
-  color: var(--text-3);
+  letter-spacing: 0.22em;
+  color: var(--qs-muted);
+  font-weight: 600;
+}
+.rsv-qs__limit {
+  font-size: 11px;
+  color: var(--qs-muted);
 }
 .rsv-qs__col--calling .rsv-qs__calling {
-  padding: 14px 0;
-  border-bottom: 1px solid #1e293b;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--qs-border);
+}
+.rsv-qs__calling-main {
+  min-width: 0;
 }
 .rsv-qs__calling .rsv-qs__no {
   display: block;
-  font-size: 44px;
-  font-weight: 700;
-  color: #38bdf8;
+  font-size: 46px;
+  font-weight: 800;
+  color: var(--pv-primary);
   font-variant-numeric: tabular-nums;
-  line-height: 1.15;
+  line-height: 1.1;
 }
 .rsv-qs__calling .rsv-qs__name {
-  font-size: 18px;
-  color: #e2e8f0;
+  display: block;
+  margin-top: 4px;
+  font-size: 16px;
+  color: var(--qs-text);
+}
+.rsv-qs__calling-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+.rsv-qs__call-count {
+  font-size: 11px;
+  color: var(--qs-muted);
+  font-variant-numeric: tabular-nums;
+}
+.rsv-qs__acts {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 .rsv-qs__row {
   display: flex;
-  align-items: baseline;
-  gap: 12px;
+  align-items: center;
+  gap: 10px;
   padding: 8px 0;
+  border-bottom: 1px solid rgb(148 163 184 / 0.08);
 }
 .rsv-qs__idx {
-  width: 28px;
-  font-size: 13px;
-  color: #475569;
+  width: 24px;
+  flex: none;
+  font-size: 12px;
+  color: var(--qs-muted);
   font-variant-numeric: tabular-nums;
 }
 .rsv-qs__row .rsv-qs__no {
-  font-size: 20px;
+  font-size: 19px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
+  color: var(--qs-text);
 }
 .rsv-qs__name {
-  font-size: 15px;
-  color: var(--text-3);
+  font-size: 13px;
+  color: var(--qs-muted);
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rsv-qs__row-act {
+  flex: none;
 }
 .rsv-qs__col--passed .rsv-qs__no {
-  color: var(--text-3);
+  color: var(--qs-muted);
   text-decoration: line-through;
 }
 .rsv-qs__blank {
-  color: #334155;
+  color: rgb(100 116 139 / 0.8);
   font-size: 20px;
-  padding: 16px 0;
+  padding: 24px 0;
+}
+@media (max-width: 1080px) {
+  .rsv-qs__columns {
+    grid-template-columns: 1fr;
+  }
+  .rsv-qs__calling .rsv-qs__no {
+    font-size: 38px;
+  }
+}
+@media (max-width: 640px) {
+  .rsv-qs {
+    padding: 14px;
+  }
+  .rsv-qs__title {
+    font-size: 19px;
+    letter-spacing: 0.16em;
+  }
 }
 </style>

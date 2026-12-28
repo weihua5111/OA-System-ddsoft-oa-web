@@ -71,6 +71,8 @@ const TYPE_LABEL: Record<string, string> = {
 const message = useMessage();
 const { hasAuth } = useAuth();
 
+const API_URL_PLACEHOLDER = "https://api.example.com/v1";
+
 const form = reactive({
   code: "",
   name: "",
@@ -80,6 +82,33 @@ const form = reactive({
   maxOutputTokens: 4096,
   enabled: true,
 });
+
+// 显式更新函数：模板使用 :value + @update:value，避免 v-model 成员表达式在
+// Volar 模板类型检查中被误判为 ref 解包（运行时与 v-model 完全等价）。
+function setFormCode(value: string | null): void {
+  form.code = value as string;
+}
+function setFormName(value: string | null): void {
+  form.name = value as string;
+}
+function setFormBaseUrl(value: string | null): void {
+  form.baseUrl = value as string;
+}
+function setFormApiKey(value: string | null): void {
+  form.apiKey = value as string;
+}
+function setFormTimeoutSeconds(value: number | null): void {
+  form.timeoutSeconds = value as number;
+}
+function setFormMaxOutputTokens(value: number | null): void {
+  form.maxOutputTokens = value as number;
+}
+function setFormEnabled(value: boolean): void {
+  form.enabled = value;
+}
+function typeLabelOf(modelType: string): string {
+  return TYPE_LABEL[modelType] ?? modelType;
+}
 const candidates = ref<EditableModel[]>([]);
 const modelTests = ref<Record<string, ConnectionTestState>>({});
 const testingModelId = ref("");
@@ -481,11 +510,12 @@ async function submit(): Promise<void> {
         size="small"
         :show-feedback="false"
       >
-        <NGrid :cols="2" :x-gap="14">
+        <NGrid :cols="2" :x-gap="16">
           <NGi>
             <NFormItem label="厂商标识" required>
               <NInput
-                v-model:value="form.code"
+                :value="form.code"
+                @update:value="setFormCode"
                 :disabled="isEdit || Boolean(preset)"
                 placeholder="2-32 位字母数字，如 my-llm"
               />
@@ -494,7 +524,8 @@ async function submit(): Promise<void> {
           <NGi>
             <NFormItem label="厂商名称" required>
               <NInput
-                v-model:value="form.name"
+                :value="form.name"
+                @update:value="setFormName"
                 placeholder="如 DeepSeek 官方"
               />
             </NFormItem>
@@ -504,8 +535,9 @@ async function submit(): Promise<void> {
         <NFormItem label="接口地址" required>
           <div class="field-block">
             <NInput
-              v-model:value="form.baseUrl"
-              placeholder="https://api.example.com/v1"
+              :value="form.baseUrl"
+              @update:value="setFormBaseUrl"
+              :placeholder="API_URL_PLACEHOLDER"
             />
             <div v-if="preset?.note" class="form-hint">{{ preset.note }}</div>
           </div>
@@ -514,7 +546,8 @@ async function submit(): Promise<void> {
         <NFormItem label="API Key" :required="!isEdit && !isLocalBaseUrl">
           <div class="field-block">
             <NInput
-              v-model:value="form.apiKey"
+              :value="form.apiKey"
+              @update:value="setFormApiKey"
               type="password"
               show-password-on="click"
               :placeholder="apiKeyPlaceholder"
@@ -523,11 +556,12 @@ async function submit(): Promise<void> {
           </div>
         </NFormItem>
 
-        <NGrid :cols="3" :x-gap="14">
+        <NGrid :cols="3" :x-gap="16">
           <NGi>
             <NFormItem label="超时(秒)">
               <NInputNumber
-                v-model:value="form.timeoutSeconds"
+                :value="form.timeoutSeconds"
+                @update:value="setFormTimeoutSeconds"
                 :min="5"
                 :max="300"
                 style="width: 100%"
@@ -537,7 +571,8 @@ async function submit(): Promise<void> {
           <NGi>
             <NFormItem label="最大输出">
               <NInputNumber
-                v-model:value="form.maxOutputTokens"
+                :value="form.maxOutputTokens"
+                @update:value="setFormMaxOutputTokens"
                 :min="256"
                 :max="32768"
                 :step="256"
@@ -547,7 +582,10 @@ async function submit(): Promise<void> {
           </NGi>
           <NGi>
             <NFormItem label="启用接入">
-              <NSwitch v-model:value="form.enabled" />
+              <NSwitch
+                :value="form.enabled"
+                @update:value="setFormEnabled"
+              />
             </NFormItem>
           </NGi>
         </NGrid>
@@ -560,7 +598,7 @@ async function submit(): Promise<void> {
             <span class="existing-name">{{ m.displayName || m.modelKey }}</span>
             <span class="existing-key">{{ m.modelKey }}</span>
             <NTag size="tiny" round>{{
-              TYPE_LABEL[m.modelType] || m.modelType
+              typeLabelOf(m.modelType)
             }}</NTag>
             <NTag v-if="m.isDefault === '1'" size="tiny" type="warning" round
               >默认</NTag
@@ -687,6 +725,10 @@ async function submit(): Promise<void> {
   overflow-y: auto;
 }
 .modal-alert {
+  margin-bottom: 12px;
+}
+/* 20261228-chenweihua：加大表单项之间的垂直间距，避免输入框过于拥挤 */
+.modal-body :deep(.n-form-item) {
   margin-bottom: 12px;
 }
 .field-block {

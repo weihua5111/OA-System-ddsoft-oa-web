@@ -3,14 +3,43 @@
 // 统计卡（总人数 / 持证人数 / 证书临期 / 已过期）；专业标签 / 职称 / 持证状态 + 关键词筛选 + 分页；
 // 人员表（编号、姓名、部门、专业标签、证书与到期日、可投入率、状态）；详情抽屉；新增 / 编辑弹窗；证书 ≤90 天红色提示。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
+import PanelCard from '../components/PanelCard.vue';
 import { resCoreApi } from '../api/res-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import type { Staff, StaffStatus } from '../demo/ext/res-core';
+import {
+  chooseImportFile,
+  downloadCsv,
+  downloadCsvTemplate,
+  fileStamp,
+  missingImportHeaders,
+  parseImportSheet,
+  pushTrace,
+  readTextFile
+} from '../demo/ext/depth-C12';
+import type { C12ImportField, C12ImportIssue, C12ImportRecord, DepthTrace } from '../demo/ext/depth-C12';
+import type { Staff, StaffCmd, StaffStatus } from '../demo/ext/res-core';
 import PageAiAdvice from '../components/PageAiAdvice.vue';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
+
+const traces = ref<DepthTrace[]>([]);
+function addTrace(action: string, note?: string): void {
+  pushTrace(traces.value, action, { note });
+}
 
 // 类型适配：NInput 的 value/type 声明未覆盖 number/date 场景（运行时原生透传）；
 // 以下仅做模板类型收口，显示与赋值行为和原 v-model + type="number|date" 完全一致。
@@ -104,10 +133,280 @@ function reset(): void {
 
 const detail = reactive({ show: false, item: null as Staff | null });
 
+const detailStatus = ref<StaffStatus>('ON_POST');
+
 async function openDetail(item: Staff): Promise<void> {
   try {
     detail.item = await resCoreApi.staff.get(item.id);
+    detailStatus.value = detail.item.status;
     detail.show = true;
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function changeDetailStatus(): Promise<void> {
+  if (!detail.item) return;
+  if (detailStatus.value === detail.item.status) return;
+  try {
+    await resCoreApi.staff.setStatus(detail.item.id, detailStatus.value);
+    addTrace('调整人员在岗状态', `${detail.item.name} → ${statusMap[detailStatus.value].label}`);
+    toastOk('状态已更新');
+    await load();
+    detail.item = await resCoreApi.staff.get(detail.item.id);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function removeStaff(item: Staff): Promise<void> {
+  try {
+    await resCoreApi.staff.remove(item.id);
+    addTrace('删除审计人员', `${item.name}（${item.code}）`);
+    toastOk('人员已删除（演示内存态，刷新复位）');
+    if (detail.item?.id === item.id) detail.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+// ---------------- 批量勾选删除 ----------------
+
+const checkedKeys = ref<string[]>([]);
+
+async function batchRemove(): Promise<void> {
+  const ids = [...checkedKeys.value];
+  if (!ids.length) return;
+  const results = await Promise.allSettled(ids.map(id => resCoreApi.staff.remove(id)));
+  const ok = results.filter(r => r.status === 'fulfilled').length;
+  addTrace('批量删除审计人员', `成功 ${ok}/${ids.length} 条`);
+  toastOk(`已删除 ${ok} 名人员（前端演示内存态，刷新复位）`);
+  if (detail.item && ids.includes(detail.item.id)) detail.show = false;
+  checkedKeys.value = [];
+  await load();
+}
+
+// ---------------- 批量导入（CSV / JSON） ----------------
+
+const IMPORT_HEADERS = ['姓名', '部门', '职称', '专业标签', '证书名称', '证书编号', '证书到期日', '可投入率', '备注'];
+const IMPORT_FIELDS: C12ImportField[] = [
+  { label: '姓名', required: true, format: '文本，≤20 字', example: '张三' },
+  { label: '部门', format: '文本，留空默认“审计一部”', example: '审计一部' },
+  { label: '职称', format: '文本，留空默认“助理审计师”', example: '审计师' },
+  { label: '专业标签', format: '多个标签用顿号/逗号分隔', example: '财务审计、工程审计' },
+  { label: '证书名称', format: '文本', example: '注册内部审计师（CIA）' },
+  { label: '证书编号', format: '文本；与“姓名+部门”共同作为去重键', example: 'CIA-2026-0001' },
+  { label: '证书到期日', format: 'YYYY-MM-DD', example: '2028-12-31' },
+  { label: '可投入率', format: '0-100 数字，留空默认 60', example: '80' },
+  { label: '备注', format: '文本', example: '示例行，导入前可删除' }
+];
+
+interface StaffImportCandidate {
+  rowNo: number;
+  key: string;
+  summary: string;
+  cmd: StaffCmd;
+}
+
+const imp = reactive({
+  show: false,
+  fileName: '',
+  parsing: false,
+  importing: false,
+  total: 0,
+  candidates: [] as StaffImportCandidate[],
+  issues: [] as C12ImportIssue[]
+});
+const impSkipCount = computed(() => imp.issues.filter(i => i.kind === 'skip').length);
+const impErrorCount = computed(() => imp.issues.filter(i => i.kind === 'error').length);
+
+function openImport(): void {
+  imp.show = true;
+  imp.fileName = '';
+  imp.total = 0;
+  imp.candidates = [];
+  imp.issues = [];
+}
+
+function downloadTemplate(): void {
+  downloadCsvTemplate('审计人员导入模板.csv', IMPORT_HEADERS, [
+    '张三',
+    '审计一部',
+    '审计师',
+    '财务审计、工程审计',
+    '注册内部审计师（CIA）',
+    'CIA-2026-0001',
+    '2028-12-31',
+    '80',
+    '示例行，导入前可删除'
+  ]);
+  addTrace('下载审计人员导入模板');
+}
+
+interface StaffRowParseResult {
+  candidate?: StaffImportCandidate;
+  issue?: C12ImportIssue;
+}
+
+interface StaffFormatResult {
+  issue?: C12ImportIssue;
+  rate: number;
+  expiry: string;
+}
+
+function readStaffImportFormat(c: Record<string, string>, rowNo: number): StaffFormatResult {
+  const rateRaw = (c['可投入率'] || '').trim();
+  let rate = 60;
+  if (rateRaw) {
+    rate = Number(rateRaw);
+    if (!Number.isFinite(rate) || rate < 0 || rate > 100) {
+      return { rate: 60, expiry: '', issue: { rowNo, kind: 'error', message: '可投入率必须为 0-100 的数字' } };
+    }
+  }
+  const expiry = (c['证书到期日'] || '').trim();
+  if (expiry && !/^\d{4}-\d{2}-\d{2}$/.test(expiry)) {
+    return { rate, expiry, issue: { rowNo, kind: 'error', message: '证书到期日格式应为 YYYY-MM-DD' } };
+  }
+  return { rate, expiry };
+}
+
+function parseStaffImportRow(
+  r: C12ImportRecord,
+  existingKeys: Set<string>,
+  fileKeys: Set<string>
+): StaffRowParseResult {
+  const c = r.cells;
+  const name = (c['姓名'] || '').trim();
+  if (!name) return { issue: { rowNo: r.rowNo, kind: 'error', message: '姓名不能为空' } };
+  const dept = (c['部门'] || '').trim() || '审计一部';
+  const certNo = (c['证书编号'] || '').trim();
+  const key = certNo ? `CERT:${certNo}` : `NAME:${name}|${dept}`;
+  if (existingKeys.has(key) || fileKeys.has(key)) {
+    return {
+      issue: {
+        rowNo: r.rowNo,
+        kind: 'skip',
+        message: `与现有人员或文件内其他行重复（${certNo || `${name}/${dept}`}），已跳过`
+      }
+    };
+  }
+  const fmt = readStaffImportFormat(c, r.rowNo);
+  if (fmt.issue) return { issue: fmt.issue };
+  fileKeys.add(key);
+  return {
+    candidate: {
+      rowNo: r.rowNo,
+      key,
+      summary: `${name} · ${dept}`,
+      cmd: {
+        name,
+        dept,
+        title: (c['职称'] || '').trim() || '助理审计师',
+        tags: (c['专业标签'] || '').trim(),
+        certName: (c['证书名称'] || '').trim(),
+        certNo,
+        certExpiry: fmt.expiry,
+        availableRate: fmt.rate,
+        remark: (c['备注'] || '').trim()
+      }
+    }
+  };
+}
+
+async function pickImportFile(): Promise<void> {
+  const file = await chooseImportFile();
+  if (!file) return;
+  imp.parsing = true;
+  try {
+    const text = await readTextFile(file);
+    const sheet = parseImportSheet(text, file.name);
+    imp.fileName = file.name;
+    imp.candidates = [];
+    imp.issues = [];
+    imp.total = sheet.records.length;
+    if (sheet.fatal.length) {
+      imp.issues = sheet.fatal.map(m => ({ rowNo: 0, kind: 'error' as const, message: m }));
+      return;
+    }
+    const missing = missingImportHeaders(sheet.headers, IMPORT_FIELDS);
+    if (missing.length) {
+      imp.issues = [{ rowNo: 0, kind: 'error', message: `缺少必需列：${missing.join('、')}（请使用最新模板）` }];
+      return;
+    }
+    const all = await resCoreApi.staff.page({
+      keyword: '',
+      tag: null,
+      title: null,
+      certStatus: null,
+      pageNum: 1,
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
+    });
+    const existingKeys = new Set(
+      all.rows.map(s => (s.certNo?.trim() ? `CERT:${s.certNo.trim()}` : `NAME:${s.name}|${s.dept}`))
+    );
+    const fileKeys = new Set<string>();
+    for (const r of sheet.records) {
+      const parsed = parseStaffImportRow(r, existingKeys, fileKeys);
+      if (parsed.issue) imp.issues.push(parsed.issue);
+      if (parsed.candidate) imp.candidates.push(parsed.candidate);
+    }
+  } catch (e) {
+    toastError(e);
+  } finally {
+    imp.parsing = false;
+  }
+}
+
+async function confirmImport(): Promise<void> {
+  if (!imp.candidates.length) return;
+  imp.importing = true;
+  const candidates = [...imp.candidates];
+  const results = await Promise.allSettled(candidates.map(cand => resCoreApi.staff.create(cand.cmd)));
+  const ok = results.filter(r => r.status === 'fulfilled').length;
+  const fails = results.flatMap((r, i) =>
+    r.status === 'rejected' ? [`第 ${candidates[i].rowNo} 行：${errText(r.reason)}`] : []
+  );
+  imp.importing = false;
+  addTrace(
+    '批量导入审计人员',
+    `成功 ${ok} 条，跳过 ${impSkipCount.value}，错误 ${impErrorCount.value}${fails.length ? `，写入失败 ${fails.length}` : ''}`
+  );
+  if (fails.length) {
+    toastError(`导入完成 ${ok} 条，${fails.length} 条写入失败：${fails.slice(0, 3).join('；')}`);
+  } else {
+    toastOk(`成功导入 ${ok} 名人员（前端演示内存态，刷新复位）`);
+    imp.show = false;
+  }
+  await load();
+}
+
+async function exportStaff(): Promise<void> {
+  try {
+    const p = await resCoreApi.staff.page({ ...query, pageNum: 1, pageSize: AUDIT_EXPORT_PAGE_SIZE });
+    if (!p.rows.length) {
+      toastError('当前筛选下无可导出人员');
+      return;
+    }
+    downloadCsv(
+      `审计人员库-${fileStamp()}.csv`,
+      ['编号', '姓名', '部门', '职称', '专业标签', '证书', '证书编号', '到期日', '可投入率', '状态', '负责人'],
+      p.rows.map(s => [
+        s.code,
+        s.name,
+        s.dept,
+        s.title,
+        s.tags.join('、'),
+        s.certName,
+        s.certNo,
+        s.certExpiry,
+        s.availableRate,
+        statusMap[s.status].label,
+        s.remark
+      ])
+    );
+    addTrace('导出人员 CSV', `${p.rows.length} 条`);
+    toastOk(`已导出 ${p.rows.length} 名人员（CSV）`);
   } catch (e) {
     toastError(e);
   }
@@ -186,9 +485,11 @@ async function submit(): Promise<void> {
   try {
     if (modal.mode === 'create') {
       await resCoreApi.staff.create(f);
-      toastOk('人员已登记');
+      addTrace('新增审计人员', f.name.trim());
+      toastOk('人员已登记（前端演示内存态，刷新复位）');
     } else {
       await resCoreApi.staff.update(modal.id, f);
+      addTrace('编辑审计人员', f.name.trim());
       toastOk('人员信息已保存');
     }
     modal.show = false;
@@ -201,6 +502,7 @@ async function submit(): Promise<void> {
 }
 
 const columns = [
+  { type: 'selection' as const, width: 42 },
   { title: '编号', key: 'code', width: 110, render: (item: Staff) => h('span', { class: 'mono' }, item.code) },
   {
     title: '姓名',
@@ -256,11 +558,19 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 150,
+    width: 210,
     render: (item: Staff) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(item) }, () => '详情'),
-        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(item) }, () => '编辑')
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(item) }, () => '编辑'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeStaff(item) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除人员「${item.name}」？其排期与项目关联将在演示态一并移除。`
+          }
+        )
       ])
   }
 ];
@@ -311,6 +621,17 @@ const columns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportStaff">导出 CSV</NButton>
+      <NButton size="small" @click="openImport">批量导入</NButton>
+      <NPopconfirm @positive-click="batchRemove">
+        <template #trigger>
+          <NButton size="small" type="error" ghost :disabled="!checkedKeys.length">
+            批量删除
+            <template v-if="checkedKeys.length">（{{ checkedKeys.length }}）</template>
+          </NButton>
+        </template>
+        确认删除选中的 {{ checkedKeys.length }} 名人员？仅删除当前演示内存数据，不可恢复。
+      </NPopconfirm>
       <NButton size="small" type="primary" @click="openCreate">新增人员</NButton>
     </template>
 
@@ -345,9 +666,15 @@ const columns = [
           size="small"
           :pagination="false"
           :row-key="(item: Staff) => item.id"
+          :checked-row-keys="checkedKeys"
+          @update:checked-row-keys="(keys: Array<string | number>) => (checkedKeys = keys.map(String))"
         >
           <template #empty>
-            <NEmpty description="暂无人员记录" size="small" />
+            <NEmpty description="当前筛选下暂无人员记录" size="small">
+              <template #extra>
+                <NButton size="small" type="primary" @click="openCreate">新增人员</NButton>
+              </template>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -361,6 +688,20 @@ const columns = [
         </NButton>
       </div>
     </div>
+
+    <PanelCard title="本次会话操作轨迹" class="trace-card">
+      <div v-if="!traces.length" class="trace-empty">
+        暂无写操作记录；人员新增、编辑、删除、状态流转与导出后在此留痕（仅本次会话，刷新复位）。
+      </div>
+      <ul v-else class="trace-list">
+        <li v-for="(t, i) in traces" :key="i">
+          <span class="trace-at">{{ t.at }}</span>
+          <span class="trace-action">{{ t.action }}</span>
+          <span v-if="t.note" class="trace-note">{{ t.note }}</span>
+          <span class="trace-op">{{ t.operator }}</span>
+        </li>
+      </ul>
+    </PanelCard>
 
     <!-- 详情抽屉 -->
     <NDrawer v-model:show="detail.show" :width="560" placement="right">
@@ -422,6 +763,44 @@ const columns = [
           <label>备注</label>
           <p>{{ detail.item.remark || '-' }}</p>
         </div>
+
+        <div class="d-block status-block">
+          <label>在岗状态流转</label>
+          <div class="status-line">
+            <NSelect
+              v-model:value="detailStatus"
+              size="small"
+              style="width: 160px"
+              :options="[
+                { label: '在岗', value: 'ON_POST' },
+                { label: '请假', value: 'LEAVE' },
+                { label: '离岗', value: 'OFF_POST' }
+              ]"
+            />
+            <NButton
+              size="small"
+              type="primary"
+              :disabled="detailStatus === detail.item.status"
+              @click="changeDetailStatus"
+            >
+              更新状态
+            </NButton>
+          </div>
+          <div class="status-hint">请假 / 离岗人员不应分配新的审计项目；状态变更将记录轨迹。</div>
+        </div>
+
+        <template #footer>
+          <div class="drawer-foot">
+            <NButton size="small" @click="openEdit(detail.item)">编辑</NButton>
+            <NPopconfirm @positive-click="removeStaff(detail.item)">
+              <template #trigger>
+                <NButton size="small" type="error">删除</NButton>
+              </template>
+              确认删除人员「{{ detail.item.name }}」？
+            </NPopconfirm>
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
 
@@ -484,6 +863,108 @@ const columns = [
         </template>
       </NDrawerContent>
     </NDrawer>
+
+    <!-- 批量导入 -->
+    <NModal v-model:show="imp.show" preset="card" title="批量导入审计人员（CSV / JSON）" style="width: 860px">
+      <div class="imp-wrap">
+        <div class="imp-bar">
+          <NButton size="small" @click="downloadTemplate">下载导入模板（表头 + 示例）</NButton>
+          <NButton size="small" type="primary" :loading="imp.parsing" @click="pickImportFile">
+            选择 CSV / JSON 文件
+          </NButton>
+          <span class="imp-file">{{ imp.fileName || '未选择文件' }}</span>
+        </div>
+        <div class="imp-hint">
+          支持 UTF-8 CSV（自动去除 BOM、支持双引号转义）与 JSON 对象数组（或 rows/data/list
+          字段）。必填列：姓名；重复证书编号或“姓名+部门”自动跳过；数据仅写入前端演示内存库，刷新复位，导入后可继续编辑、删除与查询。
+        </div>
+        <div class="imp-fields">
+          <div class="imp-sub">字段说明</div>
+          <div class="imp-scroll">
+            <table class="imp-table">
+              <thead>
+                <tr>
+                  <th>列名</th>
+                  <th>必填</th>
+                  <th>格式 / 说明</th>
+                  <th>示例</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="f in IMPORT_FIELDS" :key="f.label">
+                  <td>{{ f.label }}</td>
+                  <td>{{ f.required ? '是' : '否' }}</td>
+                  <td>{{ f.format }}</td>
+                  <td>{{ f.example }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div v-if="imp.total" class="imp-stats">
+          <NTag size="small" type="info" :bordered="false">解析 {{ imp.total }} 行</NTag>
+          <NTag size="small" type="success" :bordered="false">可导入 {{ imp.candidates.length }} 条</NTag>
+          <NTag size="small" type="warning" :bordered="false">跳过 {{ impSkipCount }} 条</NTag>
+          <NTag size="small" type="error" :bordered="false">错误 {{ impErrorCount }} 条</NTag>
+        </div>
+        <div v-if="imp.issues.length" class="imp-block">
+          <div class="imp-sub">校验问题（{{ imp.issues.length }}）</div>
+          <div class="imp-scroll">
+            <table class="imp-table">
+              <thead>
+                <tr>
+                  <th style="width: 70px">行号</th>
+                  <th style="width: 70px">类型</th>
+                  <th>原因</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="(it, idx) in imp.issues" :key="`iss-${idx}`">
+                  <td>{{ it.rowNo || '-' }}</td>
+                  <td>{{ it.kind === 'error' ? '错误' : '跳过' }}</td>
+                  <td>{{ it.message }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div v-if="imp.candidates.length" class="imp-block">
+          <div class="imp-sub">预览（前 8 条，共 {{ imp.candidates.length }} 条）</div>
+          <div class="imp-scroll">
+            <table class="imp-table">
+              <thead>
+                <tr>
+                  <th style="width: 70px">行号</th>
+                  <th>人员</th>
+                  <th>去重键</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="c in imp.candidates.slice(0, 8)" :key="c.key">
+                  <td>{{ c.rowNo }}</td>
+                  <td>{{ c.summary }}</td>
+                  <td class="mono">{{ c.key }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="imp.show = false">取消</NButton>
+          <NButton
+            size="small"
+            type="primary"
+            :loading="imp.importing"
+            :disabled="!imp.candidates.length"
+            @click="confirmImport"
+          >
+            确认导入 {{ imp.candidates.length }} 条
+          </NButton>
+        </div>
+      </template>
+    </NModal>
   </AuditPage>
 </template>
 
@@ -531,14 +1012,6 @@ const columns = [
   border-radius: var(--pv-radius);
   padding: 12px 16px 16px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -732,5 +1205,125 @@ const columns = [
   .d-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+.trace-card {
+  margin-top: 16px;
+}
+.trace-empty {
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.trace-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.trace-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+  padding: 6px 8px;
+  border-radius: var(--pv-radius-sm);
+  background: var(--pv-fill);
+}
+.trace-at {
+  color: var(--pv-muted);
+  font-variant-numeric: tabular-nums;
+}
+.trace-action {
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.trace-note {
+  color: var(--pv-text-2);
+}
+.trace-op {
+  margin-left: auto;
+  color: var(--pv-muted);
+}
+.drawer-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.status-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.status-hint {
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--pv-muted);
+}
+.imp-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.imp-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.imp-file {
+  font-size: 12px;
+  color: var(--pv-muted);
+  word-break: break-all;
+}
+.imp-hint {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--pv-text-2);
+  background: var(--pv-fill);
+  border-radius: var(--pv-radius-sm);
+  padding: 8px 10px;
+}
+.imp-sub {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pv-text);
+  margin-bottom: 6px;
+}
+.imp-stats {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.imp-scroll {
+  max-height: 220px;
+  overflow: auto;
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius-sm);
+}
+.imp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.imp-table th,
+.imp-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--pv-border-soft);
+  text-align: left;
+  vertical-align: top;
+  color: var(--pv-text-2);
+}
+.imp-table th {
+  position: sticky;
+  top: 0;
+  background: var(--pv-fill);
+  color: var(--pv-muted);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.imp-block {
+  display: flex;
+  flex-direction: column;
 }
 </style>

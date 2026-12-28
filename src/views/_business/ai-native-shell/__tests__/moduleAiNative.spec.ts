@@ -290,6 +290,11 @@ describe('ModuleAiNativeEntry 抽屉交互闭环', () => {
     const runBtn = wrapper.findAll('button').find(btn => btn.text().includes('执行：启停配置'))!;
     await runBtn.trigger('click');
     await flushPromises();
+    // L2 写操作先由前端确认参数（确认执行），再由 Action Gateway 生成确认单（审批）
+    expect(mocks.invokeAction).not.toHaveBeenCalled();
+    const confirmBtn = wrapper.findAll('button').find(btn => btn.text() === '确认执行')!;
+    await confirmBtn.trigger('click');
+    await flushPromises();
 
     expect(mocks.invokeAction).toHaveBeenCalledWith(
       expect.objectContaining({ action: 'dataquery.config.status', args: { id: '7', status: '1' } })

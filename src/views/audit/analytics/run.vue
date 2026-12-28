@@ -3,11 +3,28 @@
 // 内存追加记录）、结果抽屉（统计 + 命中明细，跳转疑点列表）、状态/模型筛选 + 分页。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NInputNumber,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import GapAToolbar from '../components/gap/GapAToolbar.vue';
+import GapAFormModal from '../components/gap/GapAFormModal.vue';
+import { useGapAForm } from '../components/gap/gapA-kit';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { analyticsCoreApi } from '../api/analytics-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { c08FilterDeleted, useC08Delete, useC08Traces } from '../demo/ext/depth-C08';
 import { RUN_MODE_MAP, RUN_MODE_OPTIONS, RUN_STATUS_MAP, RUN_STATUS_OPTIONS } from '../demo/ext/analytics-core';
 import type { AuditModel, ModelRun, RunMode, RunStatus } from '../demo/ext/analytics-core';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
@@ -68,7 +85,7 @@ async function load(): Promise<void> {
       }),
       analyticsCoreApi.model.list()
     ]);
-    rows.value = page.rows;
+    rows.value = c08FilterDeleted('analytics.run', page.rows || []);
     total.value = page.total;
     models.value = modelList;
     if (!rows.value.length && total.value > 0 && query.pageNum > 1) {
@@ -137,17 +154,77 @@ async function submit(): Promise<void> {
 // ---------------- 结果抽屉 ----------------
 
 const detail = reactive({ show: false, item: null as ModelRun | null });
+const { removingId, removeOne } = useC08Delete('analytics.run', load, {
+  entityLabel: '运行记录',
+  closeDetail: () => {
+    detail.show = false;
+  }
+});
+const { traces: detailTraces, refresh: refreshTraces } = useC08Traces('analytics.run');
+
+type HitRow = ModelRun['hits'][number] & { _rk: string };
+const hitRows = ref<HitRow[]>([]);
+const hitForm = reactive({ show: false, object: '', amount: 0, reason: '' });
+let hitSeq = 0;
+function nextHitKey(): string {
+  hitSeq += 1;
+  return `hit-${Date.now()}-${hitSeq}`;
+}
+
+function syncHitStats(): void {
+  if (detail.item) {
+    detail.item.hits = hitRows.value;
+    detail.item.hitCount = hitRows.value.length;
+  }
+}
+
+function openHitForm(): void {
+  hitForm.object = '';
+  hitForm.amount = 0;
+  hitForm.reason = '';
+  hitForm.show = true;
+}
+
+function addHit(): void {
+  if (!hitForm.object.trim()) {
+    toastError('请填写命中对象');
+    return;
+  }
+  if (!Number.isFinite(hitForm.amount) || hitForm.amount < 0) {
+    toastError('涉及金额需为不小于 0 的数字（万元）');
+    return;
+  }
+  if (!hitForm.reason.trim()) {
+    toastError('请填写命中原因');
+    return;
+  }
+  hitRows.value.push({
+    object: hitForm.object.trim(),
+    amount: hitForm.amount,
+    reason: hitForm.reason.trim(),
+    _rk: nextHitKey()
+  });
+  syncHitStats();
+  hitForm.show = false;
+  toastOk('命中明细已登记（演示内存态，刷新复位）');
+}
+
+function removeHit(index: number): void {
+  hitRows.value.splice(index, 1);
+  syncHitStats();
+  toastOk('命中明细已移除（演示内存态）');
+}
 
 async function openDetail(item: ModelRun): Promise<void> {
   try {
     detail.item = await analyticsCoreApi.run.detail(item.id);
+    hitRows.value = (detail.item.hits || []).map(hit => ({ ...hit, _rk: nextHitKey() }));
     detail.show = true;
+    refreshTraces(item.id);
   } catch (e) {
     toastError(e);
   }
 }
-
-type HitRow = ModelRun['hits'][number];
 
 function csvCell(v: string | number): string {
   const s = String(v);
@@ -158,13 +235,13 @@ function csvCell(v: string | number): string {
 function exportHits(): void {
   const run = detail.item;
   if (!run) return;
-  if (!run.hits.length) {
+  if (!hitRows.value.length) {
     toastError('本次运行暂无命中明细可导出');
     return;
   }
   const lines = [
     ['运行编号', '命中对象', '涉及金额(万元)', '命中原因'].map(csvCell).join(','),
-    ...run.hits.map(hit => [run.code, hit.object, hit.amount, hit.reason].map(csvCell).join(','))
+    ...hitRows.value.map(hit => [run.code, hit.object, hit.amount, hit.reason].map(csvCell).join(','))
   ];
   const blob = new Blob([`${String.fromCharCode(0xfeff)}${lines.join('\n')}`], {
     type: 'text/csv;charset=utf-8'
@@ -177,7 +254,7 @@ function exportHits(): void {
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
-  toastOk(`已导出 ${run.hits.length} 条命中明细`);
+  toastOk(`已导出 ${hitRows.value.length} 条命中明细`);
 }
 
 const columns = [
@@ -229,9 +306,21 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 90,
+    width: 150,
+    fixed: 'right' as const,
     render: (r: ModelRun) =>
-      h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '结果')
+      h('div', { class: 'ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '结果'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeOne(r.id, r.code) },
+          {
+            trigger: () =>
+              h(NButton, { text: true, type: 'error', size: 'tiny', loading: removingId.value === r.id }, () => '删除'),
+            default: () => `确认删除运行记录「${r.code}」？演示内存态，刷新复位。`
+          }
+        )
+      ])
   }
 ];
 
@@ -243,12 +332,74 @@ const hitColumns = [
     key: 'reason',
     minWidth: 180,
     render: (r: HitRow) => h('span', { class: 'ellipsis', title: r.reason }, r.reason)
+  },
+  {
+    title: '操作',
+    key: 'hitOps',
+    width: 70,
+    render: (_r: HitRow, index: number) =>
+      h(
+        NPopconfirm,
+        { onPositiveClick: () => removeHit(index) },
+        {
+          trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '移除'),
+          default: () => '确认移除该条命中明细？'
+        }
+      )
   }
 ];
+// 20261227 L2-A：模型运行记录编辑演示内存态收口（发起运行与命中登记沿用既有逻辑）
+const runModeOptions = [
+  { label: '手动运行', value: 'MANUAL' },
+  { label: '按项目', value: 'BY_PROJECT' },
+  { label: '按对象', value: 'BY_OBJECT' },
+  { label: '计划调度', value: 'SCHEDULED' }
+];
+const runStatusOptions = [
+  { label: '排队中', value: 'QUEUED' },
+  { label: '运行中', value: 'RUNNING' },
+  { label: '已完成', value: 'DONE' },
+  { label: '失败', value: 'FAILED' }
+];
+const {
+  selectedId: gapASelectedId,
+  show: gapAShow,
+  model: gapAModel,
+  fields: gapAFields,
+  rowOptions: gapAOptions,
+  openEdit: openGapAEdit,
+  submit: submitGapA
+} = useGapAForm<ModelRun>(rows, {
+  label: '模型运行记录',
+  idPrefix: 'DA-RUN',
+  fields: [
+    { key: 'modelName', label: '模型名称', required: true, span: true },
+    { key: 'runMode', label: '运行方式', type: 'select', options: runModeOptions },
+    { key: 'status', label: '状态', type: 'select', options: runStatusOptions },
+    { key: 'durationSec', label: '耗时(秒)', type: 'number', min: 0 },
+    { key: 'paramSummary', label: '参数摘要', type: 'textarea', span: true }
+  ],
+  optionLabel: row => `${row.code} ${row.modelName}`,
+  toForm: row => ({
+    modelName: row.modelName,
+    runMode: row.runMode,
+    status: row.status,
+    durationSec: row.durationSec,
+    paramSummary: row.paramSummary
+  }),
+  toPatch: values => ({
+    modelName: String(values.modelName ?? ''),
+    runMode: values.runMode as ModelRun['runMode'],
+    status: values.status as ModelRun['status'],
+    durationSec: Number(values.durationSec) || 0,
+    paramSummary: String(values.paramSummary ?? '')
+  })
+});
 </script>
 
 <template>
   <AuditPage title="模型运行与结果" desc="按模型、项目或对象发起审计模型运算，查看命中统计与命中明细，疑点转入复核台账">
+    <PageAiAdvice page-key="analytics/run" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -299,7 +450,9 @@ const hitColumns = [
           :row-key="(r: ModelRun) => r.id"
         >
           <template #empty>
-            <NEmpty description="暂无符合条件的运行记录" size="small" />
+            <NEmpty description="暂无符合条件的运行记录，可发起模型运行" size="small">
+              <NButton size="small" type="primary" @click="openRun">发起运行</NButton>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -384,32 +537,123 @@ const hitColumns = [
         </div>
 
         <div class="d-block">
-          <label>命中明细</label>
+          <div class="sub-head">
+            <label>命中明细（{{ hitRows.length }}）</label>
+            <NButton size="tiny" type="primary" ghost @click="openHitForm">手工登记命中</NButton>
+          </div>
           <NDataTable
             class="dt"
             :columns="hitColumns"
-            :data="detail.item.hits"
+            :data="hitRows"
             :bordered="false"
             size="small"
             :pagination="false"
-            :row-key="(r: HitRow) => `${r.object}-${r.reason}`"
+            :row-key="(r: HitRow) => r._rk"
           >
             <template #empty>
-              <NEmpty description="暂无命中明细" size="small" />
+              <NEmpty description="暂无命中明细，可手工登记或重新运行模型" size="small" />
             </template>
           </NDataTable>
+        </div>
+
+        <div class="d-block">
+          <div class="sub-head"><span>操作留痕</span></div>
+          <div v-if="!detailTraces.length" class="trace-empty">暂无本会话操作留痕</div>
+          <div v-for="t in detailTraces" :key="t.at + t.action" class="trace-row">
+            <span class="trace-time">{{ t.at }}</span>
+            <span class="trace-action">{{ t.action }}</span>
+            <span class="trace-note">{{ t.note }}</span>
+            <span class="trace-operator">{{ t.operator }}</span>
+          </div>
         </div>
 
         <div class="link-row">
           <NButton text type="primary" size="tiny" @click="router.push('/audit/analytics/doubt')">
             查看审计疑点列表
           </NButton>
-          <NButton text type="primary" size="tiny" :disabled="!detail.item.hits.length" @click="exportHits">
+          <NButton text type="primary" size="tiny" :disabled="!hitRows.length" @click="exportHits">
             导出命中明细 CSV
           </NButton>
         </div>
+        <template #footer>
+          <div class="drawer-foot">
+            <NPopconfirm @positive-click="detail.item && removeOne(detail.item.id, detail.item.code)">
+              <template #trigger>
+                <NButton size="small" type="error" ghost :disabled="!detail.item">删除记录</NButton>
+              </template>
+              确认删除该运行记录？演示内存态，刷新复位。
+            </NPopconfirm>
+            <NButton size="small" type="primary" @click="openRun">再次发起运行</NButton>
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
+
+    <!-- 手工登记命中明细 -->
+    <NDrawer v-model:show="hitForm.show" :width="440" placement="right">
+      <NDrawerContent title="手工登记命中明细" closable>
+        <div class="form-grid">
+          <div class="f-row span2">
+            <label>
+              命中对象
+              <i>*</i>
+            </label>
+            <NInput v-model:value="hitForm.object" size="small" placeholder="如：某供应商 / 某项目 / 某账户" />
+          </div>
+          <div class="f-row span2">
+            <label>
+              涉及金额（万元）
+              <i>*</i>
+            </label>
+            <NInputNumber
+              v-model:value="hitForm.amount"
+              size="small"
+              :min="0"
+              :show-button="false"
+              class="full-width"
+            />
+          </div>
+          <div class="f-row span2">
+            <label>
+              命中原因
+              <i>*</i>
+            </label>
+            <NInput
+              v-model:value="hitForm.reason"
+              type="textarea"
+              size="small"
+              :rows="3"
+              placeholder="说明命中规则与异常事实"
+            />
+          </div>
+        </div>
+        <template #footer>
+          <div class="m-foot">
+            <NButton size="small" @click="hitForm.show = false">取消</NButton>
+            <NButton size="small" type="primary" @click="addHit">保存明细</NButton>
+          </div>
+        </template>
+      </NDrawerContent>
+    </NDrawer>
+    <!-- 20261227 L2-A：运行记录编辑（演示内存态，刷新复位） -->
+    <GapAToolbar
+      label="模型运行记录"
+      :options="gapAOptions"
+      v-model:selected-id="gapASelectedId"
+      :show-create="false"
+      :show-delete="false"
+      edit-text="编辑运行记录"
+      @edit="openGapAEdit"
+    />
+    <GapAFormModal
+      v-model:show="gapAShow"
+      title="编辑模型运行记录"
+      :fields="gapAFields"
+      :model="gapAModel"
+      submit-text="保存修改"
+      @submit="submitGapA"
+    />
   </AuditPage>
 </template>
 
@@ -433,14 +677,6 @@ const hitColumns = [
   border-radius: var(--pv-radius);
   color: var(--pv-error);
   font-size: 12px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

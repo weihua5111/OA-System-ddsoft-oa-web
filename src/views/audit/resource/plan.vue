@@ -2,11 +2,14 @@
 // 20261225-chenweihua：FE-W08-02 资源排期与负荷。
 // 人员×月份负荷热力表（CSS 色阶：空闲 / 正常 / 紧张 / 超载）；超载冲突清单；外聘申请与考核列表（申请弹窗 + 审批 / 驳回 / 考核）。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NEmpty, NInput, NModal, NSpin, NTag } from 'naive-ui';
+import { NButton, NDataTable, NEmpty, NInput, NModal, NPopconfirm, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
+import AiAdvice from '../components/AiAdvice.vue';
 import { resCoreApi } from '../api/res-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { c12Advice, downloadCsv, fileStamp, pushTrace } from '../demo/ext/depth-C12';
+import type { DepthTrace } from '../demo/ext/depth-C12';
 import type { ExternalEval, ExternalHire, HeatLevel, HeatRow, ResourceConflict } from '../demo/ext/res-core';
 import { EXTERNAL_STATUS_MAP, HEAT_LEVEL_MAP } from '../demo/ext/res-core';
 
@@ -26,6 +29,10 @@ const err = ref('');
 const heatRows = ref<HeatRow[]>([]);
 const conflicts = ref<ResourceConflict[]>([]);
 const externals = ref<ExternalHire[]>([]);
+const traces = ref<DepthTrace[]>([]);
+function addTrace(action: string, note?: string): void {
+  pushTrace(traces.value, action, { note });
+}
 
 const levelMeta: Record<HeatLevel, { cls: string }> = {
   IDLE: { cls: 'lv-idle' },
@@ -112,6 +119,7 @@ async function submitAction(): Promise<void> {
     try {
       if (pass) await resCoreApi.plan.externalApprove(hire.id, actionModal.opinion);
       else await resCoreApi.plan.externalReject(hire.id, actionModal.opinion);
+      addTrace(pass ? '批准外聘申请' : '驳回外聘申请', `${hire.code} · ${hire.firm}`);
       toastOk(pass ? '已批准外聘申请' : '已驳回外聘申请');
       actionModal.show = false;
       await load();
@@ -122,7 +130,13 @@ async function submitAction(): Promise<void> {
     }
   } else if (actionModal.mode === 'eval') {
     const score = Number(actionModal.score);
-    if (actionModal.score === null || actionModal.score === undefined || Number.isNaN(score) || score < 0 || score > 100) {
+    if (
+      actionModal.score === null ||
+      actionModal.score === undefined ||
+      Number.isNaN(score) ||
+      score < 0 ||
+      score > 100
+    ) {
       toastError('考核评分必须为 0-100 的数字');
       return;
     }
@@ -138,6 +152,7 @@ async function submitAction(): Promise<void> {
         conclusion: actionModal.conclusion,
         evaluator: actionModal.evaluator || '审计部'
       });
+      addTrace('登记外聘考核', `${hire.code} · ${actionModal.score} 分`);
       toastOk('考核结果已登记');
       actionModal.show = false;
       await load();
@@ -154,11 +169,27 @@ async function submitAction(): Promise<void> {
 const createModal = reactive({
   show: false,
   saving: false,
+  id: '',
   form: { firm: '', role: '', startDate: '', endDate: '', days: 0, dailyFee: 0, remark: '' }
 });
 
 function openCreate(): void {
+  createModal.id = '';
   createModal.form = { firm: '', role: '', startDate: '', endDate: '', days: 0, dailyFee: 0, remark: '' };
+  createModal.show = true;
+}
+
+function openEdit(hire: ExternalHire): void {
+  createModal.id = hire.id;
+  createModal.form = {
+    firm: hire.firm,
+    role: hire.role,
+    startDate: hire.startDate,
+    endDate: hire.endDate,
+    days: hire.days,
+    dailyFee: hire.dailyFee,
+    remark: ''
+  };
   createModal.show = true;
 }
 
@@ -186,8 +217,15 @@ async function submitCreate(): Promise<void> {
   }
   createModal.saving = true;
   try {
-    await resCoreApi.plan.externalCreate(f);
-    toastOk('外聘申请已提交');
+    if (createModal.id) {
+      await resCoreApi.plan.externalUpdate(createModal.id, f);
+      addTrace('编辑外聘申请', f.firm.trim());
+      toastOk('外聘申请已更新');
+    } else {
+      await resCoreApi.plan.externalCreate(f);
+      addTrace('登记外聘申请', f.firm.trim());
+      toastOk('外聘申请已提交（前端演示内存态，刷新复位）');
+    }
     createModal.show = false;
     await load();
   } catch (e) {
@@ -195,6 +233,56 @@ async function submitCreate(): Promise<void> {
   } finally {
     createModal.saving = false;
   }
+}
+
+async function removeExternal(hire: ExternalHire): Promise<void> {
+  try {
+    await resCoreApi.plan.externalRemove(hire.id);
+    addTrace('删除外聘申请', `${hire.code} · ${hire.firm}`);
+    toastOk('外聘申请已删除');
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+function exportHeat(): void {
+  if (!heatRows.value.length) {
+    toastError('暂无负荷数据可导出');
+    return;
+  }
+  const months = heatRows.value[0]?.cells.map(c => c.month) || [];
+  downloadCsv(
+    `资源负荷热力-${fileStamp()}.csv`,
+    ['人员', '部门', ...months.map(m => `${m} 负荷%`)],
+    heatRows.value.map(r => [r.staffName, r.dept, ...months.map(m => r.cells.find(c => c.month === m)?.load ?? '')])
+  );
+  addTrace('导出负荷热力 CSV', `${heatRows.value.length} 人`);
+  toastOk(`已导出 ${heatRows.value.length} 人的负荷数据（CSV）`);
+}
+
+function exportExternals(): void {
+  if (!externals.value.length) {
+    toastError('暂无外聘申请可导出');
+    return;
+  }
+  downloadCsv(
+    `外聘申请-${fileStamp()}.csv`,
+    ['编号', '机构', '角色', '开始', '结束', '人天', '日费', '状态', '审批意见'],
+    externals.value.map(e => [
+      e.code,
+      e.firm,
+      e.role,
+      e.startDate,
+      e.endDate,
+      e.days,
+      e.dailyFee,
+      EXTERNAL_STATUS_MAP[e.status],
+      e.opinion
+    ])
+  );
+  addTrace('导出外聘申请 CSV', `${externals.value.length} 条`);
+  toastOk(`已导出 ${externals.value.length} 条外聘申请（CSV）`);
 }
 
 const heatColumns = computed(() => {
@@ -263,16 +351,27 @@ const extColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 170,
+    width: 260,
     render: (e: ExternalHire) => {
       const btns = [];
       if (e.status === 'PENDING') {
         btns.push(
           h(NButton, { text: true, type: 'success', size: 'tiny', onClick: () => openApprove(e, true) }, () => '批准'),
-          h(NButton, { text: true, type: 'error', size: 'tiny', onClick: () => openApprove(e, false) }, () => '驳回')
+          h(NButton, { text: true, type: 'error', size: 'tiny', onClick: () => openApprove(e, false) }, () => '驳回'),
+          h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(e) }, () => '编辑')
         );
       }
       btns.push(h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEval(e) }, () => '考核'));
+      btns.push(
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeExternal(e) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除外聘申请「${e.code} · ${e.firm}」？`
+          }
+        )
+      );
       return h('div', { class: 'ops' }, btns);
     }
   }
@@ -280,15 +379,28 @@ const extColumns = [
 </script>
 
 <template>
-  <AuditPage title="资源排期与负荷" desc="人员月度负荷热力、并行项目冲突识别，以及外聘机构申请审批与事后考核">
+  <AuditPage
+    title="资源排期与负荷"
+    desc="人员月度负荷热力、并行项目冲突识别，以及外聘机构申请审批与事后考核（演示写操作仅保存在当前页面内存，刷新复位）"
+  >
+    <AiAdvice :advice="c12Advice('resource/plan')" page-key="resource/plan" />
     <template #actions>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportHeat">导出负荷 CSV</NButton>
+      <NButton size="small" @click="exportExternals">导出外聘 CSV</NButton>
       <NButton size="small" type="primary" @click="openCreate">登记外聘申请</NButton>
     </template>
 
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
+    <div v-if="err" class="err">
+      加载失败：{{ err }}
+      <NButton size="tiny" type="primary" @click="load">重试</NButton>
+    </div>
 
-    <PanelCard title="人员 × 月份负荷热力表" extra="负荷 = 当月已排项目工时 / 可投入工时，超过 90% 标记超载">
+    <PanelCard title="人员 × 月份负荷热力表">
+      <template #extra>
+        <span class="card-extra">负荷 = 当月已排项目工时 / 可投入工时，超过 90% 标记超载</span>
+        <NButton size="tiny" class="ml8" @click="exportHeat">导出 CSV</NButton>
+      </template>
       <template #default>
         <div class="legend">
           <span class="legend-item">
@@ -345,7 +457,10 @@ const extColumns = [
         </template>
       </PanelCard>
 
-      <PanelCard title="外聘申请与考核" extra="审批留痕，结项后回填考核评分">
+      <PanelCard title="外聘申请与考核">
+        <template #extra>
+          <NButton size="tiny" @click="exportExternals">导出 CSV</NButton>
+        </template>
         <template #default>
           <div class="ext-scroll">
             <NDataTable
@@ -365,6 +480,20 @@ const extColumns = [
         </template>
       </PanelCard>
     </div>
+
+    <PanelCard title="本次会话操作轨迹" class="trace-card">
+      <div v-if="!traces.length" class="trace-empty">
+        暂无写操作记录；外聘申请的登记、编辑、删除、审批、考核与导出后在此留痕（仅本次会话）。
+      </div>
+      <ul v-else class="trace-list">
+        <li v-for="(t, i) in traces" :key="i">
+          <span class="trace-at">{{ t.at }}</span>
+          <span class="trace-action">{{ t.action }}</span>
+          <span v-if="t.note" class="trace-note">{{ t.note }}</span>
+          <span class="trace-op">{{ t.operator }}</span>
+        </li>
+      </ul>
+    </PanelCard>
 
     <!-- 审批 / 驳回 / 考核弹窗 -->
     <NModal v-model:show="actionModal.show" preset="card" :style="{ width: '560px' }">
@@ -430,9 +559,9 @@ const extColumns = [
       </template>
     </NModal>
 
-    <!-- 登记外聘申请 -->
+    <!-- 登记 / 编辑外聘申请 -->
     <NModal v-model:show="createModal.show" preset="card" :style="{ width: '600px' }">
-      <template #header>登记外聘申请</template>
+      <template #header>{{ createModal.id ? '编辑外聘申请' : '登记外聘申请' }}</template>
       <div class="modal-body form-grid">
         <div class="f-row span2">
           <label>
@@ -480,8 +609,10 @@ const extColumns = [
       </div>
       <template #footer>
         <div class="m-foot">
-          <NButton size="small" @click="createModal.show = false">取消</NButton>
-          <NButton size="small" type="primary" :loading="createModal.saving" @click="submitCreate">提交申请</NButton>
+          <NButton size="small" :disabled="createModal.saving" @click="createModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="createModal.saving" @click="submitCreate">
+            {{ createModal.id ? '保存修改' : '提交申请' }}
+          </NButton>
         </div>
       </template>
     </NModal>
@@ -507,15 +638,6 @@ const extColumns = [
   width: 12px;
   height: 12px;
   border-radius: var(--pv-radius-sm);
-}
-.dt.heat-dt :deep(.n-data-table-th) {
-  padding: 6px 4px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  text-align: center;
-  white-space: nowrap;
-  background: var(--pv-fill);
 }
 .dt.heat-dt :deep(.n-data-table-td) {
   padding: 4px;
@@ -593,14 +715,6 @@ const extColumns = [
 .dt :deep(.sub-text) {
   font-size: 11px;
   color: var(--pv-muted);
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -684,6 +798,59 @@ const extColumns = [
 }
 .eval-row:last-child {
   border-bottom: 0;
+}
+.err {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.card-extra {
+  font-size: 12px;
+  color: var(--pv-muted);
+  margin-right: 8px;
+}
+.ml8 {
+  margin-left: 8px;
+}
+.trace-card {
+  margin-top: 16px;
+}
+.trace-empty {
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.trace-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.trace-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  padding: 6px 8px;
+  border-radius: var(--pv-radius-sm);
+  background: var(--pv-fill);
+}
+.trace-at {
+  color: var(--pv-muted);
+  font-variant-numeric: tabular-nums;
+}
+.trace-action {
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.trace-note {
+  color: var(--pv-text-2);
+}
+.trace-op {
+  margin-left: auto;
+  color: var(--pv-muted);
 }
 @media (max-width: 1280px) {
   .cols {

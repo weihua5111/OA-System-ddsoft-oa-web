@@ -1,16 +1,19 @@
 <script setup lang="ts">
 // 20261225-chenweihua：FE-W28-10 数据质量监控。
 // DQ 规则列表与执行结果；质量评分 SVG 环形仪表；问题清单；问题一键生成预警工单（内存生成并跳转）。
-import { computed, defineOptions, h, onMounted, ref } from 'vue';
+import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NButton, NDataTable, NEmpty, NPopconfirm, NSpin, NTag } from 'naive-ui';
+import { NButton, NDataTable, NEmpty, NInput, NInputNumber, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import AuditPage from '../components/AuditPage.vue';
 import { warnOpsApi } from '../api/warn-ops-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import type { WarnDqIssue, WarnDqResult, WarnDqRule } from '../demo/ext/warn-ops';
+import { type C08Trace, c08AppendTrace, c08Traces, useC08Selection } from '../demo/ext/depth-C08';
+import type { WarnDqIssue, WarnDqResult, WarnDqRule, WarnEventLevel } from '../demo/ext/warn-ops';
 
 defineOptions({ name: 'AuditWarnDq' });
 
+const STORE = 'warn.dq';
 const router = useRouter();
 
 const RESULT_MAP: Record<WarnDqResult, string> = { PASS: '通过', FAIL: '失败', WARN: '告警' };
@@ -34,8 +37,162 @@ const err = ref('');
 const rules = ref<WarnDqRule[]>([]);
 const selectedId = ref<string | null>(null);
 const ticketLoadingId = ref('');
-
 const selected = computed(() => rules.value.find(r => r.id === selectedId.value) || null);
+const removingId = ref('');
+const batchRemoving = ref(false);
+const { checkedKeys, onChecked, clear: clearChecked } = useC08Selection<WarnDqRule>();
+const detailTraces = ref<C08Trace[]>([]);
+
+const ruleModal = reactive({
+  show: false,
+  saving: false,
+  mode: 'create' as 'create' | 'edit',
+  id: '',
+  form: { code: '', name: '', dataset: '', dimension: '完整性', threshold: 90, result: 'WARN' as WarnDqResult }
+});
+const issueModal = reactive({
+  show: false,
+  saving: false,
+  ruleId: '',
+  form: { desc: '', level: 'MEDIUM' as WarnEventLevel, refCode: '' }
+});
+
+const DIMENSION_OPTIONS = ['完整性', '准确性', '一致性', '及时性', '唯一性', '有效性'].map(v => ({
+  label: v,
+  value: v
+}));
+const RESULT_OPTIONS = Object.entries(RESULT_MAP).map(([value, label]) => ({ label, value }));
+const LEVEL_OPTIONS = Object.entries(LEVEL_MAP).map(([value, label]) => ({ label, value }));
+
+function refreshTraces(): void {
+  detailTraces.value = selectedId.value ? c08Traces(STORE, selectedId.value) : [];
+}
+
+function openRuleCreate(): void {
+  ruleModal.mode = 'create';
+  ruleModal.id = '';
+  ruleModal.form = { code: '', name: '', dataset: '', dimension: '完整性', threshold: 90, result: 'WARN' };
+  ruleModal.show = true;
+}
+
+function openRuleEdit(r: WarnDqRule): void {
+  ruleModal.mode = 'edit';
+  ruleModal.id = r.id;
+  ruleModal.form = {
+    code: r.code,
+    name: r.name,
+    dataset: r.dataset,
+    dimension: r.dimension,
+    threshold: r.threshold,
+    result: r.result
+  };
+  ruleModal.show = true;
+}
+
+async function submitRule(): Promise<void> {
+  const f = ruleModal.form;
+  if (!f.name.trim() || !f.dataset.trim()) {
+    toastError('规则名称与监控数据集为必填项');
+    return;
+  }
+  ruleModal.saving = true;
+  try {
+    if (ruleModal.mode === 'create') {
+      const id = await warnOpsApi.dq.create({ ...f });
+      c08AppendTrace(STORE, id, { action: '新增 DQ 规则', note: f.name.trim() });
+      toastOk('DQ 规则已创建（演示内存态）');
+      selectedId.value = id;
+    } else {
+      await warnOpsApi.dq.update(ruleModal.id, { ...f });
+      c08AppendTrace(STORE, ruleModal.id, { action: '编辑 DQ 规则', note: f.name.trim() });
+      toastOk('DQ 规则已保存');
+    }
+    ruleModal.show = false;
+    await load();
+    refreshTraces();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    ruleModal.saving = false;
+  }
+}
+
+async function removeRule(r: WarnDqRule): Promise<void> {
+  removingId.value = r.id;
+  try {
+    await warnOpsApi.dq.remove(r.id);
+    toastOk(`规则「${r.name}」已删除（演示内存态）`);
+    if (selectedId.value === r.id) selectedId.value = null;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    removingId.value = '';
+  }
+}
+
+async function batchRemoveRules(): Promise<void> {
+  const ids = [...checkedKeys.value];
+  if (!ids.length) {
+    toastError('请先勾选要删除的 DQ 规则');
+    return;
+  }
+  batchRemoving.value = true;
+  try {
+    const results = await Promise.allSettled(ids.map(id => warnOpsApi.dq.remove(id)));
+    const ok = results.filter(r => r.status === 'fulfilled').length;
+    const failed = results.length - ok;
+    if (selectedId.value && ids.includes(selectedId.value)) selectedId.value = null;
+    toastOk(
+      failed ? `已删除 ${ok} 条规则，${failed} 条失败（演示内存态）` : `已批量删除 ${ok} 条 DQ 规则（演示内存态）`
+    );
+    clearChecked();
+    await load();
+    refreshTraces();
+  } finally {
+    batchRemoving.value = false;
+  }
+}
+
+function openIssueCreate(): void {
+  if (!selected.value) return;
+  issueModal.ruleId = selected.value.id;
+  issueModal.form = { desc: '', level: 'MEDIUM', refCode: '' };
+  issueModal.show = true;
+}
+
+async function submitIssue(): Promise<void> {
+  if (!issueModal.form.desc.trim()) {
+    toastError('请填写问题描述');
+    return;
+  }
+  issueModal.saving = true;
+  try {
+    await warnOpsApi.dq.issueAdd(issueModal.ruleId, { ...issueModal.form });
+    c08AppendTrace(STORE, issueModal.ruleId, { action: '登记质量问题', note: issueModal.form.desc.trim() });
+    toastOk('质量问题已登记');
+    issueModal.show = false;
+    await load();
+    refreshTraces();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    issueModal.saving = false;
+  }
+}
+
+async function removeIssue(issue: WarnDqIssue): Promise<void> {
+  if (!selected.value) return;
+  try {
+    await warnOpsApi.dq.issueRemove(selected.value.id, issue.id);
+    c08AppendTrace(STORE, selected.value.id, { action: '删除质量问题', note: issue.desc });
+    toastOk('问题记录已删除');
+    await load();
+    refreshTraces();
+  } catch (e) {
+    toastError(e);
+  }
+}
 
 const stats = computed(() => {
   const list = rules.value;
@@ -74,6 +231,7 @@ onMounted(load);
 
 async function pickRule(r: WarnDqRule): Promise<void> {
   selectedId.value = r.id;
+  refreshTraces();
 }
 
 async function createTicket(issue: WarnDqIssue): Promise<void> {
@@ -81,7 +239,9 @@ async function createTicket(issue: WarnDqIssue): Promise<void> {
   ticketLoadingId.value = issue.id;
   try {
     const ticket = await warnOpsApi.dq.generateTicket(selected.value.id, issue.id);
+    c08AppendTrace(STORE, selected.value.id, { action: '问题转工单', note: `${issue.refCode} → ${ticket.code}` });
     toastOk(`已生成整改工单 ${ticket.code}，可在工单台账跟踪处置`);
+    refreshTraces();
     router.push('/audit/warn/ticket');
   } catch (e) {
     toastError(e);
@@ -134,6 +294,7 @@ function exportIssues(): void {
 }
 
 const ruleColumns = [
+  { type: 'selection' as const, width: 44 },
   { title: '规则编号', key: 'code', width: 128, render: (r: WarnDqRule) => h('span', { class: 'mono' }, r.code) },
   {
     title: '规则名称',
@@ -159,6 +320,25 @@ const ruleColumns = [
     key: 'issueCount',
     width: 90,
     render: (r: WarnDqRule) => h('span', { class: 'num' }, String(r.issueCount))
+  },
+  {
+    title: '操作',
+    key: 'ops',
+    width: 130,
+    fixed: 'right' as const,
+    render: (r: WarnDqRule) =>
+      h('div', { class: 'ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openRuleEdit(r) }, () => '编辑'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeRule(r) },
+          {
+            trigger: () =>
+              h(NButton, { text: true, type: 'error', size: 'tiny', loading: removingId.value === r.id }, () => '删除'),
+            default: () => `确认删除 DQ 规则「${r.name}」及其问题清单？`
+          }
+        )
+      ])
   }
 ];
 
@@ -169,8 +349,10 @@ function ruleRowClass(r: WarnDqRule): string {
 
 <template>
   <AuditPage title="数据质量监控" desc="预警指标与业务主数据质量规则执行结果、评分仪表与问题整改工单联动">
+    <PageAiAdvice page-key="warn/dq" />
     <template #actions>
       <NButton size="small" ghost type="primary" @click="exportIssues">导出问题 CSV</NButton>
+      <NButton size="small" type="primary" @click="openRuleCreate">新增规则</NButton>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
@@ -201,6 +383,15 @@ function ruleRowClass(r: WarnDqRule): string {
 
     <div class="layout">
       <div class="card">
+        <div v-if="checkedKeys.length" class="batch-bar">
+          <span>已勾选 {{ checkedKeys.length }} 条 DQ 规则</span>
+          <NPopconfirm @positive-click="batchRemoveRules">
+            <template #trigger>
+              <NButton size="tiny" type="error" ghost :loading="batchRemoving">批量删除</NButton>
+            </template>
+            确认删除勾选规则及其问题清单？删除后当前会话不可恢复（刷新复位）。
+          </NPopconfirm>
+        </div>
         <NSpin :show="loading">
           <NDataTable
             class="dt"
@@ -211,9 +402,13 @@ function ruleRowClass(r: WarnDqRule): string {
             :pagination="false"
             :row-key="(r: WarnDqRule) => r.id"
             :row-class-name="ruleRowClass"
+            :checked-row-keys="checkedKeys"
+            @update:checked-row-keys="onChecked"
           >
             <template #empty>
-              <NEmpty description="暂无数据质量规则" size="small" />
+              <NEmpty description="暂无数据质量规则，可新增监控规则" size="small">
+                <NButton size="small" type="primary" @click="openRuleCreate">新增规则</NButton>
+              </NEmpty>
             </template>
           </NDataTable>
         </NSpin>
@@ -223,9 +418,18 @@ function ruleRowClass(r: WarnDqRule): string {
         <div v-if="selected" class="card">
           <div class="panel-head">
             <span class="panel-title">{{ selected.name }}</span>
-            <NTag size="small" :bordered="false" :type="resultTagType(selected.result)">
-              {{ RESULT_MAP[selected.result] }}
-            </NTag>
+            <span class="head-ops">
+              <NTag size="small" :bordered="false" :type="resultTagType(selected.result)">
+                {{ RESULT_MAP[selected.result] }}
+              </NTag>
+              <NButton size="tiny" type="primary" ghost @click="openRuleEdit(selected)">编辑规则</NButton>
+              <NPopconfirm @positive-click="removeRule(selected)">
+                <template #trigger>
+                  <NButton size="tiny" type="error" ghost :loading="removingId === selected.id">删除</NButton>
+                </template>
+                确认删除该 DQ 规则及其问题清单？
+              </NPopconfirm>
+            </span>
           </div>
 
           <div class="gauge-row">
@@ -263,7 +467,10 @@ function ruleRowClass(r: WarnDqRule): string {
           </div>
 
           <div class="block">
-            <label>问题清单（{{ selected.issues.length }}）</label>
+            <div class="sub-head">
+              <label>问题清单（{{ selected.issues.length }}）</label>
+              <NButton size="tiny" type="primary" ghost @click="openIssueCreate">登记问题</NButton>
+            </div>
             <div v-if="selected.issues.length" class="issue-list">
               <div v-for="issue in selected.issues" :key="issue.id" class="issue-row">
                 <div class="issue-main">
@@ -275,20 +482,143 @@ function ruleRowClass(r: WarnDqRule): string {
                   </div>
                   <p class="issue-desc">{{ issue.desc }}</p>
                 </div>
-                <NPopconfirm @positive-click="createTicket(issue)">
-                  <template #trigger>
-                    <NButton size="small" type="primary" :loading="ticketLoadingId === issue.id">生成工单</NButton>
-                  </template>
-                  确认将该数据质量问题生成预警整改工单？生成后可在工单台账跟踪。
-                </NPopconfirm>
+                <span class="issue-ops">
+                  <NPopconfirm @positive-click="createTicket(issue)">
+                    <template #trigger>
+                      <NButton size="small" type="primary" :loading="ticketLoadingId === issue.id">生成工单</NButton>
+                    </template>
+                    确认将该数据质量问题生成预警整改工单？生成后可在工单台账跟踪。
+                  </NPopconfirm>
+                  <NPopconfirm @positive-click="removeIssue(issue)">
+                    <template #trigger>
+                      <NButton size="small" type="error" ghost>删除</NButton>
+                    </template>
+                    确认删除该问题记录？
+                  </NPopconfirm>
+                </span>
               </div>
             </div>
-            <NEmpty v-else description="未发现质量问题" size="small" />
+            <NEmpty v-else description="未发现质量问题，可手动登记" size="small">
+              <NButton size="tiny" type="primary" @click="openIssueCreate">登记问题</NButton>
+            </NEmpty>
+          </div>
+
+          <div class="block">
+            <label>操作留痕（演示内存态）</label>
+            <div v-for="(t, i) in detailTraces" :key="i" class="trace-row">
+              <span class="trace-time">{{ t.at }}</span>
+              <NTag size="tiny" :bordered="false" type="success">{{ t.action }}</NTag>
+              <span class="trace-by">{{ t.operator }}</span>
+              <span v-if="t.note" class="trace-note">{{ t.note }}</span>
+            </div>
+            <NEmpty v-if="!detailTraces.length" description="本次会话暂无写操作留痕" size="small" />
           </div>
         </div>
-        <div v-else><NEmpty description="暂无规则详情" size="small" /></div>
+        <div v-else>
+          <NEmpty description="暂无规则详情，请选择或新增规则" size="small">
+            <NButton size="small" type="primary" @click="openRuleCreate">新增规则</NButton>
+          </NEmpty>
+        </div>
       </div>
     </div>
+
+    <!-- 新增 / 编辑 DQ 规则 -->
+    <NModal
+      v-model:show="ruleModal.show"
+      preset="card"
+      class="rule-modal"
+      :title="ruleModal.mode === 'create' ? '新增数据质量规则' : '编辑数据质量规则'"
+    >
+      <div class="form-grid">
+        <div class="f-row">
+          <label>规则编号</label>
+          <NInput v-model:value="ruleModal.form.code" size="small" maxlength="40" placeholder="留空自动生成" />
+        </div>
+        <div class="f-row">
+          <label>质量维度</label>
+          <NSelect v-model:value="ruleModal.form.dimension" size="small" :options="DIMENSION_OPTIONS" />
+        </div>
+        <div class="f-row span2">
+          <label>
+            规则名称
+            <i>*</i>
+          </label>
+          <NInput
+            v-model:value="ruleModal.form.name"
+            size="small"
+            maxlength="60"
+            placeholder="如：客户主数据证件号完整性"
+          />
+        </div>
+        <div class="f-row span2">
+          <label>
+            监控数据集
+            <i>*</i>
+          </label>
+          <NInput
+            v-model:value="ruleModal.form.dataset"
+            size="small"
+            maxlength="80"
+            placeholder="如：mdm_customer / 客户主数据"
+          />
+        </div>
+        <div class="f-row">
+          <label>合格阈值</label>
+          <NInputNumber
+            v-model:value="ruleModal.form.threshold"
+            size="small"
+            :min="0"
+            :max="100"
+            :show-button="false"
+            class="full"
+          />
+        </div>
+        <div class="f-row">
+          <label>初始结果</label>
+          <NSelect v-model:value="ruleModal.form.result" size="small" :options="RESULT_OPTIONS" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="ruleModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="ruleModal.saving" @click="submitRule">保存</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <!-- 登记质量问题 -->
+    <NModal v-model:show="issueModal.show" preset="card" class="issue-modal" title="登记质量问题">
+      <div class="form-grid">
+        <div class="f-row">
+          <label>级别</label>
+          <NSelect v-model:value="issueModal.form.level" size="small" :options="LEVEL_OPTIONS" />
+        </div>
+        <div class="f-row">
+          <label>关联对象</label>
+          <NInput v-model:value="issueModal.form.refCode" size="small" maxlength="40" placeholder="留空自动生成" />
+        </div>
+        <div class="f-row span2">
+          <label>
+            问题描述
+            <i>*</i>
+          </label>
+          <NInput
+            v-model:value="issueModal.form.desc"
+            type="textarea"
+            size="small"
+            :rows="3"
+            maxlength="300"
+            placeholder="描述缺失/不一致/延迟等具体问题"
+          />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="issueModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="issueModal.saving" @click="submitIssue">登记</NButton>
+        </div>
+      </template>
+    </NModal>
   </AuditPage>
 </template>
 
@@ -356,14 +686,7 @@ function ruleRowClass(r: WarnDqRule): string {
   font-weight: 600;
   color: var(--pv-text);
 }
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
-}
+/* 20261227-chenweihua：--pv-fill 为半透明色，叠加到不透明卡片底色上，避免固定列横向滚动透出下层内容 */
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
   font-size: 12px;
@@ -510,5 +833,86 @@ function ruleRowClass(r: WarnDqRule): string {
   .layout {
     grid-template-columns: 1fr;
   }
+}
+.ops {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.head-ops {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.sub-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.sub-head label {
+  margin: 0;
+}
+.issue-ops {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.trace-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px dashed var(--pv-border-soft);
+  font-size: 12px;
+}
+.trace-time {
+  color: var(--pv-muted);
+  font-variant-numeric: tabular-nums;
+}
+.trace-by {
+  color: var(--pv-text-2);
+}
+.trace-note {
+  flex-basis: 100%;
+  color: var(--pv-text);
+}
+.rule-modal,
+.issue-modal {
+  width: 620px;
+  max-width: calc(100vw - 32px);
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 16px;
+}
+.f-row {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+}
+.f-row.span2 {
+  grid-column: 1 / -1;
+}
+.f-row label {
+  color: var(--pv-text-2);
+}
+.f-row label i {
+  color: var(--pv-error);
+  font-style: normal;
+}
+.full {
+  width: 100%;
+}
+.m-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
 }
 </style>

@@ -1,0 +1,1438 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`12 类页面原型骨架全部可由布局 DSL 生成 > #1 login（登录/注册页）：可编译、无越界/重叠、v2 strict 校验通过、结构快照稳定 > 1-login 1`] = `
+{
+  "children": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "type": "text",
+            },
+            {
+              "type": "text",
+            },
+            {
+              "type": "image",
+            },
+          ],
+          "mode": "vertical",
+          "type": "frame",
+        },
+        {
+          "children": [
+            {
+              "type": "input",
+            },
+            {
+              "type": "input",
+            },
+            {
+              "children": [
+                {
+                  "type": "input",
+                },
+                {
+                  "type": "image",
+                },
+              ],
+              "mode": "horizontal",
+              "type": "frame",
+            },
+            {
+              "type": "checkbox",
+            },
+            {
+              "type": "button",
+            },
+            {
+              "children": [
+                {
+                  "type": "text",
+                },
+                {
+                  "type": "text",
+                },
+              ],
+              "mode": "horizontal",
+              "type": "frame",
+            },
+          ],
+          "mode": "vertical",
+          "type": "card",
+        },
+      ],
+      "mode": "horizontal",
+      "type": "frame",
+    },
+  ],
+  "mode": "vertical",
+  "type": "frame",
+}
+`;
+
+exports[`12 类页面原型骨架全部可由布局 DSL 生成 > #2 workbench（门户首页/工作台）：可编译、无越界/重叠、v2 strict 校验通过、结构快照稳定 > 2-workbench 1`] = `
+{
+  "children": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "type": "text",
+            },
+            {
+              "type": "text",
+            },
+          ],
+          "mode": "vertical",
+          "type": "frame",
+        },
+        {
+          "type": "avatar",
+        },
+        {
+          "type": "text",
+        },
+      ],
+      "mode": "horizontal",
+      "type": "frame",
+    },
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "type": "text",
+            },
+            {
+              "type": "text",
+            },
+          ],
+          "mode": "vertical",
+          "type": "card",
+        },
+        {
+          "children": [
+            {
+              "type": "text",
+            },
+            {
+              "type": "text",
+            },
+          ],
+          "mode": "vertical",
+          "type": "card",
+        },
+        {
+          "children": [
+            {
+              "type": "text",
+            },
+            {
+              "type": "text",
+            },
+          ],
+          "mode": "vertical",
+          "type": "card",
+        },
+        {
+          "children": [
+            {
+              "type": "text",
+            },
+            {
+              "type": "text",
+            },
+          ],
+          "mode": "vertical",
+          "type": "card",
+        },
+      ],
+      "mode": "horizontal",
+      "type": "frame",
+    },
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "type": "table",
+                },
+              ],
+              "mode": "vertical",
+              "type": "card",
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "type": "button",
+                    },
+                    {
+                      "type": "button",
+                    },
+                    {
+                      "type": "button",
+                    },
+                    {
+                      "type": "button",
+                    },
+                  ],
+                  "mode": "wrap",
+                  "type": "frame",
+                },
+              ],
+              "mode": "vertical",
+              "type": "card",
+            },
+          ],
+          "mode": "vertical",
+          "type": "frame",
+        },
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "type": "timeline",
+                },
+              ],
+              "mode": "vertical",
+              "type": "card",
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "type": "text",
+                    },
+                    {
+                      "type": "text",
+                    },
+                    {
+                      "type": "text",
+                    },
+                  ],
+                  "mode": "vertical",
+                  "type": "frame",
+                },
+              ],
+              "mode": "vertical",
+              "type": "card",
+            },
+          ],
+          "mode": "vertical",
+          "type": "frame",
+        },
+      ],
+      "mode": "horizontal",
+      "type": "frame",
+    },
+  ],
+  "mode": "vertical",
+  "type": "frame",
+}
+`;
+
+exports[`12 类页面原型骨架全部可由布局 DSL 生成 > #3 dashboard（数据仪表盘）：可编译、无越界/重叠、v2 strict 校验通过、结构快照稳定 > 3-dashboard 1`] = `
+{
+  "children": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "type": "text",
+            },
+            {
+              "type": "text",
+            },
+          ],
+          "mode": "vertical",
+          "type": "frame",
+        },
+        {
+          "type": "avatar",
+        },
+        {
+          "type": "text",
+        },
+      ],
+      "mode": "horizontal",
+      "type": "frame",
+    },
+    {
+      "children": [
+        {
+          "type": "select",
+        },
+        {
+          "type": "input",
+        },
+        {
+          "type": "button",
+        },
+        {
+          "type": "button",
+        },
+      ],
+      "mode": "horizontal",
+      "type": "frame",
+    },
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "type": "text",
+            },
+            {
+              "type": "text",
+            },
+          ],
+          "mode": "vertical",
+          "type": "card",
+        },
+        {
+          "children": [
+            {
+              "type": "text",
+            },
+            {
+              "type": "text",
+            },
+          ],
+          "mode": "vertical",
+          "type": "card",
+        },
+        {
+          "children": [
+            {
+              "type": "text",
+            },
+            {
+              "type": "text",
+            },
+          ],
+          "mode": "vertical",
+          "type": "card",
+        },
+        {
+          "children": [
+            {
+              "type": "text",
+            },
+            {
+              "type": "text",
+            },
+          ],
+          "mode": "vertical",
+          "type": "card",
+        },
+      ],
+      "mode": "horizontal",
+      "type": "frame",
+    },
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "type": "chart",
+            },
+          ],
+          "mode": "vertical",
+          "type": "card",
+        },
+        {
+          "children": [
+            {
+              "type": "chart",
+            },
+          ],
+          "mode": "vertical",
+          "type": "card",
+        },
+      ],
+      "mode": "wrap",
+      "type": "frame",
+    },
+    {
+      "children": [
+        {
+          "type": "table",
+        },
+      ],
+      "mode": "vertical",
+      "type": "card",
+    },
+  ],
+  "mode": "vertical",
+  "type": "frame",
+}
+`;
+
+exports[`12 类页面原型骨架全部可由布局 DSL 生成 > #4 crud-list（列表管理页（CRUD））：可编译、无越界/重叠、v2 strict 校验通过、结构快照稳定 > 4-crud-list 1`] = `
+{
+  "children": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "type": "text",
+            },
+          ],
+          "mode": "vertical",
+          "type": "frame",
+        },
+        {
+          "type": "button",
+        },
+        {
+          "type": "avatar",
+        },
+        {
+          "type": "text",
+        },
+      ],
+      "mode": "horizontal",
+      "type": "frame",
+    },
+    {
+      "children": [
+        {
+          "type": "input",
+        },
+        {
+          "type": "select",
+        },
+        {
+          "type": "date",
+        },
+        {
+          "type": "button",
+        },
+        {
+          "type": "button",
+        },
+      ],
+      "mode": "horizontal",
+      "type": "frame",
+    },
+    {
+      "children": [
+        {
+          "type": "button",
+        },
+        {
+          "type": "button",
+        },
+        {
+          "type": "text",
+        },
+      ],
+      "mode": "horizontal",
+      "type": "frame",
+    },
+    {
+      "children": [
+        {
+          "type": "table",
+        },
+        {
+          "children": [
+            {
+              "type": "text",
+            },
+            {
+              "type": "button",
+            },
+            {
+              "type": "text",
+            },
+            {
+              "type": "button",
+            },
+          ],
+          "mode": "horizontal",
+          "type": "frame",
+        },
+      ],
+      "mode": "vertical",
+      "type": "card",
+    },
+  ],
+  "mode": "vertical",
+  "type": "frame",
+}
+`;
+
+exports[`12 类页面原型骨架全部可由布局 DSL 生成 > #5 tree-table（树表/层级管理）：可编译、无越界/重叠、v2 strict 校验通过、结构快照稳定 > 5-tree-table 1`] = `
+{
+  "children": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "type": "text",
+            },
+          ],
+          "mode": "vertical",
+          "type": "frame",
+        },
+        {
+          "type": "button",
+        },
+        {
+          "type": "avatar",
+        },
+        {
+          "type": "text",
+        },
+      ],
+      "mode": "horizontal",
+      "type": "frame",
+    },
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "type": "input",
+                },
+                {
+                  "type": "tree",
+                },
+              ],
+              "mode": "vertical",
+              "type": "frame",
+            },
+          ],
+          "mode": "vertical",
+          "type": "card",
+        },
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "type": "input",
+                },
+                {
+                  "type": "button",
+                },
+                {
+                  "type": "button",
+                },
+              ],
+              "mode": "horizontal",
+              "type": "frame",
+            },
+            {
+              "children": [
+                {
+                  "type": "table",
+                },
+              ],
+              "mode": "vertical",
+              "type": "card",
+            },
+          ],
+          "mode": "vertical",
+          "type": "frame",
+        },
+      ],
+      "mode": "horizontal",
+      "type": "frame",
+    },
+  ],
+  "mode": "vertical",
+  "type": "frame",
+}
+`;
+
+exports[`12 类页面原型骨架全部可由布局 DSL 生成 > #6 detail（详情页）：可编译、无越界/重叠、v2 strict 校验通过、结构快照稳定 > 6-detail 1`] = `
+{
+  "children": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "type": "text",
+            },
+          ],
+          "mode": "vertical",
+          "type": "frame",
+        },
+        {
+          "type": "button",
+        },
+        {
+          "type": "button",
+        },
+        {
+          "type": "avatar",
+        },
+        {
+          "type": "text",
+        },
+      ],
+      "mode": "horizontal",
+      "type": "frame",
+    },
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "type": "text",
+                },
+                {
+                  "type": "text",
+                },
+                {
+                  "type": "text",
+                },
+                {
+                  "type": "text",
+                },
+                {
+                  "type": "text",
+                },
+                {
+                  "type": "text",
+                },
+              ],
+              "mode": "wrap",
+              "type": "frame",
+            },
+          ],
+          "mode": "vertical",
+          "type": "card",
+        },
+        {
+          "children": [
+            {
+              "type": "timeline",
+            },
+          ],
+          "mode": "vertical",
+          "type": "card",
+        },
+      ],
+      "mode": "wrap",
+      "type": "frame",
+    },
+    {
+      "children": [
+        {
+          "type": "table",
+        },
+      ],
+      "mode": "vertical",
+      "type": "card",
+    },
+    {
+      "children": [
+        {
+          "type": "timeline",
+        },
+      ],
+      "mode": "vertical",
+      "type": "card",
+    },
+    {
+      "children": [
+        {
+          "type": "button",
+        },
+        {
+          "type": "button",
+        },
+      ],
+      "mode": "horizontal",
+      "type": "frame",
+    },
+  ],
+  "mode": "vertical",
+  "type": "frame",
+}
+`;
+
+exports[`12 类页面原型骨架全部可由布局 DSL 生成 > #7 form（新建/编辑表单）：可编译、无越界/重叠、v2 strict 校验通过、结构快照稳定 > 7-form 1`] = `
+{
+  "children": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "type": "text",
+            },
+          ],
+          "mode": "vertical",
+          "type": "frame",
+        },
+      ],
+      "mode": "horizontal",
+      "type": "frame",
+    },
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "type": "input",
+            },
+            {
+              "type": "input",
+            },
+            {
+              "type": "select",
+            },
+            {
+              "type": "date",
+            },
+            {
+              "type": "input",
+            },
+            {
+              "type": "select",
+            },
+          ],
+          "mode": "wrap",
+          "type": "frame",
+        },
+      ],
+      "mode": "vertical",
+      "type": "card",
+    },
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "type": "switch",
+            },
+            {
+              "type": "date",
+            },
+            {
+              "type": "input",
+            },
+            {
+              "type": "textarea",
+            },
+          ],
+          "mode": "wrap",
+          "type": "frame",
+        },
+      ],
+      "mode": "vertical",
+      "type": "card",
+    },
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "type": "input",
+            },
+            {
+              "type": "input",
+            },
+            {
+              "type": "input",
+            },
+            {
+              "type": "textarea",
+            },
+          ],
+          "mode": "wrap",
+          "type": "frame",
+        },
+      ],
+      "mode": "vertical",
+      "type": "card",
+    },
+    {
+      "children": [
+        {
+          "type": "button",
+        },
+        {
+          "type": "button",
+        },
+      ],
+      "mode": "horizontal",
+      "type": "frame",
+    },
+  ],
+  "mode": "vertical",
+  "type": "frame",
+}
+`;
+
+exports[`12 类页面原型骨架全部可由布局 DSL 生成 > #8 approval（审批/流程页）：可编译、无越界/重叠、v2 strict 校验通过、结构快照稳定 > 8-approval 1`] = `
+{
+  "children": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "type": "text",
+            },
+          ],
+          "mode": "vertical",
+          "type": "frame",
+        },
+        {
+          "type": "tag",
+        },
+        {
+          "type": "avatar",
+        },
+        {
+          "type": "text",
+        },
+      ],
+      "mode": "horizontal",
+      "type": "frame",
+    },
+    {
+      "children": [
+        {
+          "type": "steps",
+        },
+      ],
+      "mode": "vertical",
+      "type": "card",
+    },
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "type": "input",
+                },
+                {
+                  "type": "input",
+                },
+                {
+                  "type": "date",
+                },
+                {
+                  "type": "textarea",
+                },
+              ],
+              "mode": "vertical",
+              "type": "frame",
+            },
+          ],
+          "mode": "vertical",
+          "type": "card",
+        },
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "type": "textarea",
+                },
+                {
+                  "type": "text",
+                },
+              ],
+              "mode": "vertical",
+              "type": "frame",
+            },
+          ],
+          "mode": "vertical",
+          "type": "card",
+        },
+      ],
+      "mode": "wrap",
+      "type": "frame",
+    },
+    {
+      "children": [
+        {
+          "type": "button",
+        },
+        {
+          "type": "button",
+        },
+      ],
+      "mode": "horizontal",
+      "type": "frame",
+    },
+  ],
+  "mode": "vertical",
+  "type": "frame",
+}
+`;
+
+exports[`12 类页面原型骨架全部可由布局 DSL 生成 > #9 calendar（日历/排班/会议）：可编译、无越界/重叠、v2 strict 校验通过、结构快照稳定 > 9-calendar 1`] = `
+{
+  "children": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "type": "text",
+            },
+          ],
+          "mode": "vertical",
+          "type": "frame",
+        },
+        {
+          "type": "button",
+        },
+        {
+          "type": "avatar",
+        },
+        {
+          "type": "text",
+        },
+      ],
+      "mode": "horizontal",
+      "type": "frame",
+    },
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "type": "biz-calendar",
+            },
+          ],
+          "mode": "vertical",
+          "type": "card",
+        },
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "type": "table",
+                },
+              ],
+              "mode": "vertical",
+              "type": "card",
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "type": "input",
+                    },
+                    {
+                      "type": "select",
+                    },
+                    {
+                      "type": "date",
+                    },
+                    {
+                      "type": "button",
+                    },
+                  ],
+                  "mode": "vertical",
+                  "type": "frame",
+                },
+              ],
+              "mode": "vertical",
+              "type": "card",
+            },
+          ],
+          "mode": "vertical",
+          "type": "frame",
+        },
+      ],
+      "mode": "horizontal",
+      "type": "frame",
+    },
+  ],
+  "mode": "vertical",
+  "type": "frame",
+}
+`;
+
+exports[`12 类页面原型骨架全部可由布局 DSL 生成 > #10 kanban（看板/任务板）：可编译、无越界/重叠、v2 strict 校验通过、结构快照稳定 > 10-kanban 1`] = `
+{
+  "children": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "type": "text",
+            },
+          ],
+          "mode": "vertical",
+          "type": "frame",
+        },
+        {
+          "type": "button",
+        },
+        {
+          "type": "avatar",
+        },
+        {
+          "type": "text",
+        },
+      ],
+      "mode": "horizontal",
+      "type": "frame",
+    },
+    {
+      "children": [
+        {
+          "type": "input",
+        },
+        {
+          "type": "select",
+        },
+        {
+          "type": "button",
+        },
+      ],
+      "mode": "horizontal",
+      "type": "frame",
+    },
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "type": "tag",
+                    },
+                    {
+                      "type": "text",
+                    },
+                  ],
+                  "mode": "horizontal",
+                  "type": "frame",
+                },
+              ],
+              "mode": "vertical",
+              "type": "card",
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "type": "tag",
+                    },
+                    {
+                      "type": "text",
+                    },
+                  ],
+                  "mode": "horizontal",
+                  "type": "frame",
+                },
+              ],
+              "mode": "vertical",
+              "type": "card",
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "type": "tag",
+                    },
+                    {
+                      "type": "text",
+                    },
+                  ],
+                  "mode": "horizontal",
+                  "type": "frame",
+                },
+              ],
+              "mode": "vertical",
+              "type": "card",
+            },
+          ],
+          "mode": "vertical",
+          "type": "card",
+        },
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "type": "tag",
+                    },
+                    {
+                      "type": "text",
+                    },
+                  ],
+                  "mode": "horizontal",
+                  "type": "frame",
+                },
+              ],
+              "mode": "vertical",
+              "type": "card",
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "type": "tag",
+                    },
+                    {
+                      "type": "text",
+                    },
+                  ],
+                  "mode": "horizontal",
+                  "type": "frame",
+                },
+              ],
+              "mode": "vertical",
+              "type": "card",
+            },
+          ],
+          "mode": "vertical",
+          "type": "card",
+        },
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "type": "tag",
+                    },
+                    {
+                      "type": "text",
+                    },
+                  ],
+                  "mode": "horizontal",
+                  "type": "frame",
+                },
+              ],
+              "mode": "vertical",
+              "type": "card",
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "type": "tag",
+                    },
+                    {
+                      "type": "text",
+                    },
+                  ],
+                  "mode": "horizontal",
+                  "type": "frame",
+                },
+              ],
+              "mode": "vertical",
+              "type": "card",
+            },
+          ],
+          "mode": "vertical",
+          "type": "card",
+        },
+      ],
+      "mode": "horizontal",
+      "type": "frame",
+    },
+  ],
+  "mode": "vertical",
+  "type": "frame",
+}
+`;
+
+exports[`12 类页面原型骨架全部可由布局 DSL 生成 > #11 report（报表/统计分析）：可编译、无越界/重叠、v2 strict 校验通过、结构快照稳定 > 11-report 1`] = `
+{
+  "children": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "type": "text",
+            },
+          ],
+          "mode": "vertical",
+          "type": "frame",
+        },
+        {
+          "type": "button",
+        },
+        {
+          "type": "avatar",
+        },
+        {
+          "type": "text",
+        },
+      ],
+      "mode": "horizontal",
+      "type": "frame",
+    },
+    {
+      "children": [
+        {
+          "type": "select",
+        },
+        {
+          "type": "select",
+        },
+        {
+          "type": "date",
+        },
+        {
+          "type": "button",
+        },
+        {
+          "type": "button",
+        },
+      ],
+      "mode": "horizontal",
+      "type": "frame",
+    },
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "type": "text",
+            },
+            {
+              "type": "text",
+            },
+          ],
+          "mode": "vertical",
+          "type": "card",
+        },
+        {
+          "children": [
+            {
+              "type": "text",
+            },
+            {
+              "type": "text",
+            },
+          ],
+          "mode": "vertical",
+          "type": "card",
+        },
+        {
+          "children": [
+            {
+              "type": "text",
+            },
+            {
+              "type": "text",
+            },
+          ],
+          "mode": "vertical",
+          "type": "card",
+        },
+        {
+          "children": [
+            {
+              "type": "text",
+            },
+            {
+              "type": "text",
+            },
+          ],
+          "mode": "vertical",
+          "type": "card",
+        },
+      ],
+      "mode": "horizontal",
+      "type": "frame",
+    },
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "type": "chart",
+            },
+          ],
+          "mode": "vertical",
+          "type": "card",
+        },
+        {
+          "children": [
+            {
+              "type": "chart",
+            },
+          ],
+          "mode": "vertical",
+          "type": "card",
+        },
+      ],
+      "mode": "wrap",
+      "type": "frame",
+    },
+    {
+      "children": [
+        {
+          "type": "table",
+        },
+      ],
+      "mode": "vertical",
+      "type": "card",
+    },
+  ],
+  "mode": "vertical",
+  "type": "frame",
+}
+`;
+
+exports[`12 类页面原型骨架全部可由布局 DSL 生成 > #12 settings（系统设置/个人中心）：可编译、无越界/重叠、v2 strict 校验通过、结构快照稳定 > 12-settings 1`] = `
+{
+  "children": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "type": "avatar",
+            },
+            {
+              "children": [
+                {
+                  "type": "text",
+                },
+                {
+                  "type": "text",
+                },
+              ],
+              "mode": "vertical",
+              "type": "frame",
+            },
+          ],
+          "mode": "horizontal",
+          "type": "frame",
+        },
+      ],
+      "mode": "vertical",
+      "type": "card",
+    },
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "type": "input",
+            },
+            {
+              "type": "input",
+            },
+            {
+              "type": "input",
+            },
+            {
+              "type": "select",
+            },
+            {
+              "type": "textarea",
+            },
+          ],
+          "mode": "wrap",
+          "type": "frame",
+        },
+        {
+          "children": [
+            {
+              "type": "button",
+            },
+            {
+              "type": "button",
+            },
+          ],
+          "mode": "horizontal",
+          "type": "frame",
+        },
+      ],
+      "mode": "vertical",
+      "type": "tabs",
+    },
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "type": "text",
+                },
+                {
+                  "type": "switch",
+                },
+              ],
+              "mode": "horizontal",
+              "type": "frame",
+            },
+            {
+              "children": [
+                {
+                  "type": "text",
+                },
+                {
+                  "type": "switch",
+                },
+              ],
+              "mode": "horizontal",
+              "type": "frame",
+            },
+            {
+              "children": [
+                {
+                  "type": "text",
+                },
+                {
+                  "type": "switch",
+                },
+              ],
+              "mode": "horizontal",
+              "type": "frame",
+            },
+          ],
+          "mode": "vertical",
+          "type": "frame",
+        },
+      ],
+      "mode": "vertical",
+      "type": "card",
+    },
+  ],
+  "mode": "vertical",
+  "type": "frame",
+}
+`;

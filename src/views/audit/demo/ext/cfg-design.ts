@@ -3,6 +3,7 @@
  * 演示态启停、回调测试、字段编排、模板发布、规则与字典项增删改实时改写本内存库，resetCfgDesignDemo() 复位。
  */
 import { reactive } from 'vue';
+import dayjs from 'dayjs';
 import type { PageData } from '../../types';
 
 // ---------------- 类型定义 ----------------
@@ -673,9 +674,64 @@ export function flowTestCallback(id: string): { success: boolean; message: strin
   if (!f) throw new Error('AUD-CFG-404 流程绑定不存在');
   if (!f.enabled) throw new Error('AUD-CFG-409 流程未启用，无法测试回调');
   const ok = f.callbackStatus !== 'FAILED';
-  f.lastCallbackAt = '2026-12-25 10:30';
+  f.lastCallbackAt = dayjs().format('YYYY-MM-DD HH:mm');
   f.callbackStatus = ok ? 'SUCCESS' : 'FAILED';
   return { success: ok, message: ok ? '回调连通正常，业务对象已回写' : '回调返回业务失败，请检查流程节点配置' };
+}
+
+export interface FlowSaveCmd {
+  name: string;
+  workflowKey: string;
+  bizObject: string;
+  domain: FlowDomain;
+  ownerName: string;
+}
+
+export function flowCreate(cmd: FlowSaveCmd): string {
+  const name = cmd.name.trim();
+  const key = cmd.workflowKey.trim();
+  if (!name) throw new Error('AUD-CFG-400 流程名称不能为空');
+  if (!/^[A-Z][A-Z0-9_]{2,63}$/.test(key))
+    throw new Error('AUD-CFG-400 Workflow Key 需为大写字母/数字/下划线，3-64 位且字母开头');
+  if (!cmd.bizObject.trim()) throw new Error('AUD-CFG-400 业务对象不能为空');
+  if (cfgDesignState.flows.some(f => f.workflowKey === key)) throw new Error('AUD-CFG-409 Workflow Key 已存在');
+  const id = `FLOW-${Date.now().toString(36).toUpperCase()}`;
+  cfgDesignState.flows.unshift({
+    id,
+    name,
+    workflowKey: key,
+    bizObject: cmd.bizObject.trim(),
+    domain: cmd.domain,
+    callbackStatus: 'PENDING',
+    enabled: true,
+    lastCallbackAt: '—',
+    ownerName: cmd.ownerName.trim() || '内控管理员'
+  });
+  return id;
+}
+
+export function flowUpdate(id: string, cmd: FlowSaveCmd): void {
+  const f = cfgDesignState.flows.find(x => x.id === id);
+  if (!f) throw new Error('AUD-CFG-404 流程绑定不存在');
+  const name = cmd.name.trim();
+  const key = cmd.workflowKey.trim();
+  if (!name) throw new Error('AUD-CFG-400 流程名称不能为空');
+  if (!/^[A-Z][A-Z0-9_]{2,63}$/.test(key)) throw new Error('AUD-CFG-400 Workflow Key 格式不合法');
+  if (!cmd.bizObject.trim()) throw new Error('AUD-CFG-400 业务对象不能为空');
+  if (cfgDesignState.flows.some(x => x.workflowKey === key && x.id !== id)) {
+    throw new Error('AUD-CFG-409 Workflow Key 已被其他流程占用');
+  }
+  f.name = name;
+  f.workflowKey = key;
+  f.bizObject = cmd.bizObject.trim();
+  f.domain = cmd.domain;
+  f.ownerName = cmd.ownerName.trim() || f.ownerName;
+}
+
+export function flowRemove(id: string): void {
+  const idx = cfgDesignState.flows.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-CFG-404 流程绑定不存在');
+  cfgDesignState.flows.splice(idx, 1);
 }
 
 // ---------------- 表单设计器 ----------------
@@ -700,7 +756,7 @@ export function formSave(cmd: { id?: string; name: string; bizObject: string; fi
     f.name = name;
     f.bizObject = cmd.bizObject || f.bizObject;
     f.fields = JSON.parse(JSON.stringify(cmd.fields)) as DesignerField[];
-    f.updatedAt = '2026-12-25 10:30';
+    f.updatedAt = dayjs().format('YYYY-MM-DD HH:mm');
     return f.id;
   }
   const id = nextId('FORM');
@@ -709,9 +765,15 @@ export function formSave(cmd: { id?: string; name: string; bizObject: string; fi
     name,
     bizObject: cmd.bizObject || '通用业务对象',
     fields: JSON.parse(JSON.stringify(cmd.fields)) as DesignerField[],
-    updatedAt: '2026-12-25 10:30'
+    updatedAt: dayjs().format('YYYY-MM-DD HH:mm')
   });
   return id;
+}
+
+export function formRemove(id: string): void {
+  const idx = cfgDesignState.forms.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-CFG-404 表单不存在');
+  cfgDesignState.forms.splice(idx, 1);
 }
 
 export function formFieldMove(formId: string, fieldId: string, direction: 'UP' | 'DOWN'): void {
@@ -773,7 +835,7 @@ export function templateSave(cmd: {
     t.type = cmd.type;
     t.body = cmd.body;
     t.variables = vars;
-    t.updatedAt = '2026-12-25 10:30';
+    t.updatedAt = dayjs().format('YYYY-MM-DD HH:mm');
     return t.id;
   }
   const id = nextId('TPL');
@@ -786,7 +848,7 @@ export function templateSave(cmd: {
     status: 'DRAFT',
     body: cmd.body,
     variables: vars,
-    updatedAt: '2026-12-25 10:30',
+    updatedAt: dayjs().format('YYYY-MM-DD HH:mm'),
     ownerName: '当前用户'
   });
   return id;
@@ -799,7 +861,13 @@ export function templatePublish(id: string): void {
   const ver = Number((t.version.match(/V(\d+)/) || [0, 1])[1]) + 1;
   t.version = `V${ver}.0`;
   t.status = 'PUBLISHED';
-  t.updatedAt = '2026-12-25 10:30';
+  t.updatedAt = dayjs().format('YYYY-MM-DD HH:mm');
+}
+
+export function templateRemove(id: string): void {
+  const idx = cfgDesignState.templates.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-CFG-404 文书模板不存在');
+  cfgDesignState.templates.splice(idx, 1);
 }
 
 // ---------------- 编码规则 ----------------
@@ -879,4 +947,54 @@ export function dictItemRemove(typeId: string, itemId: string): void {
   const t = cfgDesignState.dictTypes.find(x => x.id === typeId);
   if (!t) throw new Error('AUD-CFG-404 字典类型不存在');
   t.items = t.items.filter(x => x.id !== itemId);
+}
+
+export function ruleCreate(cmd: {
+  name: string;
+  prefix: string;
+  datePattern: CodeRule['datePattern'];
+  seqLength: number;
+  separator: string;
+}): string {
+  const name = cmd.name.trim();
+  if (!name) throw new Error('AUD-CFG-400 规则名称不能为空');
+  const id = nextId('RULE');
+  const rule: CodeRule = {
+    id,
+    code: `RULE-${String(cfgDesignState.rules.length + 1).padStart(2, '0')}`,
+    name,
+    prefix: cmd.prefix.trim(),
+    datePattern: cmd.datePattern,
+    seqLength: Math.min(6, Math.max(2, Number(cmd.seqLength) || 4)),
+    separator: cmd.separator,
+    enabled: true,
+    sample: ''
+  };
+  rule.sample = buildSample(rule);
+  cfgDesignState.rules.push(rule);
+  return id;
+}
+
+export function ruleRemove(id: string): void {
+  const idx = cfgDesignState.rules.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-CFG-404 编码规则不存在');
+  cfgDesignState.rules.splice(idx, 1);
+}
+
+export function dictTypeCreate(cmd: { code: string; name: string; remark: string }): string {
+  const code = cmd.code.trim().toUpperCase();
+  const name = cmd.name.trim();
+  if (!name) throw new Error('AUD-CFG-400 字典类型名称不能为空');
+  if (!/^[A-Z][A-Z0-9_]{1,31}$/.test(code))
+    throw new Error('AUD-CFG-400 字典编码需为大写字母开头，2-32 位大写字母/数字/下划线');
+  if (cfgDesignState.dictTypes.some(t => t.code === code)) throw new Error('AUD-CFG-409 字典编码已存在');
+  const id = nextId('DICT');
+  cfgDesignState.dictTypes.push({ id, code, name, remark: cmd.remark.trim(), items: [] });
+  return id;
+}
+
+export function dictTypeRemove(id: string): void {
+  const idx = cfgDesignState.dictTypes.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-CFG-404 字典类型不存在');
+  cfgDesignState.dictTypes.splice(idx, 1);
 }

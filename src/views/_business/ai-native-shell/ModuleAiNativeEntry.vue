@@ -18,6 +18,8 @@ import {
   resolveModuleIntent
 } from './moduleEntry';
 import { findModuleConfigByRoute } from './moduleRegistry';
+import { resolveStudioFallbackRoute } from './modules/studio';
+import StudioAiTaskCards from './studio/StudioAiTaskCards.vue';
 
 defineOptions({ name: 'ModuleAiNativeEntry' });
 
@@ -57,6 +59,18 @@ const resultSchema = ref<Record<string, unknown> | null>(null);
 const lastArgs = ref<Record<string, unknown> | null>(null);
 
 const config = computed(() => findModuleConfigByRoute(route.path));
+/** 20261227-chenweihua：Studio 回退路由带 :projectId 占位，从当前路由参数/查询取真实项目 ID。 */
+const studioProjectId = computed(() => {
+  const params = (route as { params?: Record<string, unknown> }).params;
+  const query = (route as { query?: Record<string, unknown> }).query;
+  const value = params?.projectId ?? query?.projectId;
+  return typeof value === 'string' ? value : '';
+});
+const studioPageId = computed(() => {
+  const query = (route as { query?: Record<string, unknown> }).query;
+  const value = query?.pageId;
+  return typeof value === 'string' ? value : '';
+});
 const availableIntents = computed(() => config.value?.intents ?? []);
 const selectedIntent = computed<ModuleIntent | null>(
   () => availableIntents.value.find(intent => intent.id === selectedIntentId.value) ?? null
@@ -67,7 +81,8 @@ const policyDecisions = computed<Record<string, PolicyDecision>>(() => {
   if (!intent) return {};
   return {
     [intent.action]: {
-      requireConfirm: intent.riskLevel >= 3,
+      // L2 起网关即要求人工确认（ActionGatewayActionService.requiresConfirmation），前端提示同口径
+      requireConfirm: intent.riskLevel >= 2,
       riskLevel: intent.riskLevel,
       allowed: true
     }
@@ -96,7 +111,9 @@ watch(
     enabled.value = moduleId ? readEnabled(moduleId) : true;
     open.value = false;
     clearIntentState(true);
-  }
+  },
+  // 20261228-FE-ADMIN-MODULES 修复：布局常驻挂载，首次进入/刷新时也要读取模块开关持久化值
+  { immediate: true }
 );
 
 function clearIntentState(clearQuery = false): void {
@@ -263,17 +280,30 @@ function carryHandoffContext(reason: string): Record<string, string> {
   return handoffQuery(context);
 }
 
+/** 含 :projectId 占位的回退路由按当前路由参数解析为真实经典编辑地址；无占位路由保持原样。 */
+function resolveTargetPath(target: string): string {
+  if (!target || !target.includes(':')) return target;
+  return resolveStudioFallbackRoute(target, { projectId: studioProjectId.value });
+}
+
 function goClassic(reason = '人工接手'): void {
-  const target = config.value?.classicRoute;
+  const target = resolveTargetPath(config.value?.classicRoute || '');
   const query = carryHandoffContext(reason);
   open.value = false;
   if (target) router.push({ path: target, query }).catch(() => undefined);
 }
 
+/** 20261228-chenweihua：跳转模块 AI 原生工作台（仅配置了 workspaceRoute 的模块显示入口，如流程模块）。 */
+function goWorkspace(): void {
+  const target = config.value?.workspaceRoute;
+  open.value = false;
+  if (target) router.push(target).catch(() => undefined);
+}
+
 function onHandoff(context: HandoffContext): void {
   const reason = context.reason || '人工接手';
   notice.value = `已转人工接手：${reason}`;
-  const target = context.classicRoute || config.value?.classicRoute;
+  const target = resolveTargetPath(context.classicRoute || config.value?.classicRoute || '');
   const query = carryHandoffContext(reason);
   open.value = false;
   if (target) router.push({ path: target, query }).catch(() => undefined);
@@ -282,7 +312,8 @@ function onHandoff(context: HandoffContext): void {
 function onFallback(routePath: string): void {
   const query = carryHandoffContext('回退经典页面');
   open.value = false;
-  if (routePath) router.push({ path: routePath, query }).catch(() => undefined);
+  const target = resolveTargetPath(routePath);
+  if (target) router.push({ path: target, query }).catch(() => undefined);
 }
 
 function onToggle(value: boolean): void {
@@ -317,12 +348,21 @@ function onToggle(value: boolean): void {
                 {{ enabled ? '已开启' : '已关闭' }}
               </NTag>
             </div>
+            <NButton v-if="config.workspaceRoute" size="small" type="primary" @click="goWorkspace">智能工作台</NButton>
             <NButton size="small" @click="goClassic('打开经典页面')">打开经典页面</NButton>
           </div>
 
           <p v-if="!enabled" class="mae-off" role="status">AI 入口已关闭，经典页面可完整办理全部业务。</p>
 
           <template v-else>
+            <StudioAiTaskCards
+              v-if="config.moduleId === 'studio'"
+              :project-id="studioProjectId"
+              :page-id="studioPageId"
+              :ai-available="enabled"
+              @fallback="onFallback"
+            />
+
             <div class="mae-chips">
               <button
                 v-for="intent in availableIntents"
@@ -370,7 +410,9 @@ function onToggle(value: boolean): void {
                 <span>{{ receipt.message }}</span>
                 <div class="mae-receipt-actions">
                   <NButton v-if="receipt.status === 'FAILED' && lastArgs" size="tiny" @click="retry">重试</NButton>
-                  <NButton v-if="receipt.status === 'FAILED'" size="tiny" @click="goClassic('接口失败回退')">打开经典页面</NButton>
+                  <NButton v-if="receipt.status === 'FAILED'" size="tiny" @click="goClassic('接口失败回退')">
+                    打开经典页面
+                  </NButton>
                 </div>
               </div>
 

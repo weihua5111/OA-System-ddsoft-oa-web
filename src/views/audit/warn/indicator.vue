@@ -18,13 +18,27 @@ import {
   NSpin,
   NTag
 } from 'naive-ui';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import AuditPage from '../components/AuditPage.vue';
 import { warnCoreApi } from '../api/warn-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 import {
+  type C08Trace,
+  c08AppendTrace,
+  c08DownloadCsv,
+  c08Now,
+  c08SubCreate,
+  c08SubRecords,
+  c08SubRemove,
+  c08SubUpdate,
+  c08Traces,
+  useC08Selection
+} from '../demo/ext/depth-C08';
+import {
   INDICATOR_STATUS_MAP,
   type IndicatorStatus,
+  type IndicatorVersion,
   WARN_CATEGORY_MAP,
   WARN_CATEGORY_OPTIONS,
   type WarnCategory,
@@ -33,6 +47,7 @@ import {
 
 defineOptions({ name: 'AuditWarnIndicator' });
 
+const STORE = 'warn.indicator';
 const router = useRouter();
 const loading = ref(false);
 const err = ref('');
@@ -40,7 +55,19 @@ const rows = ref<WarnIndicator[]>([]);
 const all = ref<WarnIndicator[]>([]);
 const total = ref(0);
 const togglingId = ref('');
+const removingId = ref('');
+const batchRemoving = ref(false);
 const detailLoading = ref(false);
+const { checkedKeys, onChecked, clear: clearChecked } = useC08Selection<WarnIndicator>();
+const drawerTraces = ref<C08Trace[]>([]);
+const historyRows = ref<Array<IndicatorVersion & { id?: string }>>([]);
+const historyModal = reactive({
+  show: false,
+  mode: 'create' as 'create' | 'edit',
+  id: '',
+  saving: false,
+  form: { version: '', changedBy: '', note: '' }
+});
 
 const query = reactive({
   category: null as WarnCategory | null,
@@ -130,16 +157,184 @@ function switchTab(cat: WarnCategory | null): void {
 
 const detail = reactive({ show: false, item: null as WarnIndicator | null });
 
+function historyKey(id: string): string {
+  return `${STORE}.history:${id}`;
+}
+
+function refreshDrawerExtras(): void {
+  if (!detail.item) return;
+  drawerTraces.value = c08Traces(STORE, detail.item.id);
+  historyRows.value = c08SubRecords(
+    historyKey(detail.item.id),
+    detail.item.history as unknown as Array<Record<string, unknown>>
+  ) as unknown as Array<IndicatorVersion & { id?: string }>;
+}
+
 async function openDetail(item: WarnIndicator): Promise<void> {
   detailLoading.value = true;
   try {
     detail.item = await warnCoreApi.indicator.detail(item.id);
     detail.show = true;
+    refreshDrawerExtras();
   } catch (e) {
     toastError(e);
   } finally {
     detailLoading.value = false;
   }
+}
+
+async function reloadDetail(): Promise<void> {
+  if (!detail.item) return;
+  try {
+    detail.item = await warnCoreApi.indicator.detail(detail.item.id);
+    refreshDrawerExtras();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+// ---------------- 删除 / 批量删除 ----------------
+
+async function removeOne(item: WarnIndicator): Promise<void> {
+  removingId.value = item.id;
+  try {
+    await warnCoreApi.indicator.remove(item.id);
+    toastOk(`指标「${item.name}」已删除（演示内存态，刷新复位）`);
+    if (detail.item?.id === item.id) detail.show = false;
+    clearChecked();
+    await loadAll();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    removingId.value = '';
+  }
+}
+
+async function batchRemove(): Promise<void> {
+  const ids = checkedKeys.value;
+  if (!ids.length) {
+    toastError('请先勾选要删除的指标');
+    return;
+  }
+  batchRemoving.value = true;
+  const results = await Promise.allSettled(ids.map(id => warnCoreApi.indicator.remove(id)));
+  const failed = results.filter((r): r is PromiseRejectedResult => r.status === 'rejected');
+  const ok = results.length - failed.length;
+  batchRemoving.value = false;
+  clearChecked();
+  await loadAll();
+  if (failed.length) {
+    toastError(
+      `已删除 ${ok} 项，${failed.length} 项被拦截：${failed[0].reason instanceof Error ? failed[0].reason.message : '存在引用关系'}`
+    );
+  } else {
+    toastOk(`已批量删除 ${ok} 项指标（演示内存态）`);
+  }
+}
+
+function exportOne(item: WarnIndicator): void {
+  c08DownloadCsv(
+    `预警指标-${item.code}`,
+    [
+      '指标编号',
+      '指标名称',
+      '类型',
+      '分类',
+      '单位',
+      '当前值',
+      '预警值',
+      '阈值下限',
+      '阈值上限',
+      '状态',
+      '频率',
+      '数据来源',
+      '责任人',
+      '口径'
+    ],
+    [
+      [
+        item.code,
+        item.name,
+        item.kind,
+        WARN_CATEGORY_MAP[item.category],
+        item.unit,
+        item.currentValue,
+        item.warnValue,
+        item.thresholdMin ?? '',
+        item.thresholdMax ?? '',
+        INDICATOR_STATUS_MAP[item.status],
+        item.freq,
+        item.dataSource,
+        item.ownerName,
+        item.caliber
+      ]
+    ]
+  );
+  c08AppendTrace(STORE, item.id, { action: '导出指标', note: '导出单条指标 CSV' });
+  refreshDrawerExtras();
+}
+
+// ---------------- 版本历史子表维护 ----------------
+
+function openHistoryCreate(): void {
+  historyModal.mode = 'create';
+  historyModal.id = '';
+  historyModal.form = { version: '', changedBy: '', note: '' };
+  historyModal.show = true;
+}
+
+function openHistoryEdit(row: IndicatorVersion & { id?: string }): void {
+  historyModal.mode = 'edit';
+  historyModal.id = row.id || '';
+  historyModal.form = { version: row.version, changedBy: row.changedBy, note: row.note };
+  historyModal.show = true;
+}
+
+async function submitHistory(): Promise<void> {
+  if (!detail.item) return;
+  const f = historyModal.form;
+  if (!f.version.trim()) {
+    toastError('请填写版本号（如 V1.1）');
+    return;
+  }
+  if (!f.note.trim()) {
+    toastError('请填写变更说明');
+    return;
+  }
+  historyModal.saving = true;
+  try {
+    const key = historyKey(detail.item.id);
+    if (historyModal.mode === 'create') {
+      c08SubCreate(key, {
+        version: f.version.trim(),
+        changedAt: c08Now(),
+        changedBy: f.changedBy.trim() || '审计管理员',
+        note: f.note.trim()
+      });
+      c08AppendTrace(STORE, detail.item.id, { action: '登记版本记录', note: `${f.version.trim()}：${f.note.trim()}` });
+    } else {
+      c08SubUpdate(key, historyModal.id, {
+        version: f.version.trim(),
+        changedBy: f.changedBy.trim(),
+        note: f.note.trim()
+      });
+      c08AppendTrace(STORE, detail.item.id, { action: '编辑版本记录', note: f.version.trim() });
+    }
+    historyModal.show = false;
+    refreshDrawerExtras();
+    toastOk('版本记录已保存（演示内存态）');
+  } finally {
+    historyModal.saving = false;
+  }
+}
+
+function removeHistory(row: IndicatorVersion & { id?: string }): void {
+  if (!detail.item) return;
+  const id = row.id;
+  if (!id) return;
+  c08SubRemove(historyKey(detail.item.id), id);
+  refreshDrawerExtras();
+  toastOk('版本记录已删除');
 }
 
 function csvCell(v: string | number): string {
@@ -327,14 +522,17 @@ async function submit(): Promise<void> {
   try {
     const cmd = { ...f };
     if (modal.mode === 'create') {
-      await warnCoreApi.indicator.create(cmd);
-      toastOk('指标已创建');
+      const id = await warnCoreApi.indicator.create(cmd);
+      c08AppendTrace(STORE, id, { action: '新增指标', note: `创建指标「${f.name.trim()}」` });
+      toastOk('指标已创建（演示内存态）');
     } else {
       await warnCoreApi.indicator.update(modal.id, cmd);
-      toastOk('指标已保存');
+      c08AppendTrace(STORE, modal.id, { action: '编辑指标', note: `更新指标「${f.name.trim()}」口径/阈值` });
+      toastOk('指标已保存（演示内存态）');
     }
     modal.show = false;
     await loadAll();
+    if (detail.show && detail.item && detail.item.id === modal.id) await reloadDetail();
   } catch (e) {
     toastError(e);
   } finally {
@@ -349,8 +547,13 @@ async function toggleStatus(item: WarnIndicator): Promise<void> {
   togglingId.value = item.id;
   try {
     await warnCoreApi.indicator.status(item.id, next);
+    c08AppendTrace(STORE, item.id, {
+      action: next === 'ENABLE' ? '启用指标' : '停用指标',
+      note: `状态变更为${next === 'ENABLE' ? '启用' : '停用'}`
+    });
     toastOk(next === 'ENABLE' ? '指标已启用' : '指标已停用');
     await loadAll();
+    if (detail.show && detail.item?.id === item.id) await reloadDetail();
   } catch (e) {
     toastError(e);
   } finally {
@@ -373,6 +576,7 @@ function toggleActionText(item: WarnIndicator): string {
 }
 
 const indicatorColumns = [
+  { type: 'selection' as const, width: 42, fixed: 'left' as const },
   { title: '编号', key: 'code', width: 110, render: (r: WarnIndicator) => h('span', { class: 'mono' }, r.code) },
   {
     title: '指标名称',
@@ -424,7 +628,8 @@ const indicatorColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 210,
+    width: 268,
+    fixed: 'right' as const,
     render: (r: WarnIndicator) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
@@ -446,6 +651,15 @@ const indicatorColumns = [
               ),
             default: () => `确认${toggleActionText(r)}指标「${r.name}」？`
           }
+        ),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeOne(r) },
+          {
+            trigger: () =>
+              h(NButton, { text: true, type: 'error', size: 'tiny', loading: removingId.value === r.id }, () => '删除'),
+            default: () => `确认删除指标「${r.name}」？被规则引用时将被拦截，删除后演示数据刷新复位。`
+          }
         )
       ])
   }
@@ -457,6 +671,7 @@ const indicatorColumns = [
     title="预警指标字典"
     desc="KRI/KCI/KPI 指标口径、阈值区间、数据来源与当前值/预警值；趋势序列支撑规则引擎试运行"
   >
+    <PageAiAdvice page-key="warn/indicator" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -523,6 +738,16 @@ const indicatorColumns = [
     <div v-if="err" class="err">加载失败：{{ err }}</div>
 
     <div class="card">
+      <div v-if="checkedKeys.length" class="batch-bar">
+        <span>已勾选 {{ checkedKeys.length }} 项指标</span>
+        <NPopconfirm @positive-click="batchRemove">
+          <template #trigger>
+            <NButton size="tiny" type="error" ghost :loading="batchRemoving">批量删除</NButton>
+          </template>
+          确认删除勾选的 {{ checkedKeys.length }} 项指标？被规则引用的指标会被拦截。
+        </NPopconfirm>
+        <NButton size="tiny" @click="clearChecked">取消选择</NButton>
+      </div>
       <NSpin :show="loading">
         <NDataTable
           class="dt"
@@ -532,9 +757,13 @@ const indicatorColumns = [
           size="small"
           :pagination="false"
           :row-key="(r: WarnIndicator) => r.id"
+          :checked-row-keys="checkedKeys"
+          @update:checked-row-keys="onChecked"
         >
           <template #empty>
-            <NEmpty description="暂无指标数据" size="small" />
+            <NEmpty description="暂无指标数据，可新增首个预警指标" size="small">
+              <NButton size="small" type="primary" @click="openCreate">新增指标</NButton>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -633,22 +862,62 @@ const indicatorColumns = [
           </div>
 
           <div class="d-block">
-            <label>版本历史</label>
-            <div v-for="hist in detail.item.history" :key="hist.version" class="history-row">
+            <div class="sub-head">
+              <label>版本历史（可维护）</label>
+              <NButton size="tiny" type="primary" ghost @click="openHistoryCreate">登记版本</NButton>
+            </div>
+            <div v-for="hist in historyRows" :key="hist.id || hist.version" class="history-row">
               <div class="history-head">
                 <NTag size="tiny" :bordered="false" type="info">{{ hist.version }}</NTag>
                 <span class="history-time">{{ hist.changedAt }}</span>
                 <span class="history-by">{{ hist.changedBy }}</span>
+                <span class="sub-ops">
+                  <NButton text size="tiny" type="primary" @click="openHistoryEdit(hist)">编辑</NButton>
+                  <NPopconfirm @positive-click="removeHistory(hist)">
+                    <template #trigger>
+                      <NButton text size="tiny" type="error">删除</NButton>
+                    </template>
+                    确认删除该版本记录？
+                  </NPopconfirm>
+                </span>
               </div>
               <p class="history-note">{{ hist.note }}</p>
             </div>
-            <NEmpty v-if="!detail.item.history.length" description="暂无版本历史" size="small" />
+            <NEmpty v-if="!historyRows.length" description="暂无版本记录，可点击右上角登记" size="small">
+              <NButton size="tiny" type="primary" @click="openHistoryCreate">登记版本</NButton>
+            </NEmpty>
           </div>
 
-          </NSpin>
+          <div class="d-block">
+            <label>操作留痕（演示内存态）</label>
+            <div v-for="(t, i) in drawerTraces" :key="i" class="trace-row">
+              <span class="trace-time">{{ t.at }}</span>
+              <NTag size="tiny" :bordered="false" type="success">{{ t.action }}</NTag>
+              <span class="trace-by">{{ t.operator }}</span>
+              <span v-if="t.note" class="trace-note">{{ t.note }}</span>
+            </div>
+            <NEmpty v-if="!drawerTraces.length" description="本次会话暂无写操作留痕" size="small" />
+          </div>
+        </NSpin>
         <template #footer>
-          <div class="m-foot">
-            <NButton size="small" @click="goLinkage">查看指标×风险联动</NButton>
+          <div class="m-foot drawer-foot">
+            <NButton size="small" @click="goLinkage">指标×风险联动</NButton>
+            <NButton size="small" @click="exportOne(detail.item)">导出本指标</NButton>
+            <NButton size="small" type="primary" ghost @click="openEdit(detail.item)">编辑</NButton>
+            <NPopconfirm @positive-click="toggleStatus(detail.item)">
+              <template #trigger>
+                <NButton size="small" :type="detail.item.status === 'ENABLE' ? 'warning' : 'success'">
+                  {{ detail.item.status === 'ENABLE' ? '停用' : '启用' }}
+                </NButton>
+              </template>
+              确认{{ detail.item.status === 'ENABLE' ? '停用' : '启用' }}该指标？
+            </NPopconfirm>
+            <NPopconfirm @positive-click="removeOne(detail.item)">
+              <template #trigger>
+                <NButton size="small" type="error" ghost :loading="removingId === detail.item.id">删除</NButton>
+              </template>
+              确认删除该指标？被规则引用时将被拦截。
+            </NPopconfirm>
             <NButton size="small" type="primary" @click="detail.show = false">关闭</NButton>
           </div>
         </template>
@@ -751,6 +1020,53 @@ const indicatorColumns = [
         </div>
       </template>
     </NModal>
+
+    <!-- 版本记录维护弹窗 -->
+    <NModal
+      v-model:show="historyModal.show"
+      preset="card"
+      class="history-modal"
+      :title="historyModal.mode === 'create' ? '登记版本记录' : '编辑版本记录'"
+    >
+      <div class="form-grid">
+        <div class="f-row">
+          <label>
+            版本号
+            <i>*</i>
+          </label>
+          <NInput v-model:value="historyModal.form.version" size="small" maxlength="20" placeholder="如 V1.1" />
+        </div>
+        <div class="f-row">
+          <label>变更人</label>
+          <NInput
+            v-model:value="historyModal.form.changedBy"
+            size="small"
+            maxlength="30"
+            placeholder="默认审计管理员"
+          />
+        </div>
+        <div class="f-row span2">
+          <label>
+            变更说明
+            <i>*</i>
+          </label>
+          <NInput
+            v-model:value="historyModal.form.note"
+            type="textarea"
+            size="small"
+            :rows="3"
+            maxlength="300"
+            placeholder="口径、阈值或数据源变更说明"
+          />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="historyModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="historyModal.saving" @click="submitHistory">保存</NButton>
+        </div>
+      </template>
+    </NModal>
   </AuditPage>
 </template>
 
@@ -828,14 +1144,6 @@ const indicatorColumns = [
   border-radius: var(--pv-radius);
   padding: 12px 16px 16px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -1027,5 +1335,57 @@ const indicatorColumns = [
 .history-note {
   margin: 4px 0 0;
   color: var(--pv-text);
+}
+.batch-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+  font-size: 12px;
+  color: var(--pv-text-2);
+  background: var(--pv-primary-soft);
+  border-radius: var(--pv-radius-sm);
+}
+.sub-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.sub-head label {
+  margin: 0;
+}
+.sub-ops {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: auto;
+}
+.trace-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px dashed var(--pv-border-soft);
+  font-size: 12px;
+}
+.trace-time {
+  color: var(--pv-muted);
+  font-variant-numeric: tabular-nums;
+}
+.trace-by {
+  color: var(--pv-text-2);
+}
+.trace-note {
+  flex-basis: 100%;
+  color: var(--pv-text);
+}
+.drawer-foot {
+  flex-wrap: wrap;
+}
+.history-modal {
+  width: 560px;
+  max-width: calc(100vw - 32px);
 }
 </style>

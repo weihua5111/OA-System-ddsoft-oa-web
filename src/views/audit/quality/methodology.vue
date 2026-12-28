@@ -2,9 +2,11 @@
 // 20261225-chenweihua：FE-W21-09 审计方法论：组件卡片（分类筛选）+ 详情抽屉（用途/场景/版本/引用次数）+ 新增组件 / 发布版本 / 停用。
 import { computed, defineOptions, onMounted, reactive, ref } from 'vue';
 import { NButton, NDrawer, NDrawerContent, NInput, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import AuditPage from '../components/AuditPage.vue';
 import { qmsReviewApi } from '../api/qms-review-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { exportRowsAuto } from '../demo/ext/depth-C11';
 import { METHOD_CATEGORY_MAP, METHOD_CATEGORY_OPTIONS, METHOD_STATUS_MAP } from '../demo/ext/qms-review';
 import type { MethodCategory, QmsMethod } from '../demo/ext/qms-review';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
@@ -126,12 +128,93 @@ async function deprecate(row: QmsMethod): Promise<void> {
   }
 }
 
+const C11_TITLE_MAP = {
+  id: '编号',
+  code: '编号',
+  name: '名称',
+  title: '标题',
+  status: '状态',
+  keyword: '关键词',
+  createdAt: '创建时间',
+  updatedAt: '更新时间',
+  createTime: '创建时间',
+  ownerName: '负责人',
+  owner: '责任部门',
+  ownerDept: '归口部门',
+  desc: '说明',
+  description: '描述',
+  level: '等级',
+  type: '类型',
+  result: '结果',
+  action: '动作',
+  remark: '备注',
+  opinion: '意见',
+  conclusion: '结论',
+  score: '得分',
+  total: '综合得分',
+  year: '年度',
+  category: '分类',
+  dimension: '维度',
+  domainName: '所属领域',
+  method: '方法',
+  frequency: '频率',
+  dueDate: '截止日期',
+  finishedAt: '完成时间',
+  operator: '操作人',
+  reason: '原因',
+  measure: '整改措施',
+  deadline: '整改期限',
+  progress: '进度',
+  grade: '评级',
+  version: '版本',
+  publisher: '发布人',
+  publishedAt: '发布时间',
+  deptName: '部门',
+  projectName: '项目名称',
+  auditPeriod: '审计期间',
+  scope: '范围',
+  objective: '目标',
+  content: '内容',
+  detail: '详情',
+  sampleSize: '样本量',
+  findingCount: '发现数',
+  riskLevel: '风险等级',
+  closeOpinion: '闭环意见',
+  summary: '总结',
+  note: '备注说明',
+  value: '数值',
+  unit: '单位',
+  target: '目标值',
+  actual: '实际值',
+  trend: '趋势',
+  classify: '密级',
+  contacts: '联系方式',
+  amount: '金额'
+};
+
+async function c11ExportCsv(): Promise<void> {
+  try {
+    const list = await qmsReviewApi.method.list({ ...query });
+    exportRowsAuto({
+      fileBase: '审计方法论组件',
+      title: '审计方法论组件',
+      rows: list as unknown as Record<string, unknown>[],
+      titleMap: C11_TITLE_MAP
+    });
+    toastOk(`已导出 ${list.length} 条记录（CSV）`);
+  } catch (e) {
+    toastError(e, '导出失败');
+  }
+}
+
 onMounted(load);
 </script>
 
 <template>
   <AuditPage title="审计方法论" desc="审计程序库、底稿模板、抽样方法、风险评估模型与报告模板等审计方法资产的统一管理">
+    <PageAiAdvice page-key="quality/methodology" />
     <template #actions>
+      <NButton size="small" @click="c11ExportCsv">导出 CSV</NButton>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
         <NInput

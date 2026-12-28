@@ -17,10 +17,22 @@ import {
   NTag
 } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import '../demo/ext/depth-advice-C02';
 import PanelCard from '../components/PanelCard.vue';
 import { complianceOpsApi } from '../api/compliance-ops-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { CompliancePenalty, PenaltyExecStatus, PenaltyQuery, PenaltyType } from '../demo/ext/compliance-ops';
+import {
+  DepthEditModal,
+  type DepthField,
+  TraceDrawer,
+  addTrace,
+  complianceOpsState,
+  traceKey,
+  useC02Depth
+} from '../demo/ext/depth-C02';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'CompliancePenalty' });
@@ -205,6 +217,91 @@ function goCase(): void {
   router.push('/audit/compliance/case');
 }
 
+// ---------------- C02 深度：编辑/删除/导出/轨迹 ----------------
+
+const EXPORT_COLUMNS = [
+  { title: '编号', key: 'code' },
+  { title: '被处罚对象', key: 'targetName' },
+  { title: '关联案件', key: 'caseCode' },
+  { title: '处罚种类', format: (r: CompliancePenalty) => TYPE_MAP[r.penaltyType] },
+  { title: '金额(万元)', key: 'amount' },
+  { title: '期限/措施', key: 'term' },
+  { title: '决定日期', key: 'decisionDate' },
+  { title: '执行状态', format: (r: CompliancePenalty) => EXEC_MAP[r.execStatus].label },
+  { title: '处罚依据', key: 'basis' },
+  { title: '承办人', key: 'handler' }
+];
+
+async function reloadAll(): Promise<void> {
+  await Promise.all([load(), loadStats()]);
+}
+
+const {
+  traceShow,
+  traceRows,
+  openTraces,
+  remove: removePenalty,
+  exportCsvAll,
+  exportWordAll,
+  modalShow,
+  editing,
+  openEdit
+} = useC02Depth<CompliancePenalty>({
+  entity: 'compliance-penalty',
+  label: '处罚问责',
+  stateList: complianceOpsState.penalties,
+  baseName: '处罚问责台账',
+  wordTitle: '处罚与问责台账',
+  columns: EXPORT_COLUMNS,
+  fetchAll: () =>
+    complianceOpsApi.penalty.page({
+      penaltyType: query.penaltyType,
+      execStatus: query.execStatus,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
+    }),
+  reload: reloadAll
+});
+
+const editFields: DepthField[] = [
+  { key: 'targetName', label: '被处罚对象', required: true },
+  { key: 'caseCode', label: '关联案件编号' },
+  { key: 'penaltyType', label: '处罚种类', type: 'select', required: true, options: TYPE_OPTIONS },
+  { key: 'amount', label: '金额(万元)', type: 'number', min: 0 },
+  { key: 'term', label: '期限/措施' },
+  { key: 'decisionDate', label: '决定日期', type: 'date' },
+  { key: 'handler', label: '承办人' },
+  { key: 'basis', label: '处罚依据', type: 'textarea', required: true, full: true }
+];
+
+function savePenaltyEdit(form: Record<string, unknown>): void {
+  const row = editing.value;
+  if (!row) return;
+  row.targetName = String(form.targetName || row.targetName);
+  row.caseCode = String(form.caseCode || '');
+  row.penaltyType = (form.penaltyType as PenaltyType) || row.penaltyType;
+  if (form.amount !== undefined && form.amount !== null && form.amount !== '') row.amount = Number(form.amount);
+  row.term = String(form.term || '');
+  row.decisionDate = String(form.decisionDate || row.decisionDate);
+  row.handler = String(form.handler || '');
+  row.basis = String(form.basis || '');
+  addTrace(traceKey('compliance-penalty', row.id), '编辑处罚决定', `更新对「${row.targetName}」的处罚信息`);
+  toastOk('处罚记录已更新（演示内存态）');
+  modalShow.value = false;
+  reloadAll();
+}
+
+async function executeWithTrace(row: CompliancePenalty, status: PenaltyExecStatus): Promise<void> {
+  await execute(row, status);
+  addTrace(traceKey('compliance-penalty', row.id), '执行状态变更', `状态 → ${EXEC_MAP[status].label}`);
+}
+
+async function appealWithTrace(row: CompliancePenalty): Promise<void> {
+  await appeal(row);
+  addTrace(traceKey('compliance-penalty', row.id), '申诉标记', '当事人提出申诉，等待复核');
+}
+
 const columns = [
   { title: '编号', key: 'code', width: 120, render: (r: CompliancePenalty) => h('span', { class: 'mono' }, r.code) },
   {
@@ -251,16 +348,19 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 210,
+    width: 350,
+    fixed: 'right' as const,
     render: (r: CompliancePenalty) => {
       const ops = [
-        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情')
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openTraces(r.id) }, () => '轨迹')
       ];
       if (r.execStatus === 'PENDING') {
         ops.push(
           h(
             NPopconfirm,
-            { onPositiveClick: () => execute(r, 'EXECUTING') },
+            { onPositiveClick: () => executeWithTrace(r, 'EXECUTING') },
             {
               trigger: () => h(NButton, { text: true, type: 'primary', size: 'tiny' }, () => '执行中'),
               default: () => `确认将处罚「${r.code}」标记为执行中？`
@@ -272,7 +372,7 @@ const columns = [
         ops.push(
           h(
             NPopconfirm,
-            { onPositiveClick: () => execute(r, 'DONE') },
+            { onPositiveClick: () => executeWithTrace(r, 'DONE') },
             {
               trigger: () => h(NButton, { text: true, type: 'success', size: 'tiny' }, () => '已执行'),
               default: () => `确认处罚「${r.code}」已执行完毕？该状态将同步至合规统计。`
@@ -284,14 +384,24 @@ const columns = [
         ops.push(
           h(
             NPopconfirm,
-            { onPositiveClick: () => appeal(r) },
+            { onPositiveClick: () => appealWithTrace(r) },
             {
               trigger: () => h(NButton, { text: true, type: 'warning', size: 'tiny' }, () => '申诉标记'),
-              default: () => `确认将处罚「${r.code}」标记为已申诉？`
+              default: () => `确认将处罚「${r.code}」标记为已申诉？申诉期间执行状态保持不变。`
             }
           )
         );
       }
+      ops.push(
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removePenalty(r.id, r.code) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除处罚记录「${r.code}」？仅影响演示内存数据。`
+          }
+        )
+      );
       return h('div', { class: 'ops' }, ops);
     }
   }
@@ -303,6 +413,7 @@ const columns = [
     title="处罚与问责台账"
     desc="违规案件对应的处罚决定与问责措施台账：处罚种类、金额或期限、依据、执行状态与申诉标记"
   >
+    <PageAiAdvice page-key="compliance/penalty" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -336,8 +447,11 @@ const columns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportCsvAll">导出 CSV</NButton>
+      <NButton size="small" @click="exportWordAll">导出 Word</NButton>
       <NButton size="small" type="primary" @click="openCreate">登记处罚</NButton>
     </template>
+
 
     <div class="stats">
       <div class="stat-card">
@@ -375,7 +489,11 @@ const columns = [
           :row-key="(r: CompliancePenalty) => r.id"
         >
           <template #empty>
-            <NEmpty description="暂无处罚记录" size="small" />
+            <NEmpty description="暂无处罚记录，可登记处罚决定并跟踪执行" size="small">
+              <template #extra>
+                <NButton size="small" type="primary" @click="openCreate">登记处罚</NButton>
+              </template>
+            </NEmpty>
           </template>
         </NDataTable>
 
@@ -488,12 +606,45 @@ const columns = [
             <NButton text type="primary" size="tiny" @click="goCase">查看违规案件</NButton>
           </div>
         </div>
+
+        <div class="d-actions">
+          <NButton size="small" type="primary" @click="openEdit(detail.item)">编辑</NButton>
+          <NButton size="small" @click="openTraces(detail.item.id)">操作轨迹</NButton>
+          <NPopconfirm
+            @positive-click="
+              removePenalty(detail.item.id, detail.item.code);
+              detail.show = false;
+            "
+          >
+            <template #trigger>
+              <NButton size="small" type="error">删除记录</NButton>
+            </template>
+            确认删除该处罚记录？仅影响演示内存数据。
+          </NPopconfirm>
+        </div>
       </NDrawerContent>
     </NDrawer>
+
+    <DepthEditModal
+      v-model:show="modalShow"
+      title="编辑处罚决定"
+      :fields="editFields"
+      :row="editing"
+      @save="savePenaltyEdit"
+    />
+    <TraceDrawer v-model:show="traceShow" :traces="traceRows" title="处罚问责操作轨迹" />
   </AuditPage>
 </template>
 
 <style scoped>
+.d-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--pv-border-soft);
+}
 .err {
   padding: 12px 16px;
   border: 1px solid var(--pv-error);
@@ -532,14 +683,6 @@ const columns = [
   align-items: center;
   gap: 12px;
   margin-bottom: 12px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

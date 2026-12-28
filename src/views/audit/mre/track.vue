@@ -19,9 +19,11 @@ import {
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import LightTag from '../components/LightTag.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import { mreCoreApi } from '../api/mre-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { AdhocTrack, CloseReport, MreTrack } from '../demo/ext/mre-core';
+import { DepthFormDrawer, DepthTrailTimeline, downloadCsv, uid, useDepthTrail } from '../demo/ext/depth-C09';
 
 // 类型适配：NInput 的 value/type 声明未覆盖 number 场景（运行时原生透传）；
 // 以下仅做模板类型收口，显示与赋值行为和原 v-model + type="number" 完全一致。
@@ -95,32 +97,6 @@ const fill = reactive({ show: false, item: null as MreTrack | null });
 function openFill(t: MreTrack): void {
   fill.item = { ...t };
   fill.show = true;
-}
-
-async function saveFill(): Promise<void> {
-  if (!fill.item) return;
-  if (!fill.item.quarterProgress.trim()) {
-    toastError('请填写本季进度');
-    return;
-  }
-  if (!fill.item.measures.trim()) {
-    toastError('请填写应对措施');
-    return;
-  }
-  const loss = Number(fill.item.lossAmount10k);
-  if (fill.item.lossAmount10k != null && (Number.isNaN(loss) || loss < 0)) {
-    toastError('损失金额（万元）必须为不小于 0 的数字');
-    return;
-  }
-  try {
-    await mreCoreApi.track.save(fill.item.id, { ...fill.item });
-    await mreCoreApi.track.submit(fill.item.id);
-    toastOk('季度跟踪已提交');
-    fill.show = false;
-    await load();
-  } catch (e) {
-    toastError(e);
-  }
 }
 
 // ---------------- 销号 ----------------
@@ -253,6 +229,182 @@ function downloadTemplates(): void {
   toastOk('附录 D/E/F 模板已导出为 Markdown 文件');
 }
 
+// ---------------- 台账维护（页面演示内存态，刷新复位） ----------------
+
+const { trailMap, log: logTrail } = useDepthTrail();
+const localTrackIds = new Set<string>();
+const localAdhocIds = new Set<string>();
+
+function openTrackCreate(): void {
+  const t: MreTrack = {
+    id: uid('TRK'),
+    eventId: '',
+    eventName: '',
+    period: period.value,
+    lossAmount10k: 0,
+    measures: '',
+    respDept: '',
+    coopDept: '',
+    quarterProgress: '',
+    nextPlan: '',
+    issue: '',
+    status: 'DRAFT',
+    submitAt: ''
+  };
+  localTrackIds.add(t.id);
+  tracks.value.unshift(t);
+  openFill(t);
+}
+
+async function saveFill(): Promise<void> {
+  if (!fill.item) return;
+  if (!fill.item.eventName.trim()) {
+    toastError('请填写关联事件名称');
+    return;
+  }
+  if (!fill.item.quarterProgress.trim()) {
+    toastError('请填写本季进度');
+    return;
+  }
+  if (!fill.item.measures.trim()) {
+    toastError('请填写应对措施');
+    return;
+  }
+  const loss = Number(fill.item.lossAmount10k);
+  if (fill.item.lossAmount10k != null && (Number.isNaN(loss) || loss < 0)) {
+    toastError('损失金额（万元）必须为不小于 0 的数字');
+    return;
+  }
+  try {
+    if (localTrackIds.has(fill.item.id)) {
+      const target = tracks.value.find(x => x.id === fill.item!.id);
+      if (target) Object.assign(target, { ...fill.item, eventName: fill.item.eventName.trim() });
+      logTrail(fill.item.id, '保存季度跟踪', `季度 ${fill.item.period} 跟踪记录已保存（演示内存态）`);
+    } else {
+      await mreCoreApi.track.save(fill.item.id, { ...fill.item });
+      await mreCoreApi.track.submit(fill.item.id);
+      logTrail(fill.item.id, '提交季度跟踪', '季度跟踪已提交并留痕');
+    }
+    toastOk('季度跟踪已保存');
+    fill.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+function removeTrack(t: MreTrack): void {
+  tracks.value = tracks.value.filter(x => x.id !== t.id);
+  localTrackIds.delete(t.id);
+  logTrail(t.id, '删除跟踪记录', `删除 ${t.eventName} · ${t.period}`);
+  toastOk('跟踪记录已删除（演示内存态，刷新复位）');
+}
+
+function exportTrackCsv(): void {
+  const list = filteredTracks.value;
+  if (!list.length) {
+    toastError('当前季度暂无跟踪记录可导出');
+    return;
+  }
+  const n = downloadCsv(
+    `季度风险跟踪-${period.value}.csv`,
+    ['事件', '季度', '损失(万元)', '责任部门', '配合部门', '应对措施', '本季进度', '下季计划', '问题建议', '状态'],
+    list.map(t => [
+      t.eventName,
+      t.period,
+      t.lossAmount10k ?? '',
+      t.respDept,
+      t.coopDept,
+      t.measures,
+      t.quarterProgress,
+      t.nextPlan,
+      t.issue,
+      t.status === 'SUBMITTED' ? '已提交' : '草稿'
+    ])
+  );
+  toastOk(`已导出 ${n} 条季度跟踪记录（CSV）`);
+}
+
+// ---------------- 不时报告维护 ----------------
+
+const adhocModal = reactive({
+  show: false,
+  saving: false,
+  model: { eventName: '', deadlineAt: '', changeDesc: '' }
+});
+const adhocFields = [
+  { key: 'eventName', label: '关联事件', required: true },
+  { key: 'deadlineAt', label: '报告时限', required: true, placeholder: '如 2027-01-24 18:00' },
+  { key: 'changeDesc', label: '变化说明', type: 'textarea' as const, required: true }
+];
+
+function openAdhocCreate(): void {
+  adhocModal.model = { eventName: '', deadlineAt: '', changeDesc: '' };
+  adhocModal.show = true;
+}
+
+function submitAdhoc(): void {
+  if (!adhocModal.model.eventName.trim() || !adhocModal.model.changeDesc.trim()) {
+    toastError('请填写关联事件与变化说明');
+    return;
+  }
+  const a: AdhocTrack = {
+    id: uid('ADH'),
+    eventId: '',
+    eventName: adhocModal.model.eventName.trim(),
+    submitAt: '',
+    deadlineAt: adhocModal.model.deadlineAt.trim(),
+    changeDesc: adhocModal.model.changeDesc.trim(),
+    overdue: false,
+    status: 'DRAFT'
+  };
+  localAdhocIds.add(a.id);
+  adhocs.value.unshift(a);
+  logTrail(a.id, '新增不时报告', a.eventName);
+  toastOk('不时报告草稿已创建（演示内存态）');
+  adhocModal.show = false;
+}
+
+function submitAdhocRow(a: AdhocTrack): void {
+  a.status = 'SUBMITTED';
+  a.submitAt = nowText();
+  logTrail(a.id, '提交不时报告', a.eventName);
+  toastOk('不时报告已提交并记录提交时间');
+}
+
+function removeAdhoc(a: AdhocTrack): void {
+  adhocs.value = adhocs.value.filter(x => x.id !== a.id);
+  localAdhocIds.delete(a.id);
+  toastOk('不时报告已删除（演示内存态）');
+}
+
+// ---------------- 销号报告维护 ----------------
+
+function saveCloseDraft(): void {
+  const c = closeDrawer.item;
+  if (!c) return;
+  const target = closes.value.find(x => x.id === c.id);
+  if (target) Object.assign(target, { ...c });
+  logTrail(c.id, '保存销号专项报告', '专项报告要素已保存（演示内存态）');
+  toastOk('专项报告已保存');
+}
+
+function toggleSign(key: 'signBiz' | 'signLegal' | 'signCompany'): void {
+  const c = closeDrawer.item;
+  if (!c) return;
+  c[key] = !c[key];
+  const target = closes.value.find(x => x.id === c.id);
+  if (target) Object.assign(target, { ...c });
+  logTrail(c.id, c[key] ? '完成签字' : '撤销签字', key);
+  toastOk(c[key] ? '签字已记录' : '签字已撤销');
+}
+
+function removeClose(c: CloseReport): void {
+  closes.value = closes.value.filter(x => x.id !== c.id);
+  if (closeDrawer.item?.id === c.id) closeDrawer.show = false;
+  toastOk('销号报告已删除（演示内存态，刷新复位）');
+}
+
 const closeStatusMap: Record<CloseReport['status'], string> = {
   DRAFT: '草稿',
   BIZ_REVIEW: '业务审核中',
@@ -295,7 +447,8 @@ const trackColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 130,
+    width: 200,
+    fixed: 'right' as const,
     render: (r: MreTrack) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openFill(r) }, () => '填报'),
@@ -304,12 +457,18 @@ const trackColumns = [
           { onPositiveClick: () => urgeTrack(r) },
           {
             trigger: () =>
-              h(
-                NButton,
-                { text: true, type: 'warning', size: 'tiny' },
-                () => (urgeLogs[r.id]?.length ? `催报(${urgeLogs[r.id].length})` : '提醒')
+              h(NButton, { text: true, type: 'warning', size: 'tiny' }, () =>
+                urgeLogs[r.id]?.length ? `催报(${urgeLogs[r.id].length})` : '提醒'
               ),
             default: () => `确认向 ${r.respDept} 发送催报提醒？催办记录将在本页留痕。`
+          }
+        ),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeTrack(r) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => '确认删除该季度跟踪记录？仅作用于当前演示内存态。'
           }
         )
       ])
@@ -343,6 +502,26 @@ const adhocColumns = [
         tone: r.status === 'SUBMITTED' ? 'green' : 'neutral',
         text: r.status === 'SUBMITTED' ? '已提交' : '草稿'
       })
+  },
+  {
+    title: '操作',
+    key: 'ops',
+    width: 150,
+    fixed: 'right' as const,
+    render: (r: AdhocTrack) =>
+      h('div', { class: 'ops' }, [
+        r.status === 'DRAFT'
+          ? h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => submitAdhocRow(r) }, () => '提交')
+          : null,
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeAdhoc(r) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => '确认删除该不时报告？仅作用于当前演示内存态。'
+          }
+        )
+      ])
   }
 ];
 
@@ -362,7 +541,10 @@ const closedColumns = [
 
 <template>
   <AuditPage title="跟踪监测与销号" desc="季度跟踪填报、重大变化不定期报告与处置后专项报告销号">
+    <PageAiAdvice page-key="mre/track" />
     <template #actions>
+      <NButton size="small" type="primary" @click="openTrackCreate">新增季度跟踪</NButton>
+      <NButton size="small" secondary :disabled="!filteredTracks.length" @click="exportTrackCsv">导出季度台账</NButton>
       <NButton size="small" @click="downloadTemplates">下载模板（附录 D/E/F · MD）</NButton>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
@@ -381,6 +563,7 @@ const closedColumns = [
                 :options="periods.map(p => ({ label: p, value: p }))"
                 style="width: 120px"
               />
+              <NButton size="tiny" type="primary" ghost @click="openTrackCreate">新增</NButton>
             </template>
             <NDataTable
               class="dt"
@@ -392,7 +575,9 @@ const closedColumns = [
               :row-key="(r: MreTrack) => r.id"
             >
               <template #empty>
-                <NEmpty description="本季度暂无跟踪记录" size="small" />
+                <NEmpty description="本季度暂无跟踪记录，可点击新增" size="small">
+                  <NButton size="tiny" type="primary" @click="openTrackCreate">新增季度跟踪</NButton>
+                </NEmpty>
               </template>
             </NDataTable>
           </PanelCard>
@@ -401,6 +586,9 @@ const closedColumns = [
         <!-- 不时报告 -->
         <NTabPane name="adhoc" tab="不时报告">
           <PanelCard title="重大变化 / 重要进展" extra="提交后 2 个工作日时限内补充书面材料">
+            <template #extra>
+              <NButton size="tiny" type="primary" ghost @click="openAdhocCreate">新增不时报告</NButton>
+            </template>
             <NDataTable
               class="dt"
               :columns="adhocColumns"
@@ -411,7 +599,9 @@ const closedColumns = [
               :row-key="(r: AdhocTrack) => r.id"
             >
               <template #empty>
-                <NEmpty description="暂无不时报告" size="small" />
+                <NEmpty description="暂无不时报告，可点击新增" size="small">
+                  <NButton size="tiny" type="primary" @click="openAdhocCreate">新增不时报告</NButton>
+                </NEmpty>
               </template>
             </NDataTable>
           </PanelCard>
@@ -459,6 +649,12 @@ const closedColumns = [
                   </template>
                   确认该事件已处置完成并销号归档？
                 </NPopconfirm>
+                <NPopconfirm @positive-click="removeClose(c)">
+                  <template #trigger>
+                    <NButton size="small" type="error" ghost>删除</NButton>
+                  </template>
+                  确认删除该销号报告？仅作用于当前演示内存态。
+                </NPopconfirm>
               </div>
             </div>
           </PanelCard>
@@ -492,7 +688,11 @@ const closedColumns = [
               :value="inputText(fill.item.lossAmount10k)"
               size="small"
               :type="numberInputType"
-              @update:value="(v: string) => { if (fill.item) setInputValue(fill.item, 'lossAmount10k', v); }"
+              @update:value="
+                (v: string) => {
+                  if (fill.item) setInputValue(fill.item, 'lossAmount10k', v);
+                }
+              "
             />
           </div>
           <div class="f-row">
@@ -520,10 +720,14 @@ const closedColumns = [
             <NInput v-model:value="fill.item.issue" type="textarea" :rows="2" size="small" />
           </div>
         </div>
+        <div class="form-block">
+          <label>维护留痕</label>
+          <DepthTrailTimeline :items="trailMap.get(fill.item.id) || []" />
+        </div>
         <template #footer>
           <div class="m-foot">
             <NButton size="small" @click="fill.show = false">取消</NButton>
-            <NButton size="small" type="primary" @click="saveFill">提交跟踪</NButton>
+            <NButton size="small" type="primary" @click="saveFill">保存并提交</NButton>
           </div>
         </template>
       </NDrawerContent>
@@ -559,30 +763,51 @@ const closedColumns = [
           <NInput v-model:value="closeDrawer.item.accountability" type="textarea" :rows="2" size="small" />
         </div>
         <div class="sign-grid">
-          <div class="sign" :class="{ ok: closeDrawer.item.signBiz }">
-            业务部门签字 {{ closeDrawer.item.signBiz ? '✓' : '待签' }}
-          </div>
-          <div class="sign" :class="{ ok: closeDrawer.item.signLegal }">
-            法律备案签字 {{ closeDrawer.item.signLegal ? '✓' : '待签' }}
-          </div>
-          <div class="sign" :class="{ ok: closeDrawer.item.signCompany }">
-            公司签字 {{ closeDrawer.item.signCompany ? '✓' : '待签' }}
-          </div>
+          <button type="button" class="sign" :class="{ ok: closeDrawer.item.signBiz }" @click="toggleSign('signBiz')">
+            业务部门签字 {{ closeDrawer.item.signBiz ? '已签（点击撤销）' : '待签（点击签署）' }}
+          </button>
+          <button
+            type="button"
+            class="sign"
+            :class="{ ok: closeDrawer.item.signLegal }"
+            @click="toggleSign('signLegal')"
+          >
+            法律备案签字 {{ closeDrawer.item.signLegal ? '已签（点击撤销）' : '待签（点击签署）' }}
+          </button>
+          <button
+            type="button"
+            class="sign"
+            :class="{ ok: closeDrawer.item.signCompany }"
+            @click="toggleSign('signCompany')"
+          >
+            公司签字 {{ closeDrawer.item.signCompany ? '已签（点击撤销）' : '待签（点击签署）' }}
+          </button>
         </div>
+        <div class="form-block">
+          <label>维护留痕</label>
+          <DepthTrailTimeline :items="trailMap.get(closeDrawer.item.id) || []" />
+        </div>
+        <template #footer>
+          <div class="m-foot">
+            <NButton size="small" @click="closeDrawer.show = false">关闭</NButton>
+            <NButton size="small" type="primary" ghost @click="saveCloseDraft">保存报告</NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
+
+    <DepthFormDrawer
+      v-model:show="adhocModal.show"
+      title="新增不时报告"
+      :fields="adhocFields"
+      :model="adhocModal.model"
+      :saving="adhocModal.saving"
+      @submit="submitAdhoc"
+    />
   </AuditPage>
 </template>
 
 <style scoped>
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
-}
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
   font-size: 12px;
@@ -728,6 +953,10 @@ const closedColumns = [
   border-radius: var(--pv-radius-sm);
   font-size: 12px;
   color: var(--pv-muted);
+  background: var(--pv-surface);
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
 }
 .sign.ok {
   color: rgb(var(--success-color));

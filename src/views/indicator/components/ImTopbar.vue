@@ -4,11 +4,16 @@
 // 依赖：ImToolbar、theme store（明暗切换）、主系统 UserAvatar。被依赖：indicator-shell.vue。
 // 约束：主题设置只上抛事件，由外壳打开主系统 ThemeDrawer；数据源/视角等状态仍归 ImToolbar 与模块 store。
 import { useThemeStore } from '@/store/modules/theme';
+import { useSidebarCollapsed } from '@/composables/use-sidebar-collapsed';
 import UserAvatar from '@/layouts/modules/global-header/components/user-avatar.vue';
+import SidebarCollapseToggle from '@/components/common/sidebar-collapse-toggle.vue';
 import ImToolbar from './ImToolbar.vue';
 
 defineProps<{ title: string }>();
 const emit = defineEmits<{ openTheme: [] }>();
+
+/** 20261228-chenweihua：与 ImSidebar 共享收起状态，按钮内联放在顶栏面包屑左侧 */
+const sideCollapsed = useSidebarCollapsed('indicator');
 
 const themeStore = useThemeStore();
 
@@ -22,6 +27,12 @@ const icons: Record<string, string> = {
 
 <template>
   <header class="im-top">
+    <SidebarCollapseToggle
+      inline
+      :collapsed="sideCollapsed"
+      label="指标监测导航"
+      @toggle="sideCollapsed = !sideCollapsed"
+    />
     <div class="crumb">
       <span class="crumb-root">指标监测</span>
       <span class="crumb-sep">/</span>
@@ -87,6 +98,8 @@ const icons: Record<string, string> = {
 .crumb {
   display: flex;
   flex: 0 1 auto;
+  /* 20261228-chenweihua：顶栏新增左侧收起按钮后，面包屑用 auto 间距把右侧操作区推到最右 */
+  margin-right: auto;
   gap: 6px;
   align-items: center;
   min-width: 0;

@@ -5,13 +5,21 @@ import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { NButton, NDataTable, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import AiAdvice from '../components/AiAdvice.vue';
+import GapBCrudHost from '../components/gap/gapB-CrudHost.vue';
+import GapBRowOps from '../components/gap/gapB-RowOps.vue';
+import { type GapBField } from '../components/gap/gapB-kit';
 import { projectApi } from '../api/project-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { DECLARE_MATTER_MAP, DECLARE_STATUS_MAP } from '../demo/ext/project-ext';
+import { c04Advice, downloadCsv } from '../demo/ext/depth-C04';
 import type { AuditProject, Declaration, DeclareMatter, DeclareStatus } from '../demo/ext/project-ext';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditProjectIndependence' });
+
+// B 批：行内编辑/删除宿主（列 render 先于下方逻辑定义，ref 提前声明）
+const gapBHost = ref<InstanceType<typeof GapBCrudHost> | null>(null);
 
 const route = useRoute();
 const router = useRouter();
@@ -25,6 +33,23 @@ const STATUS_OPTIONS = (Object.keys(DECLARE_STATUS_MAP) as DeclareStatus[]).map(
   label: DECLARE_STATUS_MAP[k],
   value: k
 }));
+
+// B 批：声明内存态编辑字段（删除由 GapBCrudHost 承载，刷新复位）
+const gapBFields: GapBField[] = [
+  { key: 'memberName', label: '成员姓名', required: true },
+  { key: 'matter', label: '声明事项', type: 'select', options: MATTER_OPTIONS },
+  {
+    key: 'conflict',
+    label: '利益冲突',
+    type: 'select',
+    options: [
+      { label: '无利益冲突', value: 'NO' },
+      { label: '存在利益冲突', value: 'YES' }
+    ]
+  },
+  { key: 'declareDate', label: '声明日期', placeholder: 'YYYY-MM-DD' },
+  { key: 'note', label: '说明', type: 'textarea', span: 2 }
+];
 
 function statusTagType(s: DeclareStatus): 'default' | 'warning' | 'success' | 'error' {
   if (s === 'PASSED') return 'success';
@@ -151,6 +176,27 @@ async function submitDeclaration(d: Declaration): Promise<void> {
   }
 }
 
+function exportCsv(): void {
+  if (!filtered.value.length) {
+    toastError('当前筛选条件下没有可导出的声明记录');
+    return;
+  }
+  downloadCsv(
+    `独立性声明_${project.value?.code || pid}.csv`,
+    ['成员', '声明事项', '利益冲突', '声明日期', '复核状态', '复核人', '复核意见/说明'],
+    filtered.value.map(d => [
+      d.memberName,
+      DECLARE_MATTER_MAP[d.matter],
+      d.conflict === 'YES' ? '存在' : '无',
+      d.declareDate,
+      DECLARE_STATUS_MAP[d.reviewStatus],
+      d.reviewer || '',
+      d.note || ''
+    ])
+  );
+  toastOk(`已导出 ${filtered.value.length} 条声明记录（CSV）`);
+}
+
 const declarationColumns = [
   { title: '成员', key: 'memberName', width: 100 },
   { title: '声明事项', key: 'matter', width: 120, render: (d: Declaration) => DECLARE_MATTER_MAP[d.matter] },
@@ -195,7 +241,7 @@ const declarationColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 220,
+    width: 300,
     render: (d: Declaration) => {
       const btns = [];
       if (d.reviewStatus === 'PENDING_DECLARE') {
@@ -230,7 +276,17 @@ const declarationColumns = [
           )
         );
       }
-      return h('div', { class: 'ops' }, btns);
+      btns.push(
+        h(GapBRowOps, {
+          row: d,
+          editText: '编辑',
+          deleteText: '删除',
+          confirmTitle: `确认删除成员「${d.memberName}」的独立性声明？删除仅作用于当前页面内存态，刷新后复位。`,
+          onEdit: (x: Declaration) => gapBHost.value?.openEdit(x),
+          onDelete: (x: Declaration) => gapBHost.value?.remove(x)
+        })
+      );
+      return h('div', { class: 'ops gapb-ops-cell' }, btns);
     }
   }
 ];
@@ -241,6 +297,7 @@ const declarationColumns = [
     title="独立性声明"
     desc="项目组成员独立性与利益冲突申报、复核与回避记录；存在利益冲突的成员按复核结论回避相关程序"
   >
+    <AiAdvice :advice="c04Advice('project/independence')" page-key="project/independence" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -263,6 +320,7 @@ const declarationColumns = [
         />
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" :disabled="!filtered.length" @click="exportCsv">导出 CSV</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增声明</NButton>
     </template>
 
@@ -383,6 +441,16 @@ const declarationColumns = [
         </div>
       </template>
     </NModal>
+
+    <!-- B 批：编辑 / 删除独立性声明（内存态） -->
+    <GapBCrudHost
+      ref="gapBHost"
+      v-model:rows="rows"
+      :fields="gapBFields"
+      id-prefix="DECL"
+      title="独立性声明"
+      edit-title="编辑独立性声明（演示）"
+    />
   </AuditPage>
 </template>
 
@@ -436,14 +504,6 @@ const declarationColumns = [
   border-radius: var(--pv-radius);
   padding: 12px 16px 16px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -505,5 +565,11 @@ const declarationColumns = [
   display: flex;
   justify-content: flex-end;
   gap: 12px;
+}
+.gapb-ops-cell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
 }
 </style>

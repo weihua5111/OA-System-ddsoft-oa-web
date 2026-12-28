@@ -151,6 +151,47 @@ describe('queue-screen 排队叫号大屏', () => {
     expect(wrapper.find('.rsv-qs__offline').exists()).toBe(true);
   });
 
+  it('刷新按钮重拉列表；叫号/过号/重新排队分别调用对应接口并刷新', async () => {
+    const a = await api();
+    const rsv = await import('@/service/api/reservation');
+    const call = vi.mocked(rsv.callQueue);
+    const pass = vi.mocked(rsv.passQueue);
+    call.mockReset().mockResolvedValue(ok(null) as never);
+    pass.mockReset().mockResolvedValue(ok(null) as never);
+    vi.mocked(a.fetchQueueList).mockResolvedValue(
+      ok([
+        ticket('c1', 'calling', { windowId: 'W1' }),
+        ticket('w1', 'waiting', { windowId: 'W2' }),
+        ticket('p1', 'passed', { windowId: 'W3' })
+      ]) as never
+    );
+
+    const wrapper = await mountPage();
+    await flushPromises();
+
+    const refreshBtn = wrapper.findAllComponents({ name: 'NButton' }).find(b => b.text().includes('刷新'));
+    await refreshBtn!.trigger('click');
+    await flushPromises();
+    expect(a.fetchQueueList).toHaveBeenCalledTimes(2);
+
+    await wrapper.find('.rsv-qs__col:nth-child(2) .rsv-qs__row-act').trigger('click');
+    await flushPromises();
+    expect(call).toHaveBeenCalledWith({ ticketNo: 'Tw1', windowId: 'W2' });
+
+    const callingBtns = wrapper.findAll('.rsv-qs__calling .n-button');
+    await callingBtns[0].trigger('click');
+    await flushPromises();
+    expect(pass).toHaveBeenCalledWith({ ticketNo: 'Tc1', policy: 'void' });
+
+    await wrapper.findAll('.rsv-qs__calling .n-button')[1].trigger('click');
+    await flushPromises();
+    expect(pass).toHaveBeenLastCalledWith({ ticketNo: 'Tc1', policy: 'requeue' });
+
+    await wrapper.find('.rsv-qs__col--passed .rsv-qs__row-act').trigger('click');
+    await flushPromises();
+    expect(pass).toHaveBeenLastCalledWith({ ticketNo: 'Tp1', policy: 'requeue' });
+  });
+
   it('每 5 秒轮询一次；组件卸载后 clearInterval 停止轮询', async () => {
     const a = await api();
     vi.mocked(a.fetchQueueList).mockResolvedValue(ok([]) as never);

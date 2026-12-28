@@ -4,15 +4,41 @@
 // 数据出口：rulebookApi.domain。
 import { computed, defineOptions, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NButton, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import { NButton, NInput, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { rulebookApi } from '../api/rulebook-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import {
+  type C11ExportColumn,
+  type C11Field,
+  C11FormModal,
+  applyOverlay,
+  exportRowsCsv,
+  overlayRemove,
+  overlayUpdate
+} from '../demo/ext/depth-C11';
 import type { RulebookDomain } from '../demo/ext/rulebook-ext';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditRulebookList' });
+
+const OV_KEY = 'c11-rb-domain';
+const EDIT_FIELDS: C11Field[] = [
+  { key: 'name', label: '领域名称', required: true, span: true },
+  { key: 'ownerDept', label: '归口部门' },
+  { key: 'ownerName', label: '责任人' },
+  {
+    key: 'status',
+    label: '状态',
+    type: 'select',
+    options: [
+      { label: '启用', value: 'ENABLE' },
+      { label: '停用', value: 'DISABLE' }
+    ]
+  }
+];
 
 const router = useRouter();
 
@@ -51,7 +77,7 @@ async function load(): Promise<void> {
       pageNum: query.pageNum,
       pageSize: query.pageSize
     });
-    rows.value = page.rows || [];
+    rows.value = applyOverlay(OV_KEY, page.rows || []);
     total.value = page.total || 0;
     if (!rows.value.length && total.value > 0 && query.pageNum > 1) {
       query.pageNum -= 1;
@@ -117,6 +143,75 @@ async function submitCreate(): Promise<void> {
   }
 }
 
+// ---------------- 编辑 / 停用 / 删除 / 导出（演示内存态） ----------------
+
+const editModal = reactive({ show: false, saving: false, id: '', form: {} as Record<string, unknown> });
+function openEdit(d: RulebookDomain): void {
+  editModal.id = d.id;
+  editModal.form = { name: d.name, ownerDept: d.ownerDept, ownerName: d.ownerName, status: d.status };
+  editModal.show = true;
+}
+async function submitEdit(): Promise<void> {
+  const f = editModal.form;
+  if (!String(f.name || '').trim()) {
+    toastError('请填写领域名称');
+    return;
+  }
+  editModal.saving = true;
+  try {
+    overlayUpdate(OV_KEY, editModal.id, { patch: { ...f }, action: '编辑实施细则领域', detail: String(f.name) });
+    editModal.show = false;
+    toastOk('领域已保存（演示内存态，刷新还原）');
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    editModal.saving = false;
+  }
+}
+function toggleStatus(d: RulebookDomain): void {
+  const status = d.status === 'ENABLE' ? 'DISABLE' : 'ENABLE';
+  overlayUpdate(OV_KEY, d.id, {
+    patch: { status },
+    action: status === 'ENABLE' ? '启用领域' : '停用领域',
+    detail: d.name
+  });
+  toastOk(status === 'ENABLE' ? '已启用（演示态）' : '已停用（演示态）');
+  load();
+}
+async function removeDomain(d: RulebookDomain): Promise<void> {
+  overlayRemove(OV_KEY, d.id, { action: '删除实施细则领域', detail: d.name });
+  toastOk('已删除（演示内存态）');
+  await load();
+}
+async function exportCsv(): Promise<void> {
+  try {
+    const page = await rulebookApi.domain.page({
+      keyword: query.keyword.trim() || undefined,
+      status: query.status || undefined,
+      pageNum: 1,
+      pageSize: 5000
+    });
+    const data = applyOverlay(OV_KEY, page.rows || []);
+    const columns: C11ExportColumn<RulebookDomain>[] = [
+      { title: '编号', key: 'code' },
+      { title: '领域名称', key: 'name' },
+      { title: '归口部门', key: 'ownerDept' },
+      { title: '责任人', key: 'ownerName' },
+      { title: '状态', format: r => (r.status === 'ENABLE' ? '启用' : '停用') },
+      { title: '细则条目', key: 'itemCount' },
+      { title: '控制点', key: 'controlCount' },
+      { title: '风险数', key: 'riskCount' },
+      { title: '授权事项', key: 'authCount' },
+      { title: '检查表题', key: 'checklistCount' }
+    ];
+    exportRowsCsv({ fileBase: '实施细则领域库', title: '实施细则领域库', columns, rows: data });
+    toastOk(`已导出 ${data.length} 个领域（CSV）`);
+  } catch (e) {
+    toastError(e, '导出失败');
+  }
+}
+
 onMounted(load);
 </script>
 
@@ -125,6 +220,7 @@ onMounted(load);
     title="实施细则领域库"
     desc="按业务领域归集的内控实施细则：业务目标、风险、流程、控制点、授权矩阵与检查表题；点击卡片进入领域详情"
   >
+    <PageAiAdvice page-key="rulebook/list" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -148,6 +244,7 @@ onMounted(load);
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
+      <NButton size="small" @click="exportCsv">导出 CSV</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增领域</NButton>
     </template>
 
@@ -188,6 +285,19 @@ onMounted(load);
                 <span class="metric-num">{{ d.checklistCount }}</span>
                 <span class="metric-label">检查表题</span>
               </div>
+            </div>
+            <div class="card-ops" @click.stop>
+              <NButton text type="primary" size="tiny" @click="openDetail(d)">进入详情</NButton>
+              <NButton text type="primary" size="tiny" @click="openEdit(d)">编辑</NButton>
+              <NButton text :type="d.status === 'ENABLE' ? 'warning' : 'success'" size="tiny" @click="toggleStatus(d)">
+                {{ d.status === 'ENABLE' ? '停用' : '启用' }}
+              </NButton>
+              <NPopconfirm @positive-click="removeDomain(d)">
+                <template #trigger>
+                  <NButton text type="error" size="tiny">删除</NButton>
+                </template>
+                确认删除领域「{{ d.name }}」？演示态刷新后还原。
+              </NPopconfirm>
             </div>
           </div>
           <div v-if="!rows.length && !loading"><NEmpty description="暂无符合条件的业务领域" size="small" /></div>
@@ -230,6 +340,15 @@ onMounted(load);
         </div>
       </template>
     </NModal>
+
+    <C11FormModal
+      v-model:show="editModal.show"
+      title="编辑实施细则领域"
+      :fields="EDIT_FIELDS"
+      :model="editModal.form"
+      :saving="editModal.saving"
+      @save="submitEdit"
+    />
   </AuditPage>
 </template>
 
@@ -367,5 +486,14 @@ onMounted(load);
   display: flex;
   justify-content: flex-end;
   gap: 12px;
+}
+.card-ops {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--pv-border-soft);
 }
 </style>

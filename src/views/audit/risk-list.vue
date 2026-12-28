@@ -5,7 +5,19 @@
 // 接口：/audit/v1/risk/{page,create,{id}/update,{id}/assess,{id}/status,{id}}，分类下拉取 /audit/v1/risk/category/tree。
 import { computed, h, onMounted, reactive, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import { NButton, NDataTable, NEmpty, NInput, NInputNumber, NModal, NPopconfirm, NSelect, NSpin, NSwitch, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NEmpty,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NSwitch,
+  NTag
+} from 'naive-ui';
 import AuditPage from './components/AuditPage.vue';
 import { auditApi } from './api';
 import { errText, toastError, toastOk } from './feedback';
@@ -27,6 +39,7 @@ import {
 } from './constants';
 import type { Risk, RiskAssessCmd, RiskCategoryNode, RiskCmd, RiskDetail } from './types';
 import PageAiAdvice from './components/PageAiAdvice.vue';
+import { c03Csv } from './demo/ext/depth-C03';
 import AuditFilterBar from './components/AuditFilterBar.vue';
 
 const route = useRoute();
@@ -40,7 +53,8 @@ const total = ref(0);
 const query = reactive({
   keyword: '',
   dimension: null as string | null,
-  categoryId: null as string | null,
+  // 20261227 C03：接收风险分类框架页「查看该分类下风险」的 categoryId 联动参数
+  categoryId: (route.query.categoryId as string) || null,
   riskLevel: (route.query.riskLevel as string) || null,
   status: null as string | null,
   isKey: null as string | null,
@@ -337,6 +351,147 @@ async function openDetail(r: Risk): Promise<void> {
   }
 }
 
+/** 详情弹窗底部操作：关闭详情后打开编辑/评估，避免弹窗叠层 */
+function editFromDetail(): void {
+  const r = detail.data?.risk;
+  if (!r) return;
+  detail.show = false;
+  openEdit(r);
+}
+
+function assessFromDetail(): void {
+  const r = detail.data?.risk;
+  if (!r) return;
+  detail.show = false;
+  openAssess(r);
+}
+
+function exportDetailRisk(): void {
+  const r = detail.data?.risk;
+  if (!r) return;
+  c03Csv(
+    `风险详情-${r.code}`,
+    [
+      '风险编码',
+      '风险名称',
+      '风险维度',
+      '风险分类',
+      '风险等级',
+      '固有分',
+      '剩余分',
+      '状态',
+      '是否关键',
+      '责任人',
+      '应对策略',
+      '复核周期',
+      '影响对象',
+      '主要成因',
+      '可能后果'
+    ],
+    [
+      [
+        r.code,
+        r.name,
+        DIMENSION_MAP[r.dimension] || r.dimension,
+        r.categoryName || '',
+        RISK_LEVEL_MAP[r.riskLevel] || r.riskLevel,
+        r.inherentScore,
+        r.residualScore,
+        RISK_STATUS_MAP[r.status] || r.status,
+        r.isKey ? '是' : '否',
+        r.ownerName || '',
+        STRATEGY_MAP[String(r.strategy || '')] || '',
+        REVIEW_CYCLE_MAP[String(r.reviewCycle || '')] || '',
+        r.impactObject || '',
+        r.cause || '',
+        r.consequence || ''
+      ]
+    ]
+  );
+  toastOk('已导出该风险详情');
+}
+
+/** 按当前筛选条件拉取全量（大页一次取数，演示与常规台账规模足够）导出真实 CSV */
+async function exportRisks(): Promise<void> {
+  try {
+    const pg = await auditApi.risk.page({
+      keyword: query.keyword.trim() || undefined,
+      dimension: query.dimension || undefined,
+      categoryId: query.categoryId || undefined,
+      riskLevel: query.riskLevel || undefined,
+      status: query.status || undefined,
+      isKey: query.isKey === null || query.isKey === '' ? null : Number(query.isKey),
+      pageNum: 1,
+      pageSize: 1000
+    });
+    const all = pg.rows || [];
+    if (!all.length) {
+      toastError('当前筛选条件下没有可导出的风险');
+      return;
+    }
+    c03Csv(
+      '风险库台账',
+      [
+        '风险编码',
+        '风险名称',
+        '风险维度',
+        '风险分类',
+        '风险等级',
+        '固有分',
+        '剩余分',
+        '状态',
+        '是否关键',
+        '责任人',
+        '应对策略',
+        '复核周期',
+        '下次复核',
+        '影响对象',
+        '主要成因',
+        '可能后果'
+      ],
+      all.map(r => [
+        r.code,
+        r.name,
+        DIMENSION_MAP[r.dimension] || r.dimension,
+        r.categoryName || '',
+        RISK_LEVEL_MAP[r.riskLevel] || r.riskLevel,
+        r.inherentScore,
+        r.residualScore,
+        RISK_STATUS_MAP[r.status] || r.status,
+        r.isKey ? '是' : '否',
+        r.ownerName || '',
+        STRATEGY_MAP[String(r.strategy || '')] || '',
+        REVIEW_CYCLE_MAP[String(r.reviewCycle || '')] || '',
+        r.nextReviewAt ? fmtTime(r.nextReviewAt) : '',
+        r.impactObject || '',
+        r.cause || '',
+        r.consequence || ''
+      ])
+    );
+    toastOk(
+      `已导出 ${all.length} 条风险（当前筛选全量${pg.total && pg.total > all.length ? `，服务端共 ${pg.total} 条，本次导出前 ${all.length} 条` : ''}）`
+    );
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+/** 关键状态流转统一二次确认（阻断误操作，留痕由后端/演示 store 记录） */
+function transitBtn(
+  r: Risk,
+  opts: { status: string; label: string; type: 'primary' | 'success' | 'warning' | 'error' }
+) {
+  const { status, label, type } = opts;
+  return h(
+    NPopconfirm,
+    { onPositiveClick: () => transit(r, status) },
+    {
+      trigger: () => h(NButton, { text: true, type, size: 'tiny' }, () => label),
+      default: () => `确认将风险「${r.name}」流转为「${RISK_STATUS_MAP[status] || status}」？该操作将记录操作轨迹。`
+    }
+  );
+}
+
 const columns = [
   { title: '风险编码', key: 'code', width: 128, render: (r: Risk) => h('span', { class: 'mono' }, r.code) },
   {
@@ -371,11 +526,19 @@ const columns = [
       h(NTag, { size: 'small', bordered: false, type: levelTagType(r.riskLevel) }, () => RISK_LEVEL_MAP[r.riskLevel])
   },
   { title: '状态', key: 'status', width: 88, render: (r: Risk) => RISK_STATUS_MAP[r.status] || r.status },
-  { title: '责任人', key: 'ownerName', width: 120, ellipsis: { tooltip: true }, render: (r: Risk) => r.ownerName || '-' },
+  {
+    title: '责任人',
+    key: 'ownerName',
+    width: 120,
+    ellipsis: { tooltip: true },
+    render: (r: Risk) => r.ownerName || '-'
+  },
   {
     title: '操作',
     key: 'ops',
     width: 280,
+    // E-VIS-003：窄屏横向滚动时操作列固定右侧，保证详情/评估/编辑等按钮始终可达
+    fixed: 'right' as const,
     render: (r: Risk) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
@@ -385,17 +548,11 @@ const columns = [
         r.status === 'DRAFT' || r.status === 'ASSESSED'
           ? h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑')
           : null,
-        r.status === 'DRAFT'
-          ? h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => transit(r, 'ASSESSED') }, () => '待评确认')
-          : null,
-        r.status === 'ASSESSED'
-          ? h(NButton, { text: true, type: 'success', size: 'tiny', onClick: () => transit(r, 'ACTIVE') }, () => '生效')
-          : null,
-        r.status === 'ACTIVE'
-          ? h(NButton, { text: true, type: 'warning', size: 'tiny', onClick: () => transit(r, 'CLOSED') }, () => '关闭')
-          : null,
+        r.status === 'DRAFT' ? transitBtn(r, { status: 'ASSESSED', label: '待评确认', type: 'primary' }) : null,
+        r.status === 'ASSESSED' ? transitBtn(r, { status: 'ACTIVE', label: '生效', type: 'success' }) : null,
+        r.status === 'ACTIVE' ? transitBtn(r, { status: 'CLOSED', label: '关闭', type: 'warning' }) : null,
         r.status === 'DRAFT' || r.status === 'ASSESSED'
-          ? h(NButton, { text: true, type: 'warning', size: 'tiny', onClick: () => transit(r, 'CANCELLED') }, () => '取消')
+          ? transitBtn(r, { status: 'CANCELLED', label: '取消', type: 'warning' })
           : null,
         r.status === 'DRAFT' || r.status === 'CANCELLED'
           ? h(
@@ -476,6 +633,7 @@ const columns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportRisks">导出</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增风险</NButton>
     </template>
 
@@ -490,10 +648,15 @@ const columns = [
           :bordered="false"
           size="small"
           :pagination="false"
+          :scroll-x="1240"
           :row-key="(r: Risk) => r.id"
         >
           <template #empty>
-            <NEmpty description="暂无风险数据" size="small" />
+            <NEmpty description="暂无风险数据" size="small">
+              <template #extra>
+                <NButton size="tiny" type="primary" @click="openCreate">新增风险</NButton>
+              </template>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -812,6 +975,27 @@ const columns = [
           </div>
         </template>
       </NSpin>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="detail.show = false">关闭</NButton>
+          <NButton size="small" :disabled="!detail.data" @click="exportDetailRisk">导出本风险</NButton>
+          <NButton
+            v-if="detail.data && ['DRAFT', 'ASSESSED', 'ACTIVE'].includes(detail.data.risk.status)"
+            size="small"
+            @click="assessFromDetail"
+          >
+            风险评估
+          </NButton>
+          <NButton
+            v-if="detail.data && ['DRAFT', 'ASSESSED'].includes(detail.data.risk.status)"
+            size="small"
+            type="primary"
+            @click="editFromDetail"
+          >
+            编辑
+          </NButton>
+        </div>
+      </template>
     </NModal>
   </AuditPage>
 </template>
@@ -831,14 +1015,6 @@ const columns = [
   padding: 16px 20px;
   min-width: 0;
 }
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
-}
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
   font-size: 12px;
@@ -847,6 +1023,16 @@ const columns = [
 }
 .dt :deep(.n-data-table-tr:last-child .n-data-table-td) {
   border-bottom: 0;
+}
+/* E-VIS-003：右侧固定操作列横向滚动时保持不透明背景与层级，避免主表表头/单元格穿透重叠。
+   naive 表头令牌为半透明色，用不透明 td 底色垫底 + 同色渐变层合成，明暗主题均与普通表头一致。 */
+.dt :deep(.n-data-table-th--fixed-right) {
+  z-index: 3;
+  background-color: var(--n-merged-td-color, var(--pv-surface, #fff));
+  background-image: linear-gradient(var(--n-merged-th-color, rgba(127, 127, 127, 0.08)), var(--n-merged-th-color, rgba(127, 127, 127, 0.08)));
+}
+.dt :deep(.n-data-table-td--fixed-right) {
+  background-color: var(--n-merged-td-color, var(--pv-surface, #fff));
 }
 .dt :deep(.mono) {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -894,9 +1080,12 @@ const columns = [
   white-space: nowrap;
 }
 .pager {
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 8px;
   padding-top: 12px;
   margin-top: 12px;

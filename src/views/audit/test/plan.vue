@@ -3,23 +3,14 @@
 // 接口：/audit/v1/test/plan/**；受测控制下拉复用既有 /audit/v1/control/options。
 import { computed, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NButton,
-  NDataTable,
-  NEmpty,
-  NInput,
-  NInputNumber,
-  NModal,
-  NPopconfirm,
-  NSelect,
-  NSpin,
-  NTag
-} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import { NButton, NDataTable, NEmpty, NInput, NInputNumber, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import '../demo/ext/depth-advice-C03';
 import { auditApi } from '../api';
 import { csaTestApi } from '../api/csa-test-api';
 import { errText, toastError, toastOk } from '../feedback';
-import AuditFilterBar from '../components/AuditFilterBar.vue';
 import {
   SAMPLE_RESULT_MAP,
   SAMPLING_METHOD_MAP,
@@ -37,6 +28,8 @@ import type {
   ControlTestPage,
   ControlTestQuery
 } from '../types/csa-test';
+import { c03Csv } from '../demo/ext/depth-C03';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 const router = useRouter();
 const loading = ref(false);
@@ -96,6 +89,74 @@ async function load(): Promise<void> {
     total.value = 0;
   } finally {
     loading.value = false;
+  }
+}
+
+/** 按当前筛选导出控制测试计划台账全量 CSV */
+async function exportPlans(): Promise<void> {
+  try {
+    const res: ControlTestPage = await csaTestApi.test.planPage({
+      keyword: query.keyword.trim() || undefined,
+      testType: query.testType || undefined,
+      conclusion: query.conclusion || undefined,
+      status: query.status || undefined,
+      isKeyControl: query.isKeyControl === null || query.isKeyControl === '' ? null : Number(query.isKeyControl),
+      pageNum: 1,
+      pageSize: 1000
+    });
+    const list = res.rows || [];
+    if (!list.length) {
+      toastError('当前筛选条件下没有可导出的测试计划');
+      return;
+    }
+    c03Csv(
+      '控制测试计划台账',
+      [
+        '测试编号',
+        '组织',
+        '控制编码',
+        '控制名称',
+        '测试期间起',
+        '测试期间止',
+        '测试类型',
+        '抽样方法',
+        '总体量',
+        '样本量',
+        '置信水平',
+        '结论',
+        '状态',
+        '关键控制',
+        '偏差数',
+        '缺陷候选',
+        '测试人',
+        '复核人',
+        '下次测试日'
+      ],
+      list.map(t => [
+        t.code,
+        t.orgName || '',
+        t.controlCode || '',
+        t.controlName || '',
+        t.periodStart,
+        t.periodEnd,
+        TEST_TYPE_MAP[t.testType as string] || t.testType,
+        SAMPLING_METHOD_MAP[t.method as string] || t.method,
+        t.populationSize,
+        t.sampleSize,
+        t.confidenceLevel,
+        TEST_CONCLUSION_MAP[t.conclusion as string] || t.conclusion,
+        TEST_PLAN_STATUS_MAP[t.status as string] || t.status,
+        t.isKeyControl ? '是' : '否',
+        t.deviationCount,
+        t.deficiencyCandidate ? '是' : '否',
+        t.testerName || '',
+        t.reviewerName || '',
+        t.nextTestAt || ''
+      ])
+    );
+    toastOk(`已导出 ${list.length} 条测试计划（当前筛选全量）`);
+  } catch (e) {
+    toastError(e);
   }
 }
 
@@ -256,13 +317,40 @@ async function submitEdit(): Promise<void> {
   }
 }
 
+// r3：台账批量勾选状态（须在 removePlan 前声明；已有样本/步骤或已复核的计划按守卫拒绝）
+const checkedKeys = ref<string[]>([]);
+const batchDeleting = ref(false);
+
 async function removePlan(t: ControlTest): Promise<void> {
   try {
     await csaTestApi.test.planRemove(t.id);
+    checkedKeys.value = checkedKeys.value.filter(k => k !== t.id);
     toastOk('计划已删除');
     await load();
   } catch (e) {
     toastError(e);
+  }
+}
+
+function onCheck(keys: Array<string | number>): void {
+  checkedKeys.value = keys.map(String);
+}
+async function batchRemove(): Promise<void> {
+  const ids = [...checkedKeys.value];
+  if (!ids.length || batchDeleting.value) return;
+  batchDeleting.value = true;
+  try {
+    const results = await Promise.allSettled(ids.map(id => csaTestApi.test.planRemove(id)));
+    const failed = results.filter(r => r.status === 'rejected').length;
+    if (failed) {
+      toastError(`批量删除完成：${ids.length - failed} 条成功，${failed} 条被守卫拒绝（已有测试样本或已复核）`);
+    } else {
+      toastOk(`已删除选中的 ${ids.length} 个测试计划`);
+    }
+    checkedKeys.value = [];
+    await load();
+  } finally {
+    batchDeleting.value = false;
   }
 }
 
@@ -294,7 +382,8 @@ function goExecute(t: ControlTest): void {
   router.push({ path: '/audit/test/execute', query: { id: t.id } });
 }
 
-const columns = [
+const columns: DataTableColumns<ControlTest> = [
+  { type: 'selection', width: 40, fixed: 'left' },
   { title: '测试编号', key: 'code', width: 110, render: (t: ControlTest) => h('span', { class: 'mono' }, t.code) },
   {
     title: '受测控制',
@@ -306,8 +395,18 @@ const columns = [
         h('div', { class: 'cell-sub' }, t.controlCode || t.controlId)
       ])
   },
-  { title: '测试类型', key: 'testType', width: 90, render: (t: ControlTest) => TEST_TYPE_MAP[t.testType] || t.testType },
-  { title: '抽样方法', key: 'method', width: 90, render: (t: ControlTest) => SAMPLING_METHOD_MAP[t.method] || t.method },
+  {
+    title: '测试类型',
+    key: 'testType',
+    width: 90,
+    render: (t: ControlTest) => TEST_TYPE_MAP[t.testType] || t.testType
+  },
+  {
+    title: '抽样方法',
+    key: 'method',
+    width: 90,
+    render: (t: ControlTest) => SAMPLING_METHOD_MAP[t.method] || t.method
+  },
   {
     title: '总体 / 样本',
     key: 'population',
@@ -319,15 +418,28 @@ const columns = [
     key: 'conclusion',
     width: 96,
     render: (t: ControlTest) =>
-      h(NTag, { size: 'small', bordered: false, type: conclusionTagType(t.conclusion) }, () => TEST_CONCLUSION_MAP[t.conclusion] || t.conclusion)
+      h(
+        NTag,
+        { size: 'small', bordered: false, type: conclusionTagType(t.conclusion) },
+        () => TEST_CONCLUSION_MAP[t.conclusion] || t.conclusion
+      )
   },
-  { title: '偏差', key: 'deviationCount', width: 70, render: (t: ControlTest) => h('span', { class: 'num' }, t.deviationCount) },
+  {
+    title: '偏差',
+    key: 'deviationCount',
+    width: 70,
+    render: (t: ControlTest) => h('span', { class: 'num' }, t.deviationCount)
+  },
   {
     title: '状态',
     key: 'status',
     width: 96,
     render: (t: ControlTest) =>
-      h(NTag, { size: 'small', bordered: false, type: planTagType(t.status) }, () => TEST_PLAN_STATUS_MAP[t.status] || t.status)
+      h(
+        NTag,
+        { size: 'small', bordered: false, type: planTagType(t.status) },
+        () => TEST_PLAN_STATUS_MAP[t.status] || t.status
+      )
   },
   {
     title: '操作',
@@ -358,36 +470,70 @@ type DetailSampleRow = NonNullable<ControlTestDetail['samples']>[number];
 type DetailStepRow = NonNullable<ControlTestDetail['steps']>[number];
 
 const sampleColumns = [
-  { title: '样本号', key: 'sampleNo', width: 80, render: (s: DetailSampleRow) => h('span', { class: 'mono' }, s.sampleNo) },
+  {
+    title: '样本号',
+    key: 'sampleNo',
+    width: 80,
+    render: (s: DetailSampleRow) => h('span', { class: 'mono' }, s.sampleNo)
+  },
   { title: '样本信息', key: 'sampleDesc', minWidth: 160 },
-  { title: '证据编号', key: 'evidenceId', width: 120, render: (s: DetailSampleRow) => h('span', { class: 'mono' }, s.evidenceId || '-') },
+  {
+    title: '证据编号',
+    key: 'evidenceId',
+    width: 120,
+    render: (s: DetailSampleRow) => h('span', { class: 'mono' }, s.evidenceId || '-')
+  },
   {
     title: '结果',
     key: 'result',
     width: 90,
     render: (s: DetailSampleRow) =>
-      h(NTag, { size: 'small', bordered: false, type: resultTagType(s.result) }, () => SAMPLE_RESULT_MAP[s.result] || s.result)
+      h(
+        NTag,
+        { size: 'small', bordered: false, type: resultTagType(s.result) },
+        () => SAMPLE_RESULT_MAP[s.result] || s.result
+      )
   },
-  { title: '例外说明', key: 'exceptionNote', minWidth: 140, render: (s: DetailSampleRow) => h('span', { class: 'cell-sub' }, s.exceptionNote || '-') }
+  {
+    title: '例外说明',
+    key: 'exceptionNote',
+    minWidth: 140,
+    render: (s: DetailSampleRow) => h('span', { class: 'cell-sub' }, s.exceptionNote || '-')
+  }
 ];
 
 const stepColumns = [
   { title: '步骤', key: 'stepNo', width: 60, render: (s: DetailStepRow) => h('span', { class: 'num' }, s.stepNo) },
   { title: '测试程序', key: 'procedure', minWidth: 180 },
-  { title: '预期结果', key: 'expectedResult', minWidth: 140, render: (s: DetailStepRow) => h('span', { class: 'cell-sub' }, s.expectedResult) },
-  { title: '实际结果', key: 'actualResult', minWidth: 140, render: (s: DetailStepRow) => h('span', { class: 'cell-sub' }, s.actualResult || '-') },
+  {
+    title: '预期结果',
+    key: 'expectedResult',
+    minWidth: 140,
+    render: (s: DetailStepRow) => h('span', { class: 'cell-sub' }, s.expectedResult)
+  },
+  {
+    title: '实际结果',
+    key: 'actualResult',
+    minWidth: 140,
+    render: (s: DetailStepRow) => h('span', { class: 'cell-sub' }, s.actualResult || '-')
+  },
   {
     title: '结果',
     key: 'result',
     width: 90,
     render: (s: DetailStepRow) =>
-      h(NTag, { size: 'small', bordered: false, type: resultTagType(s.result) }, () => SAMPLE_RESULT_MAP[s.result] || s.result)
+      h(
+        NTag,
+        { size: 'small', bordered: false, type: resultTagType(s.result) },
+        () => SAMPLE_RESULT_MAP[s.result] || s.result
+      )
   }
 ];
 </script>
 
 <template>
   <AuditPage title="控制测试计划" desc="穿行 / 设计 / 运行 / ITGC 测试计划编制、样本与步骤查看、进入执行">
+    <PageAiAdvice page-key="test/plan" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -453,6 +599,16 @@ const stepColumns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportPlans">导出</NButton>
+      <NPopconfirm @positive-click="batchRemove">
+        <template #trigger>
+          <NButton size="small" type="error" :disabled="!checkedKeys.length" :loading="batchDeleting">
+            批量删除
+            <template v-if="checkedKeys.length">（{{ checkedKeys.length }}）</template>
+          </NButton>
+        </template>
+        确认删除选中的 {{ checkedKeys.length }} 个测试计划？已有样本、步骤或已复核的计划将被守卫拒绝。
+      </NPopconfirm>
       <NButton size="small" type="primary" @click="openCreate">新建计划</NButton>
     </template>
 
@@ -471,6 +627,8 @@ const stepColumns = [
           size="small"
           :pagination="false"
           :row-key="(t: ControlTest) => t.id"
+          :checked-row-keys="checkedKeys"
+          @update:checked-row-keys="onCheck"
         >
           <template #empty>
             <NEmpty description="暂无测试计划" size="small" />
@@ -482,7 +640,9 @@ const stepColumns = [
         <span class="pager-text">{{ rangeText }}</span>
         <NButton size="tiny" :disabled="query.pageNum <= 1" @click="((query.pageNum -= 1), load())">上一页</NButton>
         <span class="pager-cur">{{ query.pageNum }} / {{ pageCount }}</span>
-        <NButton size="tiny" :disabled="query.pageNum >= pageCount" @click="((query.pageNum += 1), load())">下一页</NButton>
+        <NButton size="tiny" :disabled="query.pageNum >= pageCount" @click="((query.pageNum += 1), load())">
+          下一页
+        </NButton>
       </div>
     </div>
 
@@ -496,7 +656,8 @@ const stepColumns = [
       <div class="form-grid">
         <div class="f-row span2">
           <label>
-            受测控制 <i>*</i>
+            受测控制
+            <i>*</i>
           </label>
           <NSelect
             v-model:value="editModal.form.controlId"
@@ -521,22 +682,28 @@ const stepColumns = [
         </div>
         <div class="f-row">
           <label>抽样方法</label>
-          <NSelect v-model:value="editModal.form.method" size="small" :options="[
-            { label: '随机抽样', value: 'RANDOM' },
-            { label: '分层抽样', value: 'STRATIFIED' },
-            { label: '检查法', value: 'INSPECTION' },
-            { label: '询问法', value: 'INQUIRY' }
-          ]" />
+          <NSelect
+            v-model:value="editModal.form.method"
+            size="small"
+            :options="[
+              { label: '随机抽样', value: 'RANDOM' },
+              { label: '分层抽样', value: 'STRATIFIED' },
+              { label: '检查法', value: 'INSPECTION' },
+              { label: '询问法', value: 'INQUIRY' }
+            ]"
+          />
         </div>
         <div class="f-row">
           <label>
-            测试期间起<i>*</i>
+            测试期间起
+            <i>*</i>
           </label>
           <input v-model="editModal.form.periodStart" type="date" class="date-native" />
         </div>
         <div class="f-row">
           <label>
-            测试期间止<i>*</i>
+            测试期间止
+            <i>*</i>
           </label>
           <input v-model="editModal.form.periodEnd" type="date" class="date-native" />
         </div>
@@ -566,7 +733,8 @@ const stepColumns = [
         </div>
         <div class="f-row">
           <label>
-            测试人<i>*</i>
+            测试人
+            <i>*</i>
           </label>
           <NInput v-model:value="editModal.form.testerName" size="small" placeholder="姓名" />
         </div>
@@ -603,7 +771,10 @@ const stepColumns = [
             <NTag size="small" :bordered="false" :type="conclusionTagType(detail.data.test.conclusion)">
               {{ TEST_CONCLUSION_MAP[detail.data.test.conclusion] || detail.data.test.conclusion }}
             </NTag>
-            <span>样本 {{ detail.data.samples.length }} · 步骤 {{ detail.data.steps.length }} · 偏差 {{ detail.data.test.deviationCount }}</span>
+            <span>
+              样本 {{ detail.data.samples.length }} · 步骤 {{ detail.data.steps.length }} · 偏差
+              {{ detail.data.test.deviationCount }}
+            </span>
           </div>
           <div class="sub-title">样本执行记录（{{ detail.data.samples.length }}）</div>
           <NDataTable
@@ -652,14 +823,6 @@ const stepColumns = [
   border-radius: var(--pv-radius);
   padding: 12px 16px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

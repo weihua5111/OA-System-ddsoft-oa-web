@@ -1,13 +1,30 @@
 <script setup lang="ts">
 // 20261225-chenweihua：FE-W21-04 内部质量评估：项目列表（年度/等级筛选分页）+ 维度得分条 + 详情抽屉 + 发起评估 / 录入结果。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { qmsCoreApi } from '../api/qms-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { exportRowsAuto } from '../demo/ext/depth-C11';
 import { IAQ_GRADE_MAP, IAQ_GRADE_OPTIONS, IAQ_STATUS_MAP } from '../demo/ext/qms-core';
 import type { IaqDimension, QmsIaqAssessment } from '../demo/ext/qms-core';
+import GapAToolbar from '../components/gap/GapAToolbar.vue';
+import GapAFormModal from '../components/gap/GapAFormModal.vue';
+import { useGapAForm } from '../components/gap/gapA-kit';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 // 类型适配：NInput 的 value/type 声明未覆盖 number 场景（运行时原生透传）；
@@ -236,12 +253,138 @@ async function submitResult(): Promise<void> {
   }
 }
 
+const C11_TITLE_MAP = {
+  id: '编号',
+  code: '编号',
+  name: '名称',
+  title: '标题',
+  status: '状态',
+  keyword: '关键词',
+  createdAt: '创建时间',
+  updatedAt: '更新时间',
+  createTime: '创建时间',
+  ownerName: '负责人',
+  owner: '责任部门',
+  ownerDept: '归口部门',
+  desc: '说明',
+  description: '描述',
+  level: '等级',
+  type: '类型',
+  result: '结果',
+  action: '动作',
+  remark: '备注',
+  opinion: '意见',
+  conclusion: '结论',
+  score: '得分',
+  total: '综合得分',
+  year: '年度',
+  category: '分类',
+  dimension: '维度',
+  domainName: '所属领域',
+  method: '方法',
+  frequency: '频率',
+  dueDate: '截止日期',
+  finishedAt: '完成时间',
+  operator: '操作人',
+  reason: '原因',
+  measure: '整改措施',
+  deadline: '整改期限',
+  progress: '进度',
+  grade: '评级',
+  version: '版本',
+  publisher: '发布人',
+  publishedAt: '发布时间',
+  deptName: '部门',
+  projectName: '项目名称',
+  auditPeriod: '审计期间',
+  scope: '范围',
+  objective: '目标',
+  content: '内容',
+  detail: '详情',
+  sampleSize: '样本量',
+  findingCount: '发现数',
+  riskLevel: '风险等级',
+  closeOpinion: '闭环意见',
+  summary: '总结',
+  note: '备注说明',
+  value: '数值',
+  unit: '单位',
+  target: '目标值',
+  actual: '实际值',
+  trend: '趋势',
+  classify: '密级',
+  contacts: '联系方式',
+  amount: '金额'
+};
+
+async function c11ExportCsv(): Promise<void> {
+  try {
+    const data = await qmsCoreApi.iaq.list({ ...query, pageNum: 1, pageSize: 5000 });
+    const list = Array.isArray(data) ? data : data.rows || [];
+    exportRowsAuto({
+      fileBase: '内部质量评估',
+      title: '内部质量评估记录',
+      rows: list as Record<string, unknown>[],
+      titleMap: C11_TITLE_MAP
+    });
+    toastOk(`已导出 ${list.length} 条记录（CSV）`);
+  } catch (e) {
+    toastError(e, '导出失败');
+  }
+}
+
 onMounted(load);
+
+// 20261227 L2-A：评估记录编辑/删除演示内存态收口（发起评估与录入结果流程不变）
+const iaqStatusOptions = (Object.keys(IAQ_STATUS_MAP) as QmsIaqAssessment['status'][]).map(k => ({
+  label: IAQ_STATUS_MAP[k],
+  value: k
+}));
+const {
+  selectedId: gapASelectedId,
+  show: gapAShow,
+  model: gapAModel,
+  fields: gapAFields,
+  rowOptions: gapAOptions,
+  openEdit: openGapAEdit,
+  submit: submitGapA,
+  removeSelected: removeGapA
+} = useGapAForm<QmsIaqAssessment>(rows, {
+  label: '内部质量评估',
+  idPrefix: 'QMS-IAQ',
+  fields: [
+    { key: 'projectName', label: '项目名称', required: true, span: true },
+    { key: 'dept', label: '被评估部门', required: true },
+    { key: 'evaluator', label: '评估人' },
+    { key: 'year', label: '年度', type: 'number', min: 2000, max: 2100 },
+    { key: 'grade', label: '评级', type: 'select', options: IAQ_GRADE_OPTIONS },
+    { key: 'status', label: '状态', type: 'select', options: iaqStatusOptions }
+  ],
+  optionLabel: row => `${row.code} ${row.projectName}`,
+  toForm: row => ({
+    projectName: row.projectName,
+    dept: row.dept,
+    evaluator: row.evaluator,
+    year: row.year,
+    grade: row.grade,
+    status: row.status
+  }),
+  toPatch: values => ({
+    projectName: String(values.projectName ?? ''),
+    dept: String(values.dept ?? ''),
+    evaluator: String(values.evaluator ?? ''),
+    year: Number(values.year) || undefined,
+    grade: values.grade as QmsIaqAssessment['grade'],
+    status: values.status as QmsIaqAssessment['status']
+  })
+});
 </script>
 
 <template>
   <AuditPage title="内部质量评估" desc="对已完成审计项目按方案、底稿、报告、整改跟踪四个维度开展内部质量评估">
+    <PageAiAdvice page-key="quality/iaq" />
     <template #actions>
+      <NButton size="small" @click="c11ExportCsv">导出 CSV</NButton>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
         <NInput
@@ -412,10 +555,36 @@ onMounted(load);
       <template #footer>
         <div class="m-foot">
           <NButton size="small" @click="resultModal.show = false">取消</NButton>
-          <NButton size="small" type="primary" @click="submitResult">提交结果</NButton>
+          <NPopconfirm @positive-click="submitResult">
+            <template #trigger>
+              <NButton size="small" type="primary">提交结果</NButton>
+            </template>
+            确认提交本次评估结果？提交后评估状态将更新为已完成并进入质量复核。
+          </NPopconfirm>
         </div>
       </template>
     </NModal>
+
+    <!-- 20261227 L2-A：评估记录编辑/删除（演示内存态，刷新复位） -->
+    <GapAToolbar
+      v-model:selected-id="gapASelectedId"
+      label="内部质量评估"
+      :options="gapAOptions"
+      :show-create="false"
+      edit-text="编辑评估记录"
+      delete-text="删除评估记录"
+      confirm-text="确认删除选中的内部质量评估记录？删除后仅在当前页面内存移除，刷新页面后复位，不影响既有演示数据。"
+      @edit="openGapAEdit"
+      @delete="removeGapA"
+    />
+    <GapAFormModal
+      v-model:show="gapAShow"
+      title="编辑内部质量评估"
+      :fields="gapAFields"
+      :model="gapAModel"
+      submit-text="保存修改"
+      @submit="submitGapA"
+    />
   </AuditPage>
 </template>
 
@@ -431,14 +600,6 @@ onMounted(load);
 }
 .filter-select {
   width: 130px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

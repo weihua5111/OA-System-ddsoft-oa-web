@@ -5,6 +5,8 @@
 import { computed, h, onMounted, reactive, ref } from 'vue';
 import { NButton, NDataTable, NEmpty, NInput, NModal, NPopconfirm, NSelect, NSpin, NSwitch, NTag } from 'naive-ui';
 import AuditPage from './components/AuditPage.vue';
+import PageAiAdvice from './components/PageAiAdvice.vue';
+import './demo/ext/depth-advice-C03';
 import { auditApi } from './api';
 import { errText, toastError, toastOk } from './feedback';
 import {
@@ -21,6 +23,7 @@ import {
   fmtDate
 } from './constants';
 import type { Control, ControlCmd } from './types';
+import { c03Csv } from './demo/ext/depth-C03';
 import AuditFilterBar from './components/AuditFilterBar.vue';
 
 const loading = ref(false);
@@ -230,6 +233,138 @@ function openDetail(c: Control): void {
   detail.show = true;
 }
 
+function editFromDetail(): void {
+  const c = detail.item;
+  if (!c || c.status === 'INVALID') return;
+  detail.show = false;
+  openEdit(c);
+}
+
+function exportControl(c: Control): void {
+  c03Csv(
+    `控制详情-${c.code}`,
+    [
+      '控制编码',
+      '控制名称',
+      '控制类型',
+      '执行方式',
+      '频率',
+      '状态',
+      '是否关键',
+      '责任人',
+      '所属系统',
+      '设计有效性',
+      '运行有效性',
+      '最近测试',
+      '下次测试',
+      '控制目标',
+      '控制活动描述',
+      '备注'
+    ],
+    [
+      [
+        c.code,
+        c.name,
+        CONTROL_TYPE_MAP[c.controlType] || c.controlType,
+        CONTROL_MODE_MAP[c.controlMode] || c.controlMode,
+        FREQUENCY_MAP[c.frequency] || c.frequency,
+        CONTROL_STATUS_MAP[c.status] || c.status,
+        c.isKey ? '是' : '否',
+        c.ownerName || '',
+        c.systemName || '',
+        EFFECTIVENESS_MAP[c.designEffectiveness] || c.designEffectiveness,
+        EFFECTIVENESS_MAP[c.operatingEffectiveness] || c.operatingEffectiveness,
+        fmtDate(c.lastTestAt),
+        fmtDate(c.nextTestAt),
+        c.objective || '',
+        c.description || '',
+        c.remark || ''
+      ]
+    ]
+  );
+  toastOk('已导出该控制');
+}
+
+/** 按当前筛选大页拉取全量控制导出 CSV */
+async function exportControls(): Promise<void> {
+  try {
+    const pg = await auditApi.control.page({
+      keyword: query.keyword.trim() || undefined,
+      controlType: query.controlType || undefined,
+      controlMode: query.controlMode || undefined,
+      frequency: query.frequency || undefined,
+      status: query.status || undefined,
+      isKey: query.isKey === null || query.isKey === '' ? null : Number(query.isKey),
+      pageNum: 1,
+      pageSize: 1000
+    });
+    const all = pg.rows || [];
+    if (!all.length) {
+      toastError('当前筛选条件下没有可导出的控制');
+      return;
+    }
+    c03Csv(
+      '控制库台账',
+      [
+        '控制编码',
+        '控制名称',
+        '控制类型',
+        '执行方式',
+        '频率',
+        '状态',
+        '是否关键',
+        '责任人',
+        '所属系统',
+        '设计有效性',
+        '运行有效性',
+        '最近测试',
+        '下次测试',
+        '控制目标'
+      ],
+      all.map(c => [
+        c.code,
+        c.name,
+        CONTROL_TYPE_MAP[c.controlType] || c.controlType,
+        CONTROL_MODE_MAP[c.controlMode] || c.controlMode,
+        FREQUENCY_MAP[c.frequency] || c.frequency,
+        CONTROL_STATUS_MAP[c.status] || c.status,
+        c.isKey ? '是' : '否',
+        c.ownerName || '',
+        c.systemName || '',
+        EFFECTIVENESS_MAP[c.designEffectiveness] || c.designEffectiveness,
+        EFFECTIVENESS_MAP[c.operatingEffectiveness] || c.operatingEffectiveness,
+        fmtDate(c.lastTestAt),
+        fmtDate(c.nextTestAt),
+        c.objective || ''
+      ])
+    );
+    toastOk(
+      `已导出 ${all.length} 条控制（当前筛选全量${pg.total && pg.total > all.length ? `，服务端共 ${pg.total} 条，本次导出前 ${all.length} 条` : ''}）`
+    );
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+/** 停用 / 启用 / 置失效统一二次确认，失效为不可逆程度较高操作，提示后果 */
+function statusBtn(
+  c: Control,
+  opts: { status: string; label: string; type: 'primary' | 'success' | 'warning' | 'error' }
+) {
+  const { status, label, type } = opts;
+  return h(
+    NPopconfirm,
+    { onPositiveClick: () => setStatus(c, status) },
+    {
+      trigger: () => h(NButton, { text: true, type, size: 'tiny' }, () => label),
+      default: () =>
+        status === 'INVALID'
+          ? `确认将控制「${c.name}」置为失效？失效后不可编辑、不可纳入 RCM，并影响控制有效性评价。`
+          : `确认将控制「${c.name}」${label}？该操作将记录操作轨迹。`
+    }
+  );
+}
+
 function effTagType(v: string): 'success' | 'warning' | 'error' | 'default' {
   if (v === 'EFFECTIVE') return 'success';
   if (v === 'PARTIAL') return 'warning';
@@ -249,8 +384,18 @@ const columns = [
         c.isKey ? h(NTag, { size: 'tiny', type: 'warning', bordered: false, class: 'key-tag' }, () => '关键') : null
       ])
   },
-  { title: '类型', key: 'controlType', width: 92, render: (c: Control) => CONTROL_TYPE_MAP[c.controlType] || c.controlType },
-  { title: '方式', key: 'controlMode', width: 92, render: (c: Control) => CONTROL_MODE_MAP[c.controlMode] || c.controlMode },
+  {
+    title: '类型',
+    key: 'controlType',
+    width: 92,
+    render: (c: Control) => CONTROL_TYPE_MAP[c.controlType] || c.controlType
+  },
+  {
+    title: '方式',
+    key: 'controlMode',
+    width: 92,
+    render: (c: Control) => CONTROL_MODE_MAP[c.controlMode] || c.controlMode
+  },
   { title: '频率', key: 'frequency', width: 76, render: (c: Control) => FREQUENCY_MAP[c.frequency] || c.frequency },
   {
     title: '设计/运行有效性',
@@ -271,7 +416,13 @@ const columns = [
       ])
   },
   { title: '状态', key: 'status', width: 84, render: (c: Control) => CONTROL_STATUS_MAP[c.status] || c.status },
-  { title: '责任人', key: 'ownerName', width: 120, ellipsis: { tooltip: true }, render: (c: Control) => c.ownerName || '-' },
+  {
+    title: '责任人',
+    key: 'ownerName',
+    width: 120,
+    ellipsis: { tooltip: true },
+    render: (c: Control) => c.ownerName || '-'
+  },
   {
     title: '操作',
     key: 'ops',
@@ -282,19 +433,9 @@ const columns = [
         c.status !== 'INVALID'
           ? h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(c) }, () => '编辑')
           : null,
-        c.status === 'ACTIVE'
-          ? h(NButton, { text: true, type: 'warning', size: 'tiny', onClick: () => setStatus(c, 'INACTIVE') }, () => '停用')
-          : null,
-        c.status === 'INACTIVE'
-          ? h(NButton, { text: true, type: 'success', size: 'tiny', onClick: () => setStatus(c, 'ACTIVE') }, () => '启用')
-          : null,
-        c.status !== 'INVALID' && !c.isKey
-          ? h(
-              NButton,
-              { text: true, type: 'error', size: 'tiny', onClick: () => setStatus(c, 'INVALID') },
-              () => '置失效'
-            )
-          : null,
+        c.status === 'ACTIVE' ? statusBtn(c, { status: 'INACTIVE', label: '停用', type: 'warning' }) : null,
+        c.status === 'INACTIVE' ? statusBtn(c, { status: 'ACTIVE', label: '启用', type: 'success' }) : null,
+        c.status !== 'INVALID' && !c.isKey ? statusBtn(c, { status: 'INVALID', label: '置失效', type: 'error' }) : null,
         !c.isKey && c.status !== 'INVALID'
           ? h(
               NPopconfirm,
@@ -315,6 +456,7 @@ const columns = [
     title="控制库"
     desc="控制活动主数据：控制类型 / 执行方式 / 频率 / 设计有效性 / 运行有效性；关键控制不可删除"
   >
+    <PageAiAdvice page-key="control/list" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -373,6 +515,7 @@ const columns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportControls">导出</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增控制</NButton>
     </template>
 
@@ -390,7 +533,11 @@ const columns = [
           :row-key="(c: Control) => c.id"
         >
           <template #empty>
-            <NEmpty description="暂无控制数据" size="small" />
+            <NEmpty description="暂无控制数据" size="small">
+              <template #extra>
+                <NButton size="tiny" type="primary" @click="openCreate">新增控制</NButton>
+              </template>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -435,15 +582,27 @@ const columns = [
         </div>
         <div class="f-row">
           <label>控制类型</label>
-          <NSelect v-model:value="modal.form.controlType" size="small" :options="CONTROL_TYPE_OPTIONS as { label: string; value: string }[]" />
+          <NSelect
+            v-model:value="modal.form.controlType"
+            size="small"
+            :options="CONTROL_TYPE_OPTIONS as { label: string; value: string }[]"
+          />
         </div>
         <div class="f-row">
           <label>执行方式</label>
-          <NSelect v-model:value="modal.form.controlMode" size="small" :options="CONTROL_MODE_OPTIONS as { label: string; value: string }[]" />
+          <NSelect
+            v-model:value="modal.form.controlMode"
+            size="small"
+            :options="CONTROL_MODE_OPTIONS as { label: string; value: string }[]"
+          />
         </div>
         <div class="f-row">
           <label>执行频率</label>
-          <NSelect v-model:value="modal.form.frequency" size="small" :options="FREQUENCY_OPTIONS as { label: string; value: string }[]" />
+          <NSelect
+            v-model:value="modal.form.frequency"
+            size="small"
+            :options="FREQUENCY_OPTIONS as { label: string; value: string }[]"
+          />
         </div>
         <div class="f-row">
           <label>系统名称</label>
@@ -455,11 +614,19 @@ const columns = [
         </div>
         <div class="f-row">
           <label>设计有效性</label>
-          <NSelect v-model:value="modal.form.designEffectiveness" size="small" :options="EFFECTIVENESS_OPTIONS as { label: string; value: string }[]" />
+          <NSelect
+            v-model:value="modal.form.designEffectiveness"
+            size="small"
+            :options="EFFECTIVENESS_OPTIONS as { label: string; value: string }[]"
+          />
         </div>
         <div class="f-row">
           <label>运行有效性</label>
-          <NSelect v-model:value="modal.form.operatingEffectiveness" size="small" :options="EFFECTIVENESS_OPTIONS as { label: string; value: string }[]" />
+          <NSelect
+            v-model:value="modal.form.operatingEffectiveness"
+            size="small"
+            :options="EFFECTIVENESS_OPTIONS as { label: string; value: string }[]"
+          />
         </div>
         <div class="f-row">
           <label>关键控制</label>
@@ -555,6 +722,22 @@ const columns = [
           <p>{{ detail.item.remark || '-' }}</p>
         </div>
       </template>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="detail.show = false">关闭</NButton>
+          <NButton size="small" :disabled="!detail.item" @click="detail.item && exportControl(detail.item)">
+            导出本控制
+          </NButton>
+          <NButton
+            v-if="detail.item && detail.item.status !== 'INVALID'"
+            size="small"
+            type="primary"
+            @click="editFromDetail"
+          >
+            编辑
+          </NButton>
+        </div>
+      </template>
     </NModal>
   </AuditPage>
 </template>
@@ -573,14 +756,6 @@ const columns = [
   border-radius: var(--pv-radius);
   padding: 16px 20px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

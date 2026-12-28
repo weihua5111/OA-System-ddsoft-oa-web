@@ -57,6 +57,21 @@ export const findingReportApi = {
       via(
         () => demo.pbcConfirm(id),
         () => http({ url: `${BASE}/pbc/${id}/confirm`, method: 'post' })
+      ),
+    update: (id: string, cmd: demo.PbcUpdateCmd) =>
+      via(
+        () => demo.pbcUpdate(id, cmd),
+        () => http({ url: `${BASE}/pbc/${id}/update`, method: 'post', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.pbcRemove(id),
+        () => http({ url: `${BASE}/pbc/${id}/delete`, method: 'post' })
+      ),
+    appendLog: (id: string, action: string, actor?: string) =>
+      via(
+        () => demo.pbcAppendLog(id, action, actor),
+        () => http({ url: `${BASE}/pbc/${id}/log`, method: 'post', data: { action, actor } })
       )
   },
 
@@ -134,6 +149,21 @@ export const findingReportApi = {
       via(
         () => demo.findingClose(id),
         () => http({ url: `${BASE}/audit-findings/${id}/close`, method: 'post' })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.findingRemove(id),
+        () => http({ url: `${BASE}/audit-findings/${id}/delete`, method: 'post' })
+      ),
+    evidenceAdd: (id: string, evd: { evdNo: string; title: string; kind?: string }) =>
+      via(
+        () => demo.findingEvidenceAdd(id, evd),
+        () => http({ url: `${BASE}/audit-findings/${id}/evidence`, method: 'post', data: evd })
+      ),
+    evidenceRemove: (id: string, evdNo: string) =>
+      via(
+        () => demo.findingEvidenceRemove(id, evdNo),
+        () => http({ url: `${BASE}/audit-findings/${id}/evidence/remove`, method: 'post', data: { evdNo } })
       )
   },
 
@@ -167,6 +197,21 @@ export const findingReportApi = {
       via(
         () => demo.reportSubmitReview(id),
         () => http({ url: `${BASE}/audit-reports/${id}/submit-review`, method: 'post' })
+      ),
+    updateMeta: (id: string, cmd: demo.ReportUpdateCmd) =>
+      via(
+        () => demo.reportUpdateMeta(id, cmd),
+        () => http({ url: `${BASE}/audit-reports/${id}/update`, method: 'post', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.reportRemove(id),
+        () => http({ url: `${BASE}/audit-reports/${id}/delete`, method: 'post' })
+      ),
+    linkFinding: (id: string, findingId: string, linked: boolean) =>
+      via(
+        () => demo.reportLinkFinding(id, findingId, linked),
+        () => http({ url: `${BASE}/audit-reports/${id}/findings/link`, method: 'post', data: { findingId, linked } })
       )
   },
 
@@ -214,6 +259,21 @@ export const findingReportApi = {
       via(
         () => demo.archiveReturn(id, reason),
         () => http({ url: `${BASE}/archive/${id}/return`, method: 'post', data: { reason } })
+      ),
+    create: (cmd: demo.ArchiveCmd) =>
+      via(
+        () => demo.archiveCreate(cmd),
+        () => http<string>({ url: `${BASE}/archive/create`, method: 'post', data: cmd })
+      ),
+    update: (id: string, cmd: demo.ArchiveUpdateCmd) =>
+      via(
+        () => demo.archiveUpdate(id, cmd),
+        () => http({ url: `${BASE}/archive/${id}/update`, method: 'post', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.archiveRemove(id),
+        () => http({ url: `${BASE}/archive/${id}/delete`, method: 'post' })
       )
   }
 };

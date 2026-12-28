@@ -3,6 +3,7 @@
 // 数据流：GET /audit/v1/policy/**；演示态走本地内存库。临期 30 天内橙色标红，已过期红色。
 import { computed, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
+import type { DataTableColumns } from 'naive-ui';
 import {
   NButton,
   NDataTable,
@@ -19,9 +20,12 @@ import {
 } from 'naive-ui';
 import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import '../demo/ext/depth-advice-C03';
 import { processSodApi } from '../api/process-sod-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { OrgProcess, PolicyCmd, PolicyDetail, PolicyDoc, ProcessBrief } from '../types/process-sod';
+import { c03Csv } from '../demo/ext/depth-C03';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 const router = useRouter();
@@ -87,6 +91,43 @@ async function load(): Promise<void> {
     total.value = 0;
   } finally {
     loading.value = false;
+  }
+}
+
+/** 按当前筛选导出制度台账全量 CSV */
+async function exportPolicies(): Promise<void> {
+  try {
+    const page = await processSodApi.policy.page({
+      keyword: query.keyword.trim() || undefined,
+      category: query.category || undefined,
+      status: query.status || undefined,
+      pageNum: 1,
+      pageSize: 1000
+    });
+    const list = page.rows || [];
+    if (!list.length) {
+      toastError('当前筛选条件下没有可导出的制度');
+      return;
+    }
+    c03Csv(
+      '内控制度台账',
+      ['制度编码', '制度名称', '类别', '版本', '状态', '生效日期', '废止日期', '到期日期', '责任人', '备注'],
+      list.map(p => [
+        p.code,
+        p.name,
+        CATEGORY_MAP[p.category] || p.category,
+        p.versionLabel || `V${p.versionNo}`,
+        STATUS_MAP[p.status] || p.status,
+        p.effectiveDate || '',
+        p.abolishDate || '',
+        p.expireDate || '',
+        p.ownerName || '',
+        p.remark || ''
+      ])
+    );
+    toastOk(`已导出 ${list.length} 项制度（当前筛选全量）`);
+  } catch (e) {
+    toastError(e);
   }
 }
 
@@ -298,13 +339,40 @@ async function changeStatus(p: PolicyDoc, status: string): Promise<void> {
   }
 }
 
+// r3：台账批量勾选状态（须在 remove 前声明；只删选中，被流程引用等守卫拒绝时逐条回报）
+const checkedKeys = ref<string[]>([]);
+const batchDeleting = ref(false);
+
 async function remove(p: PolicyDoc): Promise<void> {
   try {
     await processSodApi.policy.remove(p.id);
+    checkedKeys.value = checkedKeys.value.filter(k => k !== p.id);
     toastOk('已删除');
     await load();
   } catch (e) {
     toastError(e);
+  }
+}
+
+function onCheck(keys: Array<string | number>): void {
+  checkedKeys.value = keys.map(String);
+}
+async function batchRemove(): Promise<void> {
+  const ids = [...checkedKeys.value];
+  if (!ids.length || batchDeleting.value) return;
+  batchDeleting.value = true;
+  try {
+    const results = await Promise.allSettled(ids.map(id => processSodApi.policy.remove(id)));
+    const failed = results.filter(r => r.status === 'rejected').length;
+    if (failed) {
+      toastError(`批量删除完成：${ids.length - failed} 条成功，${failed} 条被守卫拒绝（可能被流程或手册引用）`);
+    } else {
+      toastOk(`已删除选中的 ${ids.length} 项制度`);
+    }
+    checkedKeys.value = [];
+    await load();
+  } finally {
+    batchDeleting.value = false;
   }
 }
 
@@ -333,7 +401,8 @@ const filteredRows = computed(() => {
   return rows.value.filter(p => ids.has(p.id) || p.status === 'EXPIRED');
 });
 
-const mainColumns = [
+const mainColumns: DataTableColumns<PolicyDoc> = [
+  { type: 'selection', width: 40, fixed: 'left' },
   { title: '文号', key: 'code', width: 110, render: (p: PolicyDoc) => h('span', { class: 'mono' }, p.code) },
   {
     title: '制度名称',
@@ -426,6 +495,7 @@ const expiringColumns = [
 
 <template>
   <AuditPage title="制度库" desc="制度主数据：条款、版本、生效/废止、到期提醒与关联流程；临期 30 天内自动标红提醒">
+    <PageAiAdvice page-key="control/policy" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -457,6 +527,16 @@ const expiringColumns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportPolicies">导出</NButton>
+      <NPopconfirm @positive-click="batchRemove">
+        <template #trigger>
+          <NButton size="small" type="error" :disabled="!checkedKeys.length" :loading="batchDeleting">
+            批量删除
+            <template v-if="checkedKeys.length">（{{ checkedKeys.length }}）</template>
+          </NButton>
+        </template>
+        确认删除选中的 {{ checkedKeys.length }} 项制度？被流程或手册引用的制度将被守卫拒绝。
+      </NPopconfirm>
       <NButton size="small" type="primary" @click="openCreate">新增制度</NButton>
     </template>
 
@@ -489,6 +569,8 @@ const expiringColumns = [
               size="small"
               :pagination="false"
               :row-key="(p: PolicyDoc) => p.id"
+              :checked-row-keys="checkedKeys"
+              @update:checked-row-keys="onCheck"
             >
               <template #empty>
                 <NEmpty description="暂无制度数据" size="small" />
@@ -605,7 +687,7 @@ const expiringColumns = [
         </div>
         <div class="f-row">
           <label>版本号</label>
-          <NInput v-model:value="(modal.form.versionNo as unknown as string)" size="small" />
+          <NInput v-model:value="modal.form.versionNo as unknown as string" size="small" />
         </div>
         <div class="f-row">
           <label>版本标识</label>
@@ -714,14 +796,6 @@ const expiringColumns = [
   border-radius: var(--pv-radius);
   padding: 12px 16px 16px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

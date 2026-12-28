@@ -170,3 +170,210 @@ describe('external-login 外部人员免登页', () => {
     expect(wrapper.find('.rsv-ext__orders').exists()).toBe(false);
   });
 });
+
+describe('external-login 外部人员免登页 · 倒计时/提示/刷新/退出', () => {
+  const messageSpy = {
+    success: vi.fn(),
+    error: vi.fn(),
+    warning: vi.fn(),
+    info: vi.fn(),
+    loading: vi.fn(),
+    destroyAll: vi.fn()
+  };
+
+  beforeEach(() => {
+    messageSpy.success.mockClear();
+    messageSpy.error.mockClear();
+    (window as unknown as { $message: typeof messageSpy }).$message = messageSpy;
+  });
+
+  it('发码成功进入 60s 倒计时并禁用按钮，倒计时结束恢复可点', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    try {
+      const a = await api();
+      const wrapper = await mountPage();
+      await wrapper.findAll('.n-input')[0].setValue(MOBILE);
+      await buttons(wrapper)[0].trigger('click');
+      await flushPromises();
+
+      expect(a.sendExternalCode).toHaveBeenCalledWith(MOBILE);
+      expect(buttons(wrapper)[0].props('disabled')).toBe(true);
+      expect(buttons(wrapper)[0].text()).toBe('60s 后重发');
+      expect(messageSpy.success).toHaveBeenCalled();
+
+      vi.advanceTimersByTime(1000);
+      await flushPromises();
+      expect(buttons(wrapper)[0].text()).toBe('59s 后重发');
+
+      vi.advanceTimersByTime(59000);
+      await flushPromises();
+      expect(buttons(wrapper)[0].text()).toBe('获取验证码');
+      expect(buttons(wrapper)[0].props('disabled')).toBe(false);
+
+      // 倒计时期间再次点击不会重复发码
+      await buttons(wrapper)[0].trigger('click');
+      await flushPromises();
+      expect(a.sendExternalCode).toHaveBeenCalledTimes(2);
+      wrapper.unmount();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('发码业务错误不进入倒计时：展示错误提示并保持可重发', async () => {
+    const a = await api();
+    a.sendExternalCode.mockResolvedValue({
+      data: null,
+      error: new Error('发送过于频繁'),
+      response: undefined
+    } as never);
+    const wrapper = await mountPage();
+
+    await wrapper.findAll('.n-input')[0].setValue(MOBILE);
+    await buttons(wrapper)[0].trigger('click');
+    await flushPromises();
+
+    expect(messageSpy.error).toHaveBeenCalledWith('发送过于频繁');
+    expect(wrapper.find('.rsv-ext__error').text()).toBe('发送过于频繁');
+    expect(buttons(wrapper)[0].props('disabled')).toBe(false);
+    expect(wrapper.text()).toContain('获取验证码');
+  });
+
+  it('登录业务错误：提示文案、不查单据、不进入订单区，按钮复位可重试', async () => {
+    const a = await api();
+    a.externalLogin.mockResolvedValue({ data: null, error: new Error('验证码错误'), response: undefined } as never);
+    const wrapper = await mountPage();
+
+    await fill(wrapper, MOBILE, CODE);
+    await buttons(wrapper)[1].trigger('click');
+    await flushPromises();
+
+    expect(a.fetchExternalOrders).not.toHaveBeenCalled();
+    expect(messageSpy.error).toHaveBeenCalledWith('验证码错误');
+    expect(wrapper.find('.rsv-ext__error').text()).toBe('验证码错误');
+    expect(wrapper.find('.rsv-ext__orders').exists()).toBe(false);
+    expect(buttons(wrapper)[1].props('disabled')).toBe(false);
+  });
+
+  it('登录进行中重入被 loggingIn 守卫拦住，只发一次登录请求', async () => {
+    const a = await api();
+    let release: (v: unknown) => void = () => {};
+    a.externalLogin.mockImplementation(
+      () =>
+        new Promise(r => {
+          release = r;
+        })
+    );
+    const wrapper = await mountPage();
+    await fill(wrapper, MOBILE, CODE);
+
+    const loginBtn = buttons(wrapper)[1];
+    loginBtn.vm.$emit('click');
+    await flushPromises();
+    loginBtn.vm.$emit('click');
+    await flushPromises();
+
+    expect(a.externalLogin).toHaveBeenCalledTimes(1);
+    expect(loginBtn.props('loading')).toBe(true);
+
+    release(ok('tok-9'));
+    await flushPromises();
+    expect(a.fetchExternalOrders).toHaveBeenCalledWith(MOBILE, 'tok-9');
+    expect(wrapper.text()).toContain('我的预约单');
+  });
+
+  it('登录后展示脱敏手机号、单号/时段/形态/凭证类型，并可退出重新登录', async () => {
+    const a = await api();
+    a.externalLogin.mockResolvedValue(ok('tok-1') as never);
+    a.fetchExternalOrders.mockResolvedValue(
+      ok([
+        externalOrder({
+          orderNo: 'EXT-001',
+          bizForm: 'signup',
+          slotTime: '2026-10-09 10:00:00',
+          credential: { credentialType: 'visitor_pass', qrMode: 'dynamic', status: 'valid' }
+        })
+      ]) as never
+    );
+    const wrapper = await mountPage();
+
+    await fill(wrapper, MOBILE, CODE);
+    await buttons(wrapper)[1].trigger('click');
+    await flushPromises();
+
+    expect(wrapper.find('.rsv-ext__masked').text()).toBe('138****0000');
+    const cardText = wrapper.find('.rsv-ext__orders .n-card').text();
+    expect(cardText).toContain('访客登记');
+    expect(cardText).toContain('EXT-001');
+    expect(cardText).toContain('2026-10-09 10:00');
+    expect(cardText).toContain('报名');
+    expect(cardText).toContain('访客通行证');
+
+    // 退出登录回到表单态，可重新登录
+    const logoutBtn = wrapper.findAllComponents({ name: 'NButton' }).find(b => b.text() === '退出登录')!;
+    await logoutBtn.trigger('click');
+    await flushPromises();
+    expect(wrapper.find('.rsv-ext__orders').exists()).toBe(false);
+    expect(wrapper.text()).toContain('手机号验证码登录');
+    expect(buttons(wrapper)[0].text()).toBe('获取验证码');
+  });
+
+  it('登录后刷新单据复用查单接口并提示成功；刷新失败展示错误且不崩', async () => {
+    const a = await api();
+    a.externalLogin.mockResolvedValue(ok('tok-1') as never);
+    a.fetchExternalOrders.mockResolvedValue(ok([externalOrder()]) as never);
+    const wrapper = await mountPage();
+
+    await fill(wrapper, MOBILE, CODE);
+    await buttons(wrapper)[1].trigger('click');
+    await flushPromises();
+    expect(a.fetchExternalOrders).toHaveBeenCalledTimes(1);
+
+    const refreshBtn = wrapper.findAllComponents({ name: 'NButton' }).find(b => b.text() === '刷新状态')!;
+    await refreshBtn.trigger('click');
+    await flushPromises();
+    expect(a.fetchExternalOrders).toHaveBeenCalledTimes(2);
+    expect(a.fetchExternalOrders).toHaveBeenLastCalledWith(MOBILE, 'tok-1');
+    expect(messageSpy.success).toHaveBeenCalledWith('单据已刷新');
+
+    a.fetchExternalOrders.mockRejectedValueOnce(new Error('timeout'));
+    await refreshBtn.trigger('click');
+    await flushPromises();
+    expect(wrapper.find('.rsv-ext__error').text()).toBe('刷新失败，请稍后重试');
+    expect(wrapper.findAll('.rsv-ext__orders .n-card')).toHaveLength(1);
+
+    // 刷新业务错误：显示后端文案并保留空列表
+    a.fetchExternalOrders.mockResolvedValueOnce({
+      data: null,
+      error: new Error('查询过于频繁'),
+      response: undefined
+    } as never);
+    const headRefresh = wrapper.findAllComponents({ name: 'NButton' }).find(b => b.text() === '刷新')!;
+    await headRefresh.trigger('click');
+    await flushPromises();
+    expect(a.fetchExternalOrders).toHaveBeenCalledTimes(4);
+    expect(wrapper.find('.rsv-ext__error').text()).toBe('查询过于频繁');
+    expect(wrapper.find('.rsv-ext__orders').exists()).toBe(false);
+    expect(wrapper.text()).toContain('暂无关联单据');
+  });
+
+  it('登录成功但查单业务错误：进入登录后空态并展示错误文案', async () => {
+    const a = await api();
+    a.externalLogin.mockResolvedValue(ok('tok-3') as never);
+    a.fetchExternalOrders.mockResolvedValue({
+      data: null,
+      error: new Error('缺少查询凭证'),
+      response: undefined
+    } as never);
+    const wrapper = await mountPage();
+
+    await fill(wrapper, MOBILE, CODE);
+    await buttons(wrapper)[1].trigger('click');
+    await flushPromises();
+
+    expect(messageSpy.error).toHaveBeenCalledWith('缺少查询凭证');
+    expect(wrapper.find('.rsv-ext__error').text()).toBe('缺少查询凭证');
+    expect(wrapper.find('.rsv-ext__orders').exists()).toBe(false);
+    expect(wrapper.text()).toContain('暂无关联单据');
+  });
+});

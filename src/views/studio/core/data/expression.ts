@@ -5,8 +5,13 @@
  * 20260923-chenweihua
  */
 
-const MAX_EXPR_LEN = 500;
-const MAX_EVAL_DEPTH = 20;
+import {
+  MAX_EVAL_DEPTH,
+  MAX_EVAL_STEPS,
+  MAX_EXPR_LEN,
+  MAX_PARSE_DEPTH,
+  isDangerousIdentifier
+} from '../event/expressionSafety';
 
 export type DataScalar = string | number | boolean | null;
 
@@ -187,101 +192,109 @@ class Parser {
   }
 
   parse(): Ast | null {
-    const node = this.parseTernary();
+    const node = this.parseTernary(0);
     if (!node || this.peek().t !== 'eof') return null;
     return node;
   }
 
-  private parseTernary(): Ast | null {
-    const cond = this.parseOr();
+  private parseTernary(depth: number): Ast | null {
+    if (depth > MAX_PARSE_DEPTH) return null;
+    const cond = this.parseOr(depth);
     if (!cond) return null;
     if (this.peek().t !== 'qmark') return cond;
     this.take();
-    const then = this.parseTernary();
+    const then = this.parseTernary(depth + 1);
     if (!then || this.peek().t !== 'colon') return null;
     this.take();
-    const els = this.parseTernary();
+    const els = this.parseTernary(depth + 1);
     if (!els) return null;
     return { kind: 'ternary', cond, then, else: els };
   }
 
-  private parseOr(): Ast | null {
-    let left = this.parseAnd();
+  private parseOr(depth: number): Ast | null {
+    if (depth > MAX_PARSE_DEPTH) return null;
+    let left = this.parseAnd(depth);
     if (!left) return null;
     while (this.expectOp('||')) {
-      const right = this.parseAnd();
+      const right = this.parseAnd(depth);
       if (!right) return null;
       left = { kind: 'binary', op: '||', left, right };
     }
     return left;
   }
 
-  private parseAnd(): Ast | null {
-    let left = this.parseCompare();
+  private parseAnd(depth: number): Ast | null {
+    if (depth > MAX_PARSE_DEPTH) return null;
+    let left = this.parseCompare(depth);
     if (!left) return null;
     while (this.expectOp('&&')) {
-      const right = this.parseCompare();
+      const right = this.parseCompare(depth);
       if (!right) return null;
       left = { kind: 'binary', op: '&&', left, right };
     }
     return left;
   }
 
-  private parseCompare(): Ast | null {
-    let left = this.parseAdd();
+  private parseCompare(depth: number): Ast | null {
+    if (depth > MAX_PARSE_DEPTH) return null;
+    let left = this.parseAdd(depth);
     if (!left) return null;
     while (true) {
       const t = this.peek();
       if (t.t !== 'op') break;
       if (t.v !== '==' && t.v !== '!=' && t.v !== '<' && t.v !== '>' && t.v !== '<=' && t.v !== '>=') break;
       this.take();
-      const right = this.parseAdd();
+      const right = this.parseAdd(depth);
       if (!right) return null;
       left = { kind: 'binary', op: t.v as BinaryOp, left, right };
     }
     return left;
   }
 
-  private parseAdd(): Ast | null {
-    let left = this.parseMul();
+  private parseAdd(depth: number): Ast | null {
+    if (depth > MAX_PARSE_DEPTH) return null;
+    let left = this.parseMul(depth);
     if (!left) return null;
     while (true) {
       const t = this.peek();
       if (t.t !== 'op' || (t.v !== '+' && t.v !== '-')) break;
       this.take();
-      const right = this.parseMul();
+      const right = this.parseMul(depth);
       if (!right) return null;
       left = { kind: 'binary', op: t.v, left, right };
     }
     return left;
   }
 
-  private parseMul(): Ast | null {
-    let left = this.parseUnary();
+  private parseMul(depth: number): Ast | null {
+    if (depth > MAX_PARSE_DEPTH) return null;
+    let left = this.parseUnary(depth);
     if (!left) return null;
     while (true) {
       const t = this.peek();
       if (t.t !== 'op' || (t.v !== '*' && t.v !== '/' && t.v !== '%')) break;
       this.take();
-      const right = this.parseUnary();
+      const right = this.parseUnary(depth);
       if (!right) return null;
       left = { kind: 'binary', op: t.v, left, right };
     }
     return left;
   }
 
-  private parseUnary(): Ast | null {
+  private parseUnary(depth: number): Ast | null {
+    if (depth > MAX_PARSE_DEPTH) return null;
     const t = this.peek();
     if (t.t === 'op' && (t.v === '!' || t.v === '-')) {
       this.take();
-      const arg = this.parseUnary();
+      const arg = this.parseUnary(depth + 1);
       if (!arg) return null;
       return { kind: 'unary', op: t.v, arg };
     }
-    return this.parsePrimary();
+    return this.parsePrimary(depth);
   }
 
-  private parsePrimary(): Ast | null {
+  private parsePrimary(depth: number): Ast | null {
+    if (depth > MAX_PARSE_DEPTH) return null;
     const t = this.peek();
     if (t.t === 'num') {
       this.take();
@@ -296,12 +309,13 @@ class Parser {
       if (t.v === 'true') return { kind: 'lit', value: true };
       if (t.v === 'false') return { kind: 'lit', value: false };
       if (t.v === 'null') return { kind: 'lit', value: null };
+      if (isDangerousIdentifier(t.v)) return null;
       if (FN_SET.has(t.v as FnName) && this.peek().t === 'paren' && (this.peek() as { v: string }).v === '(') {
         this.take();
         const args: Ast[] = [];
         if (!(this.peek().t === 'paren' && (this.peek() as { v: string }).v === ')')) {
           for (;;) {
-            const arg = this.parseTernary();
+            const arg = this.parseTernary(depth + 1);
             if (!arg) return null;
             args.push(arg);
             if (this.peek().t === 'comma') {
@@ -323,7 +337,9 @@ class Parser {
           const id = this.peek();
           if (id.t !== 'ident') return null;
           this.take();
+          if (isDangerousIdentifier(id.v)) return null;
           segs.push({ kind: 'key', key: id.v });
+          if (segs.length > MAX_EVAL_DEPTH) return null;
           continue;
         }
         if (p.t === 'bracket' && p.v === '[') {
@@ -334,13 +350,16 @@ class Parser {
             segs.push({ kind: 'index', index: idx.v });
           } else if (idx.t === 'str') {
             this.take();
+            if (isDangerousIdentifier(idx.v)) return null;
             segs.push({ kind: 'index', index: idx.v });
           } else if (idx.t === 'ident') {
             this.take();
+            if (isDangerousIdentifier(idx.v)) return null;
             segs.push({ kind: 'index', index: idx.v });
           } else return null;
           if (!(this.peek().t === 'bracket' && (this.peek() as { v: string }).v === ']')) return null;
           this.take();
+          if (segs.length > MAX_EVAL_DEPTH) return null;
           continue;
         }
         break;
@@ -349,7 +368,7 @@ class Parser {
     }
     if (t.t === 'paren' && t.v === '(') {
       this.take();
-      const inner = this.parseTernary();
+      const inner = this.parseTernary(depth + 1);
       if (!inner || !(this.peek().t === 'paren' && (this.peek() as { v: string }).v === ')')) return null;
       this.take();
       return inner;
@@ -370,22 +389,29 @@ function parseAst(src: string): Ast | null {
 }
 
 function readPath(roots: DataRoots, root: string, segs: PathSeg[]): unknown {
+  if (isDangerousIdentifier(root)) return undefined;
+  if (!Object.hasOwn(roots, root)) return undefined;
   let cur: unknown = roots[root];
   for (const seg of segs) {
     if (cur == null) return undefined;
     if (seg.kind === 'key') {
       if (typeof cur !== 'object') return undefined;
+      if (isDangerousIdentifier(seg.key)) return undefined;
+      if (!Object.hasOwn(cur, seg.key)) return undefined;
       cur = (cur as Record<string, unknown>)[seg.key];
       continue;
     }
     if (Array.isArray(cur)) {
       const i = typeof seg.index === 'number' ? seg.index : Number(seg.index);
-      if (!Number.isInteger(i)) return undefined;
+      if (!Number.isInteger(i) || i < 0 || i >= cur.length) return undefined;
       cur = cur[i];
       continue;
     }
     if (typeof cur === 'object') {
-      cur = (cur as Record<string, unknown>)[String(seg.index)];
+      const key = String(seg.index);
+      if (isDangerousIdentifier(key)) return undefined;
+      if (!Object.hasOwn(cur, key)) return undefined;
+      cur = (cur as Record<string, unknown>)[key];
       continue;
     }
     return undefined;
@@ -406,6 +432,13 @@ function truthy(v: unknown): boolean {
   return Boolean(v);
 }
 
+function safeText(value: unknown): string {
+  if (value == null) return '';
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+  return '';
+}
+
 function callFn(name: FnName, args: unknown[]): unknown {
   switch (name) {
     case 'len': {
@@ -415,9 +448,9 @@ function callFn(name: FnName, args: unknown[]): unknown {
       return 0;
     }
     case 'upper':
-      return String(args[0] ?? '').toUpperCase();
+      return safeText(args[0]).toUpperCase();
     case 'lower':
-      return String(args[0] ?? '').toLowerCase();
+      return safeText(args[0]).toLowerCase();
     case 'round': {
       const n = asNum(args[0]);
       return n == null ? null : Math.round(n);
@@ -429,11 +462,13 @@ function callFn(name: FnName, args: unknown[]): unknown {
     }
     case 'date': {
       const raw = args[0];
-      const d = raw instanceof Date ? raw : new Date(String(raw ?? ''));
+      if (raw instanceof Date) return Number.isNaN(raw.getTime()) ? null : raw.toISOString();
+      if (typeof raw !== 'string' && typeof raw !== 'number') return null;
+      const d = new Date(raw);
       return Number.isNaN(d.getTime()) ? null : d.toISOString();
     }
     case 'concat':
-      return args.map(a => (a == null ? '' : String(a))).join('');
+      return args.map(a => safeText(a)).join('');
     case 'default':
       return args[0] == null || args[0] === '' ? args[1] : args[0];
     default:
@@ -441,7 +476,9 @@ function callFn(name: FnName, args: unknown[]): unknown {
   }
 }
 
-function evalAst(ast: Ast, roots: DataRoots, depth: number): DataEvalResult {
+function evalAst(ast: Ast, roots: DataRoots, depth: number, steps: { n: number }): DataEvalResult {
+  steps.n += 1;
+  if (steps.n > MAX_EVAL_STEPS) return { ok: false, reason: '求值步数超限' };
   if (depth > MAX_EVAL_DEPTH) return { ok: false, reason: '表达式过深' };
   switch (ast.kind) {
     case 'lit':
@@ -449,7 +486,7 @@ function evalAst(ast: Ast, roots: DataRoots, depth: number): DataEvalResult {
     case 'path':
       return { ok: true, value: readPath(roots, ast.root, ast.segs) };
     case 'unary': {
-      const a = evalAst(ast.arg, roots, depth + 1);
+      const a = evalAst(ast.arg, roots, depth + 1, steps);
       if (!a.ok) return a;
       if (ast.op === '!') return { ok: true, value: !truthy(a.value) };
       {
@@ -459,24 +496,24 @@ function evalAst(ast: Ast, roots: DataRoots, depth: number): DataEvalResult {
     }
     case 'binary': {
       if (ast.op === '&&') {
-        const l = evalAst(ast.left, roots, depth + 1);
+        const l = evalAst(ast.left, roots, depth + 1, steps);
         if (!l.ok) return l;
         if (!truthy(l.value)) return { ok: true, value: false };
-        const r = evalAst(ast.right, roots, depth + 1);
+        const r = evalAst(ast.right, roots, depth + 1, steps);
         if (!r.ok) return r;
         return { ok: true, value: truthy(r.value) };
       }
       if (ast.op === '||') {
-        const l = evalAst(ast.left, roots, depth + 1);
+        const l = evalAst(ast.left, roots, depth + 1, steps);
         if (!l.ok) return l;
         if (truthy(l.value)) return { ok: true, value: true };
-        const r = evalAst(ast.right, roots, depth + 1);
+        const r = evalAst(ast.right, roots, depth + 1, steps);
         if (!r.ok) return r;
         return { ok: true, value: truthy(r.value) };
       }
-      const l = evalAst(ast.left, roots, depth + 1);
+      const l = evalAst(ast.left, roots, depth + 1, steps);
       if (!l.ok) return l;
-      const r = evalAst(ast.right, roots, depth + 1);
+      const r = evalAst(ast.right, roots, depth + 1, steps);
       if (!r.ok) return r;
       if (ast.op === '==') return { ok: true, value: l.value === r.value };
       if (ast.op === '!=') return { ok: true, value: l.value !== r.value };
@@ -510,14 +547,14 @@ function evalAst(ast: Ast, roots: DataRoots, depth: number): DataEvalResult {
       }
     }
     case 'ternary': {
-      const c = evalAst(ast.cond, roots, depth + 1);
+      const c = evalAst(ast.cond, roots, depth + 1, steps);
       if (!c.ok) return c;
-      return evalAst(truthy(c.value) ? ast.then : ast.else, roots, depth + 1);
+      return evalAst(truthy(c.value) ? ast.then : ast.else, roots, depth + 1, steps);
     }
     case 'call': {
       const args: unknown[] = [];
       for (const a of ast.args) {
-        const r = evalAst(a, roots, depth + 1);
+        const r = evalAst(a, roots, depth + 1, steps);
         if (!r.ok) return r;
         args.push(r.value);
       }
@@ -538,7 +575,7 @@ export function evalDataExpression(raw: string, roots: DataRoots): DataEvalResul
   if (src.length > MAX_EXPR_LEN) return { ok: false, reason: '表达式过长' };
   const ast = parseAst(src);
   if (!ast) return { ok: false, reason: '表达式语法错误' };
-  return evalAst(ast, roots, 0);
+  return evalAst(ast, roots, 0, { n: 0 });
 }
 
 /** 布尔语义：失败视为 false。20260923-chenweihua */
@@ -547,13 +584,38 @@ export function evalDataBool(raw: string, roots: DataRoots): boolean {
   return r.ok && truthy(r.value);
 }
 
+/** 仅自有属性、限深限宽的序列化副本：避免 toJSON / getter / 原型链参与。 */
+function clonePlainForDisplay(value: unknown, depth: number, seen: WeakSet<object>): unknown {
+  if (value == null || typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+    return value;
+  }
+  if (typeof value !== 'object') return undefined;
+  if (depth > 6 || seen.has(value)) return undefined;
+  seen.add(value);
+  if (Array.isArray(value)) {
+    return value.slice(0, 100).map(item => clonePlainForDisplay(item, depth + 1, seen));
+  }
+  const out: Record<string, unknown> = {};
+  const keys = Object.keys(value).slice(0, 100);
+  for (const key of keys) {
+    if (isDangerousIdentifier(key)) continue;
+    try {
+      out[key] = clonePlainForDisplay((value as Record<string, unknown>)[key], depth + 1, seen);
+    } catch {
+      out[key] = undefined;
+    }
+  }
+  return out;
+}
+
 /** 标量化（绑定写 text 用）。20260923-chenweihua */
 export function toDisplayScalar(value: unknown): string {
   if (value == null) return '';
   if (typeof value === 'string') return value;
   if (typeof value === 'number' || typeof value === 'boolean') return String(value);
   try {
-    return JSON.stringify(value);
+    const plain = clonePlainForDisplay(value, 0, new WeakSet<object>());
+    return plain === undefined ? '' : (JSON.stringify(plain) ?? '');
   } catch {
     return '';
   }

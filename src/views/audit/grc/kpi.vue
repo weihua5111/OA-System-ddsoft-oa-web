@@ -11,15 +11,29 @@ import {
   NInput,
   NInputNumber,
   NModal,
+  NPopconfirm,
   NSelect,
   NSpin,
   NTag
 } from 'naive-ui';
 import dayjs from 'dayjs';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { grcMainApi } from '../api/grc-core-main-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import {
+  C01TraceTimeline,
+  addTrace,
+  exportCsv,
+  fileStamp,
+  overlayList,
+  overlayPage,
+  overlayRemove,
+  overlayUpsert,
+  traceScope
+} from '../demo/ext/depth-C01';
+import type { C01Column } from '../demo/ext/depth-C01';
 import type { Kpi, KpiCategory } from '../demo/ext/grc-core-main';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
@@ -33,6 +47,8 @@ const CATEGORY_MAP: Record<KpiCategory, string> = {
   SELF_EVAL: '自评完成'
 };
 const CATEGORY_OPTIONS = (Object.keys(CATEGORY_MAP) as KpiCategory[]).map(k => ({ label: CATEGORY_MAP[k], value: k }));
+
+const currentPeriod = `${dayjs().year()} 年度`;
 
 const SVG_W = 560;
 const SVG_H = 180;
@@ -113,9 +129,10 @@ async function load(): Promise<void> {
         pageSize: query.pageSize
       })
     ]);
-    cards.value = list || [];
-    rows.value = page.rows || [];
-    total.value = page.total || 0;
+    cards.value = overlayList('c01-kpi', list || []);
+    const mergedPage = overlayPage('c01-kpi', page.rows || [], page.total || 0);
+    rows.value = mergedPage.rows;
+    total.value = mergedPage.total;
     if (!selected.value && cards.value.length) selected.value = cards.value[0];
   } catch (e) {
     err.value = errText(e);
@@ -149,22 +166,10 @@ function pick(k: Kpi): void {
 
 const detail = reactive({ show: false, item: null as Kpi | null });
 
-async function openDetail(item: Kpi): Promise<void> {
-  try {
-    detail.item = await grcMainApi.kpi.detail(item.id);
-    detail.show = true;
-  } catch (e) {
-    toastError(e);
-  }
-}
-
-// ---------------- 新增指标 ----------------
-
-const currentPeriod = `${dayjs().year()} 年度`;
-
 const modal = reactive({
   show: false,
   saving: false,
+  editId: '',
   form: {
     name: '',
     category: 'MATURITY' as KpiCategory,
@@ -177,7 +182,113 @@ const modal = reactive({
   }
 });
 
+async function openDetail(item: Kpi): Promise<void> {
+  try {
+    const fetched = await grcMainApi.kpi.detail(item.id);
+    const [merged] = overlayList('c01-kpi', [fetched]);
+    detail.item = merged ?? fetched;
+    detail.show = true;
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+// ---------------- 编辑 / 删除 / 导出 / 趋势维护 ----------------
+
+function openEdit(item: Kpi): void {
+  modal.editId = item.id;
+  modal.form = {
+    name: item.name,
+    category: item.category,
+    target: item.target,
+    actual: item.actual,
+    unit: item.unit,
+    ownerName: item.ownerName,
+    period: item.period,
+    remark: item.remark
+  };
+  modal.show = true;
+}
+
+async function removeKpi(item: Kpi): Promise<void> {
+  overlayRemove('c01-kpi', item.id);
+  addTrace(traceScope('grc-kpi', item.id), '删除指标', `${item.code} ${item.name}`);
+  toastOk('指标已删除（演示内存态，刷新复位）');
+  if (detail.item?.id === item.id) detail.show = false;
+  if (selected.value?.id === item.id) selected.value = null;
+  await load();
+}
+
+const exportColumns: C01Column<Kpi>[] = [
+  { title: '编号', key: 'code' },
+  { title: '指标名称', key: 'name' },
+  { title: '类别', key: 'category', format: k => CATEGORY_MAP[k.category] },
+  { title: '目标值', key: 'target' },
+  { title: '实际值', key: 'actual' },
+  { title: '单位', key: 'unit' },
+  { title: '达成率%', key: 'achieve', format: k => String(achieve(k)) },
+  { title: '责任人', key: 'ownerName' },
+  { title: '周期', key: 'period' },
+  { title: '口径说明', key: 'remark' }
+];
+
+async function exportKpis(): Promise<void> {
+  try {
+    const page = await grcMainApi.kpi.page({
+      category: query.category || undefined,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: 500
+    });
+    const exportRows = overlayList('c01-kpi', page.rows || []);
+    const count = exportCsv(`内控KPI台账-${fileStamp()}`, exportColumns, exportRows);
+    addTrace(traceScope('grc-kpi', '*'), '导出 KPI 台账 CSV', `导出 ${count} 条`);
+    toastOk(`已按当前筛选导出 ${count} 条指标（CSV）`);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+function persistKpi(): void {
+  if (!detail.item) return;
+  overlayUpsert('c01-kpi', detail.item, true);
+  if (selected.value?.id === detail.item.id) selected.value = detail.item;
+}
+
+const trendInput = ref<number | null>(null);
+
+function addTrendPoint(): void {
+  const item = detail.item;
+  if (!item) return;
+  if (trendInput.value === null || !Number.isFinite(trendInput.value) || trendInput.value < 0) {
+    toastError('请输入不小于 0 的趋势数值');
+    return;
+  }
+  item.trend.push(Number(trendInput.value));
+  item.actual = Number(trendInput.value);
+  persistKpi();
+  addTrace(
+    traceScope('grc-kpi', item.id),
+    '追加趋势点并更新实际值',
+    `${item.trend.length} 期：${trendInput.value}${item.unit}`
+  );
+  trendInput.value = null;
+  toastOk('趋势点已追加，实际值同步更新');
+}
+
+function removeTrendPoint(index: number): void {
+  const item = detail.item;
+  if (!item) return;
+  const [removed] = item.trend.splice(index, 1);
+  persistKpi();
+  addTrace(traceScope('grc-kpi', item.id), '删除趋势点', `第 ${index + 1} 期 ${removed}`);
+  toastOk('趋势点已删除');
+}
+
+// ---------------- 新增 / 编辑指标 ----------------
+
 function openCreate(): void {
+  modal.editId = '';
   modal.form = {
     name: '',
     category: 'MATURITY',
@@ -211,17 +322,39 @@ async function submitCreate(): Promise<void> {
   }
   modal.saving = true;
   try {
-    await grcMainApi.kpi.create({
-      name: f.name.trim(),
-      category: f.category,
-      target: f.target,
-      actual: f.actual,
-      unit: f.unit.trim() || '项',
-      ownerName: f.ownerName.trim(),
-      period: f.period.trim(),
-      remark: f.remark.trim()
-    });
-    toastOk('指标已新增');
+    if (modal.editId) {
+      const origin = rows.value.find(k => k.id === modal.editId) ?? detail.item;
+      if (!origin) throw new Error('指标不存在或已被删除');
+      const updated: Kpi = {
+        ...origin,
+        name: f.name.trim(),
+        category: f.category,
+        target: f.target,
+        actual: f.actual,
+        unit: f.unit.trim() || '项',
+        ownerName: f.ownerName.trim(),
+        period: f.period.trim(),
+        remark: f.remark.trim()
+      };
+      overlayUpsert('c01-kpi', updated, true);
+      addTrace(traceScope('grc-kpi', updated.id), '编辑指标', `${updated.code} ${updated.name}`);
+      toastOk('指标已更新（演示内存态，刷新复位）');
+      if (detail.item?.id === updated.id) detail.item = updated;
+      if (selected.value?.id === updated.id) selected.value = updated;
+    } else {
+      await grcMainApi.kpi.create({
+        name: f.name.trim(),
+        category: f.category,
+        target: f.target,
+        actual: f.actual,
+        unit: f.unit.trim() || '项',
+        ownerName: f.ownerName.trim(),
+        period: f.period.trim(),
+        remark: f.remark.trim()
+      });
+      addTrace(traceScope('grc-kpi', '*'), '新增指标', f.name.trim());
+      toastOk('指标已新增');
+    }
     modal.show = false;
     await load();
   } catch (e) {
@@ -266,9 +399,21 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 90,
+    width: 172,
+    fixed: 'right' as const,
     render: (k: Kpi) =>
-      h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(k) }, () => '详情')
+      h('div', { class: 'ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(k) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(k) }, () => '编辑'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeKpi(k) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除指标「${k.name}」？删除仅在当前演示会话生效。`
+          }
+        )
+      ])
   }
 ];
 </script>
@@ -278,6 +423,7 @@ const columns = [
     title="内控 KPI"
     desc="内控成熟度、缺陷整改率、制度覆盖率、风险评估与自评完成率等关键指标的目标、实际与趋势跟踪"
   >
+    <PageAiAdvice page-key="grc/kpi" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -302,6 +448,7 @@ const columns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportKpis">导出 CSV</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增指标</NButton>
     </template>
 
@@ -415,7 +562,9 @@ const columns = [
           :row-key="(r: Kpi) => r.id"
         >
           <template #empty>
-            <NEmpty description="暂无指标" size="small" />
+            <NEmpty description="暂无符合条件的指标" size="small">
+              <NButton size="tiny" type="primary" @click="openCreate">新增指标</NButton>
+            </NEmpty>
           </template>
         </NDataTable>
         <div class="pager">
@@ -493,16 +642,61 @@ const columns = [
             </svg>
           </div>
           <div v-else><NEmpty description="暂无趋势数据" size="small" /></div>
+          <div class="trend-edit">
+            <NInputNumber
+              v-model:value="trendInput"
+              size="tiny"
+              :min="0"
+              :show-button="false"
+              placeholder="录入本期数值"
+              style="width: 150px"
+            />
+            <NButton size="tiny" type="primary" ghost @click="addTrendPoint">追加趋势点</NButton>
+          </div>
+          <div v-if="detail.item.trend.length" class="trend-chips">
+            <NTag
+              v-for="(v, i) in detail.item.trend"
+              :key="`${i}-${v}`"
+              size="small"
+              :bordered="false"
+              closable
+              @close="removeTrendPoint(i)"
+            >
+              P{{ i + 1 }}：{{ v }}
+            </NTag>
+          </div>
         </div>
         <div class="d-block">
           <label>口径说明</label>
           <p>{{ detail.item.remark || '-' }}</p>
         </div>
+        <div class="d-block">
+          <label>本会话操作留痕</label>
+          <C01TraceTimeline :id="detail.item.id" entity="grc-kpi" />
+        </div>
+        <template #footer>
+          <div class="drawer-foot">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton size="small" @click="exportKpis">导出台账</NButton>
+            <NButton size="small" @click="openEdit(detail.item)">编辑指标</NButton>
+            <NPopconfirm @positive-click="removeKpi(detail.item)">
+              <template #trigger>
+                <NButton size="small" type="error">删除</NButton>
+              </template>
+              确认删除该指标？删除仅在当前演示会话生效。
+            </NPopconfirm>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
 
-    <!-- 新增指标 -->
-    <NModal v-model:show="modal.show" preset="card" title="新增内控指标" style="width: 640px">
+    <!-- 新增 / 编辑指标 -->
+    <NModal
+      v-model:show="modal.show"
+      preset="card"
+      :title="modal.editId ? '编辑内控指标' : '新增内控指标'"
+      style="width: 640px"
+    >
       <div class="form-grid">
         <div class="f-row span2">
           <label>
@@ -521,11 +715,23 @@ const columns = [
         </div>
         <div class="f-row">
           <label>目标值</label>
-          <NInputNumber v-model:value="modal.form.target" size="small" :min="0" :show-button="false" style="width: 100%" />
+          <NInputNumber
+            v-model:value="modal.form.target"
+            size="small"
+            :min="0"
+            :show-button="false"
+            style="width: 100%"
+          />
         </div>
         <div class="f-row">
           <label>实际值</label>
-          <NInputNumber v-model:value="modal.form.actual" size="small" :min="0" :show-button="false" style="width: 100%" />
+          <NInputNumber
+            v-model:value="modal.form.actual"
+            size="small"
+            :min="0"
+            :show-button="false"
+            style="width: 100%"
+          />
         </div>
         <div class="f-row">
           <label>责任人</label>
@@ -831,14 +1037,6 @@ const columns = [
   justify-content: flex-end;
   gap: 12px;
 }
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
-}
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
   font-size: 12px;
@@ -854,5 +1052,24 @@ const columns = [
   align-items: center;
   gap: 8px;
   white-space: nowrap;
+}
+.trend-edit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.trend-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.drawer-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
 }
 </style>

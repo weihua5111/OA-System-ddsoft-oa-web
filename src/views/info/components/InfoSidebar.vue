@@ -5,6 +5,7 @@
 //       高亮按「最长前缀匹配」归属到最近的导航项（如 /info/system/config 高亮「信息配置」而非「信息系统」）。
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { useSidebarCollapsed } from '@/composables/use-sidebar-collapsed';
 
 interface NavItem {
   path: string;
@@ -18,6 +19,9 @@ interface NavGroup {
 
 const route = useRoute();
 const router = useRouter();
+
+/** 20261228-chenweihua：左侧栏整体收起/展开（与 InfoTopbar 共享状态，按钮已移至顶栏面包屑左侧） */
+const sideCollapsed = useSidebarCollapsed('info');
 
 // 20261119-chenweihua：分组与路由路径覆盖 /info 全部子页（与 routes/index.ts 的 info 父路由一一对应）
 const groups: NavGroup[] = [
@@ -70,7 +74,7 @@ const icons: Record<string, string> = {
 </script>
 
 <template>
-  <aside class="inf-side">
+  <aside class="inf-side" :class="{ 'is-collapsed': sideCollapsed }">
     <div class="brand">
       <div class="brand-mark">
         <svg
@@ -132,6 +136,10 @@ const icons: Record<string, string> = {
   border-right: 1px solid var(--inf-border-soft);
   position: relative;
   z-index: 5;
+}
+/* 20261228-chenweihua：收起后侧栏完全隐藏、不占列；收起/展开按钮在 InfoTopbar 面包屑左侧内联显示 */
+.inf-side.is-collapsed {
+  display: none;
 }
 .brand {
   display: flex;

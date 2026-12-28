@@ -1,7 +1,21 @@
 <script setup lang="ts">
 // 20261225-chenweihua：FE-W20-01 组织穿透（集团→板块→子公司→项目部多层级树 + 节点详情 + 穿透明细）。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NInput,
+  NInputNumber,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { penCoreApi } from '../api/pen-core-ext-api';
@@ -10,6 +24,7 @@ import { ORG_LEVEL_MAP, TRACE_STATUS_MAP } from '../demo/ext/pen-core';
 import type { PenOrgNode, PenOrgTrace, TraceStatus } from '../demo/ext/pen-core';
 import PageAiAdvice from '../components/PageAiAdvice.vue';
 import LightTag from '../components/LightTag.vue';
+import { checkRange, downloadCsv, requireFields, uid, useDepthTrail } from '../demo/ext/depth-C09';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditPenOrg' });
@@ -26,13 +41,25 @@ type OrgTreeNode = PenOrgNode & { children?: OrgTreeNode[] };
 const loading = ref(false);
 const err = ref('');
 const tree = ref<OrgTreeNode[]>([]);
-const traces = ref<PenOrgTrace[]>([]);
-const traceTotal = ref(0);
+const traceAll = ref<PenOrgTrace[]>([]);
 const selectedId = ref('');
 const detail = ref<PenOrgNode | null>(null);
 const detailLoading = ref(false);
 const expanded = reactive<Set<string>>(new Set());
 const query = reactive({ level: null as string | null, category: null as string | null, pageNum: 1, pageSize: 8 });
+
+/** 穿透明细在前端内存态维护：按当前选中节点与类别筛选，分页仅作用于展示 */
+const filteredTraces = computed<PenOrgTrace[]>(() =>
+  traceAll.value.filter(
+    t => (!selectedId.value || t.orgId === selectedId.value) && (!query.category || t.category === query.category)
+  )
+);
+const traces = computed<PenOrgTrace[]>(() =>
+  filteredTraces.value.slice((query.pageNum - 1) * query.pageSize, query.pageNum * query.pageSize)
+);
+const traceTotal = computed(() => filteredTraces.value.length);
+
+const { trailMap, ensure: ensureTrail, log: logTrail } = useDepthTrail();
 
 const flat = computed<FlatNode[]>(() => {
   const out: FlatNode[] = [];
@@ -125,60 +152,26 @@ async function loadDetail(id: string): Promise<void> {
   }
 }
 
-function csvCell(v: string | number): string {
-  const s = String(v);
-  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-}
-
-/** 按当前组织与类别导出穿透明细 CSV（最多 500 条） */
-async function exportTraces(): Promise<void> {
-  try {
-    const page = await penCoreApi.org.tracePage({
-      orgId: selectedId.value || undefined,
-      category: query.category || undefined,
-      pageNum: 1,
-      pageSize: 500
-    });
-    const list = page.rows || [];
-    if (!list.length) {
-      toastError('当前筛选条件下没有可导出的穿透明细');
-      return;
-    }
-    const lines = [
-      ['编号', '穿透主题', '摘要', '类别', '金额(万元)', '状态', '责任人', '日期'].map(csvCell).join(','),
-      ...list.map(t =>
-        [t.id, t.topic, t.summary, t.category, t.amountWan, TRACE_STATUS_MAP[t.status], t.ownerName, t.at]
-          .map(csvCell)
-          .join(',')
-      )
-    ];
-    const blob = new Blob([`${String.fromCharCode(0xfeff)}${lines.join('\n')}`], {
-      type: 'text/csv;charset=utf-8'
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `组织穿透明细-${selected.value?.name || 'org'}-${new Date().toISOString().slice(0, 10)}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    toastOk(`已导出 ${list.length} 条穿透明细`);
-  } catch (e) {
-    toastError(e);
+/** 按当前组织与类别导出穿透明细 CSV（基于当前筛选全量，非当前分页） */
+function exportTraces(): void {
+  const list = filteredTraces.value;
+  if (!list.length) {
+    toastError('当前筛选条件下没有可导出的穿透明细');
+    return;
   }
+  const count = downloadCsv(
+    `组织穿透明细-${selected.value?.name || 'org'}-${new Date().toISOString().slice(0, 10)}.csv`,
+    ['编号', '穿透主题', '摘要', '类别', '金额(万元)', '状态', '责任人', '日期'],
+    list.map(t => [t.id, t.topic, t.summary, t.category, t.amountWan, TRACE_STATUS_MAP[t.status], t.ownerName, t.at])
+  );
+  toastOk(`已导出 ${count} 条穿透明细`);
 }
 
+/** 加载全量穿透明细到前端内存态（演示态增删改在本地进行，刷新复位） */
 async function loadTraces(): Promise<void> {
   try {
-    const page = await penCoreApi.org.tracePage({
-      orgId: selectedId.value || undefined,
-      category: query.category || undefined,
-      pageNum: query.pageNum,
-      pageSize: query.pageSize
-    });
-    traces.value = page.rows;
-    traceTotal.value = page.total;
+    const page = await penCoreApi.org.tracePage({ pageNum: 1, pageSize: 500 });
+    traceAll.value = page.rows || [];
   } catch (e) {
     err.value = errText(e);
   }
@@ -203,7 +196,300 @@ function onLevelChange(): void {
 
 function onCategoryChange(): void {
   query.pageNum = 1;
-  loadTraces();
+}
+
+// ---------------- 节点维护（前端内存态） ----------------
+
+function findNode(nodes: OrgTreeNode[], id: string): OrgTreeNode | null {
+  for (const n of nodes) {
+    if (n.id === id) return n;
+    const hit = findNode(n.children || [], id);
+    if (hit) return hit;
+  }
+  return null;
+}
+
+function removeNodeRecursive(nodes: OrgTreeNode[], id: string): boolean {
+  const idx = nodes.findIndex(n => n.id === id);
+  if (idx >= 0) {
+    nodes.splice(idx, 1);
+    return true;
+  }
+  for (const n of nodes) {
+    if (removeNodeRecursive(n.children || [], id)) return true;
+  }
+  return false;
+}
+
+const nodeModal = reactive({
+  show: false,
+  editId: '',
+  saving: false,
+  form: {
+    name: '',
+    code: '',
+    level: '子公司' as PenOrgNode['level'],
+    parentId: '',
+    ownerName: '',
+    riskCount: 0,
+    issueCount: 0,
+    rectifyRate: 0,
+    scope: '',
+    summary: ''
+  }
+});
+
+const parentOptions = computed(() => {
+  const out: Array<{ label: string; value: string }> = [];
+  const walk = (nodes: OrgTreeNode[], depth: number): void => {
+    nodes.forEach(n => {
+      out.push({ label: `${'　'.repeat(depth)}${n.name}`, value: n.id });
+      walk(n.children || [], depth + 1);
+    });
+  };
+  walk(tree.value, 0);
+  return out;
+});
+
+function openNodeCreate(parent?: PenOrgNode): void {
+  nodeModal.editId = '';
+  nodeModal.form = {
+    name: '',
+    code: `ORG-${Date.now().toString(36).toUpperCase()}`,
+    level: '子公司',
+    parentId: parent?.id || selectedId.value || '',
+    ownerName: '',
+    riskCount: 0,
+    issueCount: 0,
+    rectifyRate: 0,
+    scope: '',
+    summary: ''
+  };
+  nodeModal.show = true;
+}
+
+function openNodeEdit(node: PenOrgNode): void {
+  nodeModal.editId = node.id;
+  nodeModal.form = {
+    name: node.name,
+    code: node.code,
+    level: node.level,
+    parentId: node.parentId,
+    ownerName: node.ownerName,
+    riskCount: node.riskCount,
+    issueCount: node.issueCount,
+    rectifyRate: node.rectifyRate,
+    scope: node.scope,
+    summary: node.summary
+  };
+  nodeModal.show = true;
+}
+
+function submitNode(): void {
+  const f = nodeModal.form;
+  const errMsg = requireFields(f as unknown as Record<string, unknown>, [
+    ['name', '节点名称'],
+    ['code', '节点编号'],
+    ['ownerName', '负责人']
+  ]);
+  if (errMsg) {
+    toastError(errMsg);
+    return;
+  }
+  const rangeErr = checkRange(f.rectifyRate, [0, 100], '整改率');
+  if (rangeErr) {
+    toastError(rangeErr);
+    return;
+  }
+  nodeModal.saving = true;
+  try {
+    if (nodeModal.editId) {
+      const target = findNode(tree.value, nodeModal.editId);
+      if (!target) throw new Error('节点不存在或已被删除');
+      Object.assign(target, { ...f });
+      if (detail.value?.id === target.id) detail.value = target;
+      logTrail(target.id, '编辑组织节点', `更新节点「${f.name}」基本信息与整改率`);
+      toastOk('节点已更新（演示内存态）');
+    } else {
+      const node: OrgTreeNode = {
+        id: uid('ORG'),
+        ...f,
+        lastAuditAt: new Date().toISOString().slice(0, 10),
+        children: []
+      };
+      const parent = f.parentId ? findNode(tree.value, f.parentId) : null;
+      if (parent) (parent.children ||= []).push(node);
+      else tree.value.push(node);
+      expanded.add(node.id);
+      selectedId.value = node.id;
+      detail.value = node;
+      logTrail(node.id, '新增组织节点', `在「${parent?.name || '集团根节点'}」下新增节点「${f.name}」`);
+      toastOk('节点已新增（演示内存态，刷新复位）');
+    }
+    nodeModal.show = false;
+  } catch (e) {
+    toastError(e);
+  } finally {
+    nodeModal.saving = false;
+  }
+}
+
+function removeNode(node: PenOrgNode): void {
+  const childNodes = (node as PenOrgNode & { children?: PenOrgNode[] }).children;
+  if (childNodes?.length) {
+    toastError('该节点下仍有子节点，请先删除或迁移子节点');
+    return;
+  }
+  removeNodeRecursive(tree.value, node.id);
+  logTrail(node.id, '删除组织节点', `删除节点「${node.name}」`);
+  if (selectedId.value === node.id) {
+    selectedId.value = tree.value[0]?.id || '';
+    detail.value = tree.value[0] || null;
+    if (selectedId.value) selectNode(selectedId.value);
+  }
+  toastOk('节点已删除（演示内存态）');
+}
+
+// ---------------- 穿透明细维护 ----------------
+
+const TRACE_FLOW: Record<TraceStatus, TraceStatus | null> = {
+  PENDING: 'CHECKING',
+  CHECKING: 'RECTIFIED',
+  RECTIFIED: 'CLOSED',
+  CLOSED: null
+};
+
+const TRACE_NEXT_LABEL: Record<TraceStatus, string> = {
+  PENDING: '开始核查',
+  CHECKING: '核查完成·整改',
+  RECTIFIED: '复核销号',
+  CLOSED: '已销号'
+};
+
+const traceModal = reactive({
+  show: false,
+  editId: '',
+  saving: false,
+  form: {
+    topic: '',
+    category: '资金活动',
+    amountWan: 0,
+    status: 'PENDING' as TraceStatus,
+    ownerName: '',
+    at: new Date().toISOString().slice(0, 10),
+    summary: '',
+    orgId: ''
+  }
+});
+
+function openTraceCreate(): void {
+  traceModal.editId = '';
+  traceModal.form = {
+    topic: '',
+    category: query.category || '资金活动',
+    amountWan: 0,
+    status: 'PENDING',
+    ownerName: selected.value?.ownerName || '',
+    at: new Date().toISOString().slice(0, 10),
+    summary: '',
+    orgId: selectedId.value
+  };
+  traceModal.show = true;
+}
+
+function openTraceEdit(t: PenOrgTrace): void {
+  traceModal.editId = t.id;
+  traceModal.form = {
+    topic: t.topic,
+    category: t.category,
+    amountWan: t.amountWan,
+    status: t.status,
+    ownerName: t.ownerName,
+    at: t.at,
+    summary: t.summary,
+    orgId: t.orgId
+  };
+  traceModal.show = true;
+}
+
+function submitTrace(): void {
+  const f = traceModal.form;
+  const errMsg = requireFields(f as unknown as Record<string, unknown>, [
+    ['topic', '穿透主题'],
+    ['category', '穿透类别'],
+    ['ownerName', '责任人'],
+    ['at', '日期']
+  ]);
+  if (errMsg) {
+    toastError(errMsg);
+    return;
+  }
+  if (typeof f.amountWan !== 'number' || f.amountWan < 0) {
+    toastError('金额需为不小于 0 的数字');
+    return;
+  }
+  traceModal.saving = true;
+  try {
+    if (traceModal.editId) {
+      const target = traceAll.value.find(t => t.id === traceModal.editId);
+      if (!target) throw new Error('明细不存在或已被删除');
+      Object.assign(target, { ...f });
+      logTrail(target.id, '编辑穿透明细', `更新「${f.topic}」`);
+      toastOk('明细已更新（演示内存态）');
+    } else {
+      const item: PenOrgTrace = { id: uid('TRC'), ...f };
+      traceAll.value.unshift(item);
+      logTrail(item.id, '登记穿透明细', `新增「${item.topic}」，金额 ${item.amountWan} 万元`);
+      toastOk('明细已登记（演示内存态，刷新复位）');
+    }
+    traceModal.show = false;
+    query.pageNum = 1;
+  } catch (e) {
+    toastError(e);
+  } finally {
+    traceModal.saving = false;
+  }
+}
+
+function removeTrace(t: PenOrgTrace): void {
+  const idx = traceAll.value.findIndex(x => x.id === t.id);
+  if (idx >= 0) traceAll.value.splice(idx, 1);
+  logTrail(t.id, '删除穿透明细', `删除「${t.topic}」`);
+  toastOk('明细已删除（演示内存态）');
+}
+
+function advanceTrace(t: PenOrgTrace): void {
+  const next = TRACE_FLOW[t.status];
+  if (!next) {
+    toastError('该明细已销号关闭，不可继续流转');
+    return;
+  }
+  const prev = t.status;
+  t.status = next;
+  logTrail(t.id, '状态流转', `${TRACE_STATUS_MAP[prev]} → ${TRACE_STATUS_MAP[next]}`);
+  toastOk(`已流转为「${TRACE_STATUS_MAP[next]}」`);
+}
+
+function ensureTraceTrail(t: PenOrgTrace): void {
+  if (!ensureTrail(t.id).length) {
+    logTrail(t.id, '明细登记', `登记于 ${t.at}，责任人 ${t.ownerName}`);
+  }
+}
+
+function ensureNodeTrail(n: PenOrgNode): void {
+  if (!ensureTrail(n.id).length) {
+    logTrail(n.id, '节点建档', `层级 ${ORG_LEVEL_MAP[n.level]}，负责人 ${n.ownerName}`);
+  }
+}
+
+function openNodeDrawer(node: PenOrgNode): void {
+  ensureNodeTrail(node);
+  openDrawer(node);
+}
+
+function openTraceDrawerEx(t: PenOrgTrace): void {
+  ensureTraceTrail(t);
+  openTraceDrawer(t);
 }
 
 const pageCount = computed(() => Math.max(1, Math.ceil(traceTotal.value / query.pageSize)));
@@ -230,7 +516,7 @@ const traceColumns = [
     minWidth: 240,
     render: (t: PenOrgTrace) =>
       h('div', { class: 'cell-stack' }, [
-        h('button', { class: 'link', type: 'button', onClick: () => openTraceDrawer(t) }, () => t.topic),
+        h('button', { class: 'link', type: 'button', onClick: () => openTraceDrawerEx(t) }, () => t.topic),
         h('div', { class: 'sub-text', title: t.summary }, t.summary)
       ])
   },
@@ -249,7 +535,36 @@ const traceColumns = [
     render: (t: PenOrgTrace) =>
       h(NTag, { size: 'tiny', bordered: false, type: statusTagType(t.status) }, () => TRACE_STATUS_MAP[t.status])
   },
-  { title: '日期', key: 'at', width: 110 }
+  { title: '日期', key: 'at', width: 110 },
+  {
+    title: '操作',
+    key: 'ops',
+    width: 230,
+    fixed: 'right' as const,
+    render: (t: PenOrgTrace) =>
+      h('div', { class: 'ops' }, [
+        h(
+          NButton,
+          {
+            text: true,
+            type: 'primary',
+            size: 'tiny',
+            disabled: t.status === 'CLOSED',
+            onClick: () => advanceTrace(t)
+          },
+          () => TRACE_NEXT_LABEL[t.status]
+        ),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openTraceEdit(t) }, () => '编辑'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeTrace(t) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除穿透明细「${t.topic}」？删除后不可恢复（演示内存态）。`
+          }
+        )
+      ])
+  }
 ];
 
 onMounted(loadTree);
@@ -311,6 +626,7 @@ onMounted(loadTree);
         <PanelCard title="组织穿透树">
           <template #extra>
             <span class="pc-note">{{ flat.length }} 个节点 · 点击展开或选中查看</span>
+            <NButton size="tiny" type="primary" ghost @click="openNodeCreate()">新增节点</NButton>
           </template>
           <div class="tree" role="tree" aria-label="组织穿透树">
             <button
@@ -370,13 +686,18 @@ onMounted(loadTree);
                 </div>
               </div>
               <p class="summary">{{ selected.summary }}</p>
-              <NButton size="small" @click="openDrawer(selected)">查看节点详情</NButton>
+              <div class="card-actions">
+                <NButton size="small" @click="openNodeDrawer(selected)">查看节点详情</NButton>
+                <NButton size="small" type="primary" ghost @click="openNodeEdit(selected)">编辑节点</NButton>
+                <NButton size="small" type="primary" ghost @click="openNodeCreate(selected)">新增下级</NButton>
+              </div>
             </NSpin>
           </PanelCard>
 
           <PanelCard title="穿透明细台账">
             <template #extra>
               <span class="pc-note">共 {{ traceTotal }} 条</span>
+              <NButton size="tiny" type="primary" ghost @click="openTraceCreate">新增明细</NButton>
               <NButton size="tiny" ghost type="primary" @click="exportTraces">导出 CSV</NButton>
             </template>
             <NDataTable
@@ -389,18 +710,16 @@ onMounted(loadTree);
               :row-key="(r: PenOrgTrace) => r.id"
             >
               <template #empty>
-                <NEmpty description="暂无穿透明细" size="small" />
+                <NEmpty description="暂无穿透明细，可点击右上角新增" size="small">
+                  <NButton size="tiny" type="primary" @click="openTraceCreate">新增明细</NButton>
+                </NEmpty>
               </template>
             </NDataTable>
             <div class="pager">
               <span class="pager-text">共 {{ traceTotal }} 条</span>
-              <NButton size="tiny" :disabled="query.pageNum <= 1" @click="((query.pageNum -= 1), loadTraces())">
-                上一页
-              </NButton>
+              <NButton size="tiny" :disabled="query.pageNum <= 1" @click="query.pageNum -= 1">上一页</NButton>
               <span class="pager-cur">{{ query.pageNum }} / {{ pageCount }}</span>
-              <NButton size="tiny" :disabled="query.pageNum >= pageCount" @click="((query.pageNum += 1), loadTraces())">
-                下一页
-              </NButton>
+              <NButton size="tiny" :disabled="query.pageNum >= pageCount" @click="query.pageNum += 1">下一页</NButton>
             </div>
           </PanelCard>
         </div>
@@ -442,6 +761,32 @@ onMounted(loadTree);
             <label>节点说明</label>
             <p>{{ drawer.node.summary }}</p>
           </div>
+          <div class="d-block">
+            <label>流转与维护轨迹</label>
+            <ul v-if="trailMap.get(drawer.node.id)?.length" class="trail-list">
+              <li v-for="t in trailMap.get(drawer.node.id)" :key="t.id" class="trail-item">
+                <div class="trail-head">
+                  <span class="trail-action">{{ t.action }}</span>
+                  <span class="trail-meta">{{ t.at }} · {{ t.operator }}</span>
+                </div>
+                <p v-if="t.detail" class="trail-detail">{{ t.detail }}</p>
+              </li>
+            </ul>
+            <NEmpty v-else description="暂无维护轨迹" size="small" />
+          </div>
+          <template #footer>
+            <div class="drawer-footer">
+              <NButton size="small" @click="drawer.show = false">关闭</NButton>
+              <NButton size="small" type="primary" ghost @click="openNodeCreate(drawer.node)">新增下级</NButton>
+              <NButton size="small" type="primary" @click="openNodeEdit(drawer.node)">编辑节点</NButton>
+              <NPopconfirm @positive-click="removeNode(drawer.node)">
+                <template #trigger>
+                  <NButton size="small" type="error" ghost>删除节点</NButton>
+                </template>
+                确认删除节点「{{ drawer.node.name }}」？其下若有子节点将被阻止。
+              </NPopconfirm>
+            </div>
+          </template>
         </NDrawerContent>
         <NDrawerContent v-else-if="drawer.trace" :title="drawer.trace.topic" closable>
           <div class="d-grid">
@@ -474,6 +819,137 @@ onMounted(loadTree);
             <label>线索说明</label>
             <p>{{ drawer.trace.summary }}</p>
           </div>
+          <div class="d-block">
+            <label>流转与处理轨迹</label>
+            <ul v-if="trailMap.get(drawer.trace.id)?.length" class="trail-list">
+              <li v-for="t in trailMap.get(drawer.trace.id)" :key="t.id" class="trail-item">
+                <div class="trail-head">
+                  <span class="trail-action">{{ t.action }}</span>
+                  <span class="trail-meta">{{ t.at }} · {{ t.operator }}</span>
+                </div>
+                <p v-if="t.detail" class="trail-detail">{{ t.detail }}</p>
+              </li>
+            </ul>
+            <NEmpty v-else description="暂无处理轨迹" size="small" />
+          </div>
+          <template #footer>
+            <div class="drawer-footer">
+              <NButton size="small" @click="drawer.show = false">关闭</NButton>
+              <NButton
+                size="small"
+                type="warning"
+                ghost
+                :disabled="drawer.trace.status === 'CLOSED'"
+                @click="advanceTrace(drawer.trace)"
+              >
+                {{ TRACE_NEXT_LABEL[drawer.trace.status] }}
+              </NButton>
+              <NButton size="small" type="primary" @click="openTraceEdit(drawer.trace)">编辑</NButton>
+              <NPopconfirm
+                @positive-click="
+                  removeTrace(drawer.trace);
+                  drawer.show = false;
+                "
+              >
+                <template #trigger>
+                  <NButton size="small" type="error" ghost>删除</NButton>
+                </template>
+                确认删除该穿透明细？
+              </NPopconfirm>
+            </div>
+          </template>
+        </NDrawerContent>
+      </NDrawer>
+
+      <!-- 组织节点新增/编辑 -->
+      <NDrawer v-model:show="nodeModal.show" :width="560" placement="right">
+        <NDrawerContent :title="nodeModal.editId ? '编辑组织节点' : '新增组织节点'" closable>
+          <NForm label-placement="left" label-width="92" size="small">
+            <NFormItem label="节点名称" required>
+              <NInput v-model:value="nodeModal.form.name" placeholder="如：华南区域总部" />
+            </NFormItem>
+            <NFormItem label="节点编号" required>
+              <NInput v-model:value="nodeModal.form.code" />
+            </NFormItem>
+            <NFormItem label="层级" required>
+              <NSelect v-model:value="nodeModal.form.level" :options="LEVEL_OPTIONS" />
+            </NFormItem>
+            <NFormItem label="上级节点">
+              <NSelect
+                v-model:value="nodeModal.form.parentId"
+                clearable
+                :options="parentOptions"
+                placeholder="不选则为集团根节点"
+              />
+            </NFormItem>
+            <NFormItem label="负责人" required>
+              <NInput v-model:value="nodeModal.form.ownerName" />
+            </NFormItem>
+            <NFormItem label="风险项数">
+              <NInputNumber v-model:value="nodeModal.form.riskCount" :min="0" class="full-w" />
+            </NFormItem>
+            <NFormItem label="问题线索数">
+              <NInputNumber v-model:value="nodeModal.form.issueCount" :min="0" class="full-w" />
+            </NFormItem>
+            <NFormItem label="整改率(%)">
+              <NInputNumber v-model:value="nodeModal.form.rectifyRate" :min="0" :max="100" class="full-w" />
+            </NFormItem>
+            <NFormItem label="穿透范围">
+              <NInput v-model:value="nodeModal.form.scope" type="textarea" :rows="2" />
+            </NFormItem>
+            <NFormItem label="节点说明">
+              <NInput v-model:value="nodeModal.form.summary" type="textarea" :rows="3" />
+            </NFormItem>
+          </NForm>
+          <template #footer>
+            <div class="drawer-footer">
+              <NButton size="small" @click="nodeModal.show = false">取消</NButton>
+              <NButton size="small" type="primary" :loading="nodeModal.saving" @click="submitNode">保存</NButton>
+            </div>
+          </template>
+        </NDrawerContent>
+      </NDrawer>
+
+      <!-- 穿透明细新增/编辑 -->
+      <NDrawer v-model:show="traceModal.show" :width="560" placement="right">
+        <NDrawerContent :title="traceModal.editId ? '编辑穿透明细' : '登记穿透明细'" closable>
+          <NForm label-placement="left" label-width="92" size="small">
+            <NFormItem label="穿透主题" required>
+              <NInput v-model:value="traceModal.form.topic" placeholder="如：资金拆借穿透核查" />
+            </NFormItem>
+            <NFormItem label="穿透类别" required>
+              <NSelect v-model:value="traceModal.form.category" :options="CATEGORY_OPTIONS" />
+            </NFormItem>
+            <NFormItem label="所属节点">
+              <NSelect v-model:value="traceModal.form.orgId" clearable :options="parentOptions" />
+            </NFormItem>
+            <NFormItem label="金额(万元)">
+              <NInputNumber v-model:value="traceModal.form.amountWan" :min="0" :precision="2" class="full-w" />
+            </NFormItem>
+            <NFormItem label="状态">
+              <NSelect
+                v-model:value="traceModal.form.status"
+                :options="
+                  (Object.keys(TRACE_STATUS_MAP) as TraceStatus[]).map(k => ({ label: TRACE_STATUS_MAP[k], value: k }))
+                "
+              />
+            </NFormItem>
+            <NFormItem label="责任人" required>
+              <NInput v-model:value="traceModal.form.ownerName" />
+            </NFormItem>
+            <NFormItem label="日期" required>
+              <NInput v-model:value="traceModal.form.at" placeholder="YYYY-MM-DD" />
+            </NFormItem>
+            <NFormItem label="线索说明">
+              <NInput v-model:value="traceModal.form.summary" type="textarea" :rows="3" />
+            </NFormItem>
+          </NForm>
+          <template #footer>
+            <div class="drawer-footer">
+              <NButton size="small" @click="traceModal.show = false">取消</NButton>
+              <NButton size="small" type="primary" :loading="traceModal.saving" @click="submitTrace">保存</NButton>
+            </div>
+          </template>
         </NDrawerContent>
       </NDrawer>
     </NSpin>
@@ -636,14 +1112,6 @@ onMounted(loadTree);
   line-height: 1.6;
   color: var(--pv-text-2);
 }
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
-}
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
   font-size: 12px;
@@ -732,5 +1200,60 @@ onMounted(loadTree);
   .layout {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+.card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.drawer-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.full-w {
+  width: 100%;
+}
+.trail-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.trail-item {
+  position: relative;
+  padding: 8px 10px;
+  background: var(--pv-fill);
+  border-radius: 0 var(--pv-radius-sm) var(--pv-radius-sm) 0;
+}
+.trail-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+.trail-action {
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.trail-meta {
+  color: var(--pv-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.trail-detail {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--pv-text-2);
+  line-height: 1.5;
+}
+.ops {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
 }
 </style>

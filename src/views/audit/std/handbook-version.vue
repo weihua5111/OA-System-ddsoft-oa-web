@@ -6,11 +6,14 @@
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { NButton, NDataTable, NEmpty, NInput, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import '../demo/ext/depth-advice-C03';
 import PanelCard from '../components/PanelCard.vue';
 import { stdExtraApi } from '../api/std-extra-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { DIFF_TYPE_MAP, VERSION_STATUS_MAP, VERSION_STATUS_OPTIONS } from '../demo/ext/std-extra';
 import type { DiffItem, StdVersion, VersionStatus } from '../demo/ext/std-extra';
+import { c03Csv } from '../demo/ext/depth-C03';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'StdHandbookVersion' });
@@ -80,6 +83,40 @@ async function load(): Promise<void> {
 
 async function loadAll(): Promise<void> {
   await Promise.all([loadStats(), load()]);
+}
+
+/** 按当前筛选导出手册版本全量 CSV */
+async function exportVersions(): Promise<void> {
+  try {
+    const page = await stdExtraApi.version.page({
+      status: query.status || undefined,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: 1000
+    });
+    const list = page.rows || [];
+    if (!list.length) {
+      toastError('当前筛选条件下没有可导出的版本');
+      return;
+    }
+    c03Csv(
+      '内控手册版本台账',
+      ['版本编号', '版本名称', '状态', '发布日期', '编制人', '审批人', '条目数', '变更摘要'],
+      list.map(v => [
+        v.code,
+        v.name,
+        VERSION_STATUS_MAP[v.status] || v.status,
+        v.publishDate,
+        v.authorName,
+        v.approverName,
+        v.itemCount,
+        v.changeSummary
+      ])
+    );
+    toastOk(`已导出 ${list.length} 个手册版本（当前筛选全量）`);
+  } catch (e) {
+    toastError(e);
+  }
 }
 
 onMounted(loadAll);
@@ -247,6 +284,7 @@ const versionColumns = [
 
 <template>
   <AuditPage title="内控手册版本管理" desc="手册版本编制、审批发布与版本间字段级差异对比">
+    <PageAiAdvice page-key="std/handbook-version" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -270,6 +308,7 @@ const versionColumns = [
         <NButton size="small" type="primary" @click="search">查询</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="loadAll">刷新</NButton>
+      <NButton size="small" @click="exportVersions">导出</NButton>
       <NButton size="small" type="primary" @click="openCreate">创建下一版</NButton>
     </template>
 
@@ -305,7 +344,11 @@ const versionColumns = [
           :row-key="(r: StdVersion) => r.id"
         >
           <template #empty>
-            <NEmpty description="暂无手册版本" size="small" />
+            <NEmpty description="暂无手册版本" size="small">
+              <template #extra>
+                <NButton size="tiny" type="primary" @click="openCreate">创建下一版</NButton>
+              </template>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -435,14 +478,6 @@ const versionColumns = [
 }
 .w-220 {
   width: 220px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

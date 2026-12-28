@@ -3,9 +3,10 @@
 // 20261225-chenweihua：FE-H01 底稿模板库。
 // 模板编号 / 名称 / 适用业务循环 / 底稿类型 / 版本 / 使用次数 / 状态；筛选 + 分页；新建模板、启用停用、复制版本、详情抽屉（结构与字段清单）。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
+import AiAdvice from '../components/AiAdvice.vue';
 import { workpaperApi } from '../api/workpaper-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import {
@@ -14,7 +15,9 @@ import {
   TEMPLATE_STATUS_OPTIONS,
   TEMPLATE_TYPE_OPTIONS
 } from '../demo/ext/workpaper-ext';
+import { c04Advice, downloadCsv, useBatchDelete } from '../demo/ext/depth-C04';
 import type { TemplateStatus, WorkpaperTemplate } from '../demo/ext/workpaper-ext';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditWorkpaperTemplates' });
@@ -85,11 +88,22 @@ function reset(): void {
 const modal = reactive({
   show: false,
   saving: false,
+  mode: 'create' as 'create' | 'edit',
+  id: '',
   form: { name: '', cycle: CYCLE_OPTIONS[0], wpType: TEMPLATE_TYPE_OPTIONS[0], desc: '' }
 });
 
 function openCreate(): void {
+  modal.mode = 'create';
+  modal.id = '';
   modal.form = { name: '', cycle: CYCLE_OPTIONS[0], wpType: TEMPLATE_TYPE_OPTIONS[0], desc: '' };
+  modal.show = true;
+}
+
+function openEdit(t: WorkpaperTemplate): void {
+  modal.mode = 'edit';
+  modal.id = t.id;
+  modal.form = { name: t.name, cycle: t.cycle, wpType: t.wpType, desc: t.desc };
   modal.show = true;
 }
 
@@ -100,14 +114,68 @@ async function submit(): Promise<void> {
   }
   modal.saving = true;
   try {
-    await workpaperApi.template.create(modal.form);
-    toastOk('模板已创建');
+    if (modal.mode === 'create') {
+      await workpaperApi.template.create(modal.form);
+      toastOk('模板已创建');
+    } else {
+      await workpaperApi.template.update(modal.id, modal.form);
+      toastOk('模板信息已保存');
+    }
     modal.show = false;
     await load();
   } catch (e) {
     toastError(e);
   } finally {
     modal.saving = false;
+  }
+}
+
+const detail = reactive({ show: false, item: null as WorkpaperTemplate | null });
+
+async function removeTemplate(t: WorkpaperTemplate): Promise<void> {
+  try {
+    await workpaperApi.template.remove(t.id);
+    toastOk('草稿模板已删除');
+    if (detail.item?.id === t.id) detail.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+// r3：批量勾选删除（仅未使用草稿，复用带守卫 template.remove）
+const batch = useBatchDelete<WorkpaperTemplate>(
+  id => workpaperApi.template.remove(id),
+  () => rows.value,
+  {
+    reload: load,
+    canRemove: t => t.status === 'DRAFT' && t.useCount === 0,
+    nameOf: t => t.name
+  }
+);
+
+async function onBatchRemove(): Promise<void> {
+  const result = await batch.runBatchDelete();
+  if (result.ok) toastOk(`已批量删除 ${result.ok} 个草稿模板`);
+  if (result.failed.length) toastError(result.failed.join('；'));
+}
+
+async function exportCsv(): Promise<void> {
+  try {
+    const page = await workpaperApi.template.page({ pageNum: 1, pageSize: AUDIT_EXPORT_PAGE_SIZE });
+    const list = page.rows || [];
+    if (!list.length) {
+      toastError('当前没有可导出的模板');
+      return;
+    }
+    downloadCsv(
+      '底稿模板库导出.csv',
+      ['模板编号', '模板名称', '业务循环', '底稿类型', '版本', '使用次数', '状态', '说明'],
+      list.map(t => [t.code, t.name, t.cycle, t.wpType, t.version, t.useCount, TEMPLATE_STATUS_MAP[t.status], t.desc])
+    );
+    toastOk(`已导出 ${list.length} 个模板（CSV）`);
+  } catch (e) {
+    toastError(e, '导出失败');
   }
 }
 
@@ -136,8 +204,6 @@ async function copyVersion(t: WorkpaperTemplate): Promise<void> {
 
 // ---------------- 详情抽屉 ----------------
 
-const detail = reactive({ show: false, item: null as WorkpaperTemplate | null });
-
 async function openDetail(t: WorkpaperTemplate): Promise<void> {
   try {
     detail.item = await workpaperApi.template.get(t.id);
@@ -156,6 +222,7 @@ function statusTagType(s: TemplateStatus): 'success' | 'default' | 'warning' {
 type TemplateField = WorkpaperTemplate['fields'][number];
 
 const columns = [
+  { type: 'selection' as const, width: 40 },
   { title: '模板编号', key: 'code', width: 90, render: (r: WorkpaperTemplate) => h('span', { class: 'mono' }, r.code) },
   {
     title: '模板名称',
@@ -192,6 +259,7 @@ const columns = [
     render: (r: WorkpaperTemplate) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑'),
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => copyVersion(r) }, () => '复制版本'),
         h(
           NButton,
@@ -202,7 +270,17 @@ const columns = [
             onClick: () => toggleStatus(r)
           },
           () => (r.status === 'ENABLED' ? '停用' : '启用')
-        )
+        ),
+        r.status === 'DRAFT' && r.useCount === 0
+          ? h(
+              NPopconfirm,
+              { onPositiveClick: () => removeTemplate(r) },
+              {
+                trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+                default: () => `确认删除未使用草稿模板「${r.name}」？`
+              }
+            )
+          : null
       ])
   }
 ];
@@ -215,6 +293,7 @@ const fieldColumns = [
 
 <template>
   <AuditPage title="底稿模板库" desc="标准化底稿模板：适用业务循环、底稿类型、版本与字段结构，可复制复用">
+    <AiAdvice :advice="c04Advice('workpaper/templates')" page-key="workpaper/templates" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -257,6 +336,20 @@ const fieldColumns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportCsv">导出 CSV</NButton>
+      <NPopconfirm @positive-click="onBatchRemove">
+        <template #trigger>
+          <NButton
+            size="small"
+            type="error"
+            :disabled="!batch.checkedKeys.value.length"
+            :loading="batch.batchLoading.value"
+          >
+            批量删除<template v-if="batch.checkedKeys.value.length">（{{ batch.checkedKeys.value.length }}）</template>
+          </NButton>
+        </template>
+        确认删除选中的 {{ batch.checkedKeys.value.length }} 个模板？仅未被使用的草稿可删除，启用模板保留版本轨迹。
+      </NPopconfirm>
       <NButton size="small" type="primary" @click="openCreate">新建模板</NButton>
     </template>
 
@@ -279,7 +372,10 @@ const fieldColumns = [
       </div>
     </div>
 
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
+    <div v-if="err" class="err">
+      <span>加载失败：{{ err }}</span>
+      <NButton size="tiny" @click="load">重试</NButton>
+    </div>
 
     <PanelCard title="模板清单" :extra="`共 ${total} 个模板`">
       <NSpin :show="loading">
@@ -291,6 +387,8 @@ const fieldColumns = [
           size="small"
           :pagination="false"
           :row-key="(r: WorkpaperTemplate) => r.id"
+          :checked-row-keys="batch.checkedKeys.value"
+          @update:checked-row-keys="batch.onCheckedRowKeys"
         >
           <template #empty>
             <NEmpty description="暂无底稿模板" size="small" />
@@ -308,9 +406,9 @@ const fieldColumns = [
       </div>
     </PanelCard>
 
-    <!-- 新建模板 -->
+    <!-- 新建 / 编辑模板 -->
     <NDrawer v-model:show="modal.show" :width="620" placement="right">
-      <NDrawerContent title="新建底稿模板" closable>
+      <NDrawerContent :title="modal.mode === 'create' ? '新建底稿模板' : '编辑底稿模板'" closable>
         <div class="form-grid">
           <div class="f-row span2">
             <label>
@@ -439,14 +537,6 @@ const fieldColumns = [
   align-items: center;
   gap: 12px;
 }
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
-}
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
   font-size: 12px;
@@ -505,6 +595,10 @@ const fieldColumns = [
   color: var(--pv-text-2);
 }
 .err {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   padding: 12px 16px;
   border: 1px solid var(--pv-error);
   border-radius: var(--pv-radius);

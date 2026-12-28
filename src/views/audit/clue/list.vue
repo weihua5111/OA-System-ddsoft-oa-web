@@ -2,8 +2,22 @@
 // 20261225-chenweihua：FE-I08 问题线索管理。
 // 线索登记、研判受理、转办 / 了结、转立案；状态 / 来源 / 重要程度 / 关键词筛选；分页与详情抽屉（含流转时间线）。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NInputNumber, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import AiAdvice from '../components/AiAdvice.vue';
 import { remediationApi } from '../api/remediation-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import {
@@ -13,13 +27,20 @@ import {
   clueImportanceTagType
 } from '../demo/ext/remediation-ext';
 import type { Clue, ClueImportance, ClueSource } from '../demo/ext/remediation-ext';
+import { batchRemoveByIds, c05Advice, downloadCsv, fileStamp } from '../demo/ext/depth-C05';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditClueList' });
 
+const aiAdvice = c05Advice('clue/list');
+
 const loading = ref(false);
+const exporting = ref(false);
 const err = ref('');
 const rows = ref<Clue[]>([]);
+const checkedKeys = ref<string[]>([]);
+const batchDeleting = ref(false);
 const total = ref(0);
 
 const query = reactive({
@@ -83,11 +104,14 @@ function reset(): void {
   load();
 }
 
+const detail = reactive({ show: false, item: null as Clue | null });
+
 // ---------------- 登记线索 ----------------
 
 const createModal = reactive({
   show: false,
   saving: false,
+  editingId: '' as string,
   form: {
     title: '',
     source: 'AUDIT' as ClueSource,
@@ -100,6 +124,7 @@ const createModal = reactive({
 });
 
 function openCreate(): void {
+  createModal.editingId = '';
   createModal.form = {
     title: '',
     source: 'AUDIT',
@@ -117,14 +142,23 @@ async function submitCreate(): Promise<void> {
     toastError('请填写线索标题');
     return;
   }
-  if (createModal.form.amount === null || createModal.form.amount === undefined || Number.isNaN(Number(createModal.form.amount))) {
+  if (
+    createModal.form.amount === null ||
+    createModal.form.amount === undefined ||
+    Number.isNaN(Number(createModal.form.amount))
+  ) {
     toastError('涉及金额必须为不小于 0 的数字（万元）');
     return;
   }
   createModal.saving = true;
   try {
-    await remediationApi.clue.create(createModal.form);
-    toastOk('线索已登记');
+    if (createModal.editingId) {
+      await remediationApi.clue.update(createModal.editingId, createModal.form);
+      toastOk('线索已更新');
+    } else {
+      await remediationApi.clue.create(createModal.form);
+      toastOk('线索已登记');
+    }
     createModal.show = false;
     await load();
   } catch (e) {
@@ -134,9 +168,141 @@ async function submitCreate(): Promise<void> {
   }
 }
 
-// ---------------- 受理 / 转办 / 了结 / 转立案 ----------------
+function openEdit(item: Clue): void {
+  createModal.editingId = item.id;
+  createModal.form = {
+    title: item.title,
+    source: item.source,
+    involvedUnit: item.involvedUnit,
+    involvedPerson: item.involvedPerson,
+    category: item.category,
+    amount: item.amount,
+    importance: item.importance
+  };
+  createModal.show = true;
+}
 
-const detail = reactive({ show: false, item: null as Clue | null });
+async function removeRow(item: Clue): Promise<void> {
+  try {
+    await remediationApi.clue.remove(item.id);
+    toastOk(`线索 ${item.id} 已删除`);
+    checkedKeys.value = checkedKeys.value.filter(k => k !== item.id);
+    if (detail.item?.id === item.id) detail.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+// 批量删除：仅待受理（PENDING）线索可删，受理/初核后记录须留痕
+async function batchRemove(): Promise<void> {
+  const ids = [...checkedKeys.value];
+  if (!ids.length) return;
+  batchDeleting.value = true;
+  try {
+    const result = await batchRemoveByIds(ids, id => remediationApi.clue.remove(id), errText);
+    checkedKeys.value = [];
+    await load();
+    if (result.failed.length) {
+      toastError(
+        `成功删除 ${result.ok} 条；${result.failed.length} 条被守卫拦截：${result.failed.map(f => `${f.id}（${f.message}）`).join('；')}`
+      );
+    } else {
+      toastOk(`已批量删除 ${result.ok} 条线索`);
+    }
+  } finally {
+    batchDeleting.value = false;
+  }
+}
+
+function syncDetail(id: string): void {
+  const latest = rows.value.find(r => r.id === id);
+  if (detail.item?.id === id && latest) detail.item = latest;
+}
+
+const verifyModal = reactive({ show: false, saving: false, id: '', handler: '', handlerDept: '' });
+
+function openVerify(item: Clue): void {
+  verifyModal.id = item.id;
+  verifyModal.handler = item.handler || '';
+  verifyModal.handlerDept = item.handlerDept || '';
+  verifyModal.show = true;
+}
+
+async function submitVerify(): Promise<void> {
+  if (!verifyModal.handler.trim()) {
+    toastError('请填写承办人');
+    return;
+  }
+  if (!verifyModal.handlerDept.trim()) {
+    toastError('请填写承办部门（开始核查须明确承办部门）');
+    return;
+  }
+  verifyModal.saving = true;
+  try {
+    await remediationApi.clue.startVerify(verifyModal.id, verifyModal.handler.trim(), verifyModal.handlerDept.trim());
+    toastOk('已进入核查办理');
+    verifyModal.show = false;
+    await load();
+    syncDetail(verifyModal.id);
+  } catch (e) {
+    toastError(e);
+  } finally {
+    verifyModal.saving = false;
+  }
+}
+
+async function exportCsv(): Promise<void> {
+  exporting.value = true;
+  try {
+    const page = await remediationApi.clue.page({ ...query, pageNum: 1, pageSize: AUDIT_EXPORT_PAGE_SIZE });
+    const list = page.rows || [];
+    if (!list.length) {
+      toastError('当前筛选条件下没有可导出的线索');
+      return;
+    }
+    downloadCsv(
+      `问题线索台账-${fileStamp()}.csv`,
+      [
+        '线索编号',
+        '标题',
+        '来源',
+        '涉及单位',
+        '涉及人员',
+        '类别',
+        '金额(万元)',
+        '受理日期',
+        '重要程度',
+        '状态',
+        '承办人',
+        '承办部门',
+        '办理意见'
+      ],
+      list.map(c => [
+        c.id,
+        c.title,
+        CLUE_SOURCE_MAP[c.source],
+        c.involvedUnit,
+        c.involvedPerson,
+        c.category,
+        c.amount.toFixed(2),
+        c.acceptDate,
+        CLUE_IMPORTANCE_MAP[c.importance],
+        CLUE_STATUS_MAP[c.status],
+        c.handler || '',
+        c.handlerDept || '',
+        c.opinion || ''
+      ])
+    );
+    toastOk(`已导出当前筛选全量 ${list.length} 条线索（CSV）`);
+  } catch (e) {
+    toastError(e, '导出失败');
+  } finally {
+    exporting.value = false;
+  }
+}
+
+// ---------------- 受理 / 转办 / 了结 / 转立案 ----------------
 
 function openDetail(item: Clue): void {
   detail.item = item;
@@ -163,6 +329,7 @@ async function submitAccept(): Promise<void> {
     toastOk('线索已受理');
     acceptModal.show = false;
     await load();
+    syncDetail(acceptModal.id);
   } catch (e) {
     toastError(e);
   } finally {
@@ -201,6 +368,7 @@ async function submitOpinion(): Promise<void> {
     }
     opinionModal.show = false;
     await load();
+    syncDetail(opinionModal.id);
   } catch (e) {
     toastError(e);
   } finally {
@@ -213,12 +381,14 @@ async function toCase(item: Clue): Promise<void> {
     await remediationApi.clue.toCase(item.id);
     toastOk('线索已转立案');
     await load();
+    syncDetail(item.id);
   } catch (e) {
     toastError(e);
   }
 }
 
 const columns = [
+  { type: 'selection' as const },
   { title: '线索编号', key: 'id', width: 110, render: (item: Clue) => h('span', { class: 'mono' }, item.id) },
   { title: '线索标题', key: 'title', minWidth: 160, ellipsis: { tooltip: true } },
   { title: '来源', key: 'source', width: 100, render: (item: Clue) => CLUE_SOURCE_MAP[item.source] },
@@ -227,17 +397,34 @@ const columns = [
     key: 'involved',
     minWidth: 150,
     render: (item: Clue) =>
-      h('div', [h('div', { class: 'ellipsis' }, item.involvedUnit), h('div', { class: 'sub-text' }, item.involvedPerson)])
+      h('div', [
+        h('div', { class: 'ellipsis' }, item.involvedUnit),
+        h('div', { class: 'sub-text' }, item.involvedPerson)
+      ])
   },
   { title: '类别', key: 'category', width: 110, ellipsis: { tooltip: true } },
-  { title: '金额(万元)', key: 'amount', width: 90, render: (item: Clue) => h('span', { class: 'num' }, item.amount.toFixed(1)) },
-  { title: '受理日期', key: 'acceptDate', width: 100, render: (item: Clue) => h('span', { class: 'mono' }, item.acceptDate) },
+  {
+    title: '金额(万元)',
+    key: 'amount',
+    width: 90,
+    render: (item: Clue) => h('span', { class: 'num' }, item.amount.toFixed(1))
+  },
+  {
+    title: '受理日期',
+    key: 'acceptDate',
+    width: 100,
+    render: (item: Clue) => h('span', { class: 'mono' }, item.acceptDate)
+  },
   {
     title: '重要程度',
     key: 'importance',
     width: 90,
     render: (item: Clue) =>
-      h(NTag, { size: 'tiny', bordered: false, type: clueImportanceTagType(item.importance) }, () => CLUE_IMPORTANCE_MAP[item.importance])
+      h(
+        NTag,
+        { size: 'tiny', bordered: false, type: clueImportanceTagType(item.importance) },
+        () => CLUE_IMPORTANCE_MAP[item.importance]
+      )
   },
   {
     title: '状态',
@@ -250,44 +437,72 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 230,
-    render: (item: Clue) =>
-      h('div', { class: 'ops' }, [
-        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(item) }, () => '详情'),
-        item.status === 'PENDING'
-          ? h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openAccept(item) }, () => '受理')
-          : null,
-        item.status === 'ACCEPTED' || item.status === 'VERIFYING'
-          ? h(
-              NButton,
-              { text: true, type: 'warning', size: 'tiny', onClick: () => openOpinion(item, 'transfer') },
-              () => '转办'
-            )
-          : null,
-        item.status === 'ACCEPTED' || item.status === 'VERIFYING'
-          ? h(
-              NPopconfirm,
-              { onPositiveClick: () => toCase(item) },
-              {
-                trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '转立案'),
-                default: () => '确认将该线索转为正式立案？转立案后线索进入案件办理流程，不可撤回。'
-              }
-            )
-          : null,
-        item.status !== 'CLOSED' && item.status !== 'FILED'
-          ? h(
-              NButton,
-              { text: true, type: 'success', size: 'tiny', onClick: () => openOpinion(item, 'close') },
-              () => '了结'
-            )
-          : null
-      ])
+    width: 330,
+    fixed: 'right' as const,
+    render: (item: Clue) => {
+      const btns = [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(item) }, () => '详情')
+      ];
+      if (item.status === 'PENDING') {
+        btns.push(
+          h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openAccept(item) }, () => '受理')
+        );
+        btns.push(
+          h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(item) }, () => '编辑')
+        );
+        btns.push(
+          h(
+            NPopconfirm,
+            { onPositiveClick: () => removeRow(item) },
+            {
+              trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+              default: () => `确认删除待受理线索「${item.id}」？删除后演示数据不可恢复。`
+            }
+          )
+        );
+      }
+      if (item.status === 'ACCEPTED') {
+        btns.push(
+          h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openVerify(item) }, () => '开始核查')
+        );
+      }
+      if (item.status === 'ACCEPTED' || item.status === 'VERIFYING') {
+        btns.push(
+          h(
+            NButton,
+            { text: true, type: 'warning', size: 'tiny', onClick: () => openOpinion(item, 'transfer') },
+            () => '转办'
+          )
+        );
+        btns.push(
+          h(
+            NPopconfirm,
+            { onPositiveClick: () => toCase(item) },
+            {
+              trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '转立案'),
+              default: () => '确认将该线索转为正式立案？转立案后线索进入案件办理流程，不可撤回。'
+            }
+          )
+        );
+      }
+      if (item.status !== 'CLOSED' && item.status !== 'FILED') {
+        btns.push(
+          h(
+            NButton,
+            { text: true, type: 'success', size: 'tiny', onClick: () => openOpinion(item, 'close') },
+            () => '了结'
+          )
+        );
+      }
+      return h('div', { class: 'ops' }, btns);
+    }
   }
 ];
 </script>
 
 <template>
   <AuditPage title="问题线索管理" desc="审计发现、举报转办、巡察移交、专项检查与大数据筛查线索的受理、核查与处置跟踪">
+    <AiAdvice v-if="aiAdvice" :advice="aiAdvice" page-key="clue/list" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -329,11 +544,23 @@ const columns = [
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
+      <NButton size="small" :loading="exporting" @click="exportCsv">导出 CSV</NButton>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NPopconfirm :disabled="!checkedKeys.length" @positive-click="batchRemove">
+        <template #trigger>
+          <NButton size="small" type="error" :loading="batchDeleting" :disabled="!checkedKeys.length">
+            批量删除{{ checkedKeys.length ? `（${checkedKeys.length}）` : '' }}
+          </NButton>
+        </template>
+        确认删除选中的 {{ checkedKeys.length }} 条问题线索？仅待受理（PENDING）记录可删，受理后须留痕不可删。
+      </NPopconfirm>
       <NButton size="small" type="primary" @click="openCreate">登记线索</NButton>
     </template>
 
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
+    <div v-if="err" class="err">
+      加载失败：{{ err }}
+      <NButton size="tiny" type="primary" text @click="load">重试</NButton>
+    </div>
 
     <div class="card">
       <NSpin :show="loading">
@@ -345,9 +572,16 @@ const columns = [
           size="small"
           :pagination="false"
           :row-key="(item: Clue) => item.id"
+          :checked-row-keys="checkedKeys"
+          @update:checked-row-keys="(keys: Array<string | number>) => (checkedKeys = keys.map(String))"
         >
           <template #empty>
-            <NEmpty description="暂无问题线索" size="small" />
+            <NEmpty description="暂无符合条件的问题线索" size="small">
+              <template #extra>
+                <NButton size="small" type="primary" @click="openCreate">登记线索</NButton>
+                <NButton size="small" @click="reset">清空筛选</NButton>
+              </template>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -362,8 +596,13 @@ const columns = [
       </div>
     </div>
 
-    <!-- 登记线索 -->
-    <NModal v-model:show="createModal.show" preset="card" title="登记问题线索" :style="{ width: '640px' }">
+    <!-- 登记 / 编辑线索 -->
+    <NModal
+      v-model:show="createModal.show"
+      preset="card"
+      :title="createModal.editingId ? '编辑待受理线索' : '登记问题线索'"
+      :style="{ width: '640px' }"
+    >
       <div class="form-grid">
         <div class="f-row span2">
           <label>
@@ -431,6 +670,34 @@ const columns = [
         <div class="m-foot">
           <NButton size="small" @click="acceptModal.show = false">取消</NButton>
           <NButton size="small" type="primary" :loading="acceptModal.saving" @click="submitAccept">受理</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <!-- 开始核查 -->
+    <NModal v-model:show="verifyModal.show" preset="card" title="开始核查" :style="{ width: '520px' }">
+      <div class="form-grid">
+        <div class="f-row">
+          <label>
+            承办人
+            <i>*</i>
+          </label>
+          <NInput v-model:value="verifyModal.handler" size="small" />
+        </div>
+        <div class="f-row">
+          <label>
+            承办部门
+            <i>*</i>
+          </label>
+          <NInput v-model:value="verifyModal.handlerDept" size="small" placeholder="如：审计部核查一处" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="verifyModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="verifyModal.saving" @click="submitVerify">
+            确认开始核查
+          </NButton>
         </div>
       </template>
     </NModal>
@@ -532,6 +799,57 @@ const columns = [
             <div v-if="!detail.item.timeline.length"><NEmpty description="暂无流转记录" size="small" /></div>
           </div>
         </div>
+        <template #footer>
+          <div class="m-foot detail-foot">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton
+              v-if="detail.item.status === 'PENDING'"
+              size="small"
+              type="primary"
+              @click="openAccept(detail.item)"
+            >
+              受理
+            </NButton>
+            <NButton v-if="detail.item.status === 'PENDING'" size="small" type="primary" @click="openEdit(detail.item)">
+              编辑
+            </NButton>
+            <NButton
+              v-if="detail.item.status === 'ACCEPTED'"
+              size="small"
+              type="primary"
+              @click="openVerify(detail.item)"
+            >
+              开始核查
+            </NButton>
+            <NButton
+              v-if="detail.item.status === 'ACCEPTED' || detail.item.status === 'VERIFYING'"
+              size="small"
+              type="warning"
+              @click="openOpinion(detail.item, 'transfer')"
+            >
+              转办
+            </NButton>
+            <NButton
+              v-if="detail.item.status === 'ACCEPTED' || detail.item.status === 'VERIFYING'"
+              size="small"
+              type="error"
+              @click="toCase(detail.item)"
+            >
+              转立案
+            </NButton>
+            <NButton
+              v-if="detail.item.status !== 'CLOSED' && detail.item.status !== 'FILED'"
+              size="small"
+              type="success"
+              @click="openOpinion(detail.item, 'close')"
+            >
+              了结
+            </NButton>
+            <NButton v-if="detail.item.status === 'PENDING'" size="small" type="error" @click="removeRow(detail.item)">
+              删除
+            </NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
   </AuditPage>
@@ -555,14 +873,6 @@ const columns = [
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 11px;
   color: var(--pv-muted);
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -653,6 +963,9 @@ const columns = [
   display: flex;
   justify-content: flex-end;
   gap: 12px;
+}
+.detail-foot {
+  flex-wrap: wrap;
 }
 .d-head {
   margin-bottom: 12px;

@@ -59,7 +59,8 @@ async function api() {
   const rsv = await import('@/service/api/reservation');
   return {
     accessVerify: vi.mocked(rsv.accessVerify),
-    accessCheckout: vi.mocked(rsv.accessCheckout)
+    accessCheckout: vi.mocked(rsv.accessCheckout),
+    fetchOrderDetail: vi.mocked(rsv.fetchOrderDetail)
   };
 }
 
@@ -297,5 +298,61 @@ describe('access-verify 门禁核验端', () => {
     w.unmount();
     // onUnmounted 必须清掉复位定时器，避免离开页面后仍持有旧引用
     expect(clearTimeoutSpy).toHaveBeenCalled();
+  });
+
+  it('放行后展示订单信息与脱敏最近记录，支持手动出场核销', async () => {
+    const a = await api();
+    a.accessVerify.mockResolvedValue(ok({ allow: true, reason: 'ok', orderId: 'o1' }) as never);
+    a.accessCheckout.mockResolvedValue(ok(null) as never);
+    a.fetchOrderDetail.mockResolvedValue(
+      ok({ orderNo: 'R1', serviceName: '保洁', applicantName: '张三', slotTime: '2026-10-09 10:00' }) as never
+    );
+
+    const w = await mountPage();
+    await flushPromises();
+
+    await tokenInput(w).setValue('TICKET-ABCDEFGHIJ');
+    await tokenInput(w).trigger('keyup', { key: 'Enter' });
+    await flushPromises();
+
+    expect(a.fetchOrderDetail).toHaveBeenCalledWith('o1');
+    const orderBox = w.find('.rsv-av__order');
+    expect(orderBox.text()).toContain('R1');
+    expect(orderBox.text()).toContain('保洁');
+    expect(orderBox.text()).toContain('张三');
+    expect(w.find('.rsv-av__checked').text()).toContain('已自动出场核销');
+
+    // 最近核验记录：凭证脱敏 + 统计累加
+    const rec = w.find('.rsv-av__record');
+    expect(rec.exists()).toBe(true);
+    expect(rec.text()).toContain('TICK****GHIJ');
+    const stats = w.findAll('.rsv-av__stat');
+    expect(stats[0].text()).toContain('1');
+    expect(stats[1].text()).toContain('1');
+    expect(stats[2].text()).toContain('0');
+
+    // 手动再次出场核销
+    a.accessCheckout.mockClear();
+    const checkoutBtn = w.findAllComponents({ name: 'NButton' }).find(b => b.text() === '出场核销');
+    await checkoutBtn!.trigger('click');
+    await flushPromises();
+    expect(a.accessCheckout).toHaveBeenCalledWith({ orderId: 'o1', gateId: undefined });
+  });
+
+  it('放行后订单详情拉取失败时安全兜底，不影响放行结果', async () => {
+    const a = await api();
+    a.accessVerify.mockResolvedValue(ok({ allow: true, reason: 'ok', orderId: 'o1' }) as never);
+    a.accessCheckout.mockResolvedValue(ok(null) as never);
+    a.fetchOrderDetail.mockRejectedValue(new Error('detail down'));
+
+    const w = await mountPage();
+    await flushPromises();
+    await tokenInput(w).setValue('TICKET-7');
+    await tokenInput(w).trigger('keyup', { key: 'Enter' });
+    await flushPromises();
+
+    expect(errSpy).toHaveBeenCalledWith('[access-verify] load order failed:', expect.any(Error));
+    expect(w.classes()).toContain('is-allow');
+    expect(w.find('.rsv-av__order').text()).toContain('o1'); // 回落展示 orderId
   });
 });

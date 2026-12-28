@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { emptyBuiltinSnapshot, resolveBuiltin } from './builtin';
 import {
   MAX_EXPR_LEN,
+  MAX_PARSE_DEPTH,
   clearExpressionCache,
   evaluateBoolean,
   evaluateExpression,
@@ -108,5 +109,89 @@ describe('event/expression', () => {
       ctx
     );
     expect(actions).toEqual([]);
+  });
+});
+
+describe('event/expression 安全限制（STUDIO-FE-08）', () => {
+  const ctx = {
+    variables: new Map<string, string | number | boolean>([
+      ['score', 80],
+      ['flag', true]
+    ]),
+    builtins: { mouseX: 50, mouseY: 10, index: 0, item: null },
+    resolveNode: (name: string) => {
+      if (name === '按钮') return { props: { text: '确定' }, isSelected: true };
+      return null;
+    }
+  };
+
+  it('原型链 / 宿主全局 / 代码执行标识一律拒绝且不抛', () => {
+    const cases = [
+      'constructor',
+      '__proto__',
+      'prototype',
+      'window.location',
+      'globalThis.fetch',
+      'document.cookie',
+      'localStorage',
+      'fetch("x")',
+      'XMLHttpRequest',
+      'eval("1")',
+      'Function("return 1")',
+      'import("x")',
+      'require("fs")',
+      'alert(1)',
+      'setTimeout("1", 0)',
+      '按钮.constructor',
+      '按钮.props.constructor',
+      '按钮.__proto__',
+      '按钮.props.__proto__',
+      '按钮.props.prototype'
+    ];
+    for (const src of cases) {
+      let result: ReturnType<typeof evaluateExpression> | undefined;
+      expect(() => {
+        result = evaluateExpression(src, ctx);
+      }, src).not.toThrow();
+      expect(result!.ok, src).toBe(false);
+      expect(evaluateBoolean(src, ctx), src).toBe(false);
+    }
+    // 正常成员访问不受影响
+    expect(evaluateBoolean('按钮.props.text == "确定"', ctx)).toBe(true);
+    // 未污染 Object.prototype
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+  });
+
+  it('脚本 / 模板注入串解析失败且不抛', () => {
+    const cases = ['<script>alert(1)</script>', "'); alert(1);//", ['$', '{{7*7}}'].join(''), '{{demo.__proto__}}'];
+    for (const src of cases) {
+      expect(parseExpression(src), src).toBeNull();
+      expect(evaluateExpression(src, ctx).ok, src).toBe(false);
+      expect(evaluateBoolean(src, ctx), src).toBe(false);
+    }
+  });
+
+  it('超长 / 深括号 / 连续取非超出解析上限 → 失败不抛', () => {
+    const long = 'a'.repeat(MAX_EXPR_LEN + 1);
+    expect(parseExpression(long)).toBeNull();
+    expect(evaluateExpression(long, ctx).ok).toBe(false);
+
+    const deepParen = `${'('.repeat(MAX_PARSE_DEPTH + 6)}1${')'.repeat(MAX_PARSE_DEPTH + 6)}`;
+    expect(parseExpression(deepParen)).toBeNull();
+    expect(evaluateExpression(deepParen, ctx).ok).toBe(false);
+
+    const deepNot = `${'!'.repeat(MAX_PARSE_DEPTH + 10)}true`;
+    expect(parseExpression(deepNot)).toBeNull();
+    expect(evaluateExpression(deepNot, ctx).ok).toBe(false);
+  });
+
+  it('超宽平衡布尔树触发求值步数超限（深度远小于上限）', () => {
+    const build = (n: number): string => (n === 1 ? '1' : `(${build(n / 2)}&&${build(n / 2)})`);
+    const src = build(64);
+    expect(src.length).toBeLessThanOrEqual(MAX_EXPR_LEN);
+    expect(parseExpression(src)).not.toBeNull();
+    const r = evaluateExpression(src, ctx);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.reason).toContain('步数');
   });
 });

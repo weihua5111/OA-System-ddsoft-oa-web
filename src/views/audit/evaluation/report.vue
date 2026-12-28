@@ -1,12 +1,13 @@
 <script setup lang="ts">
 // 20261225-chenweihua：内控评价报告（FE-W01-09）。报告列表 + 章节汇总生成 + 数据块对账 +
 // 章节编辑 + 三级复核 + 签发 + 更正版本；签发后整页只读，口径对齐契约 2.1~2.12。
-import { computed, h, onMounted, reactive, ref } from 'vue';
+import { computed, h, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import { NButton, NDataTable, NEmpty, NInput, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import '../demo/ext/depth-advice-C03';
 import { defEvalExtApi } from '../api/def-eval-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import AuditFilterBar from '../components/AuditFilterBar.vue';
 import type {
   EvaluationDetail,
   EvaluationReconcile,
@@ -14,6 +15,9 @@ import type {
   EvaluationReportPage,
   EvaluationSection
 } from '../types/def-eval-ext';
+import { c03Escape, c03HtmlReport, c03Table } from '../demo/ext/depth-C03';
+import AuditTraceableMetric from '../components/AuditTraceableMetric.vue';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 const CONCLUSION_MAP: Record<string, string> = { VALID: '有效', INVALID: '无效', NA: '暂无结论' };
 const CONCLUSION_TYPE: Record<string, 'success' | 'error' | 'default'> = {
@@ -42,6 +46,14 @@ const report = computed<EvaluationReport | null>(() => detail.value?.report ?? n
 const sections = computed<EvaluationSection[]>(() => detail.value?.sections ?? []);
 const readonly = computed(() => report.value?.status === 'ISSUED' || report.value?.status === 'REVISED');
 
+// 20261227-chenweihua：报告列表收进工具栏下拉，默认选中第一项
+const dropOpen = ref(false);
+const pickerEl = ref<HTMLElement | null>(null);
+/** 下拉触发器展示的报告：优先取列表里的当前项，列表未就绪时退回详情主档 */
+const selectedReport = computed<EvaluationReport | null>(
+  () => list.value.find(r => r.id === selectedId.value) || report.value
+);
+
 const yearOptions = computed(() => {
   const y = new Date().getFullYear();
   return [y - 1, y, y + 1].map(v => ({ value: v, label: `${v} 年` }));
@@ -63,11 +75,12 @@ async function loadList(): Promise<void> {
       pageSize: 50
     });
     list.value = page.rows || [];
-    if (selectedId.value && !list.value.some(r => r.id === selectedId.value)) {
-      selectedId.value = '';
-      detail.value = null;
-      reconcile.value = null;
-    }
+    // 当前选中项仍在列表则保持；否则默认选中第一项并加载详情，列表为空时清空详情
+    if (selectedId.value && list.value.some(r => r.id === selectedId.value)) return;
+    selectedId.value = list.value[0]?.id || '';
+    detail.value = null;
+    reconcile.value = null;
+    if (selectedId.value) await loadDetail(selectedId.value);
   } catch (e) {
     err.value = errText(e);
   }
@@ -94,11 +107,76 @@ function selectReport(r: EvaluationReport | string): void {
   loadDetail(id);
 }
 
-onMounted(loadList);
+/** 下拉选中报告后收起面板并加载对应详情 */
+function pickReport(r: EvaluationReport): void {
+  dropOpen.value = false;
+  selectReport(r);
+}
+
+/** 点下拉外部关闭面板 */
+function onDocPointerDown(e: PointerEvent): void {
+  if (!dropOpen.value) return;
+  if (pickerEl.value && !pickerEl.value.contains(e.target as Node)) dropOpen.value = false;
+}
+
+onMounted(() => {
+  document.addEventListener('pointerdown', onDocPointerDown);
+  loadList();
+});
+onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocPointerDown));
 
 async function refresh(): Promise<void> {
+  const prevId = selectedId.value;
   await loadList();
-  if (selectedId.value) await loadDetail(selectedId.value);
+  // loadList 已切换并加载新默认项时不再重复请求详情
+  if (selectedId.value && selectedId.value === prevId) await loadDetail(selectedId.value);
+}
+
+/** 导出当前内控评价报告（HTML，可用 Word 打开另存 .doc）：主档 + 对账 + 全部章节 */
+function exportReport(): void {
+  const r = report.value;
+  if (!r) {
+    toastError('请先选择或新建评价报告');
+    return;
+  }
+  const rc = reconcile.value;
+  const body = `<h2>一、报告主档</h2>${c03Table(
+    ['项目', '内容'],
+    [
+      ['报告编号 / 名称', `${r.reportCode} / ${r.reportName}`],
+      ['组织 / 评价年度 / 期间', `${r.orgName || ''} / ${r.evalYear} / ${r.period || ''}`],
+      ['评价范围', r.scopeText || ''],
+      ['评价结论', `${CONCLUSION_MAP[r.conclusion as string] || r.conclusion}（版本 V${r.versionNo}）`],
+      ['结论说明', r.conclusionReason || ''],
+      ['缺陷：重大 / 合计', `${r.majorDeficiencyCount} / ${r.totalDeficiencyCount}`],
+      ['控制测试数 / CSA 自评项数', `${r.controlTestCount} / ${r.csaItemCount}`],
+      [
+        '状态 / 复核阶段 / 复核人',
+        `${STATUS_MAP[r.status as string] || r.status} / ${r.reviewStage} / ${r.reviewer || ''}`
+      ],
+      ['签发人 / 签发时间', `${r.issuedBy || ''} / ${r.issuedAt || ''}`],
+      ['备注', r.remark || '']
+    ]
+  )}${
+    rc
+      ? `<h2>二、数据对账（报告数 vs 台账实际）</h2>${c03Table(
+          ['指标', '报告值', '台账实际', '差异'],
+          [
+            ['重大缺陷', rc.report.majorDeficiencyCount, rc.actual.majorDeficiencyCount, rc.diff.major],
+            ['缺陷合计', rc.report.totalDeficiencyCount, rc.actual.totalDeficiencyCount, rc.diff.total],
+            ['控制测试', rc.report.controlTestCount, rc.actual.controlTestCount, rc.diff.test],
+            ['CSA 自评项', rc.report.csaItemCount, rc.actual.csaItemCount, rc.diff.csa]
+          ]
+        )}<p>对账结果：${rc.consistent ? '一致' : '存在差异，请复核章节数据块'}</p>`
+      : ''
+  }<h2>三、评价章节（${sections.value.length}）</h2>${sections.value
+    .map(
+      s =>
+        `<h3>${s.sectionNo}. ${c03Escape(s.title)}</h3><div style="white-space:pre-wrap;line-height:1.8">${c03Escape(s.content || '')}</div>`
+    )
+    .join('')}`;
+  c03HtmlReport(`内控评价报告-${r.reportCode}`, r.reportName, body);
+  toastOk('评价报告已导出（HTML，可用 Word 打开）');
 }
 
 // ---------------- 新建报告 ----------------
@@ -294,9 +372,27 @@ const reconcileRows = computed<ReconcileRow[]>(() => {
   const rc = reconcile.value;
   if (!rc) return [];
   return [
-    { key: 'major', label: '重大缺陷', report: rc.report.majorDeficiencyCount, actual: rc.actual.majorDeficiencyCount, diff: rc.diff.major },
-    { key: 'total', label: '缺陷合计', report: rc.report.totalDeficiencyCount, actual: rc.actual.totalDeficiencyCount, diff: rc.diff.total },
-    { key: 'test', label: '控制测试', report: rc.report.controlTestCount, actual: rc.actual.controlTestCount, diff: rc.diff.test },
+    {
+      key: 'major',
+      label: '重大缺陷',
+      report: rc.report.majorDeficiencyCount,
+      actual: rc.actual.majorDeficiencyCount,
+      diff: rc.diff.major
+    },
+    {
+      key: 'total',
+      label: '缺陷合计',
+      report: rc.report.totalDeficiencyCount,
+      actual: rc.actual.totalDeficiencyCount,
+      diff: rc.diff.total
+    },
+    {
+      key: 'test',
+      label: '控制测试',
+      report: rc.report.controlTestCount,
+      actual: rc.actual.controlTestCount,
+      diff: rc.diff.test
+    },
     { key: 'csa', label: 'CSA 明细', report: rc.report.csaItemCount, actual: rc.actual.csaItemCount, diff: rc.diff.csa }
   ];
 });
@@ -315,16 +411,79 @@ const reconcileColumns = [
 
 <template>
   <AuditPage title="内控评价报告" desc="缺陷汇总、章节生成、三级复核与签发；签发后整页只读，更正以版本留痕">
+    <PageAiAdvice page-key="evaluation/report" />
     <template #actions>
       <NButton size="small" @click="refresh">刷新</NButton>
+      <NButton size="small" :disabled="!report" @click="exportReport">导出报告</NButton>
       <NButton size="small" type="primary" @click="openCreate">新建报告</NButton>
     </template>
 
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
-
-    <div class="layout">
-      <!-- 左侧报告列表 -->
-      <aside class="card list-side">
+    <!-- 20261227-chenweihua：报告下拉＋筛选条放到页头同一行左侧工具栏，下拉面板复用原列表富样式 -->
+    <template #side>
+      <aside class="list-side">
+        <div ref="pickerEl" class="report-picker" @keydown.esc="dropOpen = false">
+          <button
+            type="button"
+            class="picker-trigger"
+            :aria-expanded="dropOpen"
+            aria-haspopup="listbox"
+            @click="dropOpen = !dropOpen"
+          >
+            <span class="picker-name">{{ selectedReport?.reportName || '暂无报告' }}</span>
+            <NTag
+              v-if="selectedReport"
+              size="tiny"
+              :bordered="false"
+              :type="CONCLUSION_TYPE[selectedReport.conclusion] || 'default'"
+            >
+              {{ CONCLUSION_MAP[selectedReport.conclusion] || selectedReport.conclusion }}
+            </NTag>
+            <svg
+              class="picker-arrow"
+              :class="{ open: dropOpen }"
+              viewBox="0 0 24 24"
+              width="14"
+              height="14"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <path d="M6 9l6 6 6-6" />
+            </svg>
+          </button>
+          <div v-if="dropOpen" class="picker-panel">
+            <ul v-if="list.length" class="report-list" role="listbox">
+              <li
+                v-for="r in list"
+                :key="r.id"
+                class="report-item"
+                :class="{ on: r.id === selectedId }"
+                role="option"
+                :aria-selected="r.id === selectedId"
+                @click="pickReport(r)"
+              >
+                <div class="r-top">
+                  <span class="r-name">{{ r.reportName }}</span>
+                  <NTag size="tiny" :bordered="false" :type="CONCLUSION_TYPE[r.conclusion] || 'default'">
+                    {{ CONCLUSION_MAP[r.conclusion] || r.conclusion }}
+                  </NTag>
+                </div>
+                <div class="r-meta">
+                  <span class="mono">{{ r.reportCode }}</span>
+                  <span>{{ r.evalYear }}</span>
+                  <span>V{{ r.versionNo }}</span>
+                  <NTag size="tiny" :bordered="false" :type="r.status === 'ISSUED' ? 'success' : 'default'">
+                    {{ STATUS_MAP[r.status] || r.status }}
+                  </NTag>
+                </div>
+              </li>
+            </ul>
+            <div v-else class="list-empty">
+              <NEmpty description="暂无报告" size="small" />
+            </div>
+          </div>
+        </div>
         <AuditFilterBar class="list-filters">
           <NInput
             v-model:value="filters.keyword"
@@ -352,37 +511,13 @@ const reconcileColumns = [
           />
           <NButton size="small" type="primary" @click="loadList">查询</NButton>
         </AuditFilterBar>
-        <ul class="report-list">
-          <li
-            v-for="r in list"
-            :key="r.id"
-            class="report-item"
-            :class="{ on: r.id === selectedId }"
-            @click="selectReport(r)"
-          >
-            <div class="r-top">
-              <span class="r-name">{{ r.reportName }}</span>
-              <NTag size="tiny" :bordered="false" :type="CONCLUSION_TYPE[r.conclusion] || 'default'">
-                {{ CONCLUSION_MAP[r.conclusion] || r.conclusion }}
-              </NTag>
-            </div>
-            <div class="r-meta">
-              <span class="mono">{{ r.reportCode }}</span>
-              <span>{{ r.evalYear }}</span>
-              <span>V{{ r.versionNo }}</span>
-              <NTag size="tiny" :bordered="false" :type="r.status === 'ISSUED' ? 'success' : 'default'">
-                {{ STATUS_MAP[r.status] || r.status }}
-              </NTag>
-            </div>
-          </li>
-          <li v-if="!list.length" class="list-empty">
-            <NEmpty description="暂无报告" size="small" />
-          </li>
-        </ul>
       </aside>
+    </template>
 
-      <!-- 右侧主区 -->
-      <section class="card main">
+    <div v-if="err" class="err">加载失败：{{ err }}</div>
+
+    <!-- 主区：报告详情 -->
+    <section class="card main">
         <NSpin :show="loading">
           <div v-if="!report" class="empty big">
             <NEmpty description="请选择左侧报告，或新建报告草稿" size="small" />
@@ -421,22 +556,42 @@ const reconcileColumns = [
 
             <!-- 结论与计数 -->
             <div class="counts">
-              <div class="count">
-                <div class="c-num">{{ report.majorDeficiencyCount }}</div>
-                <div class="c-label">重大缺陷</div>
-              </div>
-              <div class="count">
-                <div class="c-num">{{ report.totalDeficiencyCount }}</div>
-                <div class="c-label">缺陷合计</div>
-              </div>
-              <div class="count">
-                <div class="c-num">{{ report.controlTestCount }}</div>
-                <div class="c-label">控制测试</div>
-              </div>
-              <div class="count">
-                <div class="c-num">{{ report.csaItemCount }}</div>
-                <div class="c-label">CSA 明细</div>
-              </div>
+              <AuditTraceableMetric
+                label="重大缺陷"
+                :value="report.majorDeficiencyCount"
+                unit="项"
+                :scope="`当前报告 ${report.reportCode} 留存的重大缺陷数，台账实时计数见下方数据块对账`"
+                source-to="/audit/deficiency/list"
+                :owner="`复核人：${report.reviewer || '待复核'}（reviewer 字段）`"
+                note="源字段 majorDeficiencyCount，可在缺陷台账按等级筛选核对"
+              />
+              <AuditTraceableMetric
+                label="缺陷合计"
+                :value="report.totalDeficiencyCount"
+                unit="项"
+                :scope="`当前报告 ${report.reportCode} 留存的缺陷总数，台账实时计数见下方数据块对账`"
+                source-to="/audit/deficiency/list"
+                :owner="`复核人：${report.reviewer || '待复核'}（reviewer 字段）`"
+                note="源字段 totalDeficiencyCount，覆盖重大及一般缺陷"
+              />
+              <AuditTraceableMetric
+                label="控制测试"
+                :value="report.controlTestCount"
+                unit="项"
+                :scope="`当前报告 ${report.reportCode} 关联的控制测试条目数，按测试台账实时计数对账`"
+                source-to="/audit/test/execute"
+                :owner="`复核人：${report.reviewer || '待复核'}（reviewer 字段）`"
+                note="源字段 controlTestCount，控制测试执行记录按状态筛选"
+              />
+              <AuditTraceableMetric
+                label="CSA 明细"
+                :value="report.csaItemCount"
+                unit="项"
+                :scope="`当前报告 ${report.reportCode} 汇总的 CSA 自评明细数，按 CSA 任务台账对账`"
+                source-to="/audit/csa/task"
+                :owner="`复核人：${report.reviewer || '待复核'}（reviewer 字段）`"
+                note="源字段 csaItemCount，CSA 任务明细按评价期间筛选"
+              />
               <div class="count conclusion">
                 <NTag size="small" :bordered="false" :type="CONCLUSION_TYPE[report.conclusion] || 'default'">
                   {{ CONCLUSION_MAP[report.conclusion] || report.conclusion }}
@@ -484,13 +639,15 @@ const reconcileColumns = [
                 <div class="sec-content">{{ s.content }}</div>
               </div>
               <div v-if="!sections.length" class="sections-empty">
-                <NEmpty description="尚未生成章节，点击「汇总生成章节」按缺陷台账与测试 / CSA 结果生成数据块。" size="small" />
+                <NEmpty
+                  description="尚未生成章节，点击「汇总生成章节」按缺陷台账与测试 / CSA 结果生成数据块。"
+                  size="small"
+                />
               </div>
             </div>
           </template>
         </NSpin>
       </section>
-    </div>
 
     <!-- 新建报告 -->
     <NModal v-model:show="createModal.show" preset="card" title="新建报告草稿" style="width: 560px">
@@ -605,13 +762,6 @@ const reconcileColumns = [
 </template>
 
 <style scoped>
-.layout {
-  display: grid;
-  grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
-  gap: 16px;
-  /* 20261227-chenweihua：卡片同高，stretch 撑满行高 */
-  align-items: stretch;
-}
 .card {
   background: var(--pv-surface);
   border: 1px solid var(--pv-border-soft);
@@ -619,11 +769,74 @@ const reconcileColumns = [
   padding: 16px 20px;
   min-width: 0;
 }
+/* 顶部工具栏左侧：报告下拉 + 筛选条，与页头同行 */
+.list-side {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
 .list-filters {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 12px;
+  align-items: center;
+  gap: 8px;
+}
+/* 报告下拉：触发器高度对齐 small 控件，面板复用原列表富样式 */
+.report-picker {
+  position: relative;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+.picker-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  max-width: 100%;
+  padding: 0 8px;
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius-sm);
+  background: var(--pv-surface);
+  color: var(--pv-text);
+  font-size: 13px;
+  cursor: pointer;
+}
+.picker-trigger:hover {
+  border-color: var(--pv-primary);
+}
+.picker-name {
+  min-width: 0;
+  max-width: 220px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+.picker-arrow {
+  flex: 0 0 auto;
+  color: var(--pv-muted);
+  transition: transform 0.15s ease;
+}
+.picker-arrow.open {
+  transform: rotate(180deg);
+}
+.picker-panel {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 20;
+  width: 380px;
+  max-width: min(380px, 90vw);
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 6px 8px;
+  background: var(--pv-surface);
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius);
+  
 }
 .report-list {
   list-style: none;
@@ -640,6 +853,9 @@ const reconcileColumns = [
 }
 .report-item + .report-item {
   border-top: 1px solid var(--pv-border-soft);
+}
+.report-item:hover {
+  background: var(--pv-fill);
 }
 .report-item.on {
   border-color: var(--pv-primary);
@@ -690,27 +906,10 @@ const reconcileColumns = [
   gap: 12px;
 }
 .counts {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
   margin: 16px 0;
-  background: var(--pv-surface);
-  border: 1px solid var(--pv-border-soft);
-  border-radius: var(--pv-radius);
-  overflow: hidden;
-}
-.count {
-  flex: 1 1 120px;
-  padding: 16px 20px;
-  min-width: 0;
-}
-.count + .count {
-  border-left: 1px solid var(--pv-border-soft);
-}
-.c-num {
-  font-size: 24px;
-  font-weight: 600;
-  color: var(--pv-text);
-  font-variant-numeric: tabular-nums;
 }
 .c-label {
   margin-top: 2px;
@@ -720,7 +919,13 @@ const reconcileColumns = [
 .count.conclusion {
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: 4px;
+  padding: 12px 16px;
+  background: var(--pv-surface);
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius-sm);
+  min-width: 0;
 }
 .reason {
   font-size: 12px;
@@ -748,14 +953,6 @@ const reconcileColumns = [
   margin-bottom: 12px;
   font-size: 12px;
   color: var(--pv-text-2);
-}
-.rec-dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .rec-dt :deep(.n-data-table-td) {
   padding: 10px 8px;

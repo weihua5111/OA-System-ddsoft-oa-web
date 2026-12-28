@@ -4,19 +4,22 @@
 // 20261225-chenweihua：文档智能中心（W33-07/08，R1 p27–33）：分类识别 → 要素抽取 → 规则审核 → 字段人工确认 → MUST 未处置阻断通过。
 // 依赖：api-grc.ts（/docai/doc、field/confirm、review/dispose、confirm）；被依赖：导航「债务与文档」。
 // 约束：AI 只出候选值/建议，字段确认与通过由人工触发；MUST 级审核项未处置时禁止确认通过（硬阻断，非提示）。
-import { computed, onMounted, ref } from 'vue';
-import { NButton, NEmpty, NSpin } from 'naive-ui';
+import { computed, onMounted, reactive, ref } from 'vue';
+import { NButton, NEmpty, NInput, NModal, NPopconfirm, NSelect, NSpin, NSwitch } from 'naive-ui';
 import AuditPage from './components/AuditPage.vue';
 import PanelCard from './components/PanelCard.vue';
 import LightTag from './components/LightTag.vue';
 import AiAdvice from './components/AiAdvice.vue';
 import { grcApi } from './api-grc';
-import { errText, toastOk } from './feedback';
-import type { AiAdviceData, DocItem } from './types-grc';
+import { errText, toastError, toastOk } from './feedback';
+import { downloadCsv, fileStamp } from './demo/ext/depth-C06';
+import type { DocScene } from './demo/grc-store';
+import type { AiAdviceData, DocField, DocItem } from './types-grc';
 
 const loading = ref(false);
 const err = ref('');
 const docs = ref<DocItem[]>([]);
+const scenes = ref<DocScene[]>([]);
 const activeId = ref('');
 const busy = ref('');
 
@@ -24,7 +27,9 @@ async function load(): Promise<void> {
   loading.value = true;
   err.value = '';
   try {
-    docs.value = await grcApi.docai.docs();
+    const [list, sceneList] = await Promise.all([grcApi.docai.docs(), grcApi.docai.scenes()]);
+    docs.value = list;
+    scenes.value = sceneList;
     if (!activeId.value && docs.value.length) activeId.value = docs.value[0].id;
   } catch (e) {
     err.value = errText(e);
@@ -101,16 +106,119 @@ async function confirmDoc(): Promise<void> {
   }
 }
 
-const SCENES = [
-  { name: '合同审核', desc: '付款/违约/担保条款抽取 + 合规条款比对' },
-  { name: '公文审核', desc: '格式规范、行文逻辑、敏感表述检查' },
-  { name: '报告审核', desc: '数据一致性、口径引用校验' },
-  { name: '票据审核', desc: '发票要素抽取、重复报销与虚假票据识别' },
-  { name: '表单审核', desc: '报销单/采购单完整性、审批链校验' },
-  { name: '审计取证', desc: '凭证—账簿—报表三向比对与异常取证' },
-  { name: '制度文件', desc: '制度条款与上位法/内部规章冲突检测' },
-  { name: '尽调材料', desc: '工商/财务/诉讼信息抽取出画像' }
-];
+const SCENE_DESC: Record<string, string> = {
+  CONTRACT: '付款/违约/担保条款抽取 + 合规条款比对',
+  INVOICE: '发票要素抽取、重复报销与虚假票据识别',
+  LETTER: '函证回函要素抽取与差异比对',
+  REPORT: '数据一致性、口径引用校验',
+  VOUCHER: '凭证—账簿—报表三向比对与异常取证'
+};
+
+// ---------------- C06：抽取任务新增 / 删除、字段编辑、场景启停、导出 ----------------
+
+const createModal = reactive({
+  show: false,
+  saving: false,
+  form: { name: '', docType: '合同', scene: '合同审查' }
+});
+const DOC_TYPE_OPTIONS = ['合同', '公文', '审计报告', '票据', '表单', '凭证', '制度文件', '尽调材料'].map(v => ({
+  label: v,
+  value: v
+}));
+const SCENE_OPTIONS = computed(() => scenes.value.map(s => ({ label: s.name, value: s.name })));
+
+function openCreate(): void {
+  createModal.form = { name: '', docType: '合同', scene: scenes.value[0]?.name ?? '合同审查' };
+  createModal.show = true;
+}
+
+async function submitCreate(): Promise<void> {
+  if (!createModal.form.name.trim()) {
+    toastError('请填写文档名称');
+    return;
+  }
+  createModal.saving = true;
+  try {
+    const doc = await grcApi.docai.create({ ...createModal.form, name: createModal.form.name.trim() });
+    toastOk('抽取任务已创建（演示内存态，AI 解析结果为演示种子）');
+    createModal.show = false;
+    await load();
+    activeId.value = doc.id;
+  } catch (e) {
+    toastError(e);
+  } finally {
+    createModal.saving = false;
+  }
+}
+
+async function removeDoc(id: string): Promise<void> {
+  try {
+    await grcApi.docai.remove(id);
+    toastOk('文档任务已删除（演示内存态）');
+    if (activeId.value === id) activeId.value = '';
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+const editingField = ref('');
+const fieldDraft = ref('');
+
+function startEditField(f: DocField): void {
+  editingField.value = f.key;
+  fieldDraft.value = f.value;
+}
+
+async function saveField(f: DocField): Promise<void> {
+  if (!cur.value) return;
+  if (!fieldDraft.value.trim()) {
+    toastError('字段值不能为空');
+    return;
+  }
+  try {
+    await grcApi.docai.updateField(cur.value.id, f.key, fieldDraft.value.trim());
+    toastOk('字段值已修改，确认状态已重置，需重新人工确认');
+    editingField.value = '';
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function toggleScene(s: DocScene, enabled: boolean): Promise<void> {
+  try {
+    await grcApi.docai.toggleScene(s.key, enabled);
+    s.enabled = enabled;
+    toastOk(`场景包「${s.name}」已${enabled ? '启用' : '停用'}（演示内存态）`);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+function exportDocsCsv(): void {
+  if (!docs.value.length) {
+    toastError('暂无文档可导出');
+    return;
+  }
+  downloadCsv(
+    `文档AI抽取台账-${fileStamp()}.csv`,
+    ['文档编号', '文档名称', '类型', '场景', 'AI分类', '分类置信度', '状态', '字段数', '待确认字段', 'MUST未处置'],
+    docs.value.map(d => [
+      d.id,
+      d.name,
+      d.docType,
+      d.scene,
+      d.classifiedType,
+      `${Math.round(d.classifyConfidence * 100)}%`,
+      DOC_STATUS[d.status].text,
+      d.fields.length,
+      d.fields.filter(f => !f.confirmed).length,
+      d.reviews.filter(r => r.level === 'MUST' && r.hit && !r.disposed).length
+    ])
+  );
+  toastOk(`已导出 ${docs.value.length} 份文档台账（CSV）`);
+}
 
 const advice = computed<AiAdviceData | null>(() => {
   const d = cur.value;
@@ -167,6 +275,8 @@ function reviewText(hit: boolean, disposed: boolean): string {
     <!-- 20261227-chenweihua：AI 解读统一放在页面内容最上方，与其它审计页位置一致 -->
     <AiAdvice v-if="advice" :advice="advice" />
     <template #actions>
+      <NButton size="small" @click="exportDocsCsv">导出台账（CSV）</NButton>
+      <NButton size="small" type="primary" @click="openCreate">新增抽取任务</NButton>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
@@ -176,19 +286,29 @@ function reviewText(hit: boolean, disposed: boolean): string {
       <div class="layout">
         <PanelCard title="待处理文档" :extra="`${docs.length} 份`">
           <div class="doc-list">
-            <NEmpty v-if="!docs.length" description="暂无待处理文档" size="small" />
-            <button
+            <NEmpty v-if="!docs.length" description="暂无待处理文档，点击页头「新增抽取任务」" size="small" />
+            <div
               v-for="d in docs"
               :key="d.id"
-              type="button"
               class="doc-item"
               :class="{ on: cur && d.id === cur.id }"
+              role="button"
+              tabindex="0"
               @click="activeId = d.id"
+              @keyup.enter="activeId = d.id"
             >
               <span class="doc-name">{{ d.name }}</span>
               <span class="doc-meta">{{ d.docType }} · {{ d.scene }}</span>
-              <LightTag :tone="docTone(d.status)" :text="docShortText(d.status)" />
-            </button>
+              <span class="doc-item-foot">
+                <LightTag :tone="docTone(d.status)" :text="docShortText(d.status)" />
+                <NPopconfirm @positive-click="removeDoc(d.id)">
+                  <template #trigger>
+                    <NButton size="tiny" text type="error" @click.stop>删除</NButton>
+                  </template>
+                  确认删除文档任务「{{ d.name }}」？（演示内存态）
+                </NPopconfirm>
+              </span>
+            </div>
           </div>
         </PanelCard>
 
@@ -223,10 +343,23 @@ function reviewText(hit: boolean, disposed: boolean): string {
                   <LightTag v-if="f.confirmed" tone="green" text="已确认" />
                 </div>
                 <div class="fld-src">原文片段：{{ f.snippet }}</div>
+                <div v-if="editingField === f.key" class="fld-edit">
+                  <NInput v-model:value="fieldDraft" size="tiny" type="textarea" :rows="2" />
+                  <span class="fld-edit-ops">
+                    <NButton size="tiny" type="primary" :loading="busy === `f-${f.key}`" @click="saveField(f)">
+                      保存修改
+                    </NButton>
+                    <NButton size="tiny" @click="editingField = ''">取消</NButton>
+                  </span>
+                </div>
                 <div class="fld-foot">
+                  <NButton size="tiny" secondary :disabled="cur.status !== 'PARSED'" @click="startEditField(f)">
+                    编辑字段值
+                  </NButton>
                   <NButton
                     v-if="!f.confirmed"
                     size="tiny"
+                    type="primary"
                     secondary
                     :loading="busy === `f-${f.key}`"
                     :disabled="cur.status !== 'PARSED'"
@@ -308,15 +441,52 @@ function reviewText(hit: boolean, disposed: boolean): string {
         </div>
       </div>
 
-      <PanelCard title="文档智能场景包（8 类）" extra="场景包 = 类型字典 + 抽取字段模板 + 审核规则包，可按租户启用">
+      <PanelCard
+        title="文档智能场景包"
+        :extra="`${scenes.filter(s => s.enabled).length}/${scenes.length} 已启用 · 场景包 = 类型字典 + 抽取字段模板 + 审核规则包`"
+      >
         <div class="scenes">
-          <div v-for="s in SCENES" :key="s.name" class="scene">
-            <b class="scene-name">{{ s.name }}</b>
-            <span class="scene-desc">{{ s.desc }}</span>
+          <div v-for="s in scenes" :key="s.key" class="scene" :class="{ off: !s.enabled }">
+            <div class="scene-head">
+              <b class="scene-name">{{ s.name }}</b>
+              <NSwitch :value="s.enabled" size="small" @update:value="(v: boolean) => toggleScene(s, v)" />
+            </div>
+            <span class="scene-desc">{{ SCENE_DESC[s.key] || '场景化抽取字段模板与审核规则包' }}</span>
+            <span class="scene-state">{{ s.enabled ? '已启用' : '已停用' }}（演示内存态）</span>
           </div>
         </div>
+        <NEmpty v-if="!scenes.length" description="暂无场景包" size="small" />
       </PanelCard>
     </NSpin>
+
+    <NModal v-model:show="createModal.show" preset="card" title="新增文档抽取任务" style="width: 480px">
+      <div class="c06-form">
+        <div class="f-row">
+          <label>
+            文档名称
+            <i>*</i>
+          </label>
+          <NInput v-model:value="createModal.form.name" size="small" placeholder="如：2026 年度审计报告-XX 公司" />
+        </div>
+        <div class="f-row">
+          <label>文档类型</label>
+          <NSelect v-model:value="createModal.form.docType" size="small" :options="DOC_TYPE_OPTIONS" />
+        </div>
+        <div class="f-row">
+          <label>审核场景</label>
+          <NSelect v-model:value="createModal.form.scene" size="small" :options="SCENE_OPTIONS" />
+        </div>
+        <div class="c06-tip">
+          新建任务为演示内存态空壳（字段与审核规则需上传解析后生成），刷新复位；既有种子文档不受影响。
+        </div>
+      </div>
+      <template #footer>
+        <div class="c06-foot">
+          <NButton size="small" @click="createModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="createModal.saving" @click="submitCreate">创建任务</NButton>
+        </div>
+      </template>
+    </NModal>
   </AuditPage>
 </template>
 
@@ -557,6 +727,67 @@ function reviewText(hit: boolean, disposed: boolean): string {
   text-align: center;
   font-size: 12px;
   color: var(--pv-muted);
+}
+.doc-item {
+  cursor: pointer;
+}
+.doc-item-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+.fld-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.fld-edit-ops {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.scene-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.scene.off {
+  opacity: 0.6;
+}
+.scene-state {
+  font-size: 11px;
+  color: var(--pv-muted);
+}
+.c06-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.c06-form .f-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.c06-form label {
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.c06-form label i {
+  color: rgb(var(--error-color));
+  font-style: normal;
+  margin-left: 2px;
+}
+.c06-tip {
+  font-size: 12px;
+  color: var(--pv-muted);
+  line-height: 1.6;
+}
+.c06-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }
 @media (max-width: 1100px) {
   .layout {

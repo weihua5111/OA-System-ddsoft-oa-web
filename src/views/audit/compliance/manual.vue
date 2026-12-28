@@ -16,10 +16,28 @@ import {
   NTag
 } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import '../demo/ext/depth-advice-C02';
 import PanelCard from '../components/PanelCard.vue';
 import { complianceOpsApi } from '../api/compliance-ops-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import type { ComplianceManual, ManualLevel, ManualQuery, ManualStatus } from '../demo/ext/compliance-ops';
+import type {
+  ComplianceManual,
+  ManualChapter,
+  ManualLevel,
+  ManualQuery,
+  ManualStatus
+} from '../demo/ext/compliance-ops';
+import {
+  DepthEditModal,
+  type DepthField,
+  TraceDrawer,
+  addTrace,
+  complianceOpsState,
+  traceKey,
+  useC02Depth
+} from '../demo/ext/depth-C02';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'ComplianceManual' });
@@ -173,12 +191,151 @@ async function revise(row: ComplianceManual): Promise<void> {
 async function abolish(row: ComplianceManual): Promise<void> {
   try {
     await complianceOpsApi.manual.abolish(row.id);
+    addTrace(traceKey('compliance-manual', row.id), '废止制度', `${row.name}（${row.version}）`);
     toastOk('制度已废止');
     await Promise.all([load(), loadStats()]);
     if (detail.item && detail.item.id === row.id) await openDetail(row);
   } catch (e) {
     toastError(e);
   }
+}
+
+async function reviseWithTrace(row: ComplianceManual): Promise<void> {
+  await revise(row);
+  addTrace(traceKey('compliance-manual', row.id), '发起修订', `${row.name} 版本升级`);
+}
+
+// ---------------- C02 深度：编辑/删除/导出/轨迹/章节维护 ----------------
+
+const EXPORT_COLUMNS = [
+  { title: '编号', key: 'code' },
+  { title: '制度名称', key: 'name' },
+  { title: '层级', format: (r: ComplianceManual) => LEVEL_MAP[r.level] },
+  { title: '归口部门', key: 'ownerDept' },
+  { title: '版本', key: 'version' },
+  { title: '发布日期', key: 'publishDate' },
+  { title: '状态', format: (r: ComplianceManual) => STATUS_MAP[r.status].label },
+  { title: '适用范围', key: 'scope' },
+  { title: '章节数', format: (r: ComplianceManual) => String(r.chapters.length) }
+];
+
+async function reloadAll(): Promise<void> {
+  await Promise.all([load(), loadStats()]);
+}
+
+const {
+  traceShow,
+  traceRows,
+  openTraces,
+  remove: removeManual,
+  exportCsvAll,
+  exportWordAll,
+  modalShow,
+  editing,
+  openEdit
+} = useC02Depth<ComplianceManual>({
+  entity: 'compliance-manual',
+  label: '合规手册制度',
+  stateList: complianceOpsState.manuals,
+  baseName: '合规手册与制度台账',
+  wordTitle: '合规手册与制度库台账',
+  columns: EXPORT_COLUMNS,
+  fetchAll: () =>
+    complianceOpsApi.manual.page({
+      level: query.level,
+      status: query.status,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
+    }),
+  reload: reloadAll
+});
+
+const editFields: DepthField[] = [
+  { key: 'name', label: '制度名称', required: true, full: true },
+  { key: 'level', label: '制度层级', type: 'select', required: true, options: LEVEL_OPTIONS },
+  { key: 'ownerDept', label: '归口部门', required: true },
+  { key: 'version', label: '版本号' },
+  { key: 'publishDate', label: '发布日期', type: 'date' },
+  { key: 'scope', label: '适用范围', type: 'textarea', full: true }
+];
+
+function saveManualEdit(form: Record<string, unknown>): void {
+  const row = editing.value;
+  if (!row) return;
+  row.name = String(form.name || row.name);
+  row.level = (form.level as ManualLevel) || row.level;
+  row.ownerDept = String(form.ownerDept || '');
+  row.version = String(form.version || row.version);
+  row.publishDate = String(form.publishDate || row.publishDate);
+  row.scope = String(form.scope || '');
+  addTrace(traceKey('compliance-manual', row.id), '编辑制度信息', `更新「${row.name}」`);
+  toastOk('制度信息已更新（演示内存态）');
+  modalShow.value = false;
+  reloadAll();
+}
+
+const newChapter = reactive({ title: '', items: '' });
+const newItemMap = reactive<Record<number, string>>({});
+
+function targetManual(): ComplianceManual | null {
+  if (!detail.item) return null;
+  return complianceOpsState.manuals.find(m => m.id === detail.item?.id) || null;
+}
+
+function addChapter(): void {
+  const target = targetManual();
+  if (!target) return;
+  if (!newChapter.title.trim()) {
+    toastError('请填写章节标题');
+    return;
+  }
+  const items = newChapter.items
+    .split('\n')
+    .map(s => s.trim())
+    .filter(Boolean);
+  const chapter: ManualChapter = { title: newChapter.title.trim(), items };
+  target.chapters.push(chapter);
+  if (detail.item) detail.item.chapters = target.chapters;
+  addTrace(traceKey('compliance-manual', target.id), '新增章节', chapter.title);
+  newChapter.title = '';
+  newChapter.items = '';
+  toastOk('章节已新增（演示内存态）');
+}
+
+function removeChapter(idx: number): void {
+  const target = targetManual();
+  if (!target) return;
+  const [removed] = target.chapters.splice(idx, 1);
+  if (detail.item) detail.item.chapters = target.chapters;
+  addTrace(traceKey('compliance-manual', target.id), '删除章节', removed?.title || String(idx));
+  toastOk('章节已删除');
+}
+
+function addChapterItem(chapterIdx: number): void {
+  const target = targetManual();
+  if (!target) return;
+  const text = (newItemMap[chapterIdx] || '').trim();
+  if (!text) {
+    toastError('请填写条款内容');
+    return;
+  }
+  target.chapters[chapterIdx].items.push(text);
+  if (detail.item) detail.item.chapters = target.chapters;
+  newItemMap[chapterIdx] = '';
+  addTrace(
+    traceKey('compliance-manual', target.id),
+    '新增章节条款',
+    `${target.chapters[chapterIdx].title}：${text.slice(0, 30)}`
+  );
+}
+
+function removeChapterItem(chapterIdx: number, itemIdx: number): void {
+  const target = targetManual();
+  if (!target) return;
+  const [removed] = target.chapters[chapterIdx].items.splice(itemIdx, 1);
+  if (detail.item) detail.item.chapters = target.chapters;
+  addTrace(traceKey('compliance-manual', target.id), '删除章节条款', removed || '');
 }
 
 const columns = [
@@ -214,16 +371,19 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 200,
+    width: 330,
+    fixed: 'right' as const,
     render: (r: ComplianceManual) => {
       const ops = [
-        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情')
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openTraces(r.id) }, () => '轨迹')
       ];
       if (r.status !== 'REPEALED') {
         ops.push(
           h(
             NPopconfirm,
-            { onPositiveClick: () => revise(r) },
+            { onPositiveClick: () => reviseWithTrace(r) },
             {
               trigger: () => h(NButton, { text: true, type: 'warning', size: 'tiny' }, () => '发起修订'),
               default: () => `确认对制度「${r.name}」发起修订？将生成新版本并保留原版本记录。`
@@ -241,6 +401,16 @@ const columns = [
           )
         );
       }
+      ops.push(
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeManual(r.id, r.code) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除制度「${r.name}」及其章节目录？仅影响演示内存数据。`
+          }
+        )
+      );
       return h('div', { class: 'ops' }, ops);
     }
   }
@@ -252,6 +422,7 @@ const columns = [
     title="合规手册与制度库"
     desc="内部合规制度与手册的立改废台账：制度层级、归口部门、版本号、生效状态、适用范围与章节目录"
   >
+    <PageAiAdvice page-key="compliance/manual" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -285,8 +456,11 @@ const columns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportCsvAll">导出 CSV</NButton>
+      <NButton size="small" @click="exportWordAll">导出 Word</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增制度</NButton>
     </template>
+
 
     <div class="stats">
       <div class="stat-card">
@@ -320,7 +494,11 @@ const columns = [
           :row-key="(r: ComplianceManual) => r.id"
         >
           <template #empty>
-            <NEmpty description="暂无制度文件" size="small" />
+            <NEmpty description="暂无制度文件，可新增制度并维护章节目录" size="small">
+              <template #extra>
+                <NButton size="small" type="primary" @click="openCreate">新增制度</NButton>
+              </template>
+            </NEmpty>
           </template>
         </NDataTable>
 
@@ -414,21 +592,126 @@ const columns = [
         <div class="d-block">
           <label>章节目录（{{ detail.item.chapters.length }}）</label>
           <div v-if="detail.item.chapters.length" class="chapter-list">
-            <div v-for="c in detail.item.chapters" :key="c.title" class="chapter">
-              <div class="chapter-title">{{ c.title }}</div>
+            <div v-for="(c, ci) in detail.item.chapters" :key="ci" class="chapter">
+              <div class="chapter-head">
+                <div class="chapter-title">{{ c.title }}</div>
+                <NPopconfirm @positive-click="removeChapter(ci)">
+                  <template #trigger>
+                    <NButton size="tiny" type="error" text>删除章节</NButton>
+                  </template>
+                  确认删除该章节及其条款？
+                </NPopconfirm>
+              </div>
               <ul class="chapter-items">
-                <li v-for="(it, i) in c.items" :key="i">{{ it }}</li>
+                <li v-for="(it, ii) in c.items" :key="ii" class="chapter-item">
+                  <span>{{ it }}</span>
+                  <NButton size="tiny" type="error" text @click="removeChapterItem(ci, ii)">删除</NButton>
+                </li>
               </ul>
+              <div class="chapter-add-item">
+                <NInput
+                  v-model:value="newItemMap[ci]"
+                  size="tiny"
+                  placeholder="新增条款，回车提交"
+                  @keyup.enter="addChapterItem(ci)"
+                />
+                <NButton size="tiny" type="primary" @click="addChapterItem(ci)">添加</NButton>
+              </div>
             </div>
           </div>
-          <NEmpty v-else description="暂无章节目录" size="small" />
+          <NEmpty v-else description="暂无章节目录，可在下方新增" size="small" />
+        </div>
+
+        <div class="chapter-add">
+          <div class="sub-title">新增章节</div>
+          <NInput v-model:value="newChapter.title" size="small" placeholder="章节标题，如：第三章 风险评估" />
+          <NInput
+            v-model:value="newChapter.items"
+            type="textarea"
+            size="small"
+            :rows="3"
+            placeholder="条款内容，每行一条（可留空后再逐条添加）"
+          />
+          <NButton size="small" type="primary" block @click="addChapter">新增章节</NButton>
+        </div>
+
+        <div class="d-actions">
+          <NButton size="small" @click="openEdit(detail.item)">编辑制度信息</NButton>
+          <NButton size="small" @click="openTraces(detail.item.id)">操作轨迹</NButton>
+          <NButton
+            v-if="detail.item.status !== 'REPEALED'"
+            size="small"
+            type="warning"
+            @click="reviseWithTrace(detail.item)"
+          >
+            发起修订
+          </NButton>
+          <NPopconfirm
+            @positive-click="
+              removeManual(detail.item.id, detail.item.code);
+              detail.show = false;
+            "
+          >
+            <template #trigger>
+              <NButton size="small" type="error">删除制度</NButton>
+            </template>
+            确认删除该制度及其章节目录？仅影响演示内存数据。
+          </NPopconfirm>
         </div>
       </NDrawerContent>
     </NDrawer>
+
+    <DepthEditModal
+      v-model:show="modalShow"
+      title="编辑制度信息"
+      :fields="editFields"
+      :row="editing"
+      @save="saveManualEdit"
+    />
+    <TraceDrawer v-model:show="traceShow" :traces="traceRows" title="合规手册操作轨迹" />
   </AuditPage>
 </template>
 
 <style scoped>
+.d-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--pv-border-soft);
+}
+.chapter-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.chapter-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.chapter-add-item {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+.chapter-add {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 12px;
+  border: 1px dashed var(--pv-border-soft);
+  border-radius: var(--pv-radius);
+}
+.sub-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pv-text-2);
+}
 .err {
   padding: 12px 16px;
   border: 1px solid var(--pv-error);
@@ -467,14 +750,6 @@ const columns = [
   align-items: center;
   gap: 12px;
   margin-bottom: 12px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

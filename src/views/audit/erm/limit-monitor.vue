@@ -18,9 +18,12 @@ import {
 } from 'naive-ui';
 import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import GapBReadonlyBadge from '../components/gap/gapB-ReadonlyBadge.vue';
 import { ermApi } from '../api/erm-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { ErmLimit, LimitStatus, LimitType } from '../demo/ext/erm';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'ErmLimitMonitor' });
@@ -230,7 +233,7 @@ async function exportLedger(): Promise<void> {
       type: query.type || undefined,
       status: query.status || undefined,
       pageNum: 1,
-      pageSize: 9999
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
     });
     const list = page.rows || [];
     if (!list.length) {
@@ -364,7 +367,11 @@ function jumpTo(path: string): void {
 
 <template>
   <AuditPage title="限额监测" desc="风险敞口/集中度/止损/流动性限额占用、预警红线与超限处置跟踪">
+    <PageAiAdvice page-key="erm/limit-monitor" />
     <template #actions>
+      <GapBReadonlyBadge
+        reason="限额监控台账：阈值与占用数据由限额配置及监测规则生成，本页仅支持查询、刷新占用、超限处置留痕与导出，不提供台账新增、编辑、删除等维护操作；限额维护请前往对应限额配置页。"
+      />
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
         <NSelect
@@ -598,14 +605,6 @@ function jumpTo(path: string): void {
   border-radius: var(--pv-radius);
   padding: 12px 16px 16px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

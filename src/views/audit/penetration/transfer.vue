@@ -18,10 +18,12 @@ import {
 } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import { penOpsApi } from '../api/pen-ops-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { TRANSFER_STATUS_MAP } from '../demo/ext/pen-ops';
 import type { PenTransfer, TransferStatus } from '../demo/ext/pen-ops';
+import { DepthFormDrawer, DepthTrailTimeline, useDepthTrail } from '../demo/ext/depth-C09';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 // 类型适配：NInput 的 value 声明为 string，数字表单字段在视图层做等价收口；
@@ -234,6 +236,62 @@ async function openDrawer(t: PenTransfer): Promise<void> {
   }
 }
 
+const { trailMap, log: logTrail } = useDepthTrail();
+
+const editModal = reactive({
+  show: false,
+  saving: false,
+  id: '',
+  model: { toParty: '', amountWan: 0, summary: '', note: '', status: 'WAIT' as TransferStatus }
+});
+const editFields = [
+  { key: 'toParty', label: '接收方', required: true },
+  { key: 'amountWan', label: '金额(万元)', type: 'number' as const, min: 0 },
+  { key: 'summary', label: '线索摘要', type: 'textarea' as const, required: true },
+  { key: 'note', label: '办理备注', type: 'textarea' as const },
+  { key: 'status', label: '状态', type: 'select' as const, options: STATUS_OPTIONS }
+];
+
+function openEdit(t: PenTransfer): void {
+  editModal.id = t.id;
+  editModal.model = {
+    toParty: t.toParty,
+    amountWan: t.amountWan,
+    summary: t.summary,
+    note: t.note,
+    status: t.status
+  };
+  editModal.show = true;
+}
+
+async function submitEdit(): Promise<void> {
+  editModal.saving = true;
+  try {
+    await penOpsApi.transfer.update(editModal.id, { ...editModal.model });
+    logTrail(editModal.id, '编辑移送线索', `更新「${editModal.model.summary.slice(0, 30)}」`);
+    toastOk('移送线索已更新（演示内存态）');
+    editModal.show = false;
+    await load();
+    if (drawer.item?.id === editModal.id) await openDrawer({ id: editModal.id } as PenTransfer);
+  } catch (e) {
+    toastError(e);
+  } finally {
+    editModal.saving = false;
+  }
+}
+
+async function removeTransfer(t: PenTransfer): Promise<void> {
+  try {
+    await penOpsApi.transfer.remove(t.id);
+    logTrail(t.id, '删除移送线索', `删除 ${t.code}`);
+    toastOk('移送线索已删除（演示内存态）');
+    if (drawer.item?.id === t.id) drawer.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
 const transferColumns = [
   { title: '编号', key: 'code', width: 120, render: (t: PenTransfer) => h('span', { class: 'mono' }, t.code) },
   { title: '移送方', key: 'fromParty', width: 120 },
@@ -263,10 +321,20 @@ const transferColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 200,
+    width: 300,
+    fixed: 'right' as const,
     render: (t: PenTransfer) => {
       const btns = [
-        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDrawer(t) }, () => '详情')
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDrawer(t) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(t) }, () => '编辑'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeTransfer(t) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除移送线索「${t.code}」？`
+          }
+        )
       ];
       if (t.status === 'WAIT') {
         btns.push(
@@ -315,6 +383,7 @@ onMounted(load);
 
 <template>
   <AuditPage title="线索移送" desc="穿透线索按职责移送纪检监察、风控合规、业务主管部门，接收 / 反馈 / 办结全程留痕">
+    <PageAiAdvice page-key="penetration/transfer" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -512,9 +581,34 @@ onMounted(load);
               </NTimeline>
               <NEmpty v-else description="暂无流转记录" size="small" />
             </div>
+            <div class="d-block">
+              <label>维护留痕</label>
+              <DepthTrailTimeline :items="trailMap.get(drawer.item.id) || []" />
+            </div>
           </NSpin>
+          <template #footer>
+            <div class="drawer-footer">
+              <NButton size="small" @click="drawer.show = false">关闭</NButton>
+              <NButton size="small" type="primary" @click="openEdit(drawer.item)">编辑</NButton>
+              <NPopconfirm @positive-click="removeTransfer(drawer.item)">
+                <template #trigger>
+                  <NButton size="small" type="error" ghost>删除</NButton>
+                </template>
+                确认删除该移送线索？
+              </NPopconfirm>
+            </div>
+          </template>
         </NDrawerContent>
       </NDrawer>
+
+      <DepthFormDrawer
+        v-model:show="editModal.show"
+        title="编辑移送线索"
+        :fields="editFields"
+        :model="editModal.model"
+        :saving="editModal.saving"
+        @submit="submitEdit"
+      />
     </NSpin>
   </AuditPage>
 </template>
@@ -601,14 +695,6 @@ onMounted(load);
 }
 .flow-empty {
   padding: 12px 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -720,5 +806,11 @@ onMounted(load);
   color: var(--pv-text);
   line-height: 1.55;
   white-space: pre-wrap;
+}
+.drawer-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
 }
 </style>

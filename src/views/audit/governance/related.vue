@@ -3,11 +3,39 @@
 // 关联方清单 + 关联交易台账（类型/审批状态筛选 + 分页）+ 异常标记（占比超阈值红标）；详情抽屉。
 // 数据出口：govItEsgApi.related。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import SpecialMethodPanel from '../special/parts/SpecialMethodPanel.vue';
 import AuditPage from '../components/AuditPage.vue';
 import { govItEsgApi } from '../api/gov-it-esg-ext-api';
-import { errText, toastError } from '../feedback';
+import { errText, toastError, toastOk } from '../feedback';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
+import {
+  type C11ExportColumn,
+  type C11Field,
+  C11FormModal,
+  type C11Trace,
+  C11TraceList,
+  applyOverlay,
+  exportRowsCsv,
+  nextId,
+  overlayCreate,
+  overlayMergeDetail,
+  overlayRemove,
+  overlayUpdate,
+  todayText
+} from '../demo/ext/depth-C11';
 import {
   FAIRNESS_MAP,
   RELATED_APPROVAL_MAP,
@@ -21,6 +49,47 @@ import {
 } from '../demo/ext/gov-it-esg';
 
 defineOptions({ name: 'AuditGovRelated' });
+
+type DetailItem = RelatedTransaction & { traces?: C11Trace[] };
+const TX_KEY = 'c11-gov-related-tx';
+const PARTY_KEY = 'c11-gov-related-party';
+const TX_FIELDS: C11Field[] = [
+  { key: 'counterpartyId', label: '交易对手', type: 'select', required: true, span: true },
+  {
+    key: 'type',
+    label: '交易类型',
+    type: 'select',
+    options: Object.entries(RELATED_DEAL_TYPE_MAP).map(([value, label]) => ({ label, value })),
+    required: true
+  },
+  { key: 'approval', label: '审批状态', type: 'select', options: RELATED_APPROVAL_OPTIONS },
+  { key: 'amountWan', label: '金额(万元)', type: 'number', min: 0 },
+  { key: 'ratioPct', label: '占比%', type: 'number', min: 0, max: 100 },
+  { key: 'dealAt', label: '交易日期', type: 'date' },
+  { key: 'ownerName', label: '经办部门', required: true },
+  {
+    key: 'fairness',
+    label: '公允性',
+    type: 'select',
+    options: [
+      { label: '公允', value: 'FAIR' },
+      { label: '存疑', value: 'DEBATABLE' },
+      { label: '不公允', value: 'UNFAIR' }
+    ]
+  },
+  { key: 'desc', label: '交易说明', type: 'textarea', span: true }
+];
+const PARTY_FIELDS: C11Field[] = [
+  { key: 'name', label: '关联方名称', required: true, span: true },
+  {
+    key: 'relationType',
+    label: '关联关系',
+    type: 'select',
+    options: Object.entries(RELATION_TYPE_MAP).map(([value, label]) => ({ label, value })),
+    required: true
+  },
+  { key: 'contact', label: '联系方式' }
+];
 
 const loading = ref(false);
 const err = ref('');
@@ -83,8 +152,8 @@ async function load(): Promise<void> {
         pageSize: query.pageSize
       })
     ]);
-    parties.value = partyList || [];
-    rows.value = txPage.rows || [];
+    parties.value = applyOverlay(PARTY_KEY, partyList || []);
+    rows.value = applyOverlay(TX_KEY, txPage.rows || []);
     total.value = txPage.total || 0;
   } catch (e) {
     err.value = errText(e);
@@ -110,15 +179,192 @@ function reset(): void {
   load();
 }
 
-const detail = reactive({ show: false, item: null as RelatedTransaction | null });
+const detail = reactive({ show: false, item: null as DetailItem | null });
 
 async function openDetail(item: RelatedTransaction): Promise<void> {
   try {
-    detail.item = await govItEsgApi.related.txDetail(item.id);
+    const remote = await govItEsgApi.related.txDetail(item.id);
+    detail.item = overlayMergeDetail(TX_KEY, remote);
     detail.show = true;
   } catch (e) {
     toastError(e);
   }
+}
+
+async function exportCsv(): Promise<void> {
+  try {
+    const page = await govItEsgApi.related.txPage({
+      type: query.type || undefined,
+      approval: query.approval || undefined,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: 5000
+    });
+    const data = applyOverlay(TX_KEY, page.rows || []);
+    const columns: C11ExportColumn<RelatedTransaction>[] = [
+      { title: '编号', key: 'code' },
+      { title: '交易对手', format: r => partyName(r.counterpartyId) },
+      { title: '类型', format: r => RELATED_DEAL_TYPE_MAP[r.type] },
+      { title: '金额(万元)', key: 'amountWan' },
+      { title: '占比%', key: 'ratioPct' },
+      { title: '公允性', format: r => FAIRNESS_MAP[r.fairness] },
+      { title: '审批', format: r => RELATED_APPROVAL_MAP[r.approval] },
+      { title: '日期', key: 'dealAt' },
+      { title: '经办', key: 'ownerName' }
+    ];
+    exportRowsCsv({ fileBase: '关联交易台账', title: '关联交易审计台账', columns, rows: data });
+    toastOk(`已导出 ${data.length} 条交易（CSV）`);
+  } catch (e) {
+    toastError(e, '导出失败');
+  }
+}
+
+const txFields = computed<C11Field[]>(() =>
+  TX_FIELDS.map(f =>
+    f.key === 'counterpartyId'
+      ? { ...f, options: parties.value.map(p => ({ label: `${p.name}（${p.code}）`, value: p.id })) }
+      : f
+  )
+);
+
+const txModal = reactive({
+  show: false,
+  saving: false,
+  mode: 'create' as 'create' | 'edit',
+  id: '',
+  form: {} as Record<string, unknown>
+});
+function openTxCreate(): void {
+  txModal.mode = 'create';
+  txModal.id = '';
+  txModal.form = {
+    counterpartyId: parties.value[0]?.id || '',
+    type: 'PURCHASE',
+    approval: 'PENDING',
+    amountWan: 0,
+    ratioPct: 0,
+    dealAt: todayText(),
+    ownerName: '',
+    fairness: 'FAIR',
+    desc: ''
+  };
+  txModal.show = true;
+}
+function openTxEdit(r: RelatedTransaction): void {
+  txModal.mode = 'edit';
+  txModal.id = r.id;
+  txModal.form = {
+    counterpartyId: r.counterpartyId,
+    type: r.type,
+    approval: r.approval,
+    amountWan: r.amountWan,
+    ratioPct: r.ratioPct,
+    dealAt: r.dealAt,
+    ownerName: r.ownerName,
+    fairness: r.fairness,
+    desc: r.desc
+  };
+  txModal.show = true;
+}
+async function submitTx(): Promise<void> {
+  const f = txModal.form;
+  txModal.saving = true;
+  try {
+    if (txModal.mode === 'create') {
+      const row: RelatedTransaction = {
+        id: nextId('RPT'),
+        code: `RPT-${Date.now().toString().slice(-6)}`,
+        counterpartyId: String(f.counterpartyId),
+        type: f.type as RelatedDealType,
+        approval: f.approval as RelatedApproval,
+        amountWan: Number(f.amountWan) || 0,
+        ratioPct: Number(f.ratioPct) || 0,
+        dealAt: String(f.dealAt || todayText()),
+        ownerName: String(f.ownerName),
+        fairness: f.fairness as RelatedTransaction['fairness'],
+        desc: String(f.desc || '')
+      };
+      overlayCreate(TX_KEY, row, { action: '新增关联交易', detail: row.code });
+      toastOk('交易已登记（演示内存态，刷新还原）');
+    } else {
+      overlayUpdate(TX_KEY, txModal.id, { patch: { ...f }, action: '编辑关联交易', detail: txModal.id });
+      toastOk('交易已保存（演示内存态）');
+    }
+    txModal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    txModal.saving = false;
+  }
+}
+async function removeTx(r: RelatedTransaction): Promise<void> {
+  overlayRemove(TX_KEY, r.id, { action: '删除关联交易', detail: r.code });
+  toastOk('已删除（演示内存态）');
+  if (detail.item?.id === r.id) detail.show = false;
+  await load();
+}
+async function approveTx(r: RelatedTransaction, approval: RelatedApproval): Promise<void> {
+  if (r.approval !== 'PENDING') {
+    toastError('仅待审批交易可执行审批流转');
+    return;
+  }
+  overlayUpdate(TX_KEY, r.id, {
+    patch: { approval },
+    action: '审批流转',
+    detail: `${r.code}：${RELATED_APPROVAL_MAP[r.approval]} → ${RELATED_APPROVAL_MAP[approval]}`
+  });
+  toastOk(`已${approval === 'APPROVED' ? '批准' : '驳回'}（演示态）`);
+  if (detail.item?.id === r.id) detail.item = { ...detail.item, approval };
+  await load();
+}
+function exportDetail(): void {
+  if (!detail.item) return;
+  exportRowsCsv({
+    fileBase: `关联交易-${detail.item.code}`,
+    title: `关联交易 ${detail.item.code}`,
+    columns: [
+      { title: '编号', key: 'code' },
+      { title: '对手', format: r => partyName(r.counterpartyId) },
+      { title: '金额', key: 'amountWan' },
+      { title: '审批', format: r => RELATED_APPROVAL_MAP[r.approval] }
+    ],
+    rows: [detail.item]
+  });
+}
+
+const partyModal = reactive({ show: false, saving: false, form: {} as Record<string, unknown> });
+function openPartyCreate(): void {
+  partyModal.form = { name: '', relationType: 'SUB', contact: '' };
+  partyModal.show = true;
+}
+async function submitParty(): Promise<void> {
+  const f = partyModal.form;
+  if (!String(f.name || '').trim()) {
+    toastError('请填写关联方名称');
+    return;
+  }
+  partyModal.saving = true;
+  try {
+    const p: RelatedParty = {
+      id: nextId('RP'),
+      code: `RP-${Date.now().toString().slice(-6)}`,
+      name: String(f.name).trim(),
+      relationType: f.relationType as RelatedParty['relationType'],
+      contact: String(f.contact || '')
+    };
+    overlayCreate(PARTY_KEY, p, { action: '新增关联方', detail: p.name });
+    partyModal.show = false;
+    toastOk('关联方已新增（演示内存态）');
+    await load();
+  } finally {
+    partyModal.saving = false;
+  }
+}
+async function removeParty(p: RelatedParty): Promise<void> {
+  overlayRemove(PARTY_KEY, p.id, { action: '删除关联方', detail: p.name });
+  toastOk('已删除（演示内存态）');
+  await load();
 }
 
 const columns = [
@@ -177,15 +423,41 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 90,
+    width: 210,
     render: (r: RelatedTransaction) =>
-      h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情')
+      h('div', { class: 'ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openTxEdit(r) }, () => '编辑'),
+        r.approval === 'PENDING'
+          ? h(
+              NButton,
+              { text: true, type: 'success', size: 'tiny', onClick: () => approveTx(r, 'APPROVED') },
+              () => '批准'
+            )
+          : null,
+        r.approval === 'PENDING'
+          ? h(
+              NButton,
+              { text: true, type: 'warning', size: 'tiny', onClick: () => approveTx(r, 'REJECTED') },
+              () => '驳回'
+            )
+          : null,
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeTx(r) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除交易「${r.code}」？`
+          }
+        )
+      ])
   }
 ];
 </script>
 
 <template>
   <AuditPage title="关联交易审计" desc="关联方清单与关联交易台账：交易类型、金额占比、定价公允性、审批状态与异常标记">
+    <PageAiAdvice page-key="governance/related" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -219,22 +491,33 @@ const columns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportCsv">导出 CSV</NButton>
+      <NButton size="small" type="primary" @click="openTxCreate">新增交易</NButton>
     </template>
 
     <NSpin :show="loading">
       <div class="card">
         <div class="card-head">
           <span class="card-title">关联方清单（{{ parties.length }}）</span>
+          <NButton size="tiny" type="primary" secondary @click="openPartyCreate">新增关联方</NButton>
         </div>
         <div class="party-grid">
           <div v-for="p in parties" :key="p.id" class="party-item">
-            <div class="party-name">{{ p.name }}</div>
+            <div class="party-name">
+              {{ p.name }}
+              <NPopconfirm @positive-click="removeParty(p)">
+                <template #trigger>
+                  <NButton text type="error" size="tiny" style="margin-left: 6px">删除</NButton>
+                </template>
+                确认删除关联方「{{ p.name }}」？
+              </NPopconfirm>
+            </div>
             <div class="party-meta">
               <NTag size="tiny" :bordered="false" type="info">{{ RELATION_TYPE_MAP[p.relationType] }}</NTag>
               <span>{{ p.contact }}</span>
             </div>
           </div>
-          <NEmpty v-if="!parties.length" description="暂无关联方" size="small" />
+          <NEmpty v-if="!parties.length" description="暂无关联方，点击右上角新增" size="small" />
         </div>
       </div>
 
@@ -316,8 +599,53 @@ const columns = [
           <label>交易说明</label>
           <p>{{ detail.item.desc || '-' }}</p>
         </div>
+        <div class="d-block">
+          <label>操作轨迹（{{ detail.item.traces?.length || 0 }}）</label>
+          <C11TraceList :traces="detail.item.traces || []" />
+        </div>
+        <template #footer>
+          <div style="display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton size="small" @click="exportDetail">导出本条</NButton>
+            <NButton
+              v-if="detail.item?.approval === 'PENDING'"
+              size="small"
+              type="success"
+              @click="approveTx(detail.item!, 'APPROVED')"
+            >
+              批准
+            </NButton>
+            <NButton
+              v-if="detail.item?.approval === 'PENDING'"
+              size="small"
+              type="warning"
+              @click="approveTx(detail.item!, 'REJECTED')"
+            >
+              驳回
+            </NButton>
+            <NButton size="small" type="primary" @click="openTxEdit(detail.item!)">编辑</NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
+
+    <C11FormModal
+      v-model:show="txModal.show"
+      :title="txModal.mode === 'create' ? '新增关联交易' : '编辑关联交易'"
+      :fields="txFields"
+      :model="txModal.form"
+      :saving="txModal.saving"
+      @save="submitTx"
+    />
+    <C11FormModal
+      v-model:show="partyModal.show"
+      title="新增关联方"
+      :fields="PARTY_FIELDS"
+      :model="partyModal.form"
+      :saving="partyModal.saving"
+      @save="submitParty"
+    />
+    <SpecialMethodPanel type-key="governance/related" />
   </AuditPage>
 </template>
 
@@ -373,14 +701,6 @@ const columns = [
   margin-top: 6px;
   font-size: 11px;
   color: var(--pv-muted);
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

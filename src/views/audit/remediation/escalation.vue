@@ -25,11 +25,14 @@ import { errText, toastError, toastOk } from '../feedback';
 import { ESC_LEVEL_MAP, ESC_STATUS_MAP, escLevelTagType } from '../demo/ext/remediation-ext';
 import type { EscLevel, Escalation, Issue } from '../demo/ext/remediation-ext';
 import PageAiAdvice from '../components/PageAiAdvice.vue';
+import { downloadCsv, fileStamp } from '../demo/ext/depth-C05';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditRemedyEscalation' });
 
 const loading = ref(false);
+const exporting = ref(false);
 const err = ref('');
 const rows = ref<Escalation[]>([]);
 const total = ref(0);
@@ -90,15 +93,29 @@ function reset(): void {
   load();
 }
 
-// ---------------- 发起督办 ----------------
+// ---------------- 详情抽屉（提前声明，供编辑保存后刷新） ----------------
+
+const detail = reactive({ show: false, item: null as Escalation | null });
+
+async function refreshDetail(id: string): Promise<void> {
+  try {
+    detail.item = await remediationApi.escalation.get(id);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+// ---------------- 发起 / 编辑督办 ----------------
 
 const createModal = reactive({
   show: false,
   saving: false,
+  editingId: '' as string,
   form: { issueId: '', level: 'LEVEL1' as EscLevel, reason: '', deadline: '' as string | null }
 });
 
 function openCreate(): void {
+  createModal.editingId = '';
   createModal.form = {
     issueId: '',
     level: 'LEVEL1',
@@ -108,11 +125,18 @@ function openCreate(): void {
   createModal.show = true;
 }
 
+function openEdit(item: Escalation): void {
+  createModal.editingId = item.id;
+  createModal.form = {
+    issueId: item.issueId,
+    level: item.level,
+    reason: item.reason,
+    deadline: item.deadline
+  };
+  createModal.show = true;
+}
+
 async function submitCreate(): Promise<void> {
-  if (!createModal.form.issueId) {
-    toastError('请选择关联问题');
-    return;
-  }
   if (!createModal.form.reason.trim()) {
     toastError('请填写督办原因');
     return;
@@ -121,10 +145,24 @@ async function submitCreate(): Promise<void> {
     toastError('请选择督办期限');
     return;
   }
+  if (!createModal.editingId && !createModal.form.issueId) {
+    toastError('请选择关联问题');
+    return;
+  }
   createModal.saving = true;
   try {
-    await remediationApi.escalation.create({ ...createModal.form, deadline: createModal.form.deadline });
-    toastOk('督办单已发起');
+    if (createModal.editingId) {
+      await remediationApi.escalation.update(createModal.editingId, {
+        level: createModal.form.level,
+        reason: createModal.form.reason,
+        deadline: createModal.form.deadline
+      });
+      toastOk('督办单已更新并留痕');
+      if (detail.item?.id === createModal.editingId) await refreshDetail(createModal.editingId);
+    } else {
+      await remediationApi.escalation.create({ ...createModal.form, deadline: createModal.form.deadline });
+      toastOk('督办单已发起');
+    }
     createModal.show = false;
     await load();
   } catch (e) {
@@ -136,14 +174,53 @@ async function submitCreate(): Promise<void> {
 
 // ---------------- 响应 / 升级 / 办结 ----------------
 
-const detail = reactive({ show: false, item: null as Escalation | null });
-
 async function openDetail(item: Escalation): Promise<void> {
+  detail.item = null;
+  detail.show = true;
+  await refreshDetail(item.id);
+}
+
+async function removeRow(item: Escalation): Promise<void> {
   try {
-    detail.item = await remediationApi.escalation.get(item.id);
-    detail.show = true;
+    await remediationApi.escalation.remove(item.id);
+    toastOk(`督办单 ${item.id} 已撤销`);
+    if (detail.item?.id === item.id) detail.show = false;
+    await load();
   } catch (e) {
     toastError(e);
+  }
+}
+
+async function exportCsv(): Promise<void> {
+  exporting.value = true;
+  try {
+    const page = await remediationApi.escalation.page({ ...query, pageNum: 1, pageSize: AUDIT_EXPORT_PAGE_SIZE });
+    const list = page.rows || [];
+    if (!list.length) {
+      toastError('当前筛选条件下没有可导出的督办单');
+      return;
+    }
+    downloadCsv(
+      `整改督办清单-${fileStamp()}.csv`,
+      ['督办单号', '关联问题', '被督办单位', '责任人', '升级级别', '督办原因', '发起日期', '期限', '状态', '响应说明'],
+      list.map(e => [
+        e.id,
+        e.issueNo,
+        e.unit,
+        e.owner,
+        ESC_LEVEL_MAP[e.level],
+        e.reason,
+        e.createdAt.slice(0, 10),
+        e.deadline,
+        ESC_STATUS_MAP[e.status],
+        e.response || ''
+      ])
+    );
+    toastOk(`已导出当前筛选全量 ${list.length} 条督办单（CSV）`);
+  } catch (e) {
+    toastError(e, '导出失败');
+  } finally {
+    exporting.value = false;
   }
 }
 
@@ -166,6 +243,7 @@ async function submitRespond(): Promise<void> {
     toastOk('响应已登记');
     respondModal.show = false;
     await load();
+    if (detail.item?.id === respondModal.id) await refreshDetail(respondModal.id);
   } catch (e) {
     toastError(e);
   } finally {
@@ -202,6 +280,7 @@ async function submitEscalate(): Promise<void> {
     toastOk('级别已升级');
     escalateModal.show = false;
     await load();
+    if (detail.item?.id === escalateModal.id) await refreshDetail(escalateModal.id);
   } catch (e) {
     toastError(e);
   } finally {
@@ -220,6 +299,7 @@ async function closeEscalation(item: Escalation): Promise<void> {
     await remediationApi.escalation.close(item.id);
     toastOk('督办单已办结');
     await load();
+    if (detail.item?.id === item.id) await refreshDetail(item.id);
   } catch (e) {
     toastError(e);
   }
@@ -283,12 +363,16 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 210,
+    width: 270,
+    fixed: 'right' as const,
     render: (item: Escalation) => {
       const btns = [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(item) }, () => '详情')
       ];
       if (item.status === 'WAITING') {
+        btns.push(
+          h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(item) }, () => '编辑')
+        );
         btns.push(
           h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openRespond(item) }, () => '登记响应')
         );
@@ -306,6 +390,18 @@ const columns = [
             {
               trigger: () => h(NButton, { text: true, type: 'success', size: 'tiny' }, () => '办结'),
               default: () => '确认该督办事项办结归档？'
+            }
+          )
+        );
+      }
+      if (item.status === 'WAITING') {
+        btns.push(
+          h(
+            NPopconfirm,
+            { onPositiveClick: () => removeRow(item) },
+            {
+              trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '撤销'),
+              default: () => `确认撤销督办单 ${item.id}？仅待响应单据可撤销，撤销后演示数据不可恢复。`
             }
           )
         );
@@ -351,11 +447,15 @@ const columns = [
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
+      <NButton size="small" :loading="exporting" @click="exportCsv">导出 CSV</NButton>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">发起督办</NButton>
     </template>
 
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
+    <div v-if="err" class="err">
+      加载失败：{{ err }}
+      <NButton size="tiny" type="primary" text @click="load">重试</NButton>
+    </div>
 
     <div class="card">
       <NSpin :show="loading">
@@ -369,7 +469,12 @@ const columns = [
           :row-key="(item: Escalation) => item.id"
         >
           <template #empty>
-            <NEmpty description="暂无督办单" size="small" />
+            <NEmpty description="暂无符合条件的督办单" size="small">
+              <template #extra>
+                <NButton size="small" type="primary" @click="openCreate">发起督办</NButton>
+                <NButton size="small" @click="reset">清空筛选</NButton>
+              </template>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -384,18 +489,24 @@ const columns = [
       </div>
     </div>
 
-    <!-- 发起督办 -->
-    <NModal v-model:show="createModal.show" preset="card" title="发起督办" :style="{ width: '600px' }">
+    <!-- 发起 / 编辑督办 -->
+    <NModal
+      v-model:show="createModal.show"
+      preset="card"
+      :title="createModal.editingId ? '编辑督办单' : '发起督办'"
+      :style="{ width: '600px' }"
+    >
       <div class="form-grid">
         <div class="f-row span2">
           <label>
             关联问题
-            <i>*</i>
+            <i v-if="!createModal.editingId">*</i>
           </label>
           <NSelect
             v-model:value="createModal.form.issueId"
             size="small"
             :options="issueOptions"
+            :disabled="!!createModal.editingId"
             placeholder="选择问题编号"
           />
         </div>
@@ -536,6 +647,41 @@ const columns = [
           </ol>
           <NEmpty v-else description="暂无处理轨迹" size="small" />
         </div>
+        <template #footer>
+          <div class="m-foot detail-foot">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton v-if="detail.item.status === 'WAITING'" size="small" type="primary" @click="openEdit(detail.item)">
+              编辑
+            </NButton>
+            <NButton
+              v-if="detail.item.status === 'WAITING'"
+              size="small"
+              type="primary"
+              @click="openRespond(detail.item)"
+            >
+              登记响应
+            </NButton>
+            <NButton
+              v-if="detail.item.status !== 'CLOSED' && detail.item.status !== 'ESCALATED'"
+              size="small"
+              type="warning"
+              @click="openEscalate(detail.item)"
+            >
+              升级
+            </NButton>
+            <NButton
+              v-if="detail.item.status !== 'CLOSED'"
+              size="small"
+              type="success"
+              @click="closeEscalation(detail.item)"
+            >
+              办结
+            </NButton>
+            <NButton v-if="detail.item.status === 'WAITING'" size="small" type="error" @click="removeRow(detail.item)">
+              撤销
+            </NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
   </AuditPage>
@@ -554,14 +700,6 @@ const columns = [
   border-radius: var(--pv-radius);
   padding: 12px 16px 16px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -647,6 +785,9 @@ const columns = [
   display: flex;
   justify-content: flex-end;
   gap: 12px;
+}
+.detail-foot {
+  flex-wrap: wrap;
 }
 .d-head {
   margin-bottom: 12px;

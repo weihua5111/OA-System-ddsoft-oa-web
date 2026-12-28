@@ -198,14 +198,11 @@ describe('provider 受约人工作台', () => {
 
   it('同一服务的多行只拉一次 runtime；再次加载命中已缓存映射不再请求', async () => {
     const a = await api();
-    // 两次返回不同的 rows 数组引用，才能让 watch 的 getter 真正再次触发
-    a.fetchWorkbenchPending
-      .mockResolvedValueOnce(
-        pageOk([order({ id: 'o1', serviceId: 'svc1' }), order({ id: 'o2', serviceId: 'svc1' })], 2) as never
-      )
-      .mockResolvedValueOnce(
-        pageOk([order({ id: 'o1', serviceId: 'svc1' }), order({ id: 'o2', serviceId: 'svc1' })], 2) as never
-      );
+    // 每次返回新的 rows 数组引用，才能让 watch 的 getter 真正再次触发
+    a.fetchWorkbenchPending.mockImplementation((() =>
+      Promise.resolve(
+        pageOk([order({ id: 'o1', serviceId: 'svc1' }), order({ id: 'o2', serviceId: 'svc1' })], 2)
+      )) as never);
     a.fetchServiceRuntimeConfig.mockResolvedValue(ok({ hostCanModify: true }) as never);
 
     const wrapper = await mountPage();
@@ -241,6 +238,30 @@ describe('provider 受约人工作台', () => {
     await flushPromises();
     await wrapper.find('.rsv-provider__card').trigger('click');
     expect(routerPush).toHaveBeenCalledWith('/reservation/order-detail?id=o1');
+
+    routerPush.mockClear();
+    await wrapper.find('.rsv-provider__detail').trigger('click');
+    expect(routerPush).toHaveBeenCalledWith('/reservation/order-detail?id=o1');
+  });
+
+  it('四栏 KPI 并发统计各 tab 数量，并展示在统计卡', async () => {
+    const a = await api();
+    a.fetchWorkbenchPending.mockImplementation(((params: { tab: string }) => {
+      const totals: Record<string, number> = { pending_confirm: 3, pending_service: 5, serving: 2, finished: 8 };
+      return Promise.resolve(pageOk([], totals[params.tab] ?? 0));
+    }) as never);
+
+    const wrapper = await mountPage();
+    await flushPromises();
+
+    expect(a.fetchWorkbenchPending).toHaveBeenCalledWith({ pageNum: 1, pageSize: 1, tab: 'pending_service' });
+    expect(a.fetchWorkbenchPending).toHaveBeenCalledWith({ pageNum: 1, pageSize: 1, tab: 'finished' });
+    const kpis = wrapper.findAll('.rsv-provider__kpi');
+    expect(kpis).toHaveLength(4);
+    expect(kpis[0].find('.rsv-stat__value').text()).toBe('3');
+    expect(kpis[1].find('.rsv-stat__value').text()).toBe('5');
+    expect(kpis[2].find('.rsv-stat__value').text()).toBe('2');
+    expect(kpis[3].find('.rsv-stat__value').text()).toBe('8');
   });
 
   it('改期/改人分别带 action=reschedule/transfer 跳详情（不冒泡到卡片）', async () => {
@@ -291,7 +312,7 @@ describe('provider 受约人工作台', () => {
     await flushPromises();
     a.fetchWorkbenchPending.mockClear();
 
-    await btnByText(wrapper, 'provider_confirm')!.trigger('click');
+    await btnByText(wrapper, '接单')!.trigger('click');
     await flushPromises();
     // taskId 走 params，action 必填
     expect(a.handleProviderTask).toHaveBeenCalledWith({ taskId: 't1', action: 'accept' });
@@ -307,7 +328,7 @@ describe('provider 受约人工作台', () => {
     wrapper.findComponent({ name: 'NTabs' }).vm.$emit('update:value', 'serving');
     await flushPromises();
 
-    expect(btnByText(wrapper, 'provider_confirm')).toBeUndefined();
+    expect(btnByText(wrapper, '接单')).toBeUndefined();
   });
 
   it('接单接口 reject 进 catch 留日志，handling 复位', async () => {
@@ -317,11 +338,11 @@ describe('provider 受约人工作台', () => {
 
     const wrapper = await mountPage();
     await flushPromises();
-    await btnByText(wrapper, 'provider_confirm')!.trigger('click');
+    await btnByText(wrapper, '接单')!.trigger('click');
     await flushPromises();
 
     expect(errSpy).toHaveBeenCalledWith('[provider] accept failed:', expect.any(Error));
-    expect(btnByText(wrapper, 'provider_confirm')!.props('loading')).toBe(false);
+    expect(btnByText(wrapper, '接单')!.props('loading')).toBe(false);
   });
 
   it('接单进行中重入被 handling 守卫拦住', async () => {
@@ -337,7 +358,7 @@ describe('provider 受约人工作台', () => {
 
     const wrapper = await mountPage();
     await flushPromises();
-    const acceptBtn = btnByText(wrapper, 'provider_confirm')!;
+    const acceptBtn = btnByText(wrapper, '接单')!;
     // loading 让 stub 变 disabled，DOM 点击不触发，从实例派发
     acceptBtn.vm.$emit('click');
     await flushPromises();

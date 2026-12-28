@@ -4,10 +4,12 @@
 import { computed, defineOptions, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { NButton, NDrawer, NDrawerContent, NInput, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { analyticsCoreApi } from '../api/analytics-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { c08FilterDeleted, useC08Delete } from '../demo/ext/depth-C08';
 import { MODEL_STATUS_MAP, MODEL_TYPE_MAP, MODEL_TYPE_OPTIONS } from '../demo/ext/analytics-core';
 import type { AuditModel, ModelStatus, ModelType } from '../demo/ext/analytics-core';
 
@@ -39,8 +41,8 @@ async function load(): Promise<void> {
   err.value = '';
   try {
     const data = await analyticsCoreApi.model.list();
-    list.value = data;
-    if (!currentId.value && data.length) currentId.value = data[0].id;
+    list.value = c08FilterDeleted('analytics.model', data || []);
+    if (!currentId.value && list.value.length) currentId.value = list.value[0].id;
   } catch (e) {
     err.value = errText(e);
   } finally {
@@ -49,6 +51,12 @@ async function load(): Promise<void> {
 }
 
 onMounted(load);
+
+const { removingId, removeOne: removeModelOverlay } = useC08Delete('analytics.model', load, { entityLabel: '模型' });
+async function removeModel(r: AuditModel): Promise<void> {
+  await removeModelOverlay(r.id, r.name);
+  if (currentId.value === r.id) currentId.value = list.value[0]?.id || '';
+}
 
 // ---------------- 新增模型 ----------------
 
@@ -168,6 +176,7 @@ const backtestResult = computed(() =>
     title="审计模型设计器"
     desc="配置模型字段、过滤条件、关联表、分组聚合与阈值，生成只读 SQL 预览；回测通过后方可发布"
   >
+    <PageAiAdvice page-key="analytics/model" />
     <template #actions>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增模型</NButton>
@@ -188,9 +197,19 @@ const backtestResult = computed(() =>
             >
               <div class="mi-head">
                 <span class="mi-code">{{ item.code }}</span>
-                <NTag size="tiny" :bordered="false" :type="statusTagType(item.status)">
-                  {{ MODEL_STATUS_MAP[item.status] }}
-                </NTag>
+                <span class="mi-head-right">
+                  <NTag size="tiny" :bordered="false" :type="statusTagType(item.status)">
+                    {{ MODEL_STATUS_MAP[item.status] }}
+                  </NTag>
+                  <NPopconfirm @positive-click="removeModel(item)">
+                    <template #trigger>
+                      <NButton text type="error" size="tiny" :loading="removingId === item.id" @click.stop>
+                        删除
+                      </NButton>
+                    </template>
+                    确认删除模型「{{ item.name }}」？演示内存态，刷新复位。
+                  </NPopconfirm>
+                </span>
               </div>
               <div class="mi-name">{{ item.name }}</div>
               <div class="mi-meta">
@@ -198,7 +217,9 @@ const backtestResult = computed(() =>
                 <span>{{ item.version }}</span>
               </div>
             </div>
-            <div v-if="!list.length"><NEmpty description="暂无模型" size="small" /></div>
+            <NEmpty v-if="!list.length" description="暂无模型，可新建审计分析模型" size="small">
+              <NButton size="small" type="primary" @click="openCreate">新增模型</NButton>
+            </NEmpty>
           </div>
         </PanelCard>
 
@@ -232,6 +253,12 @@ const backtestResult = computed(() =>
               确认发布模型「{{ current.name }}」？发布后将可在模型运行与预警规则中引用。
             </NPopconfirm>
             <NButton size="small" @click="router.push('/audit/analytics/run')">进入模型运行</NButton>
+            <NPopconfirm v-if="current" @positive-click="removeModel(current)">
+              <template #trigger>
+                <NButton size="small" type="error" ghost :loading="removingId === current.id">删除当前模型</NButton>
+              </template>
+              确认删除当前模型「{{ current.name }}」？演示内存态，刷新复位。
+            </NPopconfirm>
           </div>
           <p v-if="!current.backtested" class="ops-hint">模型尚未完成样例回测，发布按钮暂不可用。</p>
           <div v-if="backtestResult" class="backtest-row">

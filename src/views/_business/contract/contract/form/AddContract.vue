@@ -198,13 +198,13 @@ async function loadContractDetail() {
           contractMember:
             data.contractMember?.map((m: ContractMember) => ({
               id: m.userId,
-              name: m.userName,
+              name: m.userName || '',
               photo: m.userImage
             })) || [],
           cCpersonnel:
             data.cCpersonnel?.map((m: ContractMember) => ({
               id: m.userId,
-              name: m.userName,
+              name: m.userName || '',
               photo: m.userImage
             })) || []
         };

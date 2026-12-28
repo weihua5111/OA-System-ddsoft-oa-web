@@ -1,34 +1,36 @@
 <script setup lang="ts">
 /**
- * 20261007-chenweihua
- * 订单详情 /reservation/order-detail?id=：
- * 步骤条（need* 裁剪后节点）+ 时间轴 + 动作栏（动作列表由后端返回，前端不判断）
- * + 表单快照展示 + 凭证区（qrMode 决定渲染方式）。
- *
- * 20261009-audit：动作编排（原因弹窗/改期/改人/线下收款四组状态与 handler）已抽到
- * `./use-order-actions.ts`。本文件只负责取参、拉详情、派生步骤条与凭证模式。
- * 原文件 581 行超过规范「新增 `.vue` 不超过 500 行」，拆分后本文件约 340 行。
+ * 20261228-chenweihua
+ * 订单详情 /reservation/order-detail?id=：顶部状态横幅 + 步骤条 + 主栏（快照/履约/时间轴）+
+ * 侧栏（凭证/支付/基础信息）+ 四类弹层；动作编排集中在 ./use-order-actions.ts。
  */
 import { computed, onMounted, ref } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
+import { NButton, NEmpty, NInput, NInputNumber, NModal, NSelect, NSkeleton, NSpin } from 'naive-ui';
 import { fetchOrderDetail } from '@/service/api/reservation';
 import { usePortalText } from '@/hooks/reservation';
-import StatusTag from '../components/StatusTag.vue';
 import StepBar from '../components/StepBar.vue';
-import QrDisplay from '../components/QrDisplay.vue';
-import DynamicForm from '../components/DynamicForm.vue';
 import SlotCalendar from '../components/SlotCalendar.vue';
+import RsvEmpty from '../components/RsvEmpty.vue';
+import OrderBanner from './OrderBanner.vue';
+import OrderMain from './OrderMain.vue';
+import OrderSide from './OrderSide.vue';
 import { useOrderActions } from './use-order-actions';
 
 const route = useRoute();
+const router = useRouter();
 const { t } = usePortalText();
 
 const orderId = (route.query.id as string) ?? '';
-/** 从工作台带过来的动作类型：reschedule 直接弹改期面板，transfer 直接弹改人面板 */
+/** 从工作台/我的预约带过来的动作类型：reschedule/transfer/pay 直接展开对应面板 */
 const entryAction = route.query.action as string | undefined;
 const detail = ref<Api.Reservation.OrderDetail | null>(null);
+const loading = ref(true);
+const loadError = ref(false);
 
 const {
+  acting,
+  reasonSaving,
   reasonVisible,
   reason,
   reasonTitle,
@@ -48,7 +50,6 @@ const {
   paySaving,
   pays,
   slotMode,
-  payColumns,
   loadPayList,
   confirmPay,
   openReschedule,
@@ -58,103 +59,73 @@ const {
   confirmCancel
 } = useOrderActions(orderId, detail);
 
-onMounted(async () => {
+async function loadDetail() {
+  loading.value = true;
+  loadError.value = false;
   try {
     const res = await fetchOrderDetail(orderId);
-    detail.value = res.data;
+    detail.value = res.data ?? null;
     // 待支付（或已有流水）时顺带拉流水；失败不阻塞主流程
     loadPayList().catch(() => {});
-    // 工作台直达时直接展开对应面板，省掉「在动作栏里找改期按钮」这一步
-    if (entryAction === 'reschedule') openReschedule().catch(() => {});
-    if (entryAction === 'transfer') transferVisible.value = true;
+    if (detail.value) {
+      // 工作台直达时直接展开对应面板，省掉「在动作栏里找按钮」这一步
+      if (entryAction === 'reschedule') openReschedule().catch(() => {});
+      if (entryAction === 'transfer') transferVisible.value = true;
+      if (entryAction === 'pay') onAction('pay');
+    }
   } catch (e) {
     // 20261008-审计修复：补 catch 防 Uncaught (in promise)
     // eslint-disable-next-line no-console
     console.error('[order-detail] load failed:', e);
+    loadError.value = true;
+  } finally {
+    loading.value = false;
   }
-});
+}
+
+onMounted(loadDetail);
 
 /** 步骤条节点：后端已按 need* 裁剪，前端原样渲染 */
 const steps = computed(() => detail.value?.steps ?? []);
-/** qrMode 决定凭证区渲染：dynamic 走动态刷新，static_inline 渲染内联票 */
-const qrMode = computed(() => detail.value?.credential?.qrMode ?? 'dynamic');
+
+function goMy() {
+  router.push('/reservation/my');
+}
 </script>
 
 <template>
-  <div v-if="detail" class="rsv-od">
-    <header class="rsv-od__head">
-      <div>
-        <h1>{{ detail.serviceName }}</h1>
-        <NText depth="3" class="rsv-od__no">{{ detail.orderNo }}</NText>
+  <div v-if="detail" class="rsv-page rsv-od">
+    <OrderBanner :detail="detail" :acting="acting" @action="onAction" @back="goMy" />
+
+    <section class="rsv-panel">
+      <div class="rsv-panel__body">
+        <StepBar :steps="steps" />
       </div>
-      <StatusTag :status="detail.status" />
-    </header>
+    </section>
 
-    <StepBar :steps="steps" />
-
-    <NCard size="small" class="rsv-od__section" :title="t('nav', 'f_trace')">
-      <NTimeline>
-        <NTimelineItem
-          v-for="(tr, i) in detail.traces"
-          :key="i"
-          type="info"
-          :title="tr.statusLabel"
-          :time="`${tr.time} ${tr.operator}`"
-        />
-      </NTimeline>
-    </NCard>
-
-    <!-- 表单快照：只读渲染，后台改模板不影响存量单 -->
-    <NCard v-if="detail.applyFormSnapshot" size="small" class="rsv-od__section" :title="t('nav', 'f_form')">
-      <DynamicForm
-        :rules="detail.applyFormSnapshot.rules"
-        :initial-values="detail.applyFormSnapshot.values"
-        read-only
-        :form-id="`rsv-snap-${orderId}`"
-      />
-    </NCard>
-
-    <!-- 凭证区：刷新周期由后端下发，QrDisplay 内部会记住它，不该在这里写死 60 -->
-    <NCard v-if="detail.credential" size="small" class="rsv-od__section" :title="t('nav', 'f_credential')">
-      <QrDisplay :order-id="orderId" :qr-mode="qrMode" />
-    </NCard>
-
-    <!-- 支付流水（P3-8 支付闭环）：待支付/已支付/退费均可查，收款与退费走同一张表 -->
-    <NCard v-if="pays.length" size="small" class="rsv-od__section" :title="t('action', 'pay_flow')">
-      <NDataTable
-        size="small"
-        :columns="payColumns"
-        :data="pays"
-        :bordered="false"
-        :row-key="(row: Api.Reservation.OrderPay) => row.id"
-      />
-    </NCard>
-
-    <!-- 动作栏：动作列表由后端返回，前端不做能力判断 -->
-    <footer v-if="detail.actions.length" class="rsv-od__actions">
-      <NButton
-        v-for="a in detail.actions"
-        :key="a.action"
-        :type="a.primary ? 'primary' : 'default'"
-        :secondary="!a.primary"
-        @click="onAction(a.action)"
-      >
-        {{ a.label }}
-      </NButton>
-    </footer>
+    <div class="rsv-grid--sidebar">
+      <OrderMain :detail="detail" :order-id="orderId" />
+      <OrderSide :detail="detail" :pays="pays" :order-id="orderId" />
+    </div>
 
     <!-- 原因弹层：取消/审批驳回/受理驳回/受约人拒单共用（标题按动作切换） -->
     <NModal
       :show="reasonVisible"
       preset="dialog"
       :title="reasonTitle"
-      style="width: 420px"
+      class="rsv-od__modal--sm"
       @update:show="(v: any) => (reasonVisible = v)"
     >
       <NInput :value="reason" type="textarea" :rows="4" @update:value="(v: any) => (reason = v)" />
       <template #action>
         <NButton size="small" @click="reasonVisible = false">×</NButton>
-        <NButton type="primary" size="small" :disabled="!reason" @click="confirmCancel">
+        <NButton
+          type="primary"
+          size="small"
+          :disabled="!reason || reasonSaving"
+          :loading="reasonSaving"
+          @click="confirmCancel"
+        >
           {{ t('action', 'confirm') }}
         </NButton>
       </template>
@@ -165,7 +136,7 @@ const qrMode = computed(() => detail.value?.credential?.qrMode ?? 'dynamic');
       :show="rescheduleVisible"
       preset="dialog"
       :title="t('action', 'reschedule')"
-      style="width: 520px"
+      class="rsv-od__modal--md"
       @update:show="(v: any) => (rescheduleVisible = v)"
     >
       <NSpin :show="rescheduleLoading">
@@ -196,10 +167,10 @@ const qrMode = computed(() => detail.value?.credential?.qrMode ?? 'dynamic');
       :show="transferVisible"
       preset="dialog"
       :title="t('action', 'transfer')"
-      style="width: 420px"
+      class="rsv-od__modal--sm"
       @update:show="(v: any) => (transferVisible = v)"
     >
-      <div class="rsv-od__transfer">
+      <div class="rsv-od__dialog-form">
         <NInput
           :value="transferTarget"
           :placeholder="t('nav', 'f_user_id')"
@@ -232,16 +203,16 @@ const qrMode = computed(() => detail.value?.credential?.qrMode ?? 'dynamic');
       :show="payVisible"
       preset="dialog"
       :title="t('action', 'confirm_receipt')"
-      style="width: 420px"
+      class="rsv-od__modal--sm"
       @update:show="(v: any) => (payVisible = v)"
     >
-      <div class="rsv-od__pay">
+      <div class="rsv-od__dialog-form">
         <NInputNumber
           :value="payAmount"
           :min="0.01"
           :precision="2"
           :placeholder="t('action', 'pay_amount')"
-          style="width: 100%"
+          class="rsv-od__field"
           @update:value="(v: any) => (payAmount = v)"
         />
         <NSelect
@@ -253,7 +224,7 @@ const qrMode = computed(() => detail.value?.credential?.qrMode ?? 'dynamic');
             { label: t('action', 'ch_alipay'), value: 'alipay' },
             { label: t('action', 'ch_union'), value: 'union' }
           ]"
-          style="width: 100%"
+          class="rsv-od__field"
           @update:value="(v: any) => (payChannel = v)"
         />
         <NInput
@@ -276,45 +247,78 @@ const qrMode = computed(() => detail.value?.credential?.qrMode ?? 'dynamic');
       </template>
     </NModal>
   </div>
+
+  <div v-else-if="loading" class="rsv-page" aria-busy="true">
+    <section class="rsv-panel rsv-od__sk">
+      <NSkeleton circle :width="44" :height="44" />
+      <div class="rsv-od__sk-body">
+        <NSkeleton text width="42%" :height="20" />
+        <NSkeleton text width="65%" />
+        <NSkeleton text width="30%" />
+      </div>
+    </section>
+    <section class="rsv-panel rsv-od__sk">
+      <NSkeleton text :repeat="3" />
+    </section>
+  </div>
+
+  <div v-else-if="!orderId" class="rsv-page">
+    <section class="rsv-panel">
+      <RsvEmpty
+        icon="file"
+        title="请选择要查看的订单"
+        description="从「我的预约」或台账选择一笔订单后进入详情，查看进度、凭证与评价入口。"
+      >
+        <NButton type="primary" @click="goMy">前往我的预约</NButton>
+      </RsvEmpty>
+    </section>
+  </div>
+
+  <div v-else class="rsv-page">
+    <section class="rsv-panel">
+      <RsvEmpty
+        icon="warn"
+        title="订单不存在或加载失败"
+        :description="
+          loadError ? '网络异常或服务暂不可用，请稍后重试。' : '该订单可能已被删除或无权查看，请返回重新选择。'
+        "
+      >
+        <NButton v-if="loadError" type="primary" @click="loadDetail">重新加载</NButton>
+        <NButton :secondary="loadError" @click="goMy">前往我的预约</NButton>
+      </RsvEmpty>
+    </section>
+  </div>
 </template>
 
 <style scoped>
-.rsv-od__head {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-}
-.rsv-od__head h1 {
-  font-size: 20px;
-  margin: 0;
-}
-.rsv-od__no {
-  font-size: 12px;
-  color: var(--text-3);
-  font-variant-numeric: tabular-nums;
-}
-.rsv-od__section {
-  margin-top: 20px;
-}
-.rsv-od__section h2 {
-  font-size: 14px;
-  color: var(--text-3);
-  margin: 0 0 10px;
-}
-.rsv-od__actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  margin-top: 24px;
-}
-.rsv-od__transfer {
+.rsv-od__dialog-form {
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
-.rsv-od__pay {
+.rsv-od__sk {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px;
+}
+.rsv-od__sk-body {
+  flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
+}
+</style>
+
+<style>
+/* 20261228-chenweihua：弹层内容被 teleport 到 body，scoped 样式作用不到，统一用唯一前缀类控制宽度 */
+.rsv-od__modal--sm {
+  width: 420px;
+}
+.rsv-od__modal--md {
+  width: 520px;
+}
+.rsv-od__field {
+  width: 100%;
 }
 </style>

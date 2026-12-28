@@ -3,11 +3,26 @@
 // 计划列表（编号 / 项目 / 牵头部门 / 计划时间 / 状态 / 预算），年度 / 部门 / 状态 / 关键词筛选 + 分页；
 // 甘特式 CSS 时间条；新增计划弹窗；审批 / 发布操作；详情抽屉。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NInputNumber, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import { assuranceCoreApi } from '../api/assurance-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { AssurancePlan, PlanStatus } from '../demo/ext/assurance-core';
+import { createTraceMap, exportTableCsv, fileStamp, nowText, requireFields } from '../demo/ext/depth-C10';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditAssurancePlan' });
@@ -16,13 +31,15 @@ const STATUS_MAP: Record<PlanStatus, string> = {
   DRAFT: '草稿',
   APPROVED: '已审批',
   PUBLISHED: '已发布',
-  DONE: '已完成'
+  DONE: '已完成',
+  VOID: '已作废'
 };
-const STATUS_TAG: Record<PlanStatus, 'default' | 'info' | 'success'> = {
+const STATUS_TAG: Record<PlanStatus, 'default' | 'info' | 'success' | 'error' | 'warning'> = {
   DRAFT: 'default',
   APPROVED: 'info',
   PUBLISHED: 'success',
-  DONE: 'default'
+  DONE: 'warning',
+  VOID: 'error'
 };
 
 const SPAN_MONTHS = 15; // 2026-01 ~ 2027-03
@@ -44,7 +61,10 @@ function barStyle(p: AssurancePlan): Record<string, string> {
 const loading = ref(false);
 const err = ref('');
 const rows = ref<AssurancePlan[]>([]);
+const allFiltered = ref<AssurancePlan[]>([]);
 const total = ref(0);
+const trace = createTraceMap();
+const detail = reactive({ show: false, item: null as AssurancePlan | null });
 
 const query = reactive({
   year: null as number | null,
@@ -63,7 +83,9 @@ const rangeText = computed(() => {
   return `第 ${start}-${end} 条 / 共 ${total.value} 条`;
 });
 
-const deptOptions = computed(() => [...new Set(rows.value.map(r => r.leadDept))].map(d => ({ label: d, value: d })));
+const deptOptions = computed(() =>
+  [...new Set(allFiltered.value.map(r => r.leadDept))].map(d => ({ label: d, value: d }))
+);
 
 async function load(): Promise<void> {
   loading.value = true;
@@ -77,6 +99,7 @@ async function load(): Promise<void> {
       pageNum: query.pageNum,
       pageSize: query.pageSize
     });
+    allFiltered.value = list;
     const start = (query.pageNum - 1) * query.pageSize;
     rows.value = list.slice(start, start + query.pageSize);
     total.value = list.length;
@@ -110,11 +133,12 @@ function reset(): void {
 const modal = reactive({
   show: false,
   saving: false,
+  editingId: '' as string,
   form: { title: '', leadDept: '审计部', year: 2026, org: '', startDate: '', endDate: '', scope: '', budget: 0 }
 });
 
-function openCreate(): void {
-  modal.form = {
+function emptyForm() {
+  return {
     title: '',
     leadDept: '审计部',
     year: 2026,
@@ -124,17 +148,42 @@ function openCreate(): void {
     scope: '',
     budget: 0
   };
+}
+
+function openCreate(): void {
+  modal.editingId = '';
+  modal.form = emptyForm();
+  modal.show = true;
+}
+
+function openEdit(p: AssurancePlan): void {
+  if (p.status === 'DONE' || p.status === 'VOID') {
+    toastError('已完成或已作废计划为只读台账，不可编辑');
+    return;
+  }
+  modal.editingId = p.id;
+  modal.form = {
+    title: p.title,
+    leadDept: p.leadDept,
+    year: p.year,
+    org: p.org,
+    startDate: p.startDate,
+    endDate: p.endDate,
+    scope: p.scope,
+    budget: p.budget
+  };
   modal.show = true;
 }
 
 async function submit(): Promise<void> {
   const f = modal.form;
-  if (!f.title.trim()) {
-    toastError('请填写检查项目名称');
-    return;
-  }
-  if (!f.startDate || !f.endDate) {
-    toastError('请选择计划起止时间');
+  const errMsg = requireFields([
+    { label: '检查项目名称', value: f.title },
+    { label: '计划开始时间', value: f.startDate },
+    { label: '计划结束时间', value: f.endDate }
+  ]);
+  if (errMsg) {
+    toastError(errMsg);
     return;
   }
   if (f.endDate < f.startDate) {
@@ -143,7 +192,7 @@ async function submit(): Promise<void> {
   }
   modal.saving = true;
   try {
-    await assuranceCoreApi.plan.create({
+    const cmd = {
       title: f.title,
       leadDept: f.leadDept,
       year: f.year,
@@ -152,8 +201,18 @@ async function submit(): Promise<void> {
       endDate: f.endDate,
       scope: f.scope,
       budget: f.budget
-    });
-    toastOk('计划已创建，待审批');
+    };
+    if (modal.editingId) {
+      await assuranceCoreApi.plan.update(modal.editingId, cmd);
+      trace.push(modal.editingId, '编辑计划', { note: `项目：${cmd.title}` });
+      toastOk('计划已更新');
+    } else {
+      const id = await assuranceCoreApi.plan.create(cmd);
+      trace.ensure(id, [
+        { at: nowText(), operator: '内控管理员（演示态）', action: '计划登记', note: `项目：${cmd.title}` }
+      ]);
+      toastOk('计划已创建，待审批');
+    }
     modal.show = false;
     await load();
   } catch (e) {
@@ -163,12 +222,84 @@ async function submit(): Promise<void> {
   }
 }
 
-// ---------------- 状态操作 ----------------
+// ---------------- 导出 / 状态 / 删除 ----------------
+
+function exportCsv(): void {
+  if (!allFiltered.value.length) {
+    toastError('当前筛选结果为空，无可导出数据');
+    return;
+  }
+  exportTableCsv(
+    `年度保证计划-${fileStamp()}.csv`,
+    [
+      { title: '编号', key: 'code' },
+      { title: '检查项目', key: 'title' },
+      { title: '牵头部门', key: 'leadDept' },
+      { title: '实施单位', key: 'org' },
+      { title: '年度', key: 'year' },
+      { title: '开始日期', key: 'startDate' },
+      { title: '结束日期', key: 'endDate' },
+      { title: '状态', render: (r: AssurancePlan) => STATUS_MAP[r.status] },
+      { title: '预算(万元)', key: 'budget' },
+      { title: '检查事项数', key: 'items' },
+      { title: '责任人', key: 'owner' },
+      { title: '监督范围', key: 'scope' }
+    ],
+    allFiltered.value
+  );
+  toastOk(`已按当前筛选导出 ${allFiltered.value.length} 条计划（CSV）`);
+}
+
+function exportOne(p: AssurancePlan): void {
+  exportTableCsv(
+    `保证计划-${p.code}-${fileStamp()}.csv`,
+    [
+      { title: '编号', key: 'code' },
+      { title: '检查项目', key: 'title' },
+      { title: '牵头部门', key: 'leadDept' },
+      { title: '实施单位', key: 'org' },
+      { title: '年度', key: 'year' },
+      { title: '开始日期', key: 'startDate' },
+      { title: '结束日期', key: 'endDate' },
+      { title: '状态', render: (r: AssurancePlan) => STATUS_MAP[r.status] },
+      { title: '预算(万元)', key: 'budget' },
+      { title: '检查事项数', key: 'items' },
+      { title: '责任人', key: 'owner' },
+      { title: '监督范围', key: 'scope' }
+    ],
+    [p]
+  );
+  toastOk(`已导出计划 ${p.code}`);
+}
 
 async function changeStatus(p: AssurancePlan, status: PlanStatus): Promise<void> {
   try {
     await assuranceCoreApi.plan.status(p.id, status);
+    trace.push(p.id, `状态流转为「${STATUS_MAP[status]}」`);
     toastOk(status === 'PUBLISHED' ? '计划已发布' : '计划已审批');
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function removePlan(p: AssurancePlan): Promise<void> {
+  try {
+    await assuranceCoreApi.plan.remove(p.id);
+    toastOk(`计划 ${p.code} 已删除`);
+    if (detail.item?.id === p.id) detail.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function voidPlan(p: AssurancePlan): Promise<void> {
+  try {
+    await assuranceCoreApi.plan.void(p.id);
+    trace.push(p.id, '计划作废', { note: '非草稿计划作废后保留台账，不可再流转' });
+    toastOk(`计划 ${p.code} 已作废`);
+    if (detail.item?.id === p.id) detail.show = false;
     await load();
   } catch (e) {
     toastError(e);
@@ -177,12 +308,22 @@ async function changeStatus(p: AssurancePlan, status: PlanStatus): Promise<void>
 
 // ---------------- 详情 ----------------
 
-const detail = reactive({ show: false, item: null as AssurancePlan | null });
-
 function openDetail(p: AssurancePlan): void {
   detail.item = p;
   detail.show = true;
+  if (!trace.map[p.id]) {
+    trace.ensure(p.id, [
+      {
+        at: p.updatedAt || '',
+        operator: p.owner || '经办人',
+        action: '计划最近更新',
+        note: `当前状态：${STATUS_MAP[p.status]}`
+      }
+    ]);
+  }
 }
+
+const detailTraces = computed(() => (detail.item ? trace.map[detail.item.id] || [] : []));
 
 const planColumns = [
   { title: '编号', key: 'code', width: 110, render: (r: AssurancePlan) => h('span', { class: 'mono' }, r.code) },
@@ -220,10 +361,13 @@ const planColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 150,
+    width: 250,
     render: (r: AssurancePlan) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
+        r.status === 'DRAFT' || r.status === 'APPROVED'
+          ? h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑')
+          : null,
         r.status === 'DRAFT'
           ? h(
               NPopconfirm,
@@ -243,6 +387,36 @@ const planColumns = [
                 default: () => '确认发布该计划？发布后将对相关部门生效。'
               }
             )
+          : null,
+        r.status === 'PUBLISHED'
+          ? h(
+              NPopconfirm,
+              { onPositiveClick: () => changeStatus(r, 'DONE') },
+              {
+                trigger: () => h(NButton, { text: true, type: 'success', size: 'tiny' }, () => '办结'),
+                default: () => '确认该计划已执行完毕并办结？办结后转为只读台账。'
+              }
+            )
+          : null,
+        r.status === 'DRAFT'
+          ? h(
+              NPopconfirm,
+              { onPositiveClick: () => removePlan(r) },
+              {
+                trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+                default: () => `确认删除草稿计划 ${r.code}？删除后不可恢复（仅演示内存态）。`
+              }
+            )
+          : null,
+        r.status === 'APPROVED' || r.status === 'PUBLISHED'
+          ? h(
+              NPopconfirm,
+              { onPositiveClick: () => voidPlan(r) },
+              {
+                trigger: () => h(NButton, { text: true, type: 'warning', size: 'tiny' }, () => '作废'),
+                default: () => '确认作废该计划？作废后保留台账但不可再流转。'
+              }
+            )
           : null
       ])
   }
@@ -251,6 +425,7 @@ const planColumns = [
 
 <template>
   <AuditPage title="年度保证计划" desc="三道防线年度监督检查计划：项目安排、牵头部门、时间窗口与预算口径">
+    <PageAiAdvice page-key="assurance/plan" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -296,6 +471,7 @@ const planColumns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportCsv">导出 CSV</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增计划</NButton>
     </template>
 
@@ -328,7 +504,12 @@ const planColumns = [
       </div>
     </div>
 
-    <NModal v-model:show="modal.show" preset="card" title="新增保证计划" style="width: 640px">
+    <NModal
+      v-model:show="modal.show"
+      preset="card"
+      :title="modal.editingId ? '编辑保证计划' : '新增保证计划'"
+      style="width: 640px"
+    >
       <div class="form-grid">
         <div class="f-row span2">
           <label>
@@ -352,19 +533,27 @@ const planColumns = [
         </div>
         <div class="f-row">
           <label>
-            开始日期<i>*</i>
+            开始日期
+            <i>*</i>
           </label>
           <input v-model="modal.form.startDate" type="date" class="date-native" />
         </div>
         <div class="f-row">
           <label>
-            结束日期<i>*</i>
+            结束日期
+            <i>*</i>
           </label>
           <input v-model="modal.form.endDate" type="date" class="date-native" :min="modal.form.startDate" />
         </div>
         <div class="f-row">
           <label>预算（万元）</label>
-          <NInputNumber v-model:value="modal.form.budget" size="small" :min="0" :show-button="false" style="width: 100%" />
+          <NInputNumber
+            v-model:value="modal.form.budget"
+            size="small"
+            :min="0"
+            :show-button="false"
+            style="width: 100%"
+          />
         </div>
         <div class="f-row span2">
           <label>监督范围</label>
@@ -410,6 +599,72 @@ const planColumns = [
           <label>责任人</label>
           <p>{{ detail.item.owner }}</p>
         </div>
+        <div class="d-block">
+          <label>维护轨迹</label>
+          <ul class="trace-list">
+            <li v-for="(t, i) in detailTraces" :key="i">
+              <div class="trace-head">
+                <span class="trace-action">{{ t.action }}</span>
+                <span class="trace-at">{{ t.at }}</span>
+              </div>
+              <div class="trace-meta">
+                {{ t.operator }}
+                <template v-if="t.note">· {{ t.note }}</template>
+              </div>
+            </li>
+            <li v-if="!detailTraces.length" class="trace-empty">暂无维护记录</li>
+          </ul>
+        </div>
+
+        <template #footer>
+          <div class="drawer-foot">
+            <NButton size="small" @click="exportOne(detail.item!)">导出本条</NButton>
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton
+              v-if="detail.item.status === 'DRAFT' || detail.item.status === 'APPROVED'"
+              size="small"
+              type="primary"
+              @click="openEdit(detail.item!)"
+            >
+              编辑
+            </NButton>
+            <NPopconfirm v-if="detail.item.status === 'DRAFT'" @positive-click="changeStatus(detail.item!, 'APPROVED')">
+              <template #trigger>
+                <NButton size="small" type="info">审批通过</NButton>
+              </template>
+              确认审批通过该年度保证计划？
+            </NPopconfirm>
+            <NPopconfirm
+              v-if="detail.item.status === 'APPROVED'"
+              @positive-click="changeStatus(detail.item!, 'PUBLISHED')"
+            >
+              <template #trigger>
+                <NButton size="small" type="success">发布</NButton>
+              </template>
+              确认发布该计划？
+            </NPopconfirm>
+            <NPopconfirm v-if="detail.item.status === 'PUBLISHED'" @positive-click="changeStatus(detail.item!, 'DONE')">
+              <template #trigger>
+                <NButton size="small" type="success">办结</NButton>
+              </template>
+              确认该计划已执行完毕并办结？
+            </NPopconfirm>
+            <NPopconfirm
+              v-if="
+                detail.item.status === 'DRAFT' ||
+                detail.item.status === 'APPROVED' ||
+                detail.item.status === 'PUBLISHED'
+              "
+              :positive-button-props="{ type: 'error' }"
+              @positive-click="voidPlan(detail.item!)"
+            >
+              <template #trigger>
+                <NButton size="small" type="error" ghost>作废</NButton>
+              </template>
+              确认作废该计划？作废后保留台账但不可再流转。
+            </NPopconfirm>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
   </AuditPage>
@@ -428,14 +683,6 @@ const planColumns = [
   border-radius: var(--pv-radius);
   padding: 16px 20px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -669,5 +916,53 @@ const planColumns = [
   color: var(--pv-text);
   line-height: 1.55;
   white-space: pre-wrap;
+}
+.drawer-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.trace-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.trace-list li {
+  padding: 8px 10px;
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius-sm);
+  background: var(--pv-fill);
+}
+.trace-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+.trace-action {
+  color: var(--pv-text);
+  font-weight: 600;
+}
+.trace-at {
+  color: var(--pv-muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.trace-meta {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--pv-muted);
+  line-height: 1.5;
+}
+.trace-empty {
+  color: var(--pv-muted);
+  font-size: 12px;
+  text-align: center;
+  padding: 12px 0;
 }
 </style>

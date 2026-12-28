@@ -2,18 +2,32 @@
 // 20261225-chenweihua：FE-W15-03 合规审查详情（送审信息、要点勾选、条款匹配、意见书编辑器、CGO 签批 / 驳回、流程节点条）。
 import { computed, defineOptions, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NButton, NCheckbox, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import { NButton, NCheckbox, NEmpty, NInput, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import '../demo/ext/depth-advice-C02';
 import PanelCard from '../components/PanelCard.vue';
 import { complianceApi } from '../api/compliance-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type {
   ComplianceReview,
+  ReviewChecklistItem,
   ReviewConclusion,
   ReviewOpinion,
   ReviewStage,
   ReviewType
 } from '../demo/ext/compliance-core';
+import {
+  DepthEditModal,
+  type DepthField,
+  TraceDrawer,
+  addTrace,
+  complianceState,
+  exportWord,
+  genId,
+  traceKey,
+  tracesOf
+} from '../demo/ext/depth-C02';
 
 defineOptions({ name: 'ComplianceReviewDetail' });
 
@@ -113,6 +127,12 @@ async function toggleCheck(itemId: string): Promise<void> {
   if (!record.value || archived.value) return;
   try {
     await complianceApi.review.toggleCheck(record.value.id, itemId);
+    const item = record.value.checklist.find(c => c.id === itemId);
+    addTrace(
+      traceKey('compliance-review', record.value.id),
+      item?.checked ? '取消要点核对' : '完成要点核对',
+      item?.title || itemId
+    );
     await load();
   } catch (e) {
     toastError(e);
@@ -170,9 +190,11 @@ async function submitSignoff(): Promise<void> {
   try {
     if (signoffModal.mode === 'signoff') {
       await complianceApi.review.signoff(record.value.id, signoffModal.remark);
+      addTrace(traceKey('compliance-review', record.value.id), 'CGO 签批', signoffModal.remark || '同意');
       toastOk('已完成 CGO 签批');
     } else {
       await complianceApi.review.reject(record.value.id, signoffModal.remark);
+      addTrace(traceKey('compliance-review', record.value.id), '驳回审查', signoffModal.remark);
       toastOk('已驳回并反馈送审部门');
     }
     signoffModal.show = false;
@@ -188,11 +210,126 @@ function back(): void {
   router.push('/audit/compliance/review');
 }
 
+// ---------------- C02 深度：操作区 / 要点子表维护 / 轨迹 / 导出 / 删除 ----------------
+
+const entityId = computed(() => String(route.params.id || ''));
+const traceShow = ref(false);
+const traceRows = computed(() => tracesOf(traceKey('compliance-review', entityId.value)));
+
+const editShow = ref(false);
+const editFields: DepthField[] = [
+  { key: 'title', label: '送审事项', required: true, full: true },
+  {
+    key: 'reviewType',
+    label: '送审类型',
+    type: 'select',
+    required: true,
+    options: (Object.keys(TYPE_MAP) as ReviewType[]).map(v => ({ label: TYPE_MAP[v], value: v }))
+  },
+  { key: 'applicantName', label: '申请人' },
+  { key: 'dept', label: '所属部门' },
+  { key: 'subject', label: '事项说明', type: 'textarea', full: true }
+];
+
+function saveEdit(form: Record<string, unknown>): void {
+  const row = record.value;
+  if (!row) return;
+  row.title = String(form.title || row.title);
+  row.reviewType = (form.reviewType as ReviewType) || row.reviewType;
+  row.applicantName = String(form.applicantName || '');
+  row.dept = String(form.dept || '');
+  row.subject = String(form.subject || '');
+  const target = complianceState.reviews.find(r => r.id === row.id);
+  if (target) Object.assign(target, row);
+  addTrace(traceKey('compliance-review', row.id), '编辑送审信息', `更新送审事项「${row.title}」`);
+  toastOk('送审信息已更新（演示内存态）');
+  editShow.value = false;
+  load();
+}
+
+function removeReview(): void {
+  const row = record.value;
+  if (!row) return;
+  const idx = complianceState.reviews.findIndex(r => r.id === row.id);
+  if (idx >= 0) complianceState.reviews.splice(idx, 1);
+  addTrace(traceKey('compliance-review', row.id), '删除送审事项', `${row.code} ${row.title}`);
+  toastOk('送审事项已删除（演示内存态）');
+  router.push('/audit/compliance/review');
+}
+
+const newCheckTitle = ref('');
+
+function addCheck(): void {
+  const row = record.value;
+  if (!row) return;
+  if (!newCheckTitle.value.trim()) {
+    toastError('请填写审查要点内容');
+    return;
+  }
+  const item: ReviewChecklistItem = { id: genId('RCI'), title: newCheckTitle.value.trim(), checked: false, note: '' };
+  row.checklist.push(item);
+  const target = complianceState.reviews.find(r => r.id === row.id);
+  if (target) target.checklist = row.checklist;
+  addTrace(traceKey('compliance-review', row.id), '新增审查要点', item.title);
+  newCheckTitle.value = '';
+  toastOk('审查要点已新增（演示内存态）');
+}
+
+function removeCheck(item: ReviewChecklistItem): void {
+  const row = record.value;
+  if (!row) return;
+  const idx = row.checklist.findIndex(c => c.id === item.id);
+  if (idx >= 0) row.checklist.splice(idx, 1);
+  const target = complianceState.reviews.find(r => r.id === row.id);
+  if (target) target.checklist = row.checklist;
+  addTrace(traceKey('compliance-review', row.id), '删除审查要点', item.title);
+  toastOk('审查要点已删除');
+}
+
+const detailColumns = [
+  { title: '编号', key: 'code' },
+  { title: '类型', format: (r: ComplianceReview) => TYPE_MAP[r.reviewType] },
+  { title: '送审事项', key: 'title' },
+  { title: '申请人', key: 'applicantName' },
+  { title: '部门', key: 'dept' },
+  { title: '提交日期', key: 'submitDate' },
+  { title: '阶段', format: (r: ComplianceReview) => STAGE_MAP[r.stage] },
+  {
+    title: '审查结论',
+    format: (r: ComplianceReview) => (r.opinion.conclusion ? CONCLUSION_MAP[r.opinion.conclusion].label : '未出具')
+  },
+  { title: '意见建议', key: 'opinion.suggestion' }
+];
+
+function exportDetail(): void {
+  if (!record.value) return;
+  exportWord({
+    baseName: `合规审查-${record.value.code}`,
+    title: `合规审查意见书 ${record.value.code}`,
+    columns: detailColumns,
+    rows: [record.value]
+  });
+}
+
 onMounted(load);
 </script>
 
 <template>
   <AuditPage title="合规审查详情" desc="送审要点核对、义务条款匹配、意见书出具与 CGO 签批留痕">
+    <PageAiAdvice page-key="compliance/review/:id" />
+    <template #actions>
+      <NButton size="small" @click="back">返回列表</NButton>
+      <NButton size="small" :disabled="!record" @click="exportDetail">导出意见书</NButton>
+      <NButton size="small" :disabled="!record" @click="traceShow = true">操作轨迹</NButton>
+      <NButton size="small" type="primary" :disabled="!record" @click="editShow = true">编辑送审信息</NButton>
+      <NPopconfirm v-if="record" @positive-click="removeReview">
+        <template #trigger>
+          <NButton size="small" type="error">删除</NButton>
+        </template>
+        确认删除该送审事项及其审查记录？仅影响演示内存数据。
+      </NPopconfirm>
+    </template>
+
     <div v-if="err" class="err">加载失败：{{ err }}</div>
     <NSpin :show="loading">
       <div v-if="notFound" class="not-found">
@@ -233,15 +370,35 @@ onMounted(load);
         <div class="layout">
           <div class="col-main">
             <!-- 要点勾选清单 -->
-            <PanelCard title="审查要点清单">
+            <PanelCard
+              title="审查要点清单"
+              :extra="`${record.checklist.filter(c => c.checked).length}/${record.checklist.length} 已核对`"
+            >
               <div class="check-list">
                 <div v-for="item in record.checklist" :key="item.id" class="check-item">
-                  <NCheckbox :checked="item.checked" :disabled="archived" @update:checked="toggleCheck(item.id)">
-                    {{ item.title }}
-                  </NCheckbox>
+                  <div class="check-row">
+                    <NCheckbox :checked="item.checked" :disabled="archived" @update:checked="toggleCheck(item.id)">
+                      {{ item.title }}
+                    </NCheckbox>
+                    <NPopconfirm v-if="!archived" @positive-click="removeCheck(item)">
+                      <template #trigger>
+                        <NButton size="tiny" type="error" text>删除</NButton>
+                      </template>
+                      确认删除该审查要点？
+                    </NPopconfirm>
+                  </div>
                   <div v-if="item.note" class="check-note">{{ item.note }}</div>
                 </div>
-                <div v-if="!record.checklist.length"><NEmpty description="暂无审查要点" size="small" /></div>
+                <NEmpty v-if="!record.checklist.length" description="暂无审查要点，可在下方新增" size="small" />
+              </div>
+              <div v-if="!archived" class="check-add">
+                <NInput
+                  v-model:value="newCheckTitle"
+                  size="small"
+                  placeholder="新增审查要点，如：合同付款条款合规性"
+                  @keyup.enter="addCheck"
+                />
+                <NButton size="small" type="primary" @click="addCheck">新增要点</NButton>
               </div>
             </PanelCard>
 
@@ -378,10 +535,24 @@ onMounted(load);
         </div>
       </template>
     </NModal>
+
+    <DepthEditModal v-model:show="editShow" title="编辑送审信息" :fields="editFields" :row="record" @save="saveEdit" />
+    <TraceDrawer v-model:show="traceShow" :traces="traceRows" title="合规审查操作轨迹" />
   </AuditPage>
 </template>
 
 <style scoped>
+.check-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.check-add {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
 .err {
   padding: 12px 16px;
   border: 1px solid var(--pv-error);

@@ -4,14 +4,34 @@
 // 详情抽屉含指标快照与趋势小图；互链预警工单、预警规则配置。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import GapAToolbar from '../components/gap/GapAToolbar.vue';
+import GapAFormModal from '../components/gap/GapAFormModal.vue';
+import { useGapAForm } from '../components/gap/gapA-kit';
 import AuditPage from '../components/AuditPage.vue';
 import { warnOpsApi } from '../api/warn-ops-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import type { WarnEvent, WarnEventStatus, WarnTicket } from '../demo/ext/warn-ops';
+import { type C08Trace, c08AppendTrace, c08Traces, useC08Selection } from '../demo/ext/depth-C08';
+import type { WarnEvent, WarnEventLevel, WarnEventStatus, WarnTicket } from '../demo/ext/warn-ops';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditWarnEvent' });
+
+const STORE = 'warn.event';
 
 const router = useRouter();
 
@@ -46,6 +66,7 @@ const err = ref('');
 const rows = ref<WarnEvent[]>([]);
 const total = ref(0);
 const stats = reactive({ new: 0, confirmed: 0, closed: 0, urgent: 0 });
+const detail = reactive({ show: false, event: null as WarnEvent | null, ticket: null as WarnTicket | null });
 
 const query = reactive({
   keyword: '',
@@ -156,9 +177,12 @@ async function submitAction(): Promise<void> {
     else if (actionModal.mode === 'merge')
       await warnOpsApi.event.merge(actionModal.id, actionModal.targetId || '', actionModal.opinion);
     else await warnOpsApi.event.false(actionModal.id, actionModal.opinion);
-    toastOk('处置已提交');
+    const actionName = actionLabel[actionModal.mode];
+    c08AppendTrace(STORE, actionModal.id, { action: actionName, note: actionModal.opinion.trim() });
+    toastOk('处置已提交并留痕（演示内存态）');
     actionModal.show = false;
     await load();
+    if (detail.show && detail.event?.id === actionModal.id) await reloadDetail();
   } catch (e) {
     toastError(e);
   } finally {
@@ -172,8 +196,30 @@ function kw(v?: string | null): string {
 
 // ---------------- 详情抽屉 ----------------
 
-const detail = reactive({ show: false, event: null as WarnEvent | null, ticket: null as WarnTicket | null });
 const detailLoading = ref(false);
+const drawerTraces = ref<C08Trace[]>([]);
+const removingId = ref('');
+const batchRemoving = ref(false);
+const { checkedKeys, onChecked, clear: clearChecked } = useC08Selection<WarnEvent>();
+
+const createModal = reactive({
+  show: false,
+  saving: false,
+  form: {
+    indicatorName: '',
+    level: 'MEDIUM' as WarnEventLevel,
+    currentValue: 0,
+    threshold: 0,
+    unit: '',
+    orgName: '',
+    objectName: '',
+    ownerName: ''
+  }
+});
+
+function refreshTraces(): void {
+  drawerTraces.value = detail.event ? c08Traces(STORE, detail.event.id) : [];
+}
 
 async function openDetail(ev: WarnEvent): Promise<void> {
   detailLoading.value = true;
@@ -182,10 +228,98 @@ async function openDetail(ev: WarnEvent): Promise<void> {
     detail.event = res.event;
     detail.ticket = res.ticket;
     detail.show = true;
+    refreshTraces();
   } catch (e) {
     toastError(e);
   } finally {
     detailLoading.value = false;
+  }
+}
+
+async function reloadDetail(): Promise<void> {
+  if (!detail.event) return;
+  try {
+    const res = await warnOpsApi.event.detail(detail.event.id);
+    detail.event = res.event;
+    detail.ticket = res.ticket;
+    refreshTraces();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+function openCreate(): void {
+  createModal.form = {
+    indicatorName: '',
+    level: 'MEDIUM',
+    currentValue: 0,
+    threshold: 0,
+    unit: '',
+    orgName: '',
+    objectName: '',
+    ownerName: ''
+  };
+  createModal.show = true;
+}
+
+async function submitCreate(): Promise<void> {
+  const f = createModal.form;
+  if (!f.indicatorName.trim()) {
+    toastError('请填写预警指标名称');
+    return;
+  }
+  if (!Number.isFinite(f.currentValue) || !Number.isFinite(f.threshold)) {
+    toastError('当前值与阈值必须为数字');
+    return;
+  }
+  createModal.saving = true;
+  try {
+    const id = await warnOpsApi.event.create({ ...f });
+    c08AppendTrace(STORE, id, { action: '人工登记事件', note: `登记事件「${f.indicatorName.trim()}」` });
+    toastOk('预警事件已登记（演示内存态，刷新复位）');
+    createModal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    createModal.saving = false;
+  }
+}
+
+async function removeOne(ev: WarnEvent): Promise<void> {
+  removingId.value = ev.id;
+  try {
+    await warnOpsApi.event.remove(ev.id);
+    toastOk(`事件「${ev.code}」已删除（演示内存态）`);
+    if (detail.event?.id === ev.id) detail.show = false;
+    clearChecked();
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    removingId.value = '';
+  }
+}
+
+async function batchRemove(): Promise<void> {
+  const ids = checkedKeys.value;
+  if (!ids.length) {
+    toastError('请先勾选要删除的事件');
+    return;
+  }
+  batchRemoving.value = true;
+  const results = await Promise.allSettled(ids.map(id => warnOpsApi.event.remove(id)));
+  const failed = results.filter((r): r is PromiseRejectedResult => r.status === 'rejected');
+  const ok = results.length - failed.length;
+  batchRemoving.value = false;
+  clearChecked();
+  await load();
+  if (failed.length) {
+    toastError(
+      `已删除 ${ok} 项，${failed.length} 项被拦截：${failed[0].reason instanceof Error ? failed[0].reason.message : '存在未关闭工单'}`
+    );
+  } else {
+    toastOk(`已批量删除 ${ok} 条事件（演示内存态）`);
   }
 }
 
@@ -293,6 +427,7 @@ function goRule(): void {
 }
 
 const eventColumns = [
+  { type: 'selection' as const, width: 42, fixed: 'left' as const },
   { title: '编号', key: 'code', width: 128, render: (r: WarnEvent) => h('span', { class: 'mono' }, r.code) },
   {
     title: '预警对象',
@@ -339,7 +474,8 @@ const eventColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 220,
+    width: 268,
+    fixed: 'right' as const,
     render: (r: WarnEvent) => {
       const btns = [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情')
@@ -368,14 +504,67 @@ const eventColumns = [
           h(NButton, { text: true, type: 'error', size: 'tiny', onClick: () => openAction('false', r) }, () => '误报')
         );
       }
+      btns.push(
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeOne(r) },
+          {
+            trigger: () =>
+              h(NButton, { text: true, type: 'error', size: 'tiny', loading: removingId.value === r.id }, () => '删除'),
+            default: () => `确认删除事件「${r.code}」？有关联未关闭工单时将被拦截。`
+          }
+        )
+      );
       return h('div', { class: 'ops' }, btns);
     }
   }
 ];
+// 20261227 L2-A：预警事件基础信息编辑（演示内存态；确认/忽略/合并/误报处置、新增与删除流程不变，刷新复位）
+const gapWarnLevelOptions = [
+  { label: '紧急', value: 'CRITICAL' },
+  { label: '高', value: 'HIGH' },
+  { label: '中', value: 'MEDIUM' },
+  { label: '低', value: 'LOW' }
+];
+const {
+  selectedId: gapASelectedId,
+  show: gapAShow,
+  model: gapAModel,
+  fields: gapAFields,
+  rowOptions: gapAOptions,
+  openEdit: openGapAEdit,
+  submit: submitGapA
+} = useGapAForm<WarnEvent>(rows, {
+  label: '预警事件',
+  idPrefix: 'WARN-EVT',
+  fields: [
+    { key: 'indicatorName', label: '预警指标', required: true, span: true },
+    { key: 'objectName', label: '预警对象' },
+    { key: 'orgName', label: '所属单位' },
+    { key: 'ownerName', label: '责任人' },
+    { key: 'level', label: '预警级别', type: 'select', options: gapWarnLevelOptions }
+  ],
+  optionLabel: row => `${row.code} ${row.indicatorName}`,
+  toForm: row => ({
+    indicatorName: row.indicatorName,
+    objectName: row.objectName,
+    orgName: row.orgName,
+    ownerName: row.ownerName,
+    level: row.level
+  }),
+  toPatch: values => ({
+    indicatorName: String(values.indicatorName ?? ''),
+    objectName: String(values.objectName ?? ''),
+    orgName: String(values.orgName ?? ''),
+    ownerName: String(values.ownerName ?? ''),
+    level: values.level as WarnEvent['level']
+  })
+});
 </script>
 
 <template>
   <AuditPage title="预警事件" desc="指标阈值触发的预警事件清单：分级、当前值与阈值对比、超限幅度及处置流转">
+    <PageAiAdvice page-key="warn/event" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -410,6 +599,7 @@ const eventColumns = [
         <NButton size="small" ghost type="primary" @click="exportEvents">导出 CSV</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" type="primary" @click="openCreate">登记事件</NButton>
     </template>
 
     <div class="stats">
@@ -434,6 +624,16 @@ const eventColumns = [
     <div v-if="err" class="err">加载失败：{{ err }}</div>
 
     <div class="card">
+      <div v-if="checkedKeys.length" class="batch-bar">
+        <span>已勾选 {{ checkedKeys.length }} 条事件</span>
+        <NPopconfirm @positive-click="batchRemove">
+          <template #trigger>
+            <NButton size="tiny" type="error" ghost :loading="batchRemoving">批量删除</NButton>
+          </template>
+          确认删除勾选事件？有关联未关闭工单的事件会被拦截。
+        </NPopconfirm>
+        <NButton size="tiny" @click="clearChecked">取消选择</NButton>
+      </div>
       <NSpin :show="loading">
         <NDataTable
           class="dt"
@@ -443,9 +643,13 @@ const eventColumns = [
           size="small"
           :pagination="false"
           :row-key="(r: WarnEvent) => r.id"
+          :checked-row-keys="checkedKeys"
+          @update:checked-row-keys="onChecked"
         >
           <template #empty>
-            <NEmpty description="暂无预警事件" size="small" />
+            <NEmpty description="暂无预警事件，可人工登记或等待规则触发" size="small">
+              <NButton size="small" type="primary" @click="openCreate">登记事件</NButton>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -563,9 +767,103 @@ const eventColumns = [
             <NButton size="small" type="primary" @click="goTicket">查看关联工单</NButton>
             <NButton size="small" @click="goRule">预警规则配置</NButton>
           </div>
+
+          <div class="d-block">
+            <label>操作留痕（演示内存态）</label>
+            <div v-for="(t, i) in drawerTraces" :key="i" class="trace-row">
+              <span class="trace-time">{{ t.at }}</span>
+              <NTag size="tiny" :bordered="false" type="success">{{ t.action }}</NTag>
+              <span class="trace-by">{{ t.operator }}</span>
+              <span v-if="t.note" class="trace-note">{{ t.note }}</span>
+            </div>
+            <NEmpty v-if="!drawerTraces.length" description="本次会话暂无写操作留痕" size="small" />
+          </div>
         </NSpin>
+        <template #footer>
+          <div class="m-foot drawer-foot">
+            <NButton size="small" @click="goTicket">关联工单</NButton>
+            <NButton size="small" @click="goRule">规则配置</NButton>
+            <NPopconfirm @positive-click="removeOne(detail.event)">
+              <template #trigger>
+                <NButton size="small" type="error" ghost :loading="removingId === detail.event.id">删除事件</NButton>
+              </template>
+              确认删除该事件？有关联未关闭工单时将被拦截。
+            </NPopconfirm>
+            <NButton size="small" type="primary" @click="detail.show = false">关闭</NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
+
+    <!-- 人工登记事件 -->
+    <NModal v-model:show="createModal.show" preset="card" class="create-modal" title="人工登记预警事件">
+      <div class="form-grid">
+        <div class="f-row span2">
+          <label>
+            预警指标
+            <i>*</i>
+          </label>
+          <NInput
+            v-model:value="createModal.form.indicatorName"
+            size="small"
+            maxlength="80"
+            placeholder="如：应收账款逾期率"
+          />
+        </div>
+        <div class="f-row">
+          <label>级别</label>
+          <NSelect v-model:value="createModal.form.level" size="small" :options="LEVEL_OPTIONS" />
+        </div>
+        <div class="f-row">
+          <label>单位</label>
+          <NInput v-model:value="createModal.form.unit" size="small" placeholder="% / 倍 / 天" />
+        </div>
+        <div class="f-row">
+          <label>当前值</label>
+          <NInputNumber v-model:value="createModal.form.currentValue" size="small" :show-button="false" class="full" />
+        </div>
+        <div class="f-row">
+          <label>阈值</label>
+          <NInputNumber v-model:value="createModal.form.threshold" size="small" :show-button="false" class="full" />
+        </div>
+        <div class="f-row">
+          <label>责任部门</label>
+          <NInput v-model:value="createModal.form.orgName" size="small" placeholder="如：制造一部" />
+        </div>
+        <div class="f-row">
+          <label>责任人</label>
+          <NInput v-model:value="createModal.form.ownerName" size="small" placeholder="部门-姓名" />
+        </div>
+        <div class="f-row span2">
+          <label>预警对象</label>
+          <NInput v-model:value="createModal.form.objectName" size="small" placeholder="组织 / 系统 / 单据 / 仓点" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="createModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="createModal.saving" @click="submitCreate">登记</NButton>
+        </div>
+      </template>
+    </NModal>
+    <!-- 20261227 L2-A：预警事件编辑（演示内存态，刷新复位；处置与删除确认保持原逻辑） -->
+    <GapAToolbar
+      v-model:selected-id="gapASelectedId"
+      label="预警事件"
+      :options="gapAOptions"
+      :show-create="false"
+      :show-delete="false"
+      edit-text="编辑事件"
+      @edit="openGapAEdit"
+    />
+    <GapAFormModal
+      v-model:show="gapAShow"
+      title="编辑预警事件基础信息"
+      :fields="gapAFields"
+      :model="gapAModel"
+      submit-text="保存修改"
+      @submit="submitGapA"
+    />
   </AuditPage>
 </template>
 
@@ -620,14 +918,6 @@ const eventColumns = [
   border-radius: var(--pv-radius);
   padding: 12px 16px 16px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -784,5 +1074,68 @@ const eventColumns = [
   gap: 12px;
   padding-top: 12px;
   border-top: 1px solid var(--pv-border-soft);
+}
+.batch-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+  font-size: 12px;
+  color: var(--pv-text-2);
+  background: var(--pv-primary-soft);
+  border-radius: var(--pv-radius-sm);
+}
+.trace-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px dashed var(--pv-border-soft);
+  font-size: 12px;
+}
+.trace-time {
+  color: var(--pv-muted);
+  font-variant-numeric: tabular-nums;
+}
+.trace-by {
+  color: var(--pv-text-2);
+}
+.trace-note {
+  flex-basis: 100%;
+  color: var(--pv-text);
+}
+.drawer-foot {
+  flex-wrap: wrap;
+}
+.create-modal {
+  width: 640px;
+  max-width: calc(100vw - 32px);
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 16px;
+}
+.f-row {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+}
+.f-row.span2 {
+  grid-column: 1 / -1;
+}
+.f-row label {
+  color: var(--pv-text-2);
+}
+.f-row label i {
+  color: var(--pv-error);
+  font-style: normal;
+}
+.full {
+  width: 100%;
 }
 </style>

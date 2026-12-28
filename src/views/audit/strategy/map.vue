@@ -3,9 +3,24 @@
 // 以“战略目标（OBJ-2026-*）→ 关键风险（ERM 风险/偏好 ERM-APP-*）→ 审计项目（PRJ-2026-*）”
 // 三段链路呈现映射视图，支持主题/审计类型/状态/关键词筛选、链路卡片与映射明细表、详情抽屉。
 // 演示数据来自 demo/ext/fe-audit-101-114.ts，不接后端。
-import { computed, defineOptions, h, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NTag } from 'naive-ui';
+import { computed, defineOptions, h, nextTick, onMounted, reactive, ref } from 'vue';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import { toastError, toastOk } from '../feedback';
+import { C10TraceList, createPageTrail, exportTableCsv, fileStamp, requireFields } from '../demo/ext/depth-C10';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 import {
   AUDIT_TYPE_MAP,
@@ -17,6 +32,16 @@ import {
 } from '../demo/ext/fe-audit-101-114';
 
 defineOptions({ name: 'AuditStrategyMap' });
+
+const pageTrail = createPageTrail();
+
+/** 本地只读种子同步初始化，首帧后关闭加载态（无后端请求） */
+const loading = ref(true);
+onMounted(() => {
+  nextTick().then(() => {
+    loading.value = false;
+  });
+});
 
 const rows = ref<StrategyMapRow[]>(strategyMapRows.map(r => ({ ...r })));
 
@@ -109,6 +134,124 @@ function openDetail(r: StrategyMapRow): void {
   detail.show = true;
 }
 
+// ---------------- C10 深度补齐：映射链路维护（组件演示内存态，刷新复位；只读种子 ts 不修改） ----------------
+
+function c10Id(prefix: string): string {
+  return `${prefix}-c10-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e4).toString(36)}`;
+}
+
+type MapForm = Omit<StrategyMapRow, 'id'>;
+
+function emptyForm(): MapForm {
+  return {
+    objectiveCode: '',
+    objective: '',
+    theme: '',
+    target: '',
+    riskCode: '',
+    riskName: '',
+    riskLevel: '中',
+    appetiteCode: '',
+    projectCode: '',
+    projectName: '',
+    auditType: 'ECONOMIC',
+    auditStatus: 'PLANNED',
+    coverage: 0,
+    owner: '',
+    note: ''
+  };
+}
+
+const formModal = reactive({ show: false, saving: false, editingId: '', form: emptyForm() });
+
+function openCreate(): void {
+  formModal.editingId = '';
+  formModal.form = emptyForm();
+  formModal.show = true;
+}
+
+function openEdit(r: StrategyMapRow): void {
+  formModal.editingId = r.id;
+  const rest: Partial<StrategyMapRow> = { ...r };
+  delete rest.id;
+  formModal.form = rest as MapForm;
+  formModal.show = true;
+}
+
+function submitForm(): void {
+  const f = formModal.form;
+  const msg = requireFields([
+    { label: '战略目标编号', value: f.objectiveCode },
+    { label: '战略目标', value: f.objective },
+    { label: '关键风险', value: f.riskName },
+    { label: '审计项目名称', value: f.projectName },
+    { label: '审计项目编号', value: f.projectCode }
+  ]);
+  if (msg) {
+    toastError(msg);
+    return;
+  }
+  if (Number(f.coverage) < 0 || Number(f.coverage) > 100) {
+    toastError('审计覆盖率必须在 0-100 之间');
+    return;
+  }
+  if (formModal.editingId) {
+    const r = rows.value.find(x => x.id === formModal.editingId);
+    if (r) Object.assign(r, f, { coverage: Number(f.coverage) || 0 });
+    pageTrail.push('编辑战略映射', f.projectCode);
+    toastOk('映射链路已更新');
+  } else {
+    rows.value.unshift({ id: c10Id('map'), ...f, coverage: Number(f.coverage) || 0 });
+    pageTrail.push('新增战略映射', f.projectCode);
+    toastOk('映射链路已新增');
+  }
+  formModal.show = false;
+}
+
+function removeRow(r: StrategyMapRow): void {
+  const idx = rows.value.findIndex(x => x.id === r.id);
+  if (idx >= 0) rows.value.splice(idx, 1);
+  if (detail.row?.id === r.id) detail.show = false;
+  pageTrail.push('删除战略映射', r.projectCode);
+  toastOk(`映射 ${r.projectCode} 已删除`);
+}
+
+function changeStatus(r: StrategyMapRow, status: MapAuditStatus): void {
+  r.auditStatus = status;
+  if (status === 'ONGOING' && r.coverage === 0) r.coverage = 10;
+  pageTrail.push('映射项目状态流转', `${r.projectCode} → ${MAP_AUDIT_STATUS_MAP[status]}`);
+  toastOk(`项目 ${r.projectCode} 状态已更新为${MAP_AUDIT_STATUS_MAP[status]}`);
+}
+
+function exportCsv(): void {
+  if (!filtered.value.length) {
+    toastError('当前筛选结果为空，无可导出数据');
+    return;
+  }
+  exportTableCsv(
+    `战略风险审计联动地图-${fileStamp()}.csv`,
+    [
+      { title: '目标编号', key: 'objectiveCode' },
+      { title: '战略目标', key: 'objective' },
+      { title: '主题', key: 'theme' },
+      { title: '目标值', key: 'target' },
+      { title: '风险编号', key: 'riskCode' },
+      { title: '关键风险', key: 'riskName' },
+      { title: '风险等级', key: 'riskLevel' },
+      { title: '偏好', key: 'appetiteCode' },
+      { title: '项目编号', key: 'projectCode' },
+      { title: '审计项目', key: 'projectName' },
+      { title: '审计类型', render: (r: StrategyMapRow) => AUDIT_TYPE_MAP[r.auditType] },
+      { title: '项目状态', render: (r: StrategyMapRow) => MAP_AUDIT_STATUS_MAP[r.auditStatus] },
+      { title: '覆盖率(%)', key: 'coverage' },
+      { title: '责任人', key: 'owner' },
+      { title: '联动说明', key: 'note' }
+    ],
+    filtered.value
+  );
+  toastOk(`已按当前筛选导出 ${filtered.value.length} 条映射（CSV）`);
+}
+
 const columns = [
   {
     title: '战略目标',
@@ -180,10 +323,31 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 76,
+    width: 180,
     fixed: 'right' as const,
     render: (r: StrategyMapRow) =>
-      h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '链路')
+      h('div', { class: 'ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '链路'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑'),
+        r.auditStatus === 'PLANNED'
+          ? h(
+              NPopconfirm,
+              { onPositiveClick: () => changeStatus(r, 'ONGOING') },
+              {
+                trigger: () => h(NButton, { text: true, type: 'warning', size: 'tiny' }, () => '进场'),
+                default: () => '确认该审计项目进场并转为实施中？'
+              }
+            )
+          : null,
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeRow(r) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除映射 ${r.projectCode}？仅作用于演示内存态。`
+          }
+        )
+      ])
   }
 ];
 </script>
@@ -193,6 +357,7 @@ const columns = [
     title="战略联动地图"
     desc="FE-W35-01 战略—风险—审计项目联动映射：将集团战略目标拆解为关键风险与风险偏好，再映射到年度审计项目，支撑审计计划与战略执行同频共振"
   >
+    <PageAiAdvice page-key="strategy/map" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -229,94 +394,101 @@ const columns = [
         />
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
-      <NButton size="small" @click="reset">重置筛选</NButton>
+      <NButton size="small" @click="exportCsv">导出 CSV</NButton>
+      <NButton size="small" type="primary" @click="openCreate">新增映射</NButton>
     </template>
 
-    <div class="stats">
-      <div class="stat-card">
-        <span class="stat-num">{{ stats.objectives }}</span>
-        <span class="stat-label">承接战略目标（项）</span>
+    <NSpin :show="loading">
+      <div class="stats">
+        <div class="stat-card">
+          <span class="stat-num">{{ stats.objectives }}</span>
+          <span class="stat-label">承接战略目标（项）</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-num">{{ stats.risks }}</span>
+          <span class="stat-label">映射关键风险（项）</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-num">{{ stats.projects }}</span>
+          <span class="stat-label">联动审计项目（个）</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-num stat-warn">{{ stats.ongoing }}</span>
+          <span class="stat-label">审计实施中</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-num">{{ stats.planned }}</span>
+          <span class="stat-label">已立项未进场</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-num">{{ stats.avgCoverage }}%</span>
+          <span class="stat-label">在施项目平均覆盖率</span>
+        </div>
       </div>
-      <div class="stat-card">
-        <span class="stat-num">{{ stats.risks }}</span>
-        <span class="stat-label">映射关键风险（项）</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-num">{{ stats.projects }}</span>
-        <span class="stat-label">联动审计项目（个）</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-num stat-warn">{{ stats.ongoing }}</span>
-        <span class="stat-label">审计实施中</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-num">{{ stats.planned }}</span>
-        <span class="stat-label">已立项未进场</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-num">{{ stats.avgCoverage }}%</span>
-        <span class="stat-label">在施项目平均覆盖率</span>
-      </div>
-    </div>
 
-    <!-- 三段链路地图视图 -->
-    <div class="card map-card">
-      <div class="panel-head">
-        <span class="panel-title">战略 — 风险 — 审计项目 联动链路（{{ filtered.length }} 条映射）</span>
-        <span class="panel-extra"><span class="hint">点击任意链路卡片查看映射说明与审计覆盖情况</span></span>
-      </div>
-      <NEmpty v-if="!filtered.length" description="暂无符合条件的映射链路" size="small" />
-      <div v-else class="flow-list">
-        <button v-for="r in filtered" :key="r.id" type="button" class="flow-row" @click="openDetail(r)">
-          <div class="flow-cell flow-objective">
-            <div class="flow-tag">战略目标 · {{ r.objectiveCode }}</div>
-            <div class="flow-main">{{ r.objective }}</div>
-            <div class="flow-sub">{{ r.theme }} ｜ 目标值：{{ r.target }}</div>
-          </div>
-          <div class="flow-arrow" aria-hidden="true">→</div>
-          <div class="flow-cell flow-risk">
-            <div class="flow-tag">
-              关键风险 ·
-              <NTag size="tiny" :bordered="false" :type="riskTagType(r.riskLevel)">{{ r.riskLevel }}</NTag>
+      <!-- 三段链路地图视图 -->
+      <div class="card map-card">
+        <div class="panel-head">
+          <span class="panel-title">战略 — 风险 — 审计项目 联动链路（{{ filtered.length }} 条映射）</span>
+          <span class="panel-extra"><span class="hint">点击任意链路卡片查看映射说明与审计覆盖情况</span></span>
+        </div>
+        <NEmpty v-if="!filtered.length" description="暂无符合条件的映射链路，可新增战略—风险—项目映射" size="small">
+          <NButton size="small" type="primary" @click="openCreate">新增映射</NButton>
+        </NEmpty>
+        <div v-else class="flow-list">
+          <button v-for="r in filtered" :key="r.id" type="button" class="flow-row" @click="openDetail(r)">
+            <div class="flow-cell flow-objective">
+              <div class="flow-tag">战略目标 · {{ r.objectiveCode }}</div>
+              <div class="flow-main">{{ r.objective }}</div>
+              <div class="flow-sub">{{ r.theme }} ｜ 目标值：{{ r.target }}</div>
             </div>
-            <div class="flow-main">{{ r.riskName }}</div>
-            <div class="flow-sub">{{ r.riskCode }} ｜ 风险偏好 {{ r.appetiteCode }}</div>
-          </div>
-          <div class="flow-arrow" aria-hidden="true">→</div>
-          <div class="flow-cell flow-project">
-            <div class="flow-tag">审计项目 · {{ r.projectCode }} · {{ AUDIT_TYPE_MAP[r.auditType] }}</div>
-            <div class="flow-main">{{ r.projectName }}</div>
-            <div class="flow-sub">
-              <NTag size="tiny" :bordered="false" :type="statusTagType(r.auditStatus)">
-                {{ MAP_AUDIT_STATUS_MAP[r.auditStatus] }}
-              </NTag>
-              <span class="flow-cov">覆盖率 {{ r.coverage ? `${r.coverage}%` : '未启动' }}</span>
+            <div class="flow-arrow" aria-hidden="true">→</div>
+            <div class="flow-cell flow-risk">
+              <div class="flow-tag">
+                关键风险 ·
+                <NTag size="tiny" :bordered="false" :type="riskTagType(r.riskLevel)">{{ r.riskLevel }}</NTag>
+              </div>
+              <div class="flow-main">{{ r.riskName }}</div>
+              <div class="flow-sub">{{ r.riskCode }} ｜ 风险偏好 {{ r.appetiteCode }}</div>
             </div>
-          </div>
-        </button>
+            <div class="flow-arrow" aria-hidden="true">→</div>
+            <div class="flow-cell flow-project">
+              <div class="flow-tag">审计项目 · {{ r.projectCode }} · {{ AUDIT_TYPE_MAP[r.auditType] }}</div>
+              <div class="flow-main">{{ r.projectName }}</div>
+              <div class="flow-sub">
+                <NTag size="tiny" :bordered="false" :type="statusTagType(r.auditStatus)">
+                  {{ MAP_AUDIT_STATUS_MAP[r.auditStatus] }}
+                </NTag>
+                <span class="flow-cov">覆盖率 {{ r.coverage ? `${r.coverage}%` : '未启动' }}</span>
+              </div>
+            </div>
+          </button>
+        </div>
       </div>
-    </div>
 
-    <!-- 映射明细表 -->
-    <div class="card">
-      <div class="panel-head">
-        <span class="panel-title">映射明细台账</span>
+      <!-- 映射明细表 -->
+      <div class="card">
+        <div class="panel-head">
+          <span class="panel-title">映射明细台账</span>
+        </div>
+        <NDataTable
+          class="dt"
+          :columns="columns"
+          :data="filtered"
+          :bordered="false"
+          size="small"
+          :pagination="false"
+          :scroll-x="1480"
+          :row-key="(r: StrategyMapRow) => r.id"
+        >
+          <template #empty>
+            <NEmpty description="暂无映射明细，可新增" size="small">
+              <NButton size="small" type="primary" @click="openCreate">新增映射</NButton>
+            </NEmpty>
+          </template>
+        </NDataTable>
       </div>
-      <NDataTable
-        class="dt"
-        :columns="columns"
-        :data="filtered"
-        :bordered="false"
-        size="small"
-        :pagination="false"
-        :scroll-x="1480"
-        :row-key="(r: StrategyMapRow) => r.id"
-      >
-        <template #empty>
-          <NEmpty description="暂无映射明细" size="small" />
-        </template>
-      </NDataTable>
-    </div>
+    </NSpin>
 
     <NDrawer v-model:show="detail.show" :width="720" placement="right">
       <NDrawerContent v-if="detail.row" closable>
@@ -376,12 +548,170 @@ const columns = [
           <label>联动说明</label>
           <p>{{ detail.row.note }}</p>
         </div>
+        <div class="d-block">
+          <label>操作轨迹（演示内存态，刷新复位）</label>
+          <C10TraceList :items="pageTrail.items" />
+        </div>
+        <template #footer>
+          <div class="drawer-foot">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton size="small" type="primary" @click="openEdit(detail.row!)">编辑映射</NButton>
+            <NPopconfirm
+              v-if="detail.row.auditStatus === 'PLANNED'"
+              @positive-click="changeStatus(detail.row!, 'ONGOING')"
+            >
+              <template #trigger>
+                <NButton size="small" type="warning">进场实施</NButton>
+              </template>
+              确认该审计项目进场并转为实施中？
+            </NPopconfirm>
+            <NPopconfirm :positive-button-props="{ type: 'error' }" @positive-click="removeRow(detail.row!)">
+              <template #trigger>
+                <NButton size="small" type="error" ghost>删除映射</NButton>
+              </template>
+              确认删除该映射？仅作用于演示内存态。
+            </NPopconfirm>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
+
+    <NModal
+      v-model:show="formModal.show"
+      preset="card"
+      :title="formModal.editingId ? '编辑联动映射' : '新增战略—风险—项目映射'"
+      style="width: 720px"
+    >
+      <div class="form-grid">
+        <div class="f-row">
+          <label>
+            目标编号
+            <i>*</i>
+          </label>
+          <NInput v-model:value="formModal.form.objectiveCode" size="small" />
+        </div>
+        <div class="f-row">
+          <label>战略主题</label>
+          <NInput v-model:value="formModal.form.theme" size="small" />
+        </div>
+        <div class="f-row span2">
+          <label>
+            战略目标
+            <i>*</i>
+          </label>
+          <NInput v-model:value="formModal.form.objective" size="small" />
+        </div>
+        <div class="f-row span2">
+          <label>目标值</label>
+          <NInput v-model:value="formModal.form.target" size="small" />
+        </div>
+        <div class="f-row">
+          <label>风险编号</label>
+          <NInput v-model:value="formModal.form.riskCode" size="small" />
+        </div>
+        <div class="f-row">
+          <label>风险等级</label>
+          <NSelect
+            v-model:value="formModal.form.riskLevel"
+            size="small"
+            :options="['高', '中高', '中', '低'].map(v => ({ label: v, value: v }))"
+          />
+        </div>
+        <div class="f-row span2">
+          <label>
+            关键风险
+            <i>*</i>
+          </label>
+          <NInput v-model:value="formModal.form.riskName" size="small" />
+        </div>
+        <div class="f-row">
+          <label>风险偏好</label>
+          <NInput v-model:value="formModal.form.appetiteCode" size="small" />
+        </div>
+        <div class="f-row">
+          <label>责任人</label>
+          <NInput v-model:value="formModal.form.owner" size="small" />
+        </div>
+        <div class="f-row">
+          <label>
+            项目编号
+            <i>*</i>
+          </label>
+          <NInput v-model:value="formModal.form.projectCode" size="small" />
+        </div>
+        <div class="f-row">
+          <label>审计类型</label>
+          <NSelect v-model:value="formModal.form.auditType" size="small" :options="typeOptions" />
+        </div>
+        <div class="f-row span2">
+          <label>
+            审计项目
+            <i>*</i>
+          </label>
+          <NInput v-model:value="formModal.form.projectName" size="small" />
+        </div>
+        <div class="f-row">
+          <label>项目状态</label>
+          <NSelect v-model:value="formModal.form.auditStatus" size="small" :options="statusOptions" />
+        </div>
+        <div class="f-row">
+          <label>覆盖率(%)</label>
+          <NInput v-model:number="formModal.form.coverage" size="small" />
+        </div>
+        <div class="f-row span2">
+          <label>联动说明</label>
+          <NInput v-model:value="formModal.form.note" type="textarea" size="small" :rows="2" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="formModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" @click="submitForm">保存</NButton>
+        </div>
+      </template>
+    </NModal>
   </AuditPage>
 </template>
 
 <style scoped>
+.ops {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.drawer-foot {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.f-row {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+}
+.f-row.span2 {
+  grid-column: 1 / -1;
+}
+.f-row label {
+  color: var(--pv-text-2);
+}
+.f-row label i {
+  color: var(--pv-error);
+  font-style: normal;
+}
+.m-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
 .stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -524,14 +854,6 @@ const columns = [
   color: var(--pv-faint);
   font-size: 16px;
 }
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
-}
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
   font-size: 12px;
@@ -618,69 +940,160 @@ const columns = [
   border-radius: 3px;
   background: var(--pv-primary);
 }
+/*
+  20261227-chenweihua：战略图谱详情抽屉视觉优化——
+  头部信息卡、链路节点卡片（左侧主色竖条 + 悬浮描边）、分区内容卡与覆盖率进度条，层级更清晰。
+*/
 .d-head {
-  margin-bottom: 12px;
+  margin-bottom: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--pv-border-soft);
+  border-radius: 10px;
+  background:
+    radial-gradient(
+      circle 90px at calc(100% + 20px) 0,
+      color-mix(in srgb, var(--pv-primary) 10%, transparent) 99%,
+      transparent 100%
+    ),
+    var(--pv-fill);
 }
 .d-name {
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 600;
   color: var(--pv-text);
-  line-height: 1.5;
+  line-height: 1.45;
 }
 .d-meta {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 8px;
+  gap: 8px;
+  margin-top: 10px;
   font-size: 12px;
   color: var(--pv-muted);
+}
+.d-meta .mono {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--pv-fill);
+  color: var(--pv-text-2);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
 }
 .chain {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin: 16px 0;
+  margin: 0 0 16px;
 }
 .chain-item {
-  padding: 12px 16px;
+  position: relative;
+  padding: 12px 14px 12px 18px;
   border: 1px solid var(--pv-border-soft);
-  border-radius: var(--pv-radius-sm);
-  background: var(--pv-fill);
+  border-radius: 8px;
+  background: var(--pv-surface);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.chain-item::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--pv-primary);
+  opacity: 0.75;
+}
+.chain-item:hover {
+  border-color: color-mix(in srgb, var(--pv-primary) 45%, var(--pv-border-soft));
+  box-shadow: 0 4px 12px rgb(var(--base-text-color) / 0.06);
 }
 .chain-item label {
   display: block;
+  margin-bottom: 6px;
   font-size: 11px;
-  color: var(--pv-muted);
-  margin-bottom: 4px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--pv-primary);
 }
 .chain-item p {
   margin: 0 0 4px;
   font-size: 13px;
   font-weight: 600;
   color: var(--pv-text);
-  line-height: 1.55;
+  line-height: 1.6;
+}
+.chain-item .sub-text {
+  display: block;
+  font-size: 12px;
+  color: var(--pv-muted);
+  line-height: 1.6;
 }
 .chain-arrow {
-  text-align: center;
-  color: var(--pv-faint);
-  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  color: var(--pv-primary);
+  opacity: 0.55;
+  font-size: 13px;
   line-height: 1;
 }
 .d-block {
   margin-bottom: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--pv-border-soft);
+  border-radius: 8px;
+  background: var(--pv-surface);
   font-size: 12px;
 }
-.d-block label {
-  display: block;
+.d-block > label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   margin-bottom: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
   color: var(--pv-muted);
+}
+.d-block > label::before {
+  content: '';
+  flex: 0 0 auto;
+  width: 3px;
+  height: 11px;
+  border-radius: 2px;
+  background: var(--pv-primary);
+  opacity: 0.7;
 }
 .d-block p {
   margin: 0;
   color: var(--pv-text);
   line-height: 1.7;
   white-space: pre-wrap;
+}
+/* 抽屉内覆盖率进度条放大加粗，数值突出显示 */
+.d-block .score-cell {
+  gap: 10px;
+  min-width: 0;
+}
+.d-block .prog-lg {
+  min-width: 0;
+}
+.d-block .prog-track {
+  height: 8px;
+  border-radius: 4px;
+}
+.d-block .prog-bar {
+  border-radius: 4px;
+  transition: width 0.25s ease;
+}
+.d-block .score-num {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pv-text);
 }
 @media (max-width: 1280px) {
   .flow-row {

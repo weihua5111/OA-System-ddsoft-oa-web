@@ -10,17 +10,23 @@ import {
   NEmpty,
   NInput,
   NModal,
+  NPopconfirm,
   NSelect,
   NSpin,
   NTag
 } from 'naive-ui';
 import dayjs from 'dayjs';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { qmsReviewApi } from '../api/qms-review-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { exportRowsAuto } from '../demo/ext/depth-C11';
 import { POST_REVIEW_CONCLUSION_MAP, POST_REVIEW_CONCLUSION_OPTIONS } from '../demo/ext/qms-review';
 import type { PostReviewDimension, QmsPostReview } from '../demo/ext/qms-review';
+import GapAToolbar from '../components/gap/GapAToolbar.vue';
+import GapAFormModal from '../components/gap/GapAFormModal.vue';
+import { useGapAForm } from '../components/gap/gapA-kit';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 // 类型适配：NInput 的 value/type 声明未覆盖 number 场景（运行时原生透传）；
@@ -287,12 +293,138 @@ async function submitResult(): Promise<void> {
   }
 }
 
+const C11_TITLE_MAP = {
+  id: '编号',
+  code: '编号',
+  name: '名称',
+  title: '标题',
+  status: '状态',
+  keyword: '关键词',
+  createdAt: '创建时间',
+  updatedAt: '更新时间',
+  createTime: '创建时间',
+  ownerName: '负责人',
+  owner: '责任部门',
+  ownerDept: '归口部门',
+  desc: '说明',
+  description: '描述',
+  level: '等级',
+  type: '类型',
+  result: '结果',
+  action: '动作',
+  remark: '备注',
+  opinion: '意见',
+  conclusion: '结论',
+  score: '得分',
+  total: '综合得分',
+  year: '年度',
+  category: '分类',
+  dimension: '维度',
+  domainName: '所属领域',
+  method: '方法',
+  frequency: '频率',
+  dueDate: '截止日期',
+  finishedAt: '完成时间',
+  operator: '操作人',
+  reason: '原因',
+  measure: '整改措施',
+  deadline: '整改期限',
+  progress: '进度',
+  grade: '评级',
+  version: '版本',
+  publisher: '发布人',
+  publishedAt: '发布时间',
+  deptName: '部门',
+  projectName: '项目名称',
+  auditPeriod: '审计期间',
+  scope: '范围',
+  objective: '目标',
+  content: '内容',
+  detail: '详情',
+  sampleSize: '样本量',
+  findingCount: '发现数',
+  riskLevel: '风险等级',
+  closeOpinion: '闭环意见',
+  summary: '总结',
+  note: '备注说明',
+  value: '数值',
+  unit: '单位',
+  target: '目标值',
+  actual: '实际值',
+  trend: '趋势',
+  classify: '密级',
+  contacts: '联系方式',
+  amount: '金额'
+};
+
+async function c11ExportCsv(): Promise<void> {
+  try {
+    const data = await qmsReviewApi.postReview.list({ ...query, pageNum: 1, pageSize: 5000 });
+    const list = Array.isArray(data) ? data : data.rows || [];
+    exportRowsAuto({
+      fileBase: '项目后评审',
+      title: '项目后评审记录',
+      rows: list as Record<string, unknown>[],
+      titleMap: C11_TITLE_MAP
+    });
+    toastOk(`已导出 ${list.length} 条记录（CSV）`);
+  } catch (e) {
+    toastError(e, '导出失败');
+  }
+}
+
 onMounted(load);
+
+// 20261227 L2-A：后评审记录编辑/删除演示内存态收口（发起与结果提交流程不变）
+const postReviewStatusOptions = [
+  { label: '待评审', value: 'PENDING' },
+  { label: '已完成', value: 'DONE' }
+];
+const {
+  selectedId: gapASelectedId,
+  show: gapAShow,
+  model: gapAModel,
+  fields: gapAFields,
+  rowOptions: gapAOptions,
+  openEdit: openGapAEdit,
+  submit: submitGapA,
+  removeSelected: removeGapA
+} = useGapAForm<QmsPostReview>(rows, {
+  label: '项目后评审',
+  idPrefix: 'QMS-PR',
+  fields: [
+    { key: 'projectName', label: '项目名称', required: true, span: true },
+    { key: 'projectCode', label: '项目编号' },
+    { key: 'reviewer', label: '评审人' },
+    { key: 'closeDate', label: '结项日期', type: 'date' },
+    { key: 'conclusion', label: '评审结论', type: 'select', options: POST_REVIEW_CONCLUSION_OPTIONS },
+    { key: 'status', label: '状态', type: 'select', options: postReviewStatusOptions }
+  ],
+  optionLabel: row => `${row.projectCode} ${row.projectName}`,
+  toForm: row => ({
+    projectName: row.projectName,
+    projectCode: row.projectCode,
+    reviewer: row.reviewer,
+    closeDate: row.closeDate,
+    conclusion: row.conclusion,
+    status: row.status
+  }),
+  toPatch: values => ({
+    projectName: String(values.projectName ?? ''),
+    projectCode: String(values.projectCode ?? ''),
+    reviewer: String(values.reviewer ?? ''),
+    closeDate: String(values.closeDate ?? ''),
+    conclusion: (values.conclusion as QmsPostReview['conclusion']) || '',
+    status: values.status as QmsPostReview['status']
+  })
+});
 </script>
 
 <template>
   <AuditPage title="项目后评审" desc="对已结项目按规划立项、现场实施、成果交付、成果价值四个维度开展后评审与经验沉淀">
+    <PageAiAdvice page-key="quality/post-review" />
     <template #actions>
+      <NButton size="small" @click="c11ExportCsv">导出 CSV</NButton>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
         <NInput
@@ -507,10 +639,36 @@ onMounted(load);
       <template #footer>
         <div class="m-foot">
           <NButton size="small" @click="resultModal.show = false">取消</NButton>
-          <NButton size="small" type="primary" @click="submitResult">提交结果</NButton>
+          <NPopconfirm @positive-click="submitResult">
+            <template #trigger>
+              <NButton size="small" type="primary">提交结果</NButton>
+            </template>
+            确认提交本次后评审结果？提交后评审结论将归档并进入经验沉淀库。
+          </NPopconfirm>
         </div>
       </template>
     </NModal>
+
+    <!-- 20261227 L2-A：后评审记录编辑/删除（演示内存态，刷新复位） -->
+    <GapAToolbar
+      v-model:selected-id="gapASelectedId"
+      label="项目后评审"
+      :options="gapAOptions"
+      :show-create="false"
+      edit-text="编辑评审记录"
+      delete-text="删除评审记录"
+      confirm-text="确认删除选中的项目后评审记录？删除后仅在当前页面内存移除，刷新页面后复位，不影响既有演示数据。"
+      @edit="openGapAEdit"
+      @delete="removeGapA"
+    />
+    <GapAFormModal
+      v-model:show="gapAShow"
+      title="编辑项目后评审"
+      :fields="gapAFields"
+      :model="gapAModel"
+      submit-text="保存修改"
+      @submit="submitGapA"
+    />
   </AuditPage>
 </template>
 
@@ -529,14 +687,6 @@ onMounted(load);
 }
 .filter-select {
   width: 130px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

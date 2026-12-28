@@ -12,7 +12,7 @@
 import { flushPromises } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { mountRsv, ok, resetRouter, routeState } from './reservation-harness';
+import { mountRsv, ok, resetRouter, routeState, routerPush } from './reservation-harness';
 
 vi.mock('naive-ui', async () => (await import('./reservation-harness')).naiveStubs);
 vi.mock('@/service/api/reservation', async () => (await import('./reservation-harness')).autoSpyReservationApi());
@@ -178,28 +178,43 @@ describe('order-detail 视图', () => {
     expect(w3.findComponent({ name: 'QrDisplay' }).exists()).toBe(false);
   });
 
-  it('有支付流水才渲染流水表，行内渲染方向/金额/时间兜底', async () => {
+  it('侧栏支付信息渲染流水：金额/方向/渠道/状态/时间兜底', async () => {
     await prime(detailFixture(), [
-      { id: 'p1', direction: 'pay', payChannel: 'wechat', amount: 30, paidTime: '2026-10-19 12:00' },
+      {
+        id: 'p1',
+        direction: 'pay',
+        payChannel: 'wechat',
+        amount: 30,
+        status: 'success',
+        tradeNo: 'WX20261019001',
+        paidTime: '2026-10-19 12:00'
+      },
       { id: 'p2', direction: 'refund', payChannel: '', amount: null, createTime: '2026-10-19 13:00' }
     ]);
     const wrapper = await mountView();
 
-    const table = wrapper.findComponent({ name: 'NDataTable' });
-    expect(table.exists()).toBe(true);
-    expect((table.props('data') as unknown[]).length).toBe(2);
+    const items = wrapper.findAll('.rsv-od__pay-item');
+    expect(items).toHaveLength(2);
+    expect(items[0].text()).toContain('¥30.00');
+    expect(items[0].text()).toContain('收款');
+    expect(items[0].text()).toContain('微信支付');
+    expect(items[0].text()).toContain('支付成功');
+    expect(items[0].text()).toContain('2026-10-19 12:00');
+    expect(items[0].text()).toContain('流水号 WX20261019001');
 
-    const cols = table.props('columns') as Array<{ key: string; render?: (r: unknown) => string }>;
-    const render = (key: string, row: unknown) => cols.find(c => c.key === key)!.render!(row);
-    expect(render('direction', { direction: 'refund' })).toBe('退费');
-    expect(render('amount', { amount: null })).toBe('¥0.00');
-    expect(render('paidTime', { createTime: 'x' })).toBe('x');
+    // 金额/渠道/状态/时间全部走兜底，不渲染 undefined
+    expect(items[1].text()).toContain('¥0.00');
+    expect(items[1].text()).toContain('退费');
+    expect(items[1].text()).toContain('线下收款');
+    expect(items[1].text()).toContain('--');
+    expect(items[1].text()).toContain('2026-10-19 13:00');
   });
 
-  it('没有流水就不渲染流水表', async () => {
+  it('没有流水时侧栏展示空文案，不渲染流水条目', async () => {
     await prime();
     const wrapper = await mountView();
-    expect(wrapper.findComponent({ name: 'NDataTable' }).exists()).toBe(false);
+    expect(wrapper.findAll('.rsv-od__pay-item')).toHaveLength(0);
+    expect(wrapper.text()).toContain('暂无支付流水');
   });
 
   it('动作栏按后端返回的 actions 渲染，primary 决定按钮样式', async () => {
@@ -579,5 +594,165 @@ describe('order-detail 视图 · 边界与失败兜底', () => {
     expect(wrapper.find('.rsv-od').exists()).toBe(true);
     // 面板已开但 loading 已复位，用户能关掉它重试
     expect(wrapper.findAllComponents({ name: 'NModal' })[1].props('show')).toBe(true);
+  });
+});
+
+describe('order-detail 视图 · 新版横幅/侧栏/加载态', () => {
+  it('顶部状态横幅展示优先级与下一步提示，状态色按状态分组', async () => {
+    await prime(detailFixture({ prio: 'urgent', status: 'submitted' }));
+    const wrapper = await mountView();
+
+    const banner = wrapper.find('.rsv-od__banner');
+    expect(banner.exists()).toBe(true);
+    expect(banner.classes('tone-warning')).toBe(true);
+    expect(banner.text()).toContain('优先级 · 紧急');
+    expect(banner.text()).toContain('等待受理，请留意受理结果通知');
+
+    await prime(detailFixture({ prio: 'low', status: 'completed' }));
+    const w2 = await mountView();
+    expect(w2.find('.rsv-od__banner').classes('tone-success')).toBe(true);
+    expect(w2.find('.rsv-od__banner').text()).toContain('优先级 · 低');
+
+    await prime(detailFixture({ status: 'cancelled' }));
+    const w3 = await mountView();
+    expect(w3.find('.rsv-od__banner').classes('tone-danger')).toBe(true);
+    // 缺失 prio 回落 normal
+    expect(w3.find('.rsv-od__banner').text()).toContain('优先级 · 普通');
+  });
+
+  it('横幅「返回我的预约」跳回我的预约列表', async () => {
+    await prime();
+    const wrapper = await mountView();
+    await wrapper.find('.rsv-od__link').trigger('click');
+    expect(routerPush).toHaveBeenCalledWith('/reservation/my');
+  });
+
+  it('服务表单快照与申请表单快照分别只读渲染，履约信息与基础信息展示兜底', async () => {
+    await prime(
+      detailFixture({
+        applyFormSnapshot: { rules: [{ field: 'phone' }], values: { phone: '138' } },
+        serviceFormSnapshot: { rules: [{ field: 'summary' }], values: { summary: '已处理' } },
+        fulfill: { actualStartAt: '2026-10-20T09:00:00', actualEndAt: '2026-10-20T10:30:00', remark: '更换滤芯' },
+        applicantName: '张三',
+        deptName: '研发部',
+        providerUserName: '李师傅',
+        createTime: '2026-10-19 09:00:00',
+        cancelReason: '临时改期'
+      })
+    );
+    const wrapper = await mountView();
+
+    const forms = wrapper.findAllComponents({ name: 'DynamicForm' });
+    expect(forms).toHaveLength(2);
+    expect(forms.map(f => f.props('formId'))).toEqual(['rsv-snap-o-1', 'rsv-svc-o-1']);
+    expect(forms.every(f => f.props('readOnly') === true)).toBe(true);
+    expect(wrapper.text()).toContain('履约信息');
+    expect(wrapper.text()).toContain('更换滤芯');
+    expect(wrapper.text()).toContain('2026-10-20T09:00');
+    expect(wrapper.text()).toContain('2026-10-20T10:30');
+    expect(wrapper.text()).toContain('基础信息');
+    expect(wrapper.text()).toContain('张三');
+    expect(wrapper.text()).toContain('研发部');
+    expect(wrapper.text()).toContain('李师傅');
+    expect(wrapper.text()).toContain('临时改期');
+  });
+
+  it('履约信息字段缺失时回落占位符', async () => {
+    await prime(detailFixture({ fulfill: {} }));
+    const wrapper = await mountView();
+    expect(wrapper.text()).toContain('履约信息');
+    expect(wrapper.text()).toContain('--');
+  });
+
+  it('凭证卡附带类型/码模式/有效期信息，凭证类型未知值回落原值', async () => {
+    await prime(
+      detailFixture({
+        credential: {
+          credentialType: 'visitor_pass',
+          qrMode: 'dynamic',
+          status: 'valid',
+          validFrom: '2026-10-20 09:00:00',
+          validTo: '2026-10-20 18:00:00'
+        }
+      })
+    );
+    const wrapper = await mountView();
+
+    expect(wrapper.find('.rsv-od__cred').text()).toContain('访客通行证');
+    expect(wrapper.find('.rsv-od__cred').text()).toContain('动态二维码');
+    expect(wrapper.find('.rsv-od__cred').text()).toContain('2026-10-20 09:00 ~ 2026-10-20 18:00');
+    // 凭证状态在卡片头部的 chip 上
+    expect(wrapper.text()).toContain('valid');
+
+    await prime(detailFixture({ credential: { credentialType: 'custom_kind', qrMode: 'static_inline' } }));
+    const w2 = await mountView();
+    expect(w2.find('.rsv-od__cred').text()).toContain('custom_kind');
+    expect(w2.find('.rsv-od__cred').text()).toContain('静态票码');
+  });
+
+  it('详情请求未返回时展示加载骨架', async () => {
+    const a = await api();
+    let release: (v: unknown) => void = () => {};
+    a.fetchOrderDetail.mockImplementation(
+      () =>
+        new Promise(r => {
+          release = r;
+        })
+    );
+    a.fetchOrderPayList.mockResolvedValue(ok([]) as never);
+
+    const mod = await import('@/views/_business/reservation/order-detail/index.vue');
+    const wrapper = mountRsv(mod.default);
+    await flushPromises();
+    expect(wrapper.find('.rsv-od__sk').exists()).toBe(true);
+    expect(wrapper.text()).not.toContain('订单不存在');
+
+    release(ok(detailFixture()));
+    await flushPromises();
+    expect(wrapper.find('.rsv-od').exists()).toBe(true);
+  });
+
+  it('加载失败展示失败空态与重试按钮，重试成功后渲染详情', async () => {
+    const a = await prime();
+    a.fetchOrderDetail.mockRejectedValueOnce(new Error('500'));
+
+    const wrapper = await mountView();
+    expect(errSpy).toHaveBeenCalledWith('[order-detail] load failed:', expect.any(Error));
+    expect(wrapper.find('.rsv-empty').text()).toContain('订单不存在或加载失败');
+    expect(wrapper.find('.rsv-empty').text()).toContain('网络异常');
+
+    a.fetchOrderDetail.mockResolvedValue(ok(detailFixture()) as never);
+    await wrapper.find('.rsv-empty .n-button').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('.rsv-od').exists()).toBe(true);
+  });
+
+  it('detail 为 null 时不展示网络错误文案，改为订单不存在提示', async () => {
+    await prime(null);
+    const wrapper = await mountView();
+    expect(wrapper.text()).toContain('订单不存在或加载失败');
+    expect(wrapper.text()).not.toContain('网络异常');
+  });
+
+  it('无 orderId 且加载失败时给出「前往我的预约」引导', async () => {
+    const a = await prime();
+    a.fetchOrderDetail.mockRejectedValueOnce(new Error('missing id'));
+    routeState.query = {};
+
+    const wrapper = await mountView();
+    expect(wrapper.text()).toContain('请选择要查看的订单');
+    const btn = wrapper.findAllComponents({ name: 'NButton' }).find(b => b.text() === '前往我的预约')!;
+    await btn.trigger('click');
+    expect(routerPush).toHaveBeenCalledWith('/reservation/my');
+  });
+
+  it('从我的预约带 action=pay 进入时自动展开收款弹层', async () => {
+    await prime();
+    routeState.query = { id: 'o-1', action: 'pay' };
+
+    const wrapper = await mountView();
+    const modal = wrapper.findAllComponents({ name: 'NModal' })[3];
+    expect(modal.props('show')).toBe(true);
+    expect(modal.props('title')).toBe('确认收款');
   });
 });

@@ -2,13 +2,29 @@
 // 20261225-chenweihua：FE-W08-03 我的工时填报。
 // 周视图切换（上一周 / 下一周）；按项目 / 任务填报每日工时；批量填充；本周合计与提交；提交记录按周 / 状态筛选。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NEmpty, NInput, NInputNumber, NPopconfirm, NSelect, NSpin, NSwitch, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NEmpty,
+  NInput,
+  NInputNumber,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NSwitch,
+  NTag
+} from 'naive-ui';
 import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
+import AiAdvice from '../components/AiAdvice.vue';
 import { resTimesheetApi } from '../api/res-timesheet-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { c04Advice, downloadCsv } from '../demo/ext/depth-C04';
 import type { TimesheetProject, TimesheetRecord, WeekEntry } from '../demo/ext/res-timesheet';
+import GapAToolbar from '../components/gap/GapAToolbar.vue';
+import GapAFormModal from '../components/gap/GapAFormModal.vue';
+import { useGapAForm } from '../components/gap/gapA-kit';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditTimesheetMy' });
@@ -103,6 +119,19 @@ async function shiftWeek(delta: number): Promise<void> {
   }
 }
 
+function exportWeekCsv(): void {
+  if (!entries.value.length) {
+    toastError('本周暂无工时条目可导出');
+    return;
+  }
+  downloadCsv(
+    `我的工时_${weekLabel.value.replace(/[~\s]/g, '')}.csv`,
+    ['项目', '任务', ...dayLabels, '周合计'],
+    entries.value.map(e => [e.projectName, e.task, ...e.hours.map(dh => Number(dh) || 0), entryTotal(e)])
+  );
+  toastOk(`已导出本周 ${entries.value.length} 条工时（CSV）`);
+}
+
 function searchRecords(): void {
   query.pageNum = 1;
   resTimesheetApi
@@ -150,10 +179,7 @@ async function changeHour(entry: WeekEntry, dayIdx: number, val: number | null):
 async function changeTask(entry: WeekEntry, task: string): Promise<void> {
   entry.task = task;
   try {
-    await resTimesheetApi.upsertEntry(
-      { projectId: entry.projectId, task, hours: entry.hours },
-      weekOffset.value
-    );
+    await resTimesheetApi.upsertEntry({ projectId: entry.projectId, task, hours: entry.hours }, weekOffset.value);
   } catch (e) {
     toastError(e);
   }
@@ -219,8 +245,9 @@ const entryColumns = [
     title: '项目 / 任务',
     key: 'project',
     width: 220,
+    // 20261228-chenweihua：项目名与任务输入同一行显示，不换行，压缩表格行高
     render: (e: WeekEntry) =>
-      h('div', [
+      h('div', { class: 'proj-task' }, [
         h('div', { class: 'staff-name' }, e.projectName),
         h(NInput, {
           value: e.task,
@@ -244,11 +271,18 @@ const entryColumns = [
         min: 0,
         max: 12,
         step: 0.5,
+        // 20261228-chenweihua：去掉右侧加减两个按钮，避免 78px 日工时列被按钮挤占
+        showButton: false,
         style: 'width: 100%',
         'onUpdate:value': (v: number | null) => changeHour(e, i, v)
       })
   })),
-  { title: '合计', key: 'total', width: 90, render: (e: WeekEntry) => h('span', { class: 'row-total' }, entryTotal(e)) },
+  {
+    title: '合计',
+    key: 'total',
+    width: 90,
+    render: (e: WeekEntry) => h('span', { class: 'row-total' }, entryTotal(e))
+  },
   {
     title: '操作',
     key: 'ops',
@@ -274,8 +308,18 @@ const recordColumns = [
     render: (r: TimesheetRecord) =>
       h('div', [h('div', { class: 'staff-name' }, r.projectName), h('div', { class: 'sub-text' }, r.task)])
   },
-  { title: '周次', key: 'weekLabel', width: 120, render: (r: TimesheetRecord) => h('span', { class: 'sub-text' }, r.weekLabel) },
-  { title: '合计工时', key: 'totalHours', width: 90, render: (r: TimesheetRecord) => h('span', { class: 'row-total' }, `${r.totalHours} h`) },
+  {
+    title: '周次',
+    key: 'weekLabel',
+    width: 120,
+    render: (r: TimesheetRecord) => h('span', { class: 'sub-text' }, r.weekLabel)
+  },
+  {
+    title: '合计工时',
+    key: 'totalHours',
+    width: 90,
+    render: (r: TimesheetRecord) => h('span', { class: 'row-total' }, `${r.totalHours} h`)
+  },
   {
     title: '状态',
     key: 'status',
@@ -283,12 +327,45 @@ const recordColumns = [
     render: (r: TimesheetRecord) =>
       h(NTag, { size: 'small', bordered: false, type: statusOf(r.status).type }, () => statusOf(r.status).label)
   },
-  { title: '提交时间', key: 'appliedAt', width: 160, render: (r: TimesheetRecord) => h('span', { class: 'sub-text' }, r.appliedAt) }
+  {
+    title: '提交时间',
+    key: 'appliedAt',
+    width: 160,
+    render: (r: TimesheetRecord) => h('span', { class: 'sub-text' }, r.appliedAt)
+  }
 ];
+// 20261227 L2-A：当前周工时任务内容编辑弹窗（演示内存态；表格内联录入与提交/移除流程保持不变，刷新复位）
+const {
+  selectedId: gapASelectedId,
+  show: gapAShow,
+  model: gapAModel,
+  fields: gapAFields,
+  rowOptions: gapAOptions,
+  openEdit: openGapAEdit,
+  submit: submitGapA
+} = useGapAForm<WeekEntry>(entries, {
+  label: '周工时填报行',
+  idPrefix: 'TS-ENTRY',
+  idKey: 'projectId',
+  fields: [
+    {
+      key: 'task',
+      label: '任务内容',
+      required: true,
+      span: true,
+      type: 'textarea',
+      placeholder: '请输入本周该项目的任务内容'
+    }
+  ],
+  optionLabel: row => `${row.projectName} · ${row.task}`,
+  toForm: row => ({ task: row.task }),
+  toPatch: values => ({ task: String(values.task ?? '') })
+});
 </script>
 
 <template>
   <AuditPage title="我的工时填报" desc="按周填报各审计项目工时，单日不超过 12 小时，周合计不超过 60 小时">
+    <AiAdvice :advice="c04Advice('timesheet/my')" page-key="timesheet/my" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -320,6 +397,7 @@ const recordColumns = [
         />
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" :disabled="!entries.length" @click="exportWeekCsv">导出本周 CSV</NButton>
       <NPopconfirm
         :disabled="weekTotal <= 0"
         positive-text="确认提交"
@@ -327,15 +405,16 @@ const recordColumns = [
         @positive-click="submitWeek"
       >
         <template #trigger>
-          <NButton size="small" type="primary" :disabled="weekTotal <= 0">
-            提交本周工时（{{ weekTotal }} 小时）
-          </NButton>
+          <NButton size="small" type="primary" :disabled="weekTotal <= 0">提交本周工时（{{ weekTotal }} 小时）</NButton>
         </template>
         确认提交 {{ weekLabel }} 的工时（合计 {{ weekTotal }} 小时）？提交后进入审批，审批前可由审批人退回。
       </NPopconfirm>
     </template>
 
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
+    <div v-if="err" class="err">
+      <span>加载失败：{{ err }}</span>
+      <NButton size="tiny" @click="load">重试</NButton>
+    </div>
 
     <PanelCard :title="`本周填报 · ${weekLabel}`">
       <template #default>
@@ -352,6 +431,17 @@ const recordColumns = [
             <NSwitch v-model:value="includeWeekend" size="small" />
             <NButton size="small" @click="fillAll">批量填充</NButton>
           </div>
+          <!-- 20261228-chenweihua：添加项目与周切换/批量填充合并到同一行工具栏 -->
+          <div class="add-row">
+            <NSelect
+              v-model:value="addProjectId"
+              class="add-select"
+              size="small"
+              placeholder="选择要填报的审计项目"
+              :options="projects.map(p => ({ label: `${p.code} ${p.name}`, value: p.id }))"
+            />
+            <NButton size="small" type="primary" @click="addEntry">添加项目</NButton>
+          </div>
         </div>
 
         <NSpin :show="loading">
@@ -366,19 +456,9 @@ const recordColumns = [
               :row-key="(e: WeekEntry) => e.projectId"
             >
               <template #empty>
-                <NEmpty description="本周尚无填报项目，请在下方选择项目添加" size="small" />
+                <NEmpty description="本周尚无填报项目，请选择项目添加" size="small" />
               </template>
             </NDataTable>
-          </div>
-          <div class="add-row">
-            <NSelect
-              v-model:value="addProjectId"
-              size="small"
-              placeholder="选择要填报的审计项目"
-              :options="projects.map(p => ({ label: `${p.code} ${p.name}`, value: p.id }))"
-              style="width: 320px"
-            />
-            <NButton size="small" type="primary" @click="addEntry">添加项目</NButton>
           </div>
         </NSpin>
       </template>
@@ -410,49 +490,66 @@ const recordColumns = [
         </div>
       </template>
     </PanelCard>
+    <!-- 20261227 L2-A：工时行编辑（演示内存态，刷新复位；内联工时录入与提交确认保持原逻辑） -->
+    <GapAToolbar
+      v-model:selected-id="gapASelectedId"
+      label="周工时填报行"
+      :options="gapAOptions"
+      :show-create="false"
+      :show-delete="false"
+      edit-text="编辑任务内容"
+      @edit="openGapAEdit"
+    />
+    <GapAFormModal
+      v-model:show="gapAShow"
+      title="编辑周工时任务内容"
+      :fields="gapAFields"
+      :model="gapAModel"
+      submit-text="保存修改"
+      @submit="submitGapA"
+    />
   </AuditPage>
 </template>
 
 <style scoped>
 .week-bar {
   display: flex;
-  flex-wrap: wrap;
+  /* 20261228-chenweihua：工具栏强制单行显示，不换行（超宽时横向滚动） */
+  flex-wrap: nowrap;
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
   margin-bottom: 12px;
+  overflow-x: auto;
+  white-space: nowrap;
 }
 .week-nav {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
 }
 .week-label {
   font-size: 13px;
   font-weight: 600;
   color: var(--pv-text);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .fill-bar {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   gap: 8px;
+  white-space: nowrap;
 }
 .fill-label {
   font-size: 12px;
   color: var(--pv-muted);
+  white-space: nowrap;
 }
 .table-wrap {
   overflow-x: auto;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -463,13 +560,29 @@ const recordColumns = [
 .dt :deep(.n-data-table-tr:last-child .n-data-table-td) {
   border-bottom: 0;
 }
+.dt :deep(.proj-task) {
+  /* 20261228-chenweihua：项目名与任务输入同一行且不换行 */
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.dt :deep(.proj-task .staff-name) {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .dt :deep(.staff-name) {
   font-size: 12px;
   color: var(--pv-text);
   font-weight: 600;
 }
 .dt :deep(.task-input) {
-  margin-top: 4px;
+  flex: 1 1 0;
+  min-width: 0;
 }
 .dt :deep(.row-total) {
   font-variant-numeric: tabular-nums;
@@ -478,10 +591,16 @@ const recordColumns = [
   white-space: nowrap;
 }
 .add-row {
+  flex: 1 1 240px;
+  min-width: 200px;
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-top: 12px;
+  gap: 8px;
+  margin-top: 0;
+}
+.add-row :deep(.add-select) {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 .filters {
   display: flex;
@@ -513,6 +632,10 @@ const recordColumns = [
   margin-right: auto;
 }
 .err {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   padding: 12px 16px;
   border: 1px solid var(--pv-error);
   border-radius: var(--pv-radius);

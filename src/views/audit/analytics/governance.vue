@@ -15,14 +15,22 @@ import {
   NTabs,
   NTag
 } from 'naive-ui';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import GapBCrudHost from '../components/gap/gapB-CrudHost.vue';
+import { type GapBField } from '../components/gap/gapB-kit';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { analyticsCoreApi } from '../api/analytics-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { c08FilterDeleted, useC08Delete } from '../demo/ext/depth-C08';
 import type { CleanRule, DataStandard, MasterAlign, QualityReport } from '../demo/ext/analytics-core';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditAnalyticsGovernance' });
+
+// B 批：数据标准 / 清洗规则内存态编辑宿主（列 render 先于下方逻辑定义，ref 提前声明）
+const gapBStdHost = ref<InstanceType<typeof GapBCrudHost> | null>(null);
+const gapBCleanHost = ref<InstanceType<typeof GapBCrudHost> | null>(null);
 
 const loading = ref(false);
 const err = ref('');
@@ -72,9 +80,9 @@ async function load(): Promise<void> {
       analyticsCoreApi.governance.masterAlign(),
       analyticsCoreApi.governance.qualityReport()
     ]);
-    standards.value = stdPage.rows;
+    standards.value = c08FilterDeleted('analytics.standard', stdPage.rows || []);
     stdTotal.value = stdPage.total;
-    cleanRules.value = cleanPage.rows;
+    cleanRules.value = c08FilterDeleted('analytics.cleanRule', cleanPage.rows || []);
     cleanTotal.value = cleanPage.total;
     aligns.value = alignList;
     report.value = rep;
@@ -86,6 +94,13 @@ async function load(): Promise<void> {
 }
 
 onMounted(load);
+
+const { removingId: stdRemovingId, removeOne: removeStandard } = useC08Delete('analytics.standard', load, {
+  entityLabel: '数据标准'
+});
+const { removingId: cleanRemovingId, removeOne: removeCleanRule } = useC08Delete('analytics.cleanRule', load, {
+  entityLabel: '清洗规则'
+});
 
 function searchStd(): void {
   stdQuery.pageNum = 1;
@@ -238,6 +253,33 @@ const stdColumns = [
       h(NTag, { size: 'small', bordered: false, type: r.status === 'ACTIVE' ? 'success' : 'default' }, () =>
         r.status === 'ACTIVE' ? '生效' : '草稿'
       )
+  },
+  {
+    title: '操作',
+    key: 'ops',
+    width: 132,
+    fixed: 'right' as const,
+    render: (r: DataStandard) =>
+      h('div', { class: 'ops' }, [
+        h(
+          NButton,
+          { text: true, type: 'primary', size: 'tiny', onClick: () => gapBStdHost.value?.openEdit(r) },
+          () => '编辑'
+        ),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeStandard(r.id, r.field) },
+          {
+            trigger: () =>
+              h(
+                NButton,
+                { text: true, type: 'error', size: 'tiny', loading: stdRemovingId.value === r.id },
+                () => '删除'
+              ),
+            default: () => `确认删除数据标准「${r.field}」？演示内存态，刷新复位。`
+          }
+        )
+      ])
   }
 ];
 
@@ -268,21 +310,42 @@ const cleanColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 110,
+    width: 222,
+    fixed: 'right' as const,
     render: (r: CleanRule) =>
-      h(
-        NPopconfirm,
-        { onPositiveClick: () => executeClean(r), positiveText: '确认执行', negativeText: '取消' },
-        {
-          trigger: () =>
-            h(
-              NButton,
-              { text: true, type: 'info', size: 'tiny', loading: executingId.value === r.id },
-              () => '执行清洗'
-            ),
-          default: () => `确认立即执行清洗规则「${r.description.slice(0, 24)}…」？将扫描数据并更新命中率。`
-        }
-      )
+      h('div', { class: 'ops' }, [
+        h(
+          NButton,
+          { text: true, type: 'primary', size: 'tiny', onClick: () => gapBCleanHost.value?.openEdit(r) },
+          () => '编辑'
+        ),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => executeClean(r), positiveText: '确认执行', negativeText: '取消' },
+          {
+            trigger: () =>
+              h(
+                NButton,
+                { text: true, type: 'info', size: 'tiny', loading: executingId.value === r.id },
+                () => '执行清洗'
+              ),
+            default: () => `确认立即执行清洗规则「${r.description.slice(0, 24)}…」？将扫描数据并更新命中率。`
+          }
+        ),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeCleanRule(r.id, r.description) },
+          {
+            trigger: () =>
+              h(
+                NButton,
+                { text: true, type: 'error', size: 'tiny', loading: cleanRemovingId.value === r.id },
+                () => '删除'
+              ),
+            default: () => '确认删除该清洗规则？演示内存态，刷新复位。'
+          }
+        )
+      ])
   }
 ];
 
@@ -313,10 +376,45 @@ const issueColumns = [
       h(NTag, { size: 'small', bordered: false, type: issueSeverityType[r.severity] }, () => r.severity)
   }
 ];
+
+// B 批：内存态编辑字段（仅更新当前页行对象，刷新复位；删除沿用既有二次确认）
+const gapBStdFields: GapBField[] = [
+  { key: 'code', label: '标准编号', required: true },
+  { key: 'field', label: '字段名', required: true },
+  { key: 'dataType', label: '数据类型' },
+  { key: 'dept', label: '责任部门' },
+  {
+    key: 'status',
+    label: '状态',
+    type: 'select',
+    options: [
+      { label: '生效', value: 'ACTIVE' },
+      { label: '草稿', value: 'DRAFT' }
+    ]
+  },
+  { key: 'caliber', label: '口径说明', type: 'textarea', span: 2 }
+];
+
+const gapBCleanFields: GapBField[] = [
+  { key: 'code', label: '规则编号', required: true },
+  { key: 'hitRate', label: '命中率(%)', type: 'number', min: 0, max: 100 },
+  { key: 'description', label: '规则描述', type: 'textarea', span: 2, required: true },
+  { key: 'hitAction', label: '命中处理', type: 'textarea', span: 2 },
+  {
+    key: 'status',
+    label: '状态',
+    type: 'select',
+    options: [
+      { label: '启用', value: 'ACTIVE' },
+      { label: '停用', value: 'DISABLED' }
+    ]
+  }
+];
 </script>
 
 <template>
   <AuditPage title="数据治理与标准" desc="统一字段口径与数据标准，配置清洗规则，对齐主数据并跟踪数据质量评分">
+    <PageAiAdvice page-key="analytics/governance" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar v-if="activeTab === 'standard'">
@@ -369,7 +467,9 @@ const issueColumns = [
             :row-key="(r: DataStandard) => r.id"
           >
             <template #empty>
-              <NEmpty description="暂无数据标准" size="small" />
+              <NEmpty description="暂无数据标准，可新增字段标准" size="small">
+                <NButton size="small" type="primary" @click="openStdCreate">新增标准</NButton>
+              </NEmpty>
             </template>
           </NDataTable>
           <div class="pager">
@@ -400,7 +500,9 @@ const issueColumns = [
             :row-key="(r: CleanRule) => r.id"
           >
             <template #empty>
-              <NEmpty description="暂无清洗规则" size="small" />
+              <NEmpty description="暂无清洗规则，可新增清洗策略" size="small">
+                <NButton size="small" type="primary" @click="openCleanCreate">新增规则</NButton>
+              </NEmpty>
             </template>
           </NDataTable>
           <div class="pager">
@@ -532,6 +634,26 @@ const issueColumns = [
         </template>
       </NDrawerContent>
     </NDrawer>
+
+    <!-- B 批：编辑数据标准 / 清洗规则（内存态） -->
+    <GapBCrudHost
+      ref="gapBStdHost"
+      v-model:rows="standards"
+      :fields="gapBStdFields"
+      id-prefix="STD"
+      title="数据标准"
+      create-title="新增数据标准（演示）"
+      edit-title="编辑数据标准（演示）"
+    />
+    <GapBCrudHost
+      ref="gapBCleanHost"
+      v-model:rows="cleanRules"
+      :fields="gapBCleanFields"
+      id-prefix="CLN"
+      title="清洗规则"
+      create-title="新增清洗规则（演示）"
+      edit-title="编辑清洗规则（演示）"
+    />
   </AuditPage>
 </template>
 
@@ -561,14 +683,6 @@ const issueColumns = [
 }
 .f-keyword {
   width: 230px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

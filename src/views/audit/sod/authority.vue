@@ -18,6 +18,8 @@ import {
 } from 'naive-ui';
 import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import '../demo/ext/depth-advice-C03';
 import { processSodApi } from '../api/process-sod-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type {
@@ -404,6 +406,7 @@ const itemColumns = [
 
 <template>
   <AuditPage title="授权矩阵" desc="事项 × 金额区间 × 组织层级 × 审批岗位 × 会签 × 审批时限；按版本维护分级授权规则">
+    <PageAiAdvice page-key="sod/authority" />
     <template #actions>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" :disabled="!currentId" @click="exportCurrentItems">导出当前矩阵（CSV）</NButton>
@@ -687,14 +690,6 @@ const itemColumns = [
   font-size: 11px;
   font-weight: 600;
   color: var(--pv-text);
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

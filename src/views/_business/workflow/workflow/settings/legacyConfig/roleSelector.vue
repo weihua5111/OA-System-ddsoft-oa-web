@@ -75,9 +75,10 @@ const columns = computed<DataTableColumns<RoleItem>>(() => {
   }
   cols.push({
     title: '序号',
-    type: 'index',
+    key: 'index',
     width: 60,
-    align: 'center'
+    align: 'center',
+    render: (_row, index) => index + 1
   });
   cols.push({
     title: '角色名称',

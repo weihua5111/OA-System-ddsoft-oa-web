@@ -14,10 +14,12 @@ import {
   NSpin,
   NTag
 } from 'naive-ui';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { analyticsCoreApi } from '../api/analytics-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { type C08Trace, c08AppendTrace, c08FilterDeleted, c08MarkDeleted, c08Traces } from '../demo/ext/depth-C08';
 import {
   CONNECT_MODE_MAP,
   CONNECT_MODE_OPTIONS,
@@ -30,6 +32,10 @@ import type { AuditSource, SourceStatus, SourceType } from '../demo/ext/analytic
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditAnalyticsSource' });
+
+const STORE = 'analytics.source';
+const removingId = ref('');
+const detailTraces = ref<C08Trace[]>([]);
 
 const loading = ref(false);
 const err = ref('');
@@ -90,7 +96,7 @@ async function load(): Promise<void> {
       }),
       analyticsCoreApi.source.page({ pageNum: 1, pageSize: 500 })
     ]);
-    rows.value = page.rows;
+    rows.value = c08FilterDeleted(STORE, page.rows || []);
     total.value = page.total;
     statsRows.value = allPage.rows;
     globalTotal.value = allPage.total;
@@ -243,12 +249,30 @@ async function toggle(item: AuditSource): Promise<void> {
 
 const detail = reactive({ show: false, item: null as AuditSource | null });
 
+function refreshDetailTraces(): void {
+  detailTraces.value = detail.item ? c08Traces(STORE, detail.item.id) : [];
+}
+
 async function openDetail(item: AuditSource): Promise<void> {
   try {
     detail.item = await analyticsCoreApi.source.detail(item.id);
     detail.show = true;
+    refreshDetailTraces();
   } catch (e) {
     toastError(e);
+  }
+}
+
+async function removeOne(item: AuditSource): Promise<void> {
+  removingId.value = item.id;
+  try {
+    c08MarkDeleted(STORE, item.id);
+    c08AppendTrace(STORE, item.id, { action: '删除数据源', note: item.name });
+    toastOk(`数据源「${item.name}」已删除（演示内存态，刷新复位）`);
+    if (detail.item?.id === item.id) detail.show = false;
+    await load();
+  } finally {
+    removingId.value = '';
   }
 }
 
@@ -287,11 +311,21 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 230,
+    width: 278,
+    fixed: 'right' as const,
     render: (r: AuditSource) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeOne(r) },
+          {
+            trigger: () =>
+              h(NButton, { text: true, type: 'error', size: 'tiny', loading: removingId.value === r.id }, () => '删除'),
+            default: () => `确认删除数据源「${r.name}」？删除为前端演示内存态，刷新页面后复位。`
+          }
+        ),
         h(
           NButton,
           {
@@ -331,6 +365,7 @@ const columns = [
     title="数据源登记"
     desc="接入财务、ERP、合同、采购、HR、资金、影像与外部数据源，统一管理连接方式、责任部门与同步状态"
   >
+    <PageAiAdvice page-key="analytics/source" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -404,7 +439,9 @@ const columns = [
           :row-key="(r: AuditSource) => r.id"
         >
           <template #empty>
-            <NEmpty description="暂无符合条件的数据源" size="small" />
+            <NEmpty description="暂无符合条件的数据源，可新增登记" size="small">
+              <NButton size="small" type="primary" @click="openCreate">新增数据源</NButton>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -521,6 +558,28 @@ const columns = [
           <label>备注</label>
           <p>{{ detail.item.remark || '-' }}</p>
         </div>
+        <div class="d-block">
+          <label>操作留痕（演示内存态）</label>
+          <div v-for="(t, i) in detailTraces" :key="i" class="trace-row">
+            <span class="trace-time">{{ t.at }}</span>
+            <NTag size="tiny" :bordered="false" type="success">{{ t.action }}</NTag>
+            <span class="trace-by">{{ t.operator }}</span>
+            <span v-if="t.note" class="trace-note">{{ t.note }}</span>
+          </div>
+          <NEmpty v-if="!detailTraces.length" description="本次会话暂无写操作留痕" size="small" />
+        </div>
+        <template #footer>
+          <div class="m-foot drawer-foot">
+            <NButton size="small" type="primary" ghost @click="openEdit(detail.item)">编辑</NButton>
+            <NPopconfirm @positive-click="removeOne(detail.item)">
+              <template #trigger>
+                <NButton size="small" type="error" ghost :loading="removingId === detail.item.id">删除</NButton>
+              </template>
+              确认删除该数据源？
+            </NPopconfirm>
+            <NButton size="small" type="primary" @click="detail.show = false">关闭</NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
   </AuditPage>
@@ -577,14 +636,6 @@ const columns = [
   border-radius: var(--pv-radius);
   color: var(--pv-error);
   font-size: 12px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

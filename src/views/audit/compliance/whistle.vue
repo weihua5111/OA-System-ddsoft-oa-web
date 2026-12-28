@@ -2,12 +2,38 @@
 // 20261225-chenweihua：FE-W16-04 举报（吹哨）管理（渠道、对象、事项分类、保密等级、核查状态；敏感字段脱敏）。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import '../demo/ext/depth-advice-C02';
 import PanelCard from '../components/PanelCard.vue';
 import { complianceOpsApi } from '../api/compliance-ops-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { Whistle, WhistleChannel, WhistleQuery, WhistleSecrecy, WhistleStatus } from '../demo/ext/compliance-ops';
+import {
+  DepthEditModal,
+  type DepthField,
+  TraceDrawer,
+  addTrace,
+  complianceOpsState,
+  genId,
+  nowText,
+  traceKey,
+  useC02Depth
+} from '../demo/ext/depth-C02';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'ComplianceWhistle' });
@@ -148,6 +174,7 @@ async function submitAccept(): Promise<void> {
   acceptModal.saving = true;
   try {
     await complianceOpsApi.whistle.accept(acceptModal.currentId, acceptModal.dept);
+    addTrace(traceKey('compliance-whistle', acceptModal.currentId), '受理举报', `承办部门：${acceptModal.dept}`);
     toastOk('举报已受理');
     acceptModal.show = false;
     await Promise.all([load(), loadStats()]);
@@ -173,6 +200,7 @@ async function submitReject(): Promise<void> {
   rejectModal.saving = true;
   try {
     await complianceOpsApi.whistle.reject(rejectModal.currentId, rejectModal.note);
+    addTrace(traceKey('compliance-whistle', rejectModal.currentId), '不予受理', rejectModal.note);
     toastOk('已标记不予受理');
     rejectModal.show = false;
     await Promise.all([load(), loadStats()]);
@@ -198,6 +226,11 @@ async function submitTransfer(): Promise<void> {
   transferModal.saving = true;
   try {
     const caseCode = await complianceOpsApi.whistle.transfer(transferModal.currentId, transferModal.summary);
+    addTrace(
+      traceKey('compliance-whistle', transferModal.currentId),
+      '转立案',
+      `生成案件 ${caseCode}；${transferModal.summary}`
+    );
     toastOk(`已转立案：${caseCode}`);
     transferModal.show = false;
     await Promise.all([load(), loadStats()]);
@@ -217,6 +250,105 @@ function secrecyType(secrecy: WhistleSecrecy): 'error' | 'warning' | 'default' {
   if (secrecy === 'SECRET') return 'error';
   if (secrecy === 'CONFIDENTIAL') return 'warning';
   return 'default';
+}
+
+// ---------------- C02 深度：新增/编辑/删除/导出/轨迹 ----------------
+
+const EXPORT_COLUMNS = [
+  { title: '编号', key: 'code' },
+  { title: '举报对象', key: 'targetObject' },
+  { title: '事项分类', key: 'category' },
+  { title: '渠道', format: (r: Whistle) => CHANNEL_MAP[r.channel] },
+  { title: '举报人', key: 'reporter' },
+  { title: '受理日期', key: 'acceptDate' },
+  { title: '保密等级', format: (r: Whistle) => SECRECY_MAP[r.secrecy] },
+  { title: '核查状态', format: (r: Whistle) => STATUS_MAP[r.status].label },
+  { title: '承办部门', key: 'dept' },
+  { title: '举报事项', key: 'matter' }
+];
+
+async function reloadAll(): Promise<void> {
+  await Promise.all([load(), loadStats()]);
+}
+
+const {
+  traceShow,
+  traceRows,
+  openTraces,
+  remove: removeWhistle,
+  exportCsvAll,
+  exportWordAll,
+  modalShow,
+  editing,
+  openCreate,
+  openEdit
+} = useC02Depth<Whistle>({
+  entity: 'compliance-whistle',
+  label: '举报线索',
+  stateList: complianceOpsState.whistles,
+  baseName: '举报吹哨台账',
+  wordTitle: '举报（吹哨）管理台账',
+  columns: EXPORT_COLUMNS,
+  fetchAll: () =>
+    complianceOpsApi.whistle.page({
+      channel: query.channel,
+      status: query.status,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
+    }),
+  reload: reloadAll
+});
+
+const formFields: DepthField[] = [
+  { key: 'targetObject', label: '举报对象', required: true },
+  { key: 'reporter', label: '举报人(可匿名)' },
+  { key: 'category', label: '事项分类', required: true, placeholder: '如：采购违规 / 财务造假' },
+  { key: 'channel', label: '举报渠道', type: 'select', required: true, options: CHANNEL_OPTIONS },
+  {
+    key: 'secrecy',
+    label: '保密等级',
+    type: 'select',
+    options: (Object.keys(SECRECY_MAP) as WhistleSecrecy[]).map(v => ({ label: SECRECY_MAP[v], value: v }))
+  },
+  { key: 'dept', label: '承办部门/联络人' },
+  { key: 'matter', label: '举报事项', type: 'textarea', required: true, full: true }
+];
+
+function saveWhistle(form: Record<string, unknown>): void {
+  const isEdit = Boolean(editing.value);
+  const old = editing.value;
+  if (isEdit && old) {
+    old.targetObject = String(form.targetObject || old.targetObject);
+    old.reporter = String(form.reporter || '匿名');
+    old.category = String(form.category || '');
+    old.channel = (form.channel as WhistleChannel) || old.channel;
+    old.secrecy = (form.secrecy as WhistleSecrecy) || old.secrecy;
+    old.dept = String(form.dept || '');
+    old.matter = String(form.matter || '');
+    addTrace(traceKey('compliance-whistle', old.id), '编辑举报信息', `更新对「${old.targetObject}」的举报线索`);
+    toastOk('举报信息已更新（演示内存态）');
+  } else {
+    const row: Whistle = {
+      id: genId('WH'),
+      code: genId('WH'),
+      channel: (form.channel as WhistleChannel) || 'ONLINE',
+      targetObject: String(form.targetObject || ''),
+      category: String(form.category || ''),
+      acceptDate: nowText().slice(0, 10),
+      secrecy: (form.secrecy as WhistleSecrecy) || 'CONFIDENTIAL',
+      status: 'PENDING',
+      dept: String(form.dept || ''),
+      reporter: String(form.reporter || '匿名'),
+      matter: String(form.matter || ''),
+      linkedCaseCode: null
+    };
+    complianceOpsState.whistles.unshift(row);
+    addTrace(traceKey('compliance-whistle', row.id), '登记举报线索', `${row.code} 来源${CHANNEL_MAP[row.channel]}`);
+    toastOk('举报线索已登记（演示内存态）');
+  }
+  modalShow.value = false;
+  reloadAll();
 }
 
 const columns = [
@@ -256,10 +388,13 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 210,
+    width: 340,
+    fixed: 'right' as const,
     render: (r: Whistle) => {
       const ops = [
-        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情')
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openTraces(r.id) }, () => '轨迹')
       ];
       if (r.status === 'PENDING') {
         ops.push(
@@ -272,6 +407,16 @@ const columns = [
           h(NButton, { text: true, type: 'warning', size: 'tiny', onClick: () => openTransfer(r) }, () => '转案')
         );
       }
+      ops.push(
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeWhistle(r.id, r.code) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除举报线索「${r.code}」？仅影响演示内存数据。`
+          }
+        )
+      );
       return h('div', { class: 'ops' }, ops);
     }
   }
@@ -283,6 +428,7 @@ const columns = [
     title="举报（吹哨）管理"
     desc="内外部举报线索受理、保密核查与转案跟踪；举报人信息按匿名 / 代号脱敏展示，仅授权角色可见明细"
   >
+    <PageAiAdvice page-key="compliance/whistle" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -316,7 +462,11 @@ const columns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportCsvAll">导出 CSV</NButton>
+      <NButton size="small" @click="exportWordAll">导出 Word</NButton>
+      <NButton size="small" type="primary" @click="openCreate">登记举报</NButton>
     </template>
+
 
     <div class="stats">
       <div class="stat-card">
@@ -350,7 +500,11 @@ const columns = [
           :row-key="(r: Whistle) => r.id"
         >
           <template #empty>
-            <NEmpty description="暂无举报线索" size="small" />
+            <NEmpty description="暂无举报线索，可登记内外部举报并跟踪核查" size="small">
+              <template #extra>
+                <NButton size="small" type="primary" @click="openCreate">登记举报</NButton>
+              </template>
+            </NEmpty>
           </template>
         </NDataTable>
 
@@ -486,12 +640,59 @@ const columns = [
             <NButton v-else text type="primary" size="tiny" @click="goCase">查看案件台账</NButton>
           </div>
         </div>
+
+        <div class="d-actions">
+          <NButton v-if="detail.item.status === 'PENDING'" size="small" type="primary" @click="openAccept(detail.item)">
+            受理
+          </NButton>
+          <NButton v-if="detail.item.status === 'PENDING'" size="small" type="error" @click="openReject(detail.item)">
+            不予受理
+          </NButton>
+          <NButton
+            v-if="detail.item.status !== 'FILED' && detail.item.status !== 'REJECTED'"
+            size="small"
+            type="warning"
+            @click="openTransfer(detail.item)"
+          >
+            转立案
+          </NButton>
+          <NButton size="small" @click="openEdit(detail.item)">编辑</NButton>
+          <NButton size="small" @click="openTraces(detail.item.id)">操作轨迹</NButton>
+          <NPopconfirm
+            @positive-click="
+              removeWhistle(detail.item.id, detail.item.code);
+              detail.show = false;
+            "
+          >
+            <template #trigger>
+              <NButton size="small" type="error">删除线索</NButton>
+            </template>
+            确认删除该举报线索？仅影响演示内存数据。
+          </NPopconfirm>
+        </div>
       </NDrawerContent>
     </NDrawer>
+
+    <DepthEditModal
+      v-model:show="modalShow"
+      :title="editing ? '编辑举报信息' : '登记举报线索'"
+      :fields="formFields"
+      :row="editing"
+      @save="saveWhistle"
+    />
+    <TraceDrawer v-model:show="traceShow" :traces="traceRows" title="举报线索操作轨迹" />
   </AuditPage>
 </template>
 
 <style scoped>
+.d-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--pv-border-soft);
+}
 .err {
   padding: 12px 16px;
   border: 1px solid var(--pv-error);
@@ -530,14 +731,6 @@ const columns = [
   align-items: center;
   gap: 12px;
   margin-bottom: 12px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

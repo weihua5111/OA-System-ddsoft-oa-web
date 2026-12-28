@@ -4,12 +4,33 @@
 // 纯 CSS 缺口热力小矩阵；生成补充计划操作；详情抽屉关联问题互链。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import { assuranceCoreApi } from '../api/assurance-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import type { GapItem, GapLevel, GapStatus } from '../demo/ext/assurance-core';
+import type { GapCmd, GapItem, GapLevel, GapStatus } from '../demo/ext/assurance-core';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
+import {
+  createTraceMap,
+  exportTableCsv,
+  fileStamp,
+  nowText,
+  requireFields,
+  useBatchSelection
+} from '../demo/ext/depth-C10';
 
 defineOptions({ name: 'AuditAssuranceGap' });
 
@@ -95,25 +116,183 @@ function heatCount(domain: string, level: GapLevel): number {
   return allRows.value.filter(g => g.domain === domain && g.riskLevel === level).length;
 }
 
+const trace = createTraceMap();
+const detail = reactive({ show: false, item: null as GapItem | null });
+
 async function planGap(g: GapItem): Promise<void> {
   try {
     await assuranceCoreApi.gap.plan(g.id);
+    trace.push(g.id, '生成补充计划', { note: '缺口状态更新为已纳入计划' });
     toastOk('已生成补充计划，缺口状态更新为已纳入计划');
+    await load();
+    syncDetail(g.id);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function closeGap(g: GapItem): Promise<void> {
+  try {
+    await assuranceCoreApi.gap.close(g.id);
+    trace.push(g.id, '缺口补全关闭');
+    toastOk('缺口已标记补全关闭');
+    await load();
+    syncDetail(g.id);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function removeGap(g: GapItem): Promise<void> {
+  try {
+    await assuranceCoreApi.gap.remove(g.id);
+    toastOk(`缺口 ${g.code} 已删除`);
+    if (detail.item?.id === g.id) detail.show = false;
     await load();
   } catch (e) {
     toastError(e);
   }
 }
 
+const { checkedRowKeys, batchDeleting, checkedCount, onCheckedChange, batchRemove } = useBatchSelection<GapItem>();
+
+async function batchRemoveGaps(): Promise<void> {
+  const { success, failed } = await batchRemove(allRows.value, g => assuranceCoreApi.gap.remove(g.id));
+  await load();
+  if (failed) toastError(`批量删除完成：成功 ${success} 条，失败 ${failed} 条`);
+  else if (success) toastOk(`已批量删除 ${success} 条缺口`);
+}
+
+function syncDetail(id: string): void {
+  if (detail.item?.id === id) {
+    detail.item = allRows.value.find(g => g.id === id) || null;
+  }
+}
+
+// ---------------- 新增 / 编辑 / 导出 ----------------
+
+const modal = reactive({
+  show: false,
+  saving: false,
+  editingId: '',
+  form: {
+    domain: '',
+    existingCoverage: '',
+    gapDesc: '',
+    riskLevel: 'MEDIUM' as GapLevel,
+    suggestDept: '',
+    owner: '',
+    source: '保证地图评估',
+    relatedIssue: ''
+  }
+});
+
+function openCreate(): void {
+  modal.editingId = '';
+  modal.form = {
+    domain: '',
+    existingCoverage: '',
+    gapDesc: '',
+    riskLevel: 'MEDIUM',
+    suggestDept: '',
+    owner: '',
+    source: '保证地图评估',
+    relatedIssue: ''
+  };
+  modal.show = true;
+}
+
+function openEdit(g: GapItem): void {
+  if (g.status === 'CLOSED') {
+    toastError('已补全缺口为只读台账，不可编辑');
+    return;
+  }
+  modal.editingId = g.id;
+  modal.form = {
+    domain: g.domain,
+    existingCoverage: g.existingCoverage,
+    gapDesc: g.gapDesc,
+    riskLevel: g.riskLevel,
+    suggestDept: g.suggestDept,
+    owner: g.owner,
+    source: g.source,
+    relatedIssue: g.relatedIssue === '—' ? '' : g.relatedIssue
+  };
+  modal.show = true;
+}
+
+async function submitModal(): Promise<void> {
+  const errMsg = requireFields([
+    { label: '风险领域', value: modal.form.domain },
+    { label: '缺口描述', value: modal.form.gapDesc }
+  ]);
+  if (errMsg) {
+    toastError(errMsg);
+    return;
+  }
+  modal.saving = true;
+  try {
+    const cmd: GapCmd = { ...modal.form, relatedIssue: modal.form.relatedIssue || '—' };
+    if (modal.editingId) {
+      await assuranceCoreApi.gap.update(modal.editingId, cmd);
+      trace.push(modal.editingId, '编辑缺口');
+      toastOk('缺口已更新');
+    } else {
+      const id = await assuranceCoreApi.gap.create(cmd);
+      trace.ensure(id, [
+        { at: nowText(), operator: modal.form.owner || '审计部', action: '缺口登记', note: cmd.domain }
+      ]);
+      toastOk('缺口已登记');
+    }
+    modal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    modal.saving = false;
+  }
+}
+
+function exportCsv(): void {
+  if (!allRows.value.length) {
+    toastError('当前筛选结果为空，无可导出数据');
+    return;
+  }
+  exportTableCsv(
+    `保证缺口分析-${fileStamp()}.csv`,
+    [
+      { title: '编号', key: 'code' },
+      { title: '风险领域', key: 'domain' },
+      { title: '现有覆盖', key: 'existingCoverage' },
+      { title: '缺口描述', key: 'gapDesc' },
+      { title: '风险等级', render: (r: GapItem) => LEVEL_MAP[r.riskLevel] },
+      { title: '建议责任部门', key: 'suggestDept' },
+      { title: '责任人', key: 'owner' },
+      { title: '状态', render: (r: GapItem) => STATUS_MAP[r.status] },
+      { title: '来源', key: 'source' },
+      { title: '关联问题', key: 'relatedIssue' },
+      { title: '更新时间', key: 'updatedAt' }
+    ],
+    allRows.value
+  );
+  toastOk(`已按当前筛选导出 ${allRows.value.length} 条缺口（CSV）`);
+}
+
 // ---------------- 详情 ----------------
 
 const router = useRouter();
-const detail = reactive({ show: false, item: null as GapItem | null });
 
 function openDetail(g: GapItem): void {
   detail.item = g;
   detail.show = true;
+  if (!trace.map[g.id]) {
+    trace.ensure(g.id, [
+      { at: g.updatedAt || '', operator: g.owner || '经办人', action: '缺口台账初始化', note: STATUS_MAP[g.status] }
+    ]);
+  }
 }
+
+const detailTraces = computed(() => (detail.item ? trace.map[detail.item.id] || [] : []));
 
 function goIssue(code: string): void {
   if (code && code !== '—') router.push(`/audit/issue/detail/${code}`);
@@ -122,6 +301,7 @@ function goIssue(code: string): void {
 // ---------------- 表格列 ----------------
 
 const gapColumns = [
+  { type: 'selection' as const, width: 42 },
   { title: '编号', key: 'code', width: 110, render: (r: GapItem) => h('span', { class: 'mono' }, r.code) },
   {
     title: '风险领域与缺口描述',
@@ -151,17 +331,40 @@ const gapColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 150,
+    width: 270,
     render: (r: GapItem) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
+        r.status !== 'CLOSED'
+          ? h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑')
+          : null,
         r.status === 'OPEN'
           ? h(
               NPopconfirm,
               { onPositiveClick: () => planGap(r) },
               {
-                trigger: () => h(NButton, { text: true, type: 'success', size: 'tiny' }, () => '生成补充计划'),
+                trigger: () => h(NButton, { text: true, type: 'success', size: 'tiny' }, () => '纳入计划'),
                 default: () => '确认基于该缺口生成审计补充计划？生成后缺口状态更新为「已纳入计划」。'
+              }
+            )
+          : null,
+        r.status === 'PLANNED'
+          ? h(
+              NPopconfirm,
+              { onPositiveClick: () => closeGap(r) },
+              {
+                trigger: () => h(NButton, { text: true, type: 'success', size: 'tiny' }, () => '补全关闭'),
+                default: () => '确认该缺口已通过补充监督程序补全并关闭？关闭后转为只读台账。'
+              }
+            )
+          : null,
+        r.status !== 'CLOSED'
+          ? h(
+              NPopconfirm,
+              { onPositiveClick: () => removeGap(r) },
+              {
+                trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+                default: () => `确认删除缺口 ${r.code}？仅作用于演示内存态。`
               }
             )
           : null
@@ -201,6 +404,7 @@ const heatColumns = [
 
 <template>
   <AuditPage title="保证缺口分析" desc="三道防线监督覆盖缺口：风险等级、现有覆盖与建议责任部门，缺口纳入后续补充计划">
+    <PageAiAdvice page-key="assurance/gap" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -243,6 +447,16 @@ const heatColumns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportCsv">导出 CSV</NButton>
+      <NPopconfirm @positive-click="batchRemoveGaps">
+        <template #trigger>
+          <NButton size="small" type="error" ghost :disabled="!checkedCount" :loading="batchDeleting">
+            批量删除{{ checkedCount ? `（${checkedCount}）` : '' }}
+          </NButton>
+        </template>
+        确认删除选中的 {{ checkedCount }} 条缺口记录？此操作仅作用于演示内存态。
+      </NPopconfirm>
+      <NButton size="small" type="primary" @click="openCreate">新增缺口</NButton>
     </template>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
@@ -274,9 +488,13 @@ const heatColumns = [
           size="small"
           :pagination="false"
           :row-key="r => r.id"
+          :checked-row-keys="checkedRowKeys"
+          @update:checked-row-keys="onCheckedChange"
         >
           <template #empty>
-            <NEmpty description="暂无保证缺口" size="small" />
+            <NEmpty description="暂无保证缺口，可登记覆盖缺口并纳入补充计划" size="small">
+              <NButton size="small" type="primary" @click="openCreate">新增缺口</NButton>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -331,8 +549,118 @@ const heatColumns = [
           </button>
           <NEmpty v-else description="暂无关联问题" size="small" />
         </div>
+        <div class="d-block">
+          <label>维护轨迹</label>
+          <ul class="trace-list">
+            <li v-for="(t, i) in detailTraces" :key="i">
+              <div class="trace-head">
+                <span class="trace-action">{{ t.action }}</span>
+                <span class="trace-at">{{ t.at }}</span>
+              </div>
+              <div class="trace-meta">
+                {{ t.operator }}
+                <template v-if="t.note">· {{ t.note }}</template>
+              </div>
+            </li>
+            <li v-if="!detailTraces.length" class="trace-empty">暂无维护记录</li>
+          </ul>
+        </div>
+
+        <template #footer>
+          <div class="drawer-foot">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton v-if="detail.item.status !== 'CLOSED'" size="small" type="primary" @click="openEdit(detail.item!)">
+              编辑
+            </NButton>
+            <NPopconfirm v-if="detail.item.status === 'OPEN'" @positive-click="planGap(detail.item!)">
+              <template #trigger>
+                <NButton size="small" type="success">纳入补充计划</NButton>
+              </template>
+              确认生成补充计划？
+            </NPopconfirm>
+            <NPopconfirm v-if="detail.item.status === 'PLANNED'" @positive-click="closeGap(detail.item!)">
+              <template #trigger>
+                <NButton size="small" type="success">补全关闭</NButton>
+              </template>
+              确认缺口已补全并关闭？
+            </NPopconfirm>
+            <NPopconfirm
+              v-if="detail.item.status !== 'CLOSED'"
+              :positive-button-props="{ type: 'error' }"
+              @positive-click="removeGap(detail.item!)"
+            >
+              <template #trigger>
+                <NButton size="small" type="error" ghost>删除</NButton>
+              </template>
+              确认删除该缺口？仅作用于演示内存态。
+            </NPopconfirm>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
+
+    <NModal
+      v-model:show="modal.show"
+      preset="card"
+      :title="modal.editingId ? '编辑保证缺口' : '新增保证缺口'"
+      style="width: 640px"
+    >
+      <div class="form-grid">
+        <div class="f-row">
+          <label>
+            风险领域
+            <i>*</i>
+          </label>
+          <NInput v-model:value="modal.form.domain" size="small" maxlength="40" placeholder="如：境外投资" />
+        </div>
+        <div class="f-row">
+          <label>风险等级</label>
+          <NSelect
+            v-model:value="modal.form.riskLevel"
+            size="small"
+            :options="LEVELS.map(l => ({ label: LEVEL_MAP[l], value: l }))"
+          />
+        </div>
+        <div class="f-row span2">
+          <label>现有覆盖</label>
+          <NInput
+            v-model:value="modal.form.existingCoverage"
+            size="small"
+            maxlength="120"
+            placeholder="如：年度财务审计覆盖，未覆盖境外子公司"
+          />
+        </div>
+        <div class="f-row span2">
+          <label>
+            缺口描述
+            <i>*</i>
+          </label>
+          <NInput v-model:value="modal.form.gapDesc" type="textarea" size="small" :rows="3" maxlength="300" />
+        </div>
+        <div class="f-row">
+          <label>建议部门</label>
+          <NInput v-model:value="modal.form.suggestDept" size="small" maxlength="40" />
+        </div>
+        <div class="f-row">
+          <label>责任人</label>
+          <NInput v-model:value="modal.form.owner" size="small" maxlength="30" />
+        </div>
+        <div class="f-row">
+          <label>来源</label>
+          <NInput v-model:value="modal.form.source" size="small" maxlength="40" />
+        </div>
+        <div class="f-row">
+          <label>关联问题编号</label>
+          <NInput v-model:value="modal.form.relatedIssue" size="small" maxlength="40" placeholder="无则留空" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="modal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="modal.saving" @click="submitModal">保存</NButton>
+        </div>
+      </template>
+    </NModal>
   </AuditPage>
 </template>
 
@@ -355,14 +683,6 @@ const heatColumns = [
   font-weight: 600;
   color: var(--pv-text);
   margin-bottom: 12px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -531,5 +851,80 @@ const heatColumns = [
   color: var(--pv-text);
   line-height: 1.55;
   white-space: pre-wrap;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.f-row {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+}
+.f-row.span2 {
+  grid-column: 1 / -1;
+}
+.f-row label {
+  color: var(--pv-text-2);
+}
+.f-row label i {
+  color: var(--pv-error);
+  font-style: normal;
+}
+.m-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.drawer-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.trace-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.trace-list li {
+  padding: 8px 10px;
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius-sm);
+  background: var(--pv-fill);
+}
+.trace-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+.trace-action {
+  color: var(--pv-text);
+  font-weight: 600;
+}
+.trace-at {
+  color: var(--pv-muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.trace-meta {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--pv-muted);
+  line-height: 1.5;
+}
+.trace-empty {
+  color: var(--pv-muted);
+  font-size: 12px;
+  text-align: center;
+  padding: 12px 0;
 }
 </style>

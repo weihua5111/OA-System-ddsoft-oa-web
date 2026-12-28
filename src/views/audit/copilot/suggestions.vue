@@ -16,6 +16,7 @@ import {
   NSpin,
   NTag
 } from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import GlobalApprovalPanel from '../components/copilot/GlobalApprovalPanel.vue';
@@ -23,9 +24,12 @@ import { copilotApi } from '../api/copilot-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { AiSuggestion, SuggestionScene, SuggestionStatus } from '../demo/ext/copilot-ext';
 import PageAiAdvice from '../components/PageAiAdvice.vue';
+import { DepthFormDrawer, DepthTrailTimeline, downloadCsv, useDepthTrail } from '../demo/ext/depth-C09';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditCopilotSuggestions' });
+
+const trail = useDepthTrail();
 
 const loading = ref(false);
 const err = ref('');
@@ -135,7 +139,9 @@ async function openDetail(row: AiSuggestion): Promise<void> {
 async function adopt(row: AiSuggestion): Promise<void> {
   try {
     await copilotApi.suggestion.adopt(row.id);
+    trail.log(row.id, '采纳建议', `采纳编号 ${row.code} 的 AI 建议（演示内存态，刷新复位）`);
     toastOk('已采纳该建议');
+    if (detail.item?.id === row.id) detail.show = false;
     await load();
   } catch (e) {
     toastError(e);
@@ -171,8 +177,14 @@ async function submitModify(): Promise<void> {
       modifiedContent: modifyModal.content.trim(),
       modifiedNote: modifyModal.note.trim()
     });
+    trail.log(
+      modifyModal.item.id,
+      '修改采纳',
+      `修改后内容：${modifyModal.content.trim().slice(0, 80)}${modifyModal.note.trim() ? `；说明：${modifyModal.note.trim()}` : ''}`
+    );
     toastOk('已修改采纳');
     modifyModal.show = false;
+    if (detail.item?.id === modifyModal.item?.id) detail.show = false;
     await load();
   } catch (e) {
     toastError(e);
@@ -205,8 +217,10 @@ async function submitReject(): Promise<void> {
   rejectModal.saving = true;
   try {
     await copilotApi.suggestion.reject(rejectModal.item.id, rejectModal.reason.trim());
+    trail.log(rejectModal.item.id, '拒绝建议', `拒绝原因：${rejectModal.reason.trim()}`);
     toastOk('已拒绝该建议');
     rejectModal.show = false;
+    if (detail.item?.id === rejectModal.item?.id) detail.show = false;
     await load();
   } catch (e) {
     toastError(e);
@@ -215,11 +229,148 @@ async function submitReject(): Promise<void> {
   }
 }
 
+// ---------------- 人工登记 / 删除 / 导出（C09 演示内存态） ----------------
+
+const createModal = reactive({
+  show: false,
+  saving: false,
+  model: {
+    scene: 'RISK_ID' as SuggestionScene,
+    refType: '项目' as AiSuggestion['refType'],
+    refCode: '',
+    summary: '',
+    basis: '',
+    confidence: 80
+  }
+});
+const createFields = [
+  { key: 'scene', label: '所属场景', type: 'select' as const, required: true, options: SCENE_OPTIONS },
+  {
+    key: 'refType',
+    label: '关联对象类型',
+    type: 'select' as const,
+    required: true,
+    options: [
+      { label: '项目', value: '项目' },
+      { label: '底稿', value: '底稿' },
+      { label: '问题', value: '问题' }
+    ]
+  },
+  { key: 'refCode', label: '关联对象编号', required: true, placeholder: '如 PRJ-2026-001 / WP-01' },
+  { key: 'summary', label: '建议摘要', type: 'textarea' as const, required: true },
+  { key: 'basis', label: '生成依据', type: 'textarea' as const, placeholder: '留空则标注为人工登记待复核' },
+  { key: 'confidence', label: '置信度(%)', type: 'number' as const, min: 0, max: 100, required: true }
+];
+
+function openCreate(): void {
+  createModal.model = {
+    scene: 'RISK_ID',
+    refType: '项目',
+    refCode: '',
+    summary: '',
+    basis: '',
+    confidence: 80
+  };
+  createModal.show = true;
+}
+
+async function submitCreate(): Promise<void> {
+  createModal.saving = true;
+  try {
+    const item = await copilotApi.suggestion.create({ ...createModal.model });
+    trail.log(item.id, '人工登记建议', `登记编号 ${item.code}（演示内存态，刷新复位）`);
+    toastOk('AI 建议已登记（演示内存态，刷新复位）');
+    createModal.show = false;
+    query.pageNum = 1;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    createModal.saving = false;
+  }
+}
+
+async function removeRow(row: AiSuggestion): Promise<void> {
+  try {
+    await copilotApi.suggestion.remove(row.id);
+    trail.log(row.id, '删除建议', `删除编号 ${row.code}（演示内存态）`);
+    toastOk('建议已删除（演示内存态，刷新复位）');
+    if (detail.item?.id === row.id) detail.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+const checkedKeys = ref<Array<string | number>>([]);
+
+function onCheckedChange(keys: Array<string | number>): void {
+  checkedKeys.value = keys;
+}
+
+async function batchRemove(): Promise<void> {
+  const selected = rows.value.filter(r => checkedKeys.value.includes(r.id));
+  if (!selected.length) {
+    toastError('请先勾选要删除的 AI 建议');
+    return;
+  }
+  await Promise.all(selected.map(row => removeRow(row)));
+  checkedKeys.value = [];
+}
+
+async function exportCsv(): Promise<void> {
+  try {
+    const page = await copilotApi.suggestion.page({
+      scene: query.scene || undefined,
+      status: query.status || undefined,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: 500
+    });
+    const list = page.rows || [];
+    if (!list.length) {
+      toastError('当前筛选结果为空，无可导出建议');
+      return;
+    }
+    const n = downloadCsv(
+      `AI建议中心-${dayjs().format('YYYYMMDD-HHmm')}.csv`,
+      [
+        '建议编号',
+        '场景',
+        '关联类型',
+        '关联编号',
+        '建议摘要',
+        '置信度(%)',
+        '生成时间',
+        '状态',
+        '采纳/修改内容',
+        '拒绝原因'
+      ],
+      list.map(r => [
+        r.code,
+        sceneOfMap[r.scene],
+        r.refType,
+        r.refCode,
+        r.summary,
+        r.confidence,
+        r.createdAt,
+        STATUS_MAP[r.status].label,
+        r.modifiedContent || '',
+        r.rejectReason || ''
+      ])
+    );
+    toastOk(`已导出 ${n} 条建议（CSV，基于当前筛选全量）`);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
 onMounted(load);
 
 // ---------------- 表格列 ----------------
 
 const suggestionColumns = [
+  { type: 'selection' as const, width: 42 },
   {
     title: '建议编号',
     key: 'code',
@@ -266,7 +417,8 @@ const suggestionColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 210,
+    width: 268,
+    fixed: 'right' as const,
     render: (r: AiSuggestion) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
@@ -285,7 +437,15 @@ const suggestionColumns = [
           : null,
         r.status === 'PENDING'
           ? h(NButton, { text: true, type: 'error', size: 'tiny', onClick: () => openReject(r) }, () => '拒绝')
-          : null
+          : null,
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeRow(r) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除建议「${r.code}」？仅作用于当前演示内存态。`
+          }
+        )
       ])
   }
 ];
@@ -327,6 +487,8 @@ const suggestionColumns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
+        <NButton size="small" secondary :disabled="!total" @click="exportCsv">导出 CSV</NButton>
+        <NButton size="small" type="primary" @click="openCreate">登记建议</NButton>
       </AuditFilterBar>
     </template>
     <PageAiAdvice page-key="copilot/suggestions" />
@@ -354,6 +516,18 @@ const suggestionColumns = [
       <PanelCard title="建议清单">
         <div v-if="err" class="err">加载失败：{{ err }}</div>
 
+        <div class="batch-bar">
+          <NPopconfirm @positive-click="batchRemove">
+            <template #trigger>
+              <NButton size="small" type="error" ghost :disabled="checkedKeys.length === 0">
+                批量删除
+                <template v-if="checkedKeys.length">（{{ checkedKeys.length }}）</template>
+              </NButton>
+            </template>
+            确认删除选中的 {{ checkedKeys.length }} 条 AI 建议？仅作用于当前演示内存态，刷新后恢复种子。
+          </NPopconfirm>
+        </div>
+
         <NDataTable
           class="dt"
           :columns="suggestionColumns"
@@ -362,9 +536,13 @@ const suggestionColumns = [
           size="small"
           :pagination="false"
           :row-key="r => r.id"
+          :checked-row-keys="checkedKeys"
+          @update:checked-row-keys="onCheckedChange"
         >
           <template #empty>
-            <NEmpty description="暂无符合条件的 AI 建议" size="small" />
+            <NEmpty description="暂无符合条件的 AI 建议" size="small">
+              <NButton size="tiny" type="primary" @click="openCreate">登记建议</NButton>
+            </NEmpty>
           </template>
         </NDataTable>
 
@@ -448,8 +626,39 @@ const suggestionColumns = [
           <label>拒绝原因</label>
           <p>{{ detail.item.rejectReason }}</p>
         </div>
+
+        <div class="d-block">
+          <label>处置轨迹（{{ trail.trailMap.get(detail.item.id)?.length || 0 }}）</label>
+          <DepthTrailTimeline :items="trail.trailMap.get(detail.item.id) || []" />
+        </div>
+
+        <template #footer>
+          <div class="m-foot" style="flex-wrap: wrap">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <template v-if="detail.item.status === 'PENDING'">
+              <NButton size="small" type="error" @click="openReject(detail.item)">拒绝</NButton>
+              <NButton size="small" type="info" @click="openModify(detail.item)">修改采纳</NButton>
+              <NPopconfirm @positive-click="adopt(detail.item)">
+                <template #trigger>
+                  <NButton size="small" type="success">采纳</NButton>
+                </template>
+                确认直接采纳该 AI 建议？
+              </NPopconfirm>
+            </template>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
+
+    <DepthFormDrawer
+      v-model:show="createModal.show"
+      title="登记 AI 建议（演示内存态）"
+      :fields="createFields"
+      :model="createModal.model"
+      :saving="createModal.saving"
+      :width="580"
+      @submit="submitCreate"
+    />
 
     <!-- 修改采纳弹窗 -->
     <NModal v-model:show="modifyModal.show" preset="card" :style="{ width: '560px' }" title="修改采纳建议">
@@ -546,14 +755,6 @@ const suggestionColumns = [
   align-items: center;
   gap: 12px;
   margin-bottom: 12px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -800,5 +1001,11 @@ const suggestionColumns = [
   display: flex;
   justify-content: flex-end;
   gap: 12px;
+}
+.batch-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
 }
 </style>

@@ -9,16 +9,29 @@ import {
   NDrawerContent,
   NEmpty,
   NInput,
+  NInputNumber,
   NModal,
   NPopconfirm,
   NSelect,
   NSpin,
   NTag
 } from 'naive-ui';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { grcArchExtendApi } from '../api/grc-arch-extend-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import {
+  C01TraceTimeline,
+  addTrace,
+  exportCsv,
+  fileStamp,
+  overlayList,
+  overlayRemove,
+  overlayUpsert,
+  traceScope
+} from '../demo/ext/depth-C01';
+import type { C01Column } from '../demo/ext/depth-C01';
 import type { ImproveItem, ImprovePriority, ImproveSource, ImproveStatus } from '../demo/ext/grc-arch-extend';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 import {
@@ -90,12 +103,17 @@ const statusTag: Record<ImproveStatus, 'warning' | 'info' | 'success'> = {
   CLOSED: 'success'
 };
 
+const PRIORITY_OPTIONS = (Object.keys(IMPROVE_PRIORITY_MAP) as ImprovePriority[]).map(k => ({
+  label: IMPROVE_PRIORITY_MAP[k],
+  value: k
+}));
+
 async function load(): Promise<void> {
   loading.value = true;
   err.value = '';
   try {
     const page = await grcArchExtendApi.improve.page({ pageNum: 1, pageSize: 100 });
-    rows.value = page.rows || [];
+    rows.value = overlayList('c01-improve', page.rows || []);
   } catch (e) {
     err.value = errText(e);
     rows.value = [];
@@ -124,7 +142,9 @@ const detail = ref<ImproveItem | null>(null);
 
 async function openDetail(item: ImproveItem): Promise<void> {
   try {
-    detail.value = await grcArchExtendApi.improve.detail(item.id);
+    const fetched = await grcArchExtendApi.improve.detail(item.id);
+    const [merged] = overlayList('c01-improve', [fetched]);
+    detail.value = merged ?? fetched;
     detailShow.value = true;
   } catch (e) {
     toastError(e);
@@ -134,12 +154,111 @@ async function openDetail(item: ImproveItem): Promise<void> {
 async function advance(id: string, progress: number): Promise<void> {
   try {
     await grcArchExtendApi.improve.advance(id, progress);
+    addTrace(traceScope('grc-improve', id), progress >= 100 ? '改进项闭环' : '推进改进进度', `进度更新至 ${progress}%`);
     toastOk(progress >= 100 ? '改进项已闭环' : '进度已更新');
     await load();
-    if (detail.value) detail.value = await grcArchExtendApi.improve.detail(detail.value.id);
+    if (detail.value) {
+      const fetched = await grcArchExtendApi.improve.detail(detail.value.id);
+      const [merged] = overlayList('c01-improve', [fetched]);
+      detail.value = merged ?? fetched;
+    }
   } catch (e) {
     toastError(e);
   }
+}
+
+// ---------------- 编辑 / 删除 / 导出 ----------------
+
+const editModal = reactive({
+  show: false,
+  editId: '',
+  form: {
+    name: '',
+    source: 'SELFCHECK' as ImproveSource,
+    dept: '',
+    ownerName: '',
+    priority: 'MEDIUM' as ImprovePriority,
+    status: 'OPEN' as ImproveStatus,
+    progress: 0,
+    plan: ''
+  }
+});
+
+function openEdit(item: ImproveItem): void {
+  editModal.editId = item.id;
+  editModal.form = {
+    name: item.name,
+    source: item.source,
+    dept: item.dept,
+    ownerName: item.ownerName,
+    priority: item.priority,
+    status: item.status,
+    progress: item.progress,
+    plan: item.plan
+  };
+  editModal.show = true;
+}
+
+function submitEdit(): void {
+  const origin = rows.value.find(r => r.id === editModal.editId) ?? detail.value;
+  if (!origin) return;
+  const f = editModal.form;
+  if (!f.name.trim()) {
+    toastError('请填写改进项名称');
+    return;
+  }
+  if (f.progress === null || f.progress < 0 || f.progress > 100) {
+    toastError('进度需为 0-100');
+    return;
+  }
+  const updated: ImproveItem = {
+    ...origin,
+    name: f.name.trim(),
+    source: f.source,
+    dept: f.dept.trim(),
+    ownerName: f.ownerName.trim(),
+    priority: f.priority,
+    status: f.status,
+    progress: Number(f.progress),
+    plan: f.plan.trim()
+  };
+  overlayUpsert('c01-improve', updated, true);
+  addTrace(
+    traceScope('grc-improve', updated.id),
+    '编辑改进项',
+    `${updated.name}（${IMPROVE_STATUS_MAP[updated.status]} / ${updated.progress}%）`
+  );
+  if (detail.value?.id === updated.id) detail.value = updated;
+  editModal.show = false;
+  toastOk('改进项已更新（演示内存态，刷新复位）');
+  load();
+}
+
+async function removeItem(item: ImproveItem): Promise<void> {
+  overlayRemove('c01-improve', item.id);
+  addTrace(traceScope('grc-improve', item.id), '删除改进项', item.name);
+  toastOk('改进项已删除（演示内存态，刷新复位）');
+  if (detail.value?.id === item.id) detailShow.value = false;
+  await load();
+}
+
+const exportColumns: C01Column<ImproveItem>[] = [
+  { title: '编号', key: 'code' },
+  { title: '改进项', key: 'name' },
+  { title: '来源', key: 'source', format: r => IMPROVE_SOURCE_MAP[r.source] },
+  { title: '责任部门', key: 'dept' },
+  { title: '责任人', key: 'ownerName' },
+  { title: '优先级', key: 'priority', format: r => IMPROVE_PRIORITY_MAP[r.priority] },
+  { title: '进度%', key: 'progress' },
+  { title: '状态', key: 'status', format: r => IMPROVE_STATUS_MAP[r.status] },
+  { title: '改进计划', key: 'plan' },
+  { title: '登记日期', key: 'createdAt' }
+];
+
+function exportImprove(): void {
+  const count = exportCsv(`GRC持续改进台账-${fileStamp()}`, exportColumns, filtered.value);
+  addTrace(traceScope('grc-improve', '*'), '导出改进项 CSV', `${count} 条（当前筛选）`);
+  toastOk(`已按当前筛选导出 ${count} 条改进项（CSV）`);
 }
 
 // ---------------- 登记改进项 ----------------
@@ -227,15 +346,28 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 90,
+    width: 170,
+    fixed: 'right' as const,
     render: (item: ImproveItem) =>
-      h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(item) }, () => '详情')
+      h('div', { class: 'row-ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(item) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(item) }, () => '编辑'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeItem(item) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除改进项「${item.name}」？`
+          }
+        )
+      ])
   }
 ];
 </script>
 
 <template>
   <AuditPage title="GRC 持续改进" desc="管理评审、成熟度评估、审计发现与自查问题形成的改进项及其推进闭环跟踪">
+    <PageAiAdvice page-key="grc/improve" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -269,6 +401,7 @@ const columns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportImprove">导出 CSV</NButton>
       <NButton size="small" type="primary" @click="openCreate">登记改进项</NButton>
     </template>
 
@@ -384,8 +517,72 @@ const columns = [
             确认改进项已完成并闭环？
           </NPopconfirm>
         </div>
+        <div class="d-block">
+          <label>本会话操作留痕</label>
+          <C01TraceTimeline :id="detail.id" entity="grc-improve" />
+        </div>
+        <template #footer>
+          <div class="drawer-foot">
+            <NButton size="small" @click="detailShow = false">关闭</NButton>
+            <NButton size="small" @click="exportImprove">导出</NButton>
+            <NButton size="small" type="primary" @click="openEdit(detail)">编辑改进项</NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
+
+    <NModal v-model:show="editModal.show" preset="card" title="编辑改进项" :style="{ width: '600px' }">
+      <div class="form-grid">
+        <div class="f-row span2">
+          <label>
+            改进项名称
+            <i>*</i>
+          </label>
+          <NInput v-model:value="editModal.form.name" size="small" />
+        </div>
+        <div class="f-row">
+          <label>来源</label>
+          <NSelect v-model:value="editModal.form.source" size="small" :options="IMPROVE_SOURCE_OPTIONS" />
+        </div>
+        <div class="f-row">
+          <label>优先级</label>
+          <NSelect v-model:value="editModal.form.priority" size="small" :options="PRIORITY_OPTIONS" />
+        </div>
+        <div class="f-row">
+          <label>责任部门</label>
+          <NInput v-model:value="editModal.form.dept" size="small" />
+        </div>
+        <div class="f-row">
+          <label>责任人</label>
+          <NInput v-model:value="editModal.form.ownerName" size="small" />
+        </div>
+        <div class="f-row">
+          <label>状态</label>
+          <NSelect v-model:value="editModal.form.status" size="small" :options="IMPROVE_STATUS_OPTIONS" />
+        </div>
+        <div class="f-row">
+          <label>进度（0-100）</label>
+          <NInputNumber
+            v-model:value="editModal.form.progress"
+            size="small"
+            :min="0"
+            :max="100"
+            :precision="0"
+            style="width: 100%"
+          />
+        </div>
+        <div class="f-row span2">
+          <label>改进计划</label>
+          <NInput v-model:value="editModal.form.plan" type="textarea" :rows="3" size="small" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="editModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" @click="submitEdit">保存</NButton>
+        </div>
+      </template>
+    </NModal>
 
     <NModal v-model:show="modal.show" preset="card" :style="{ width: '520px' }" title="登记改进项">
       <div class="form-grid">
@@ -464,6 +661,18 @@ const columns = [
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
+}
+.row-ops {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.drawer-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
 }
 .tbl {
   width: 100%;
@@ -640,14 +849,6 @@ const columns = [
   display: flex;
   justify-content: flex-end;
   gap: 12px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

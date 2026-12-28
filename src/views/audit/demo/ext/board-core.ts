@@ -1521,11 +1521,11 @@ export function dutyRecordPage(params: {
   directorId?: string | null;
   pageNum?: number;
   pageSize?: number;
-}): PageData<DutyRecord & { directorName: string; role: string }> {
-  let rows: Array<DutyRecord & { directorName: string; role: string }> = [];
+}): PageData<DutyRecord & { directorId: string; directorName: string; role: string }> {
+  let rows: Array<DutyRecord & { directorId: string; directorName: string; role: string }> = [];
   state.directors.forEach(d => {
     d.records.forEach(r => {
-      rows.push({ ...r, directorName: d.name, role: d.role });
+      rows.push({ ...r, directorId: d.id, directorName: d.name, role: d.role });
     });
   });
   let filtered = rows;
@@ -1666,4 +1666,204 @@ export function evaluationCreate(cmd: {
     date: todayText()
   });
   return id;
+}
+
+// ================= 20261227 C06 深度补齐：子表 / 履职 / 评价维护（演示内存态，刷新复位） =================
+
+function findPackOrThrow(id: string): AuditPack {
+  const row = state.packs.find(x => x.id === id);
+  if (!row) throw new Error('AUD-BOARD-404 审计包不存在');
+  return row;
+}
+
+function findMeetingOrThrow(id: string): BoardMeeting {
+  const row = state.meetings.find(x => x.id === id);
+  if (!row) throw new Error('AUD-BOARD-404 会议不存在');
+  return row;
+}
+
+function findOpinionOrThrow(id: string): AuditOpinion {
+  const row = state.opinions.find(x => x.id === id);
+  if (!row) throw new Error('AUD-BOARD-404 审计意见不存在');
+  return row;
+}
+
+function findDirectorOrThrow(id: string): DirectorDuty {
+  const row = state.directors.find(x => x.id === id);
+  if (!row) throw new Error('AUD-BOARD-404 董事不存在');
+  return row;
+}
+
+function recalcDirector(d: DirectorDuty): void {
+  d.meetingsAttended = d.records.reduce((s, r) => s + (Number(r.attended) || 0), 0);
+  d.meetingsTotal = d.records.reduce((s, r) => s + (Number(r.total) || 0), 0);
+  d.opinionCount = d.records.reduce((s, r) => s + (Number(r.opinions) || 0), 0);
+}
+
+/** 审计包材料：新增 / 编辑（index=null 为新增） */
+export function packMaterialSave(
+  packId: string,
+  index: number | null,
+  cmd: { kind: string; title: string; ready: boolean }
+): void {
+  const pack = findPackOrThrow(packId);
+  const title = cmd.title.trim();
+  if (!title) throw new Error('AUD-BOARD-400 材料名称不能为空');
+  const row: PackMaterial = {
+    kind: cmd.kind.trim() || '其他材料',
+    title,
+    ready: Boolean(cmd.ready),
+    updatedAt: nowText()
+  };
+  if (index === null || index < 0 || index >= pack.materials.length) pack.materials.push(row);
+  else pack.materials[index] = { ...row, updatedAt: pack.materials[index].updatedAt };
+}
+
+export function packMaterialRemove(packId: string, index: number): void {
+  const pack = findPackOrThrow(packId);
+  if (index < 0 || index >= pack.materials.length) throw new Error('AUD-BOARD-404 材料不存在');
+  pack.materials.splice(index, 1);
+}
+
+/** 会议议题：新增 / 编辑 / 删除 */
+export function meetingTopicSave(
+  meetingId: string,
+  index: number | null,
+  cmd: { title: string; proposer: string; dept: string; result: string }
+): void {
+  const meeting = findMeetingOrThrow(meetingId);
+  if (!cmd.title.trim()) throw new Error('AUD-BOARD-400 议题名称不能为空');
+  const row: MeetingTopic = {
+    title: cmd.title.trim(),
+    proposer: cmd.proposer.trim(),
+    dept: cmd.dept.trim(),
+    result: cmd.result.trim() || '待审议'
+  };
+  if (index === null || index < 0 || index >= meeting.topics.length) meeting.topics.push(row);
+  else meeting.topics[index] = row;
+}
+
+export function meetingTopicRemove(meetingId: string, index: number): void {
+  const meeting = findMeetingOrThrow(meetingId);
+  if (index < 0 || index >= meeting.topics.length) throw new Error('AUD-BOARD-404 议题不存在');
+  meeting.topics.splice(index, 1);
+}
+
+/** 审计意见附件：新增 / 编辑 / 删除（字符串清单） */
+export function opinionAttachmentSave(opinionId: string, index: number | null, value: string): void {
+  const opinion = findOpinionOrThrow(opinionId);
+  const v = value.trim();
+  if (!v) throw new Error('AUD-BOARD-400 附件名称不能为空');
+  if (index === null || index < 0 || index >= opinion.attachments.length) opinion.attachments.push(v);
+  else opinion.attachments[index] = v;
+}
+
+export function opinionAttachmentRemove(opinionId: string, index: number): void {
+  const opinion = findOpinionOrThrow(opinionId);
+  if (index < 0 || index >= opinion.attachments.length) throw new Error('AUD-BOARD-404 附件不存在');
+  opinion.attachments.splice(index, 1);
+}
+
+/** 董事档案：新增 / 编辑 */
+export function directorSave(cmd: {
+  id?: string;
+  name: string;
+  role: string;
+  term: string;
+  evalScore: number;
+  evalLevel: string;
+  summary: string;
+}): string {
+  const name = cmd.name.trim();
+  if (!name) throw new Error('AUD-BOARD-400 董事姓名不能为空');
+  if (cmd.id) {
+    const d = findDirectorOrThrow(cmd.id);
+    d.name = name;
+    d.role = cmd.role.trim();
+    d.term = cmd.term.trim();
+    d.evalScore = Number(cmd.evalScore) || 0;
+    d.evalLevel = cmd.evalLevel;
+    d.summary = cmd.summary.trim();
+    return d.id;
+  }
+  const id = `DIR-${String(state.directors.length + 1).padStart(2, '0')}-${Date.now().toString(36).slice(-4)}`;
+  state.directors.push({
+    id,
+    name,
+    role: cmd.role.trim() || '董事',
+    term: cmd.term.trim(),
+    meetingsAttended: 0,
+    meetingsTotal: 0,
+    opinionCount: 0,
+    evalScore: Number(cmd.evalScore) || 0,
+    evalLevel: cmd.evalLevel || '良好',
+    summary: cmd.summary.trim(),
+    records: []
+  });
+  return id;
+}
+
+export function directorRemove(id: string): void {
+  const idx = state.directors.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-BOARD-404 董事不存在');
+  state.directors.splice(idx, 1);
+}
+
+/** 董事年度履职记录：新增 / 编辑 / 删除，删除后汇总指标随明细重算 */
+export function dutyRecordSave(directorId: string, index: number | null, cmd: DutyRecord): void {
+  const d = findDirectorOrThrow(directorId);
+  const year = Number(cmd.year);
+  if (!year || year < 2000 || year > 2100) throw new Error('AUD-BOARD-400 年度不合法');
+  if (Number(cmd.total) < 0 || Number(cmd.attended) < 0 || Number(cmd.opinions) < 0) {
+    throw new Error('AUD-BOARD-400 次数不能为负');
+  }
+  if (Number(cmd.attended) > Number(cmd.total)) throw new Error('AUD-BOARD-400 参会次数不能大于应参会次数');
+  const row: DutyRecord = {
+    year,
+    attended: Number(cmd.attended) || 0,
+    total: Number(cmd.total) || 0,
+    opinions: Number(cmd.opinions) || 0,
+    remark: cmd.remark.trim()
+  };
+  if (index === null || index < 0 || index >= d.records.length) d.records.push(row);
+  else d.records[index] = row;
+  d.records.sort((a, b) => b.year - a.year);
+  recalcDirector(d);
+}
+
+export function dutyRecordRemove(directorId: string, index: number): void {
+  const d = findDirectorOrThrow(directorId);
+  if (index < 0 || index >= d.records.length) throw new Error('AUD-BOARD-404 履职记录不存在');
+  d.records.splice(index, 1);
+  recalcDirector(d);
+}
+
+/** 董事会评价：编辑（重算综合分与等级）/ 删除 */
+export function evaluationUpdate(
+  id: string,
+  cmd: { year: number; evaluator: string; conclusions: string; dimensions: EvalDimension[] }
+): void {
+  const e = state.evaluations.find(x => x.id === id);
+  if (!e) throw new Error('AUD-BOARD-404 评价记录不存在');
+  if (!cmd.evaluator.trim()) throw new Error('AUD-BOARD-400 评价主体不能为空');
+  const totalWeight = cmd.dimensions.reduce((s, d) => s + d.weight, 0);
+  const overall = totalWeight
+    ? Math.round(cmd.dimensions.reduce((s, d) => s + d.score * d.weight, 0) / totalWeight)
+    : 0;
+  let level: EvaluationLevel = 'POOR';
+  if (overall >= 90) level = 'EXCELLENT';
+  else if (overall >= 80) level = 'GOOD';
+  else if (overall >= 70) level = 'FAIR';
+  e.year = Number(cmd.year) || e.year;
+  e.evaluator = cmd.evaluator.trim();
+  e.conclusions = cmd.conclusions;
+  e.dimensions = [...cmd.dimensions];
+  e.overallScore = overall;
+  e.level = level;
+}
+
+export function evaluationRemove(id: string): void {
+  const idx = state.evaluations.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-BOARD-404 评价记录不存在');
+  state.evaluations.splice(idx, 1);
 }

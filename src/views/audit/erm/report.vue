@@ -18,10 +18,16 @@ import {
 } from 'naive-ui';
 import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import GapAToolbar from '../components/gap/GapAToolbar.vue';
+import GapAFormModal from '../components/gap/GapAFormModal.vue';
+import { useGapAForm } from '../components/gap/gapA-kit';
 import { ermApi } from '../api/erm-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { ErmReport, ReportStatus } from '../demo/ext/erm';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
+import AuditTraceableMetric from '../components/AuditTraceableMetric.vue';
 
 defineOptions({ name: 'ErmReport' });
 
@@ -211,7 +217,7 @@ async function exportLedger(): Promise<void> {
       status: query.status || undefined,
       period: query.period || undefined,
       pageNum: 1,
-      pageSize: 9999
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
     });
     const list = page.rows || [];
     if (!list.length) {
@@ -354,10 +360,41 @@ async function submitCreate(): Promise<void> {
     createModal.saving = false;
   }
 }
+
+// 20261227 L2-A：风险报告编辑/删除演示内存态收口（生成与审核发布归档流转沿用既有逻辑）
+const reportStatusOptions = (Object.keys(STATUS_MAP) as ReportStatus[]).map(k => ({ label: STATUS_MAP[k], value: k }));
+const {
+  selectedId: gapASelectedId,
+  show: gapAShow,
+  model: gapAModel,
+  fields: gapAFields,
+  rowOptions: gapAOptions,
+  openEdit: openGapAEdit,
+  submit: submitGapA,
+  removeSelected: removeGapA
+} = useGapAForm<ErmReport>(rows, {
+  label: '全面风险报告',
+  idPrefix: 'ERM-RPT',
+  fields: [
+    { key: 'title', label: '报告名称', required: true, span: true },
+    { key: 'period', label: '报告期', required: true },
+    { key: 'compiler', label: '编制人' },
+    { key: 'status', label: '状态', type: 'select', options: reportStatusOptions }
+  ],
+  optionLabel: row => `${row.code} ${row.title}`,
+  toForm: row => ({ title: row.title, period: row.period, compiler: row.compiler, status: row.status }),
+  toPatch: values => ({
+    title: String(values.title ?? ''),
+    period: String(values.period ?? ''),
+    compiler: String(values.compiler ?? ''),
+    status: values.status as ReportStatus
+  })
+});
 </script>
 
 <template>
   <AuditPage title="全面风险管理报告" desc="风险态势摘要、关键指标与分节要点，报告编制、审核、发布与归档闭环">
+    <PageAiAdvice page-key="erm/report" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -396,22 +433,42 @@ async function submitCreate(): Promise<void> {
     </template>
 
     <div class="stats">
-      <div class="stat-card">
-        <span class="stat-num">{{ total }}</span>
-        <span class="stat-label">报告总数</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-num">{{ stats.draft }}</span>
-        <span class="stat-label">草稿</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-num">{{ stats.reviewing }}</span>
-        <span class="stat-label">审核中</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-num">{{ stats.published }}</span>
-        <span class="stat-label">已发布</span>
-      </div>
+      <AuditTraceableMetric
+        label="报告总数"
+        :value="total"
+        unit="份"
+        scope="当前筛选条件下全面风险管理报告台账条目数，取自报告分页 total 字段"
+        source-to="/audit/erm/report"
+        owner="编制人（compiler 字段）"
+        note="报告期取 period 字段，风险态势摘要与关键指标见详情抽屉"
+      />
+      <AuditTraceableMetric
+        label="草稿"
+        :value="stats.draft"
+        unit="份"
+        scope="全面风险管理报告台账全量记录中 status 为 DRAFT 的报告数"
+        source-to="/audit/erm/report"
+        owner="编制人（compiler 字段）"
+        note="按状态统计，不改变本页当前筛选结果"
+      />
+      <AuditTraceableMetric
+        label="审核中"
+        :value="stats.reviewing"
+        unit="份"
+        scope="全面风险管理报告台账全量记录中 status 为 REVIEWING 的报告数"
+        source-to="/audit/erm/report"
+        owner="编制人（compiler 字段）"
+        note="可在报告清单按「审核中」筛选核对"
+      />
+      <AuditTraceableMetric
+        label="已发布"
+        :value="stats.published"
+        unit="份"
+        scope="全面风险管理报告台账全量记录中 status 为 PUBLISHED 的报告数"
+        source-to="/audit/erm/report"
+        owner="编制人（compiler 字段）"
+        note="发布时间见报告清单 publishedAt 字段"
+      />
     </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
@@ -539,6 +596,27 @@ async function submitCreate(): Promise<void> {
         </template>
       </NDrawerContent>
     </NDrawer>
+
+    <!-- 20261227 L2-A：报告编辑/删除（演示内存态，刷新复位） -->
+    <GapAToolbar
+      label="全面风险报告"
+      :options="gapAOptions"
+      v-model:selected-id="gapASelectedId"
+      :show-create="false"
+      edit-text="编辑报告"
+      delete-text="删除报告"
+      confirm-text="确认删除选中的全面风险报告？删除后仅在当前页面内存移除，刷新页面后复位，不影响既有演示数据与审批轨迹。"
+      @edit="openGapAEdit"
+      @delete="removeGapA"
+    />
+    <GapAFormModal
+      v-model:show="gapAShow"
+      title="编辑全面风险报告"
+      :fields="gapAFields"
+      :model="gapAModel"
+      submit-text="保存修改"
+      @submit="submitGapA"
+    />
   </AuditPage>
 </template>
 
@@ -547,26 +625,6 @@ async function submitCreate(): Promise<void> {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 16px;
-}
-.stat-card {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 16px 20px;
-  background: var(--pv-surface);
-  border: 1px solid var(--pv-border-soft);
-  border-radius: var(--pv-radius);
-  min-width: 0;
-}
-.stat-num {
-  font-size: 24px;
-  font-weight: 600;
-  color: var(--pv-text);
-  font-variant-numeric: tabular-nums;
-}
-.stat-label {
-  font-size: 12px;
-  color: var(--pv-muted);
 }
 .filters {
   display: flex;
@@ -580,14 +638,6 @@ async function submitCreate(): Promise<void> {
   border-radius: var(--pv-radius);
   padding: 12px 16px 16px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

@@ -10,27 +10,33 @@ import {
   NDrawerContent,
   NEmpty,
   NInput,
+  NModal,
   NPopconfirm,
   NSelect,
   NSpin,
   NTag
 } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
-import { stratOpsApi } from '../api/strat-ops-ext-api';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import SpecialMethodPanel from '../special/parts/SpecialMethodPanel.vue';
+import { c10StratOpsApi, stratOpsApi } from '../api/strat-ops-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import AuditFilterBar from '../components/AuditFilterBar.vue';
+import { exportTableCsv, fileStamp, requireFields } from '../demo/ext/depth-C10';
 import {
   DIAG_DIMENSION_MAP,
   DIAG_DIMENSION_OPTIONS,
   type DiagnosisDimension,
   type DiagnosisDimensionScore,
   type DiagnosisIssue,
+  type DiagnosisIssueCmd,
   ISSUE_PRIORITY_MAP,
   ISSUE_PRIORITY_OPTIONS,
   ISSUE_STATUS_MAP,
   type IssuePriority,
   type IssueStatus
 } from '../demo/ext/strat-ops';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditStrategyDiagnosis' });
 
@@ -229,7 +235,7 @@ function escHtml(v: unknown): string {
     .replace(/"/g, '&quot;');
 }
 
-/** 真实下载 Word 可打开的 HTML 报告（Blob + a.download），禁止 toast 模拟导出 */
+/** 真实下载 Word 可打开的 HTML 报告（Blob + a.download），禁止仅弹 toast 的占位导出 */
 function exportReport(): void {
   const rowsHtml = issues.value
     .map(
@@ -265,6 +271,148 @@ function exportReport(): void {
 </body></html>`;
   downloadBlob(`战略诊断报告-${fileDate()}.doc`, html, 'application/msword;charset=utf-8');
   toastOk(`诊断报告已下载（${issues.value.length} 条问题，Word HTML）`);
+}
+
+// ---------------- 诊断问题新增 / 编辑 / 删除 / 导出 ----------------
+
+const issueModal = reactive({ show: false, saving: false, editingId: '', form: emptyIssue() });
+
+function emptyIssue(): DiagnosisIssueCmd {
+  return {
+    dimension: 'FINANCE',
+    problem: '',
+    rootCause: '',
+    suggestion: '',
+    priority: 'MEDIUM',
+    status: 'OPEN'
+  };
+}
+
+function openIssueCreate(): void {
+  issueModal.editingId = '';
+  issueModal.form = emptyIssue();
+  issueModal.show = true;
+}
+
+function openIssueEdit(i: DiagnosisIssue): void {
+  issueModal.editingId = i.id;
+  issueModal.form = {
+    dimension: i.dimension,
+    problem: i.problem,
+    rootCause: i.rootCause,
+    suggestion: i.suggestion,
+    priority: i.priority,
+    status: i.status
+  };
+  issueModal.show = true;
+}
+
+async function submitIssue(): Promise<void> {
+  const f = issueModal.form;
+  const msg = requireFields([{ label: '诊断问题', value: f.problem }]);
+  if (msg) {
+    toastError(msg);
+    return;
+  }
+  issueModal.saving = true;
+  try {
+    if (issueModal.editingId) {
+      await c10StratOpsApi.diagnosis.issueUpdate(issueModal.editingId, f);
+      toastOk('诊断问题已更新');
+    } else {
+      await c10StratOpsApi.diagnosis.issueCreate(f);
+      toastOk('诊断问题已登记');
+    }
+    issueModal.show = false;
+    await loadIssues();
+    if (detail.item && detail.item.id === issueModal.editingId) {
+      const fresh = issues.value.find(x => x.id === issueModal.editingId);
+      if (fresh) detail.item = fresh;
+    }
+  } catch (e) {
+    toastError(e);
+  } finally {
+    issueModal.saving = false;
+  }
+}
+
+async function removeIssue(i: DiagnosisIssue): Promise<void> {
+  try {
+    await c10StratOpsApi.diagnosis.issueRemove(i.id);
+    toastOk(`问题 ${i.code} 已删除`);
+    if (detail.item?.id === i.id) detail.show = false;
+    await loadIssues();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function exportIssuesCsv(): Promise<void> {
+  try {
+    const page = await stratOpsApi.diagnosis.issuePage({
+      dimension: query.dimension || undefined,
+      priority: query.priority || undefined,
+      status: query.status || undefined,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
+    });
+    if (!page.rows.length) {
+      toastError('当前筛选结果为空，无可导出数据');
+      return;
+    }
+    exportTableCsv(
+      `战略诊断问题-${fileStamp()}.csv`,
+      [
+        { title: '编号', key: 'code' },
+        { title: '维度', render: (r: DiagnosisIssue) => DIAG_DIMENSION_MAP[r.dimension] },
+        { title: '问题', key: 'problem' },
+        { title: '根因', key: 'rootCause' },
+        { title: '建议', key: 'suggestion' },
+        { title: '优先级', render: (r: DiagnosisIssue) => ISSUE_PRIORITY_MAP[r.priority] },
+        { title: '状态', render: (r: DiagnosisIssue) => ISSUE_STATUS_MAP[r.status] },
+        { title: '发现日期', key: 'foundAt' }
+      ],
+      page.rows
+    );
+    toastOk(`已按当前筛选导出 ${page.rows.length} 项问题（CSV）`);
+  } catch (e) {
+    toastError(e, '导出失败');
+  }
+}
+
+// ---------------- 维度评分维护 ----------------
+
+const dimModal = reactive({
+  show: false,
+  saving: false,
+  key: null as DiagnosisDimension | null,
+  form: { score: 0, target: 100, note: '' }
+});
+
+function openDimEdit(d: DiagnosisDimensionScore): void {
+  dimModal.key = d.key;
+  dimModal.form = { score: d.score, target: d.target, note: d.note };
+  dimModal.show = true;
+}
+
+async function submitDim(): Promise<void> {
+  if (!dimModal.key) return;
+  if (dimModal.form.score < 0 || dimModal.form.score > 100 || dimModal.form.target < 0 || dimModal.form.target > 100) {
+    toastError('得分与目标值必须在 0-100 之间');
+    return;
+  }
+  dimModal.saving = true;
+  try {
+    await c10StratOpsApi.diagnosis.dimensionUpdate(dimModal.key, { ...dimModal.form });
+    toastOk('维度评分已更新');
+    dimModal.show = false;
+    await loadDimensions();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    dimModal.saving = false;
+  }
 }
 
 const issueColumns = [
@@ -304,10 +452,32 @@ const issueColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 96,
+    width: 220,
     render: (i: DiagnosisIssue) =>
       h('div', { class: 'ops' }, [
-        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(i) }, () => '详情')
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(i) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openIssueEdit(i) }, () => '编辑'),
+        i.status === 'CLOSED'
+          ? null
+          : h(
+              NPopconfirm,
+              { onPositiveClick: () => advanceIssue(i) },
+              {
+                trigger: () =>
+                  h(NButton, { text: true, type: 'warning', size: 'tiny' }, () =>
+                    i.status === 'OPEN' ? '转入跟踪' : '闭环'
+                  ),
+                default: () => '确认推进该问题状态？操作将记录处理轨迹。'
+              }
+            ),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeIssue(i) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除诊断问题 ${i.code}？仅作用于演示内存态。`
+          }
+        )
       ])
   }
 ];
@@ -315,6 +485,7 @@ const issueColumns = [
 
 <template>
   <AuditPage title="战略诊断" desc="财务 / 客户 / 运营 / 成长四维指标诊断；问题根因、建议措施与跟踪闭环纳入改进清单">
+    <PageAiAdvice page-key="strategy/diagnosis" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -357,16 +528,21 @@ const issueColumns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportIssuesCsv">导出问题 CSV</NButton>
       <NButton size="small" type="primary" :loading="loading" @click="rerun">发起诊断</NButton>
+      <NButton size="small" type="primary" ghost @click="openIssueCreate">登记问题</NButton>
     </template>
 
     <div class="dim-grid">
       <div v-for="d in dimensions" :key="d.key" class="dim-card">
         <div class="dim-head">
           <span class="dim-name">{{ d.name }}</span>
-          <span class="dim-score">
-            {{ d.score }}
-            <i>/ {{ d.target }}</i>
+          <span class="dim-head-right">
+            <span class="dim-score">
+              {{ d.score }}
+              <i>/ {{ d.target }}</i>
+            </span>
+            <NButton size="tiny" text type="primary" @click="openDimEdit(d)">维护</NButton>
           </span>
         </div>
         <div class="dim-track">
@@ -419,7 +595,9 @@ const issueColumns = [
           :row-key="(r: DiagnosisIssue) => r.id"
         >
           <template #empty>
-            <NEmpty description="暂无诊断问题" size="small" />
+            <NEmpty description="暂无诊断问题，可登记根因与改进建议" size="small">
+              <NButton size="small" type="primary" @click="openIssueCreate">登记问题</NButton>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -493,6 +671,8 @@ const issueColumns = [
           <NEmpty v-else description="暂无处理轨迹" size="small" />
         </div>
         <div class="m-foot">
+          <NButton size="small" @click="detail.show = false">关闭</NButton>
+          <NButton size="small" type="primary" @click="openIssueEdit(detail.item!)">编辑</NButton>
           <NPopconfirm v-if="detail.item.status !== 'CLOSED'" @positive-click="advanceIssue(detail.item)">
             <template #trigger>
               <NButton size="small" type="warning">
@@ -501,9 +681,82 @@ const issueColumns = [
             </template>
             确认推进该问题状态？操作将记录处理轨迹。
           </NPopconfirm>
+          <NPopconfirm :positive-button-props="{ type: 'error' }" @positive-click="removeIssue(detail.item!)">
+            <template #trigger>
+              <NButton size="small" type="error" ghost>删除</NButton>
+            </template>
+            确认删除该诊断问题？仅作用于演示内存态。
+          </NPopconfirm>
         </div>
       </NDrawerContent>
     </NDrawer>
+
+    <NModal
+      v-model:show="issueModal.show"
+      preset="card"
+      :title="issueModal.editingId ? '编辑诊断问题' : '登记诊断问题'"
+      style="width: 620px"
+    >
+      <div class="form-grid">
+        <div class="f-row">
+          <label>诊断维度</label>
+          <NSelect v-model:value="issueModal.form.dimension" size="small" :options="DIAG_DIMENSION_OPTIONS" />
+        </div>
+        <div class="f-row">
+          <label>优先级</label>
+          <NSelect v-model:value="issueModal.form.priority" size="small" :options="ISSUE_PRIORITY_OPTIONS" />
+        </div>
+        <div class="f-row span2">
+          <label>
+            问题描述
+            <i>*</i>
+          </label>
+          <NInput v-model:value="issueModal.form.problem" type="textarea" size="small" :rows="2" />
+        </div>
+        <div class="f-row span2">
+          <label>根因分析</label>
+          <NInput v-model:value="issueModal.form.rootCause" type="textarea" size="small" :rows="2" />
+        </div>
+        <div class="f-row span2">
+          <label>建议措施</label>
+          <NInput v-model:value="issueModal.form.suggestion" type="textarea" size="small" :rows="2" />
+        </div>
+        <div v-if="issueModal.editingId" class="f-row">
+          <label>跟踪状态</label>
+          <NSelect v-model:value="issueModal.form.status" size="small" :options="statusOptions" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="issueModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="issueModal.saving" @click="submitIssue">保存</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <NModal v-model:show="dimModal.show" preset="card" title="维护诊断维度评分" style="width: 480px">
+      <div class="form-grid">
+        <div class="f-row">
+          <label>当前得分</label>
+          <NInput v-model:number="dimModal.form.score" size="small" />
+        </div>
+        <div class="f-row">
+          <label>目标值</label>
+          <NInput v-model:number="dimModal.form.target" size="small" />
+        </div>
+        <div class="f-row span2">
+          <label>维度说明</label>
+          <NInput v-model:value="dimModal.form.note" type="textarea" size="small" :rows="3" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="dimModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="dimModal.saving" @click="submitDim">保存</NButton>
+        </div>
+      </template>
+    </NModal>
+    <SpecialMethodPanel type-key="strategy/diagnosis" />
   </AuditPage>
 </template>
 
@@ -564,6 +817,33 @@ const issueColumns = [
   font-size: 12px;
   color: var(--pv-muted);
   line-height: 1.5;
+}
+.dim-head-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.f-row {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+}
+.f-row.span2 {
+  grid-column: 1 / -1;
+}
+.f-row label {
+  color: var(--pv-text-2);
+}
+.f-row label i {
+  color: var(--pv-error);
+  font-style: normal;
 }
 .card {
   background: var(--pv-surface);
@@ -632,14 +912,6 @@ const issueColumns = [
 }
 .w-220 {
   width: 220px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

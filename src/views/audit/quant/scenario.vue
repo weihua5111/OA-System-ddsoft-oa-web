@@ -4,12 +4,14 @@
 // SVG 分组柱状对比图 + 结果表；新增情景弹窗（因子可增删），内存操作。
 // 数据出口：quantCoreApi（/audit/v1/quant/**）。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NEmpty, NInput, NModal, NSelect, NSpin } from 'naive-ui';
+import { NButton, NDataTable, NEmpty, NInput, NInputNumber, NModal, NPopconfirm, NSelect, NSpin } from 'naive-ui';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import LightTag from '../components/LightTag.vue';
 import { quantCoreApi } from '../api/quant-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { c08FilterDeleted, c08MarkDeleted } from '../demo/ext/depth-C08';
 import type { RiskScenario, ScenarioResultRow, ScenarioType } from '../demo/ext/quant-core';
 
 // 类型适配：NInput 的 value/type 声明未覆盖 number 场景（运行时原生透传）；
@@ -43,7 +45,7 @@ async function load(): Promise<void> {
   loading.value = true;
   err.value = '';
   try {
-    scenarios.value = await quantCoreApi.scenario.list();
+    scenarios.value = c08FilterDeleted('quant.scenario', await quantCoreApi.scenario.list());
     if (!activeId.value && scenarios.value.length) activeId.value = scenarios.value[0].id;
     result.value = [];
   } catch (e) {
@@ -216,6 +218,61 @@ const chart = computed(() => {
 
 type ScenarioFactor = RiskScenario['factors'][number];
 
+// ---------------- 情景删除 / 既有情景因子维护（演示内存态） ----------------
+
+function removeScenario(s: RiskScenario): void {
+  c08MarkDeleted('quant.scenario', s.id);
+  scenarios.value = scenarios.value.filter(x => x.id !== s.id);
+  if (activeId.value === s.id) activeId.value = scenarios.value[0]?.id || '';
+  result.value = [];
+  toastOk(`情景「${s.name}」已删除（演示内存态，刷新复位）`);
+}
+
+const factorModal = reactive({
+  show: false,
+  form: { name: '', shockPct: 0, impactIndicator: '', baselineValue: 0, description: '' }
+});
+
+function openFactorCreate(): void {
+  if (!active.value) {
+    toastError('请先选择情景');
+    return;
+  }
+  factorModal.form = { name: '', shockPct: 0, impactIndicator: '', baselineValue: 0, description: '' };
+  factorModal.show = true;
+}
+
+function submitFactor(): void {
+  const s = active.value;
+  if (!s) return;
+  const f = factorModal.form;
+  if (!f.name.trim() || !f.impactIndicator.trim()) {
+    toastError('请填写因子名称与影响指标');
+    return;
+  }
+  if (!Number.isFinite(f.shockPct) || !Number.isFinite(f.baselineValue)) {
+    toastError('冲击幅度与基准值须为数字');
+    return;
+  }
+  s.factors.push({
+    id: `F-NEW-${Date.now()}`,
+    name: f.name.trim(),
+    shockPct: f.shockPct,
+    impactIndicator: f.impactIndicator.trim(),
+    baselineValue: f.baselineValue,
+    description: f.description.trim()
+  } as ScenarioFactor);
+  factorModal.show = false;
+  toastOk('冲击因子已追加（演示内存态）');
+}
+
+function removeFactorRow(index: number): void {
+  const s = active.value;
+  if (!s) return;
+  s.factors.splice(index, 1);
+  toastOk('冲击因子已删除（演示内存态）');
+}
+
 const factorColumns = [
   { title: '冲击因子', key: 'name', minWidth: 140 },
   {
@@ -236,6 +293,20 @@ const factorColumns = [
     key: 'description',
     minWidth: 160,
     render: (f: ScenarioFactor) => h('div', { class: 'ellipsis' }, f.description)
+  },
+  {
+    title: '操作',
+    key: 'ops',
+    width: 70,
+    render: (_f: ScenarioFactor, index: number) =>
+      h(
+        NPopconfirm,
+        { onPositiveClick: () => removeFactorRow(index) },
+        {
+          trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+          default: () => '确认删除该冲击因子？演示内存态，刷新复位。'
+        }
+      )
   }
 ];
 
@@ -280,6 +351,7 @@ const resultColumns = [
     title="情景与压力测试"
     desc="基准 / 不利 / 极端情景设定 · 冲击因子影响测算 · 基准与压力情景对比 · 尾部风险识别"
   >
+    <PageAiAdvice page-key="quant/scenario" />
     <template #actions>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增情景</NButton>
@@ -290,7 +362,7 @@ const resultColumns = [
     <NSpin :show="loading">
       <PanelCard title="情景清单" :extra="`共 ${scenarios.length} 个情景`">
         <div class="scn-list">
-          <button
+          <div
             v-for="s in scenarios"
             :key="s.id"
             class="scn-item"
@@ -301,6 +373,12 @@ const resultColumns = [
               <span class="scn-name">{{ s.name }}</span>
               <LightTag :tone="TYPE_MAP[s.type].tone" :text="TYPE_MAP[s.type].text" />
               <span class="scn-prob">概率 {{ s.probability }}%</span>
+              <NPopconfirm @positive-click.stop="removeScenario(s)">
+                <template #trigger>
+                  <NButton text type="error" size="tiny" class="scn-del" @click.stop>删除</NButton>
+                </template>
+                确认删除情景「{{ s.name }}」及其因子？演示内存态，刷新复位。
+              </NPopconfirm>
             </div>
             <div class="scn-desc">{{ s.description }}</div>
             <div class="scn-meta">
@@ -308,12 +386,17 @@ const resultColumns = [
               <span>更新：{{ s.updatedAt }}</span>
               <span>{{ s.factors.length }} 个冲击因子</span>
             </div>
-          </button>
-          <NEmpty v-if="!scenarios.length" description="暂无情景" size="small" />
+          </div>
+          <NEmpty v-if="!scenarios.length" description="暂无情景，可新增压力测试情景" size="small">
+            <NButton size="small" type="primary" @click="openCreate">新增情景</NButton>
+          </NEmpty>
         </div>
       </PanelCard>
 
       <PanelCard title="冲击因子" :extra="active ? `情景：${active.name}` : ''">
+        <div v-if="active" class="factor-toolbar">
+          <NButton size="small" type="primary" ghost @click="openFactorCreate">新增冲击因子</NButton>
+        </div>
         <NDataTable
           v-if="active"
           class="dt"
@@ -325,10 +408,14 @@ const resultColumns = [
           :row-key="(r: ScenarioFactor) => r.id"
         >
           <template #empty>
-            <NEmpty description="暂无冲击因子" size="small" />
+            <NEmpty description="暂无冲击因子，可新增" size="small">
+              <NButton size="small" type="primary" @click="openFactorCreate">新增冲击因子</NButton>
+            </NEmpty>
           </template>
         </NDataTable>
-        <NEmpty v-else description="暂无情景" size="small" />
+        <NEmpty v-else description="暂无情景，请先新增或选择情景" size="small">
+          <NButton size="small" type="primary" @click="openCreate">新增情景</NButton>
+        </NEmpty>
       </PanelCard>
 
       <PanelCard title="压力测试结果" extra="基准值与压力情景值分组对比，区间为弹性调整后的 P50 / P90 估计">
@@ -435,6 +522,54 @@ const resultColumns = [
         </div>
       </template>
     </NModal>
+
+    <!-- 既有情景追加冲击因子 -->
+    <NModal v-model:show="factorModal.show" preset="card" class="c08-modal" title="新增冲击因子">
+      <div class="form-grid">
+        <div class="f-row span2">
+          <label>
+            因子名称
+            <i>*</i>
+          </label>
+          <NInput v-model:value="factorModal.form.name" size="small" placeholder="如：贷款利率上行" />
+        </div>
+        <div class="f-row">
+          <label>冲击幅度（%）</label>
+          <NInputNumber
+            v-model:value="factorModal.form.shockPct"
+            size="small"
+            :show-button="false"
+            class="full-width"
+          />
+        </div>
+        <div class="f-row">
+          <label>基准值</label>
+          <NInputNumber
+            v-model:value="factorModal.form.baselineValue"
+            size="small"
+            :show-button="false"
+            class="full-width"
+          />
+        </div>
+        <div class="f-row span2">
+          <label>
+            影响指标
+            <i>*</i>
+          </label>
+          <NInput v-model:value="factorModal.form.impactIndicator" size="small" placeholder="如：利息支出 / 不良率" />
+        </div>
+        <div class="f-row span2">
+          <label>说明</label>
+          <NInput v-model:value="factorModal.form.description" type="textarea" size="small" :rows="2" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="factorModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" @click="submitFactor">保存因子</NButton>
+        </div>
+      </template>
+    </NModal>
   </AuditPage>
 </template>
 
@@ -494,14 +629,6 @@ const resultColumns = [
   gap: 8px 16px;
   font-size: 11px;
   color: var(--pv-muted);
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

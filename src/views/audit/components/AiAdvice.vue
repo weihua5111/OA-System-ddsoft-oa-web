@@ -12,7 +12,11 @@ import { toastError, toastOk } from '../feedback';
 import { demoMode } from '../demo/mode';
 import { auditDataVersion, getAuditPageSnapshots, waitForAuditPageData } from '../ai/page-data';
 import { type PageAdviceError, generateModelPageAdvice } from '../ai/page-advice-ai';
+import { getAuditNavMeta } from '../demo/ext/ai-advisor-rules';
+import { buildProductivityAdvice } from '../ai/productivity/engine';
+import type { ProductivityResult } from '../ai/productivity/types';
 import type { AiAdviceData } from '../types-grc';
+import AiProductivityPanel from './AiProductivityPanel.vue';
 
 const props = defineProps<{
   advice?: AiAdviceData | null;
@@ -84,7 +88,13 @@ const accepted = computed(() => {
   return acceptTick.value >= 0 && readAccepts().some(r => r.key === adviceFingerprint.value);
 });
 
-const confidencePct = computed(() => Math.round((advice.value?.confidence ?? 0.8) * 100));
+// 20261227：统一置信度口径——演示预设（PAGE_ADVICE / depth-advice-*）按 0–100 记，模型返回按 0–1 记，
+// 这里归一为 0–100 百分比后展示，避免出现“置信度 8400%”这类越界显示。
+const confidencePct = computed(() => {
+  const raw = advice.value?.confidence ?? 0.8;
+  const pct = raw > 1 ? raw : raw * 100;
+  return Math.min(100, Math.max(0, Math.round(pct)));
+});
 const confTone = computed(() => {
   if (confidencePct.value >= 85) return 'high';
   if (confidencePct.value >= 70) return 'mid';
@@ -129,6 +139,26 @@ function pageTitle(): string {
   if (props.advice?.title) return props.advice.title;
   const metaTitle = (route.meta as Record<string, unknown>)?.title;
   return typeof metaTitle === 'string' && metaTitle ? metaTitle : props.pageKey || route.path;
+}
+
+// 20261227-chenweihua：L3 确定性生产力引擎（仅演示态挂载，后台态仍走模型逻辑，互不影响）。
+// 引擎只读演示内存库与页面快照，输出 5 个生产力区块；任何异常都在引擎内部降级，不影响本面板既有建议态。
+const productivity = ref<ProductivityResult | null>(null);
+
+function refreshProductivity(): void {
+  if (backendMode.value) {
+    productivity.value = null;
+    return;
+  }
+  const key = props.pageKey || route.path.replace(/^\/audit\//, '');
+  const navMeta = getAuditNavMeta(key);
+  productivity.value = buildProductivityAdvice({
+    pageKey: key,
+    title: pageTitle() || navMeta?.title || '',
+    group: navMeta?.group || '',
+    routePath: route.path,
+    snapshots: getAuditPageSnapshots(route.path)
+  });
 }
 
 function markError(e: unknown): void {
@@ -185,6 +215,7 @@ function goModelConfig(): void {
 }
 
 onMounted(() => {
+  refreshProductivity();
   if (backendMode.value) scheduleGenerate();
 });
 
@@ -214,7 +245,14 @@ watch(
   () => {
     lastFingerprint = '';
     if (backendMode.value) scheduleGenerate();
+    refreshProductivity();
   }
+);
+
+// 演示态切换 / 后台数据版本变化时重算引擎（后台态引擎不展示，仅在切回演示态时重新取数）
+watch(
+  () => [demoMode.value, auditDataVersion.value],
+  () => refreshProductivity()
 );
 </script>
 
@@ -300,9 +338,17 @@ watch(
     </template>
 
     <!-- 后台态尚无任何结果（例如页面未接入后台接口）：明确说明而不展示演示预设 -->
-    <template v-else>
+    <template v-else-if="backendMode">
       <p class="aa-text aa-loading">当前页面暂无后台实际数据，模型解读将在数据接入后生成。</p>
     </template>
+
+    <!-- 演示态且无静态预设：引擎面板会在下方渲染确定性画像，这里仅保留短暂加载提示 -->
+    <template v-else>
+      <p class="aa-text aa-loading">本地规则引擎正在生成页面建议…</p>
+    </template>
+
+    <!-- L3 生产力区块：动态解读 / 风险 / 证据清单 / 草稿提纲 / 整改建议（仅演示态，本地计算） -->
+    <AiProductivityPanel v-if="productivity && !backendMode" :result="productivity" @retry="refreshProductivity" />
     </div>
   </section>
 </template>

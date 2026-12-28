@@ -2,10 +2,12 @@
 // 20261225-chenweihua：FE-W21-02 质量保证与改进程序：年度计划卡 + 活动清单（类型/状态筛选分页）+ 改进项列表 + 详情抽屉 + 登记改进项。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { qmsCoreApi } from '../api/qms-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { exportRowsAuto } from '../demo/ext/depth-C11';
 import {
   IMPROVEMENT_STATUS_MAP,
   IMPROVEMENT_STATUS_OPTIONS,
@@ -15,6 +17,9 @@ import {
   QAIP_ACTIVITY_TYPE_OPTIONS
 } from '../demo/ext/qms-core';
 import type { QaipActivity, QaipImprovement, QmsQaipPlan } from '../demo/ext/qms-core';
+import GapAToolbar from '../components/gap/GapAToolbar.vue';
+import GapAFormModal from '../components/gap/GapAFormModal.vue';
+import { useGapAForm } from '../components/gap/gapA-kit';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditQmsQaip' });
@@ -288,12 +293,101 @@ async function submitClose(): Promise<void> {
   }
 }
 
+const C11_TITLE_MAP = {
+  id: '编号',
+  code: '编号',
+  name: '名称',
+  title: '标题',
+  status: '状态',
+  createdAt: '创建时间',
+  updatedAt: '更新时间',
+  ownerName: '负责人',
+  owner: '责任部门',
+  description: '描述',
+  level: '等级',
+  type: '类型',
+  action: '动作',
+  opinion: '意见',
+  conclusion: '结论',
+  measure: '整改措施',
+  deadline: '整改期限',
+  progress: '进度',
+  closeOpinion: '闭环意见',
+  category: '分类',
+  priority: '优先级',
+  source: '来源'
+};
+
+async function c11ExportCsv(): Promise<void> {
+  try {
+    const data = await qmsCoreApi.qaip.improvements({ ...impQuery, pageNum: 1, pageSize: 5000 });
+    const list = Array.isArray(data) ? data : data.rows || [];
+    exportRowsAuto({
+      fileBase: 'QAIP改进项',
+      title: '质量保证与改进程序-改进项',
+      rows: list as Record<string, unknown>[],
+      titleMap: C11_TITLE_MAP
+    });
+    toastOk(`已导出 ${list.length} 条记录（CSV）`);
+  } catch (e) {
+    toastError(e, '导出失败');
+  }
+}
+
 onMounted(loadAll);
+
+// 20261227 L2-A：改进项编辑/删除演示内存态收口（新增登记与闭环沿用既有弹窗/API，不改种子）
+const {
+  selectedId: gapASelectedId,
+  show: gapAShow,
+  model: gapAModel,
+  fields: gapAFields,
+  rowOptions: gapAOptions,
+  openEdit: openGapAEdit,
+  submit: submitGapA,
+  removeSelected: removeGapA
+} = useGapAForm<QaipImprovement>(improvements, {
+  label: 'QAIP改进项',
+  idPrefix: 'QAIP-IMP',
+  fields: [
+    { key: 'description', label: '改进事项', type: 'textarea', required: true, span: true },
+    { key: 'owner', label: '责任人', required: true },
+    { key: 'dueDate', label: '完成期限', type: 'date' },
+    {
+      key: 'priority',
+      label: '优先级',
+      type: 'select',
+      options: [
+        { label: '重点', value: 'HIGH' },
+        { label: '一般', value: 'MEDIUM' },
+        { label: '提示', value: 'LOW' }
+      ]
+    },
+    { key: 'status', label: '状态', type: 'select', options: IMPROVEMENT_STATUS_OPTIONS }
+  ],
+  optionLabel: row => `${row.code} ${row.description}`,
+  toForm: row => ({
+    description: row.description,
+    owner: row.owner,
+    dueDate: row.dueDate,
+    priority: row.priority,
+    status: row.status
+  }),
+  toPatch: values => ({
+    description: String(values.description ?? ''),
+    owner: String(values.owner ?? ''),
+    dueDate: String(values.dueDate ?? ''),
+    priority: values.priority as QaipImprovement['priority'],
+    status: values.status as QaipImprovement['status']
+  })
+});
 </script>
 
 <template>
   <AuditPage title="质量保证与改进程序" desc="QAIP 年度计划、内部评估 / 外部评估 / 持续改进活动及改进项闭环跟踪">
+    <PageAiAdvice page-key="quality/qaip" />
     <template #actions>
+      <NButton size="small" @click="c11ExportCsv">导出 CSV</NButton>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
         <NInput
@@ -559,6 +653,27 @@ onMounted(loadAll);
         </div>
       </template>
     </NModal>
+
+    <!-- 20261227 L2-A：改进项编辑/删除（演示内存态，刷新复位） -->
+    <GapAToolbar
+      v-model:selected-id="gapASelectedId"
+      label="QAIP改进项"
+      :options="gapAOptions"
+      :show-create="false"
+      edit-text="编辑改进项"
+      delete-text="删除改进项"
+      confirm-text="确认删除选中的 QAIP 改进项？删除后仅在当前页面内存移除，刷新页面后复位，不影响既有演示数据。"
+      @edit="openGapAEdit"
+      @delete="removeGapA"
+    />
+    <GapAFormModal
+      v-model:show="gapAShow"
+      title="编辑 QAIP 改进项"
+      :fields="gapAFields"
+      :model="gapAModel"
+      submit-text="保存修改"
+      @submit="submitGapA"
+    />
   </AuditPage>
 </template>
 
@@ -639,14 +754,6 @@ onMounted(loadAll);
 }
 .plan-empty {
   padding: 24px 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

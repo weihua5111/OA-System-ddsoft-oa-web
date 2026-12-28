@@ -731,3 +731,183 @@ describe('useOrderActions · 发后不理的失败分支', () => {
     expect(a.cancelOrder).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('useOrderActions · 提交态与结果提示', () => {
+  const messageSpy = {
+    success: vi.fn(),
+    error: vi.fn(),
+    warning: vi.fn(),
+    info: vi.fn(),
+    loading: vi.fn(),
+    destroyAll: vi.fn()
+  };
+
+  beforeEach(() => {
+    messageSpy.success.mockClear();
+    messageSpy.error.mockClear();
+    (window as unknown as { $message: typeof messageSpy }).$message = messageSpy;
+  });
+
+  it('直提动作进行中置 acting，成功后提示并复位；期间再次触发被拦截', async () => {
+    const a = await prime();
+    let release: (v: unknown) => void = () => {};
+    a.confirmOrder.mockImplementation(
+      () =>
+        new Promise(r => {
+          release = r;
+        })
+    );
+    const { actions } = await setup();
+
+    actions.onAction('confirm');
+    expect(actions.acting.value).toBe('confirm');
+    // 提交中再次触发其他动作不重复打接口
+    actions.onAction('approve');
+    expect(a.approvalOrder).not.toHaveBeenCalled();
+
+    release(ok(null));
+    await flushPromises();
+    expect(actions.acting.value).toBe('');
+    expect(messageSpy.success).toHaveBeenCalledWith('操作成功');
+    expect(a.fetchOrderDetail).toHaveBeenCalledTimes(1);
+  });
+
+  it('直提动作业务错误（res.error）不刷新详情，提示后端错误并复位 acting', async () => {
+    const a = await prime();
+    a.confirmOrder.mockResolvedValue(fail('订单状态已变更，请刷新后重试') as never);
+    const { actions } = await setup();
+
+    actions.onAction('confirm');
+    await flushPromises();
+
+    expect(messageSpy.error).toHaveBeenCalledWith('订单状态已变更，请刷新后重试');
+    expect(a.fetchOrderDetail).not.toHaveBeenCalled();
+    expect(actions.acting.value).toBe('');
+    expect(messageSpy.success).not.toHaveBeenCalled();
+  });
+
+  it('直提动作 reject 时提示异常信息，且不产生未捕获 rejection', async () => {
+    const a = await prime();
+    a.acceptOrder.mockRejectedValue(new Error('网络超时'));
+    const { actions } = await setup();
+
+    actions.onAction('accept');
+    await flushPromises();
+
+    expect(messageSpy.error).toHaveBeenCalledWith('网络超时');
+    expect(actions.acting.value).toBe('');
+  });
+
+  it('缺少错误信息的 reject 走兜底文案', async () => {
+    const a = await prime();
+    a.approvalOrder.mockRejectedValue({});
+    const { actions } = await setup();
+
+    actions.onAction('approve');
+    await flushPromises();
+    expect(messageSpy.error).toHaveBeenCalledWith('操作失败');
+  });
+
+  it('原因弹窗业务错误：保留弹窗与原因、提示错误并复位 reasonSaving', async () => {
+    const a = await prime();
+    a.cancelOrder.mockResolvedValue(fail('订单已支付，无法取消') as never);
+    const { actions } = await setup();
+
+    actions.pendingAction.value = 'cancel';
+    actions.reason.value = '临时有事';
+    actions.reasonVisible.value = true;
+    await actions.confirmCancel();
+
+    expect(actions.reasonVisible.value).toBe(true);
+    expect(actions.reason.value).toBe('临时有事');
+    expect(actions.reasonSaving.value).toBe(false);
+    expect(messageSpy.error).toHaveBeenCalledWith('订单已支付，无法取消');
+    expect(a.fetchOrderDetail).not.toHaveBeenCalled();
+  });
+
+  it('原因弹窗提交中重复点击被 reasonSaving 拦住', async () => {
+    const a = await prime();
+    let release: (v: unknown) => void = () => {};
+    a.cancelOrder.mockImplementation(
+      () =>
+        new Promise(r => {
+          release = r;
+        })
+    );
+    const { actions } = await setup();
+
+    actions.pendingAction.value = 'cancel';
+    actions.reason.value = '临时有事';
+    const first = actions.confirmCancel();
+    // 第一次调用同步把 reasonSaving 置 true，第二次直接早退
+    await actions.confirmCancel();
+    expect(actions.reasonSaving.value).toBe(true);
+    expect(a.cancelOrder).toHaveBeenCalledTimes(1);
+
+    release(ok(null));
+    await first;
+    await flushPromises();
+    expect(actions.reasonSaving.value).toBe(false);
+    expect(messageSpy.success).toHaveBeenCalledWith('操作成功');
+  });
+
+  it('收款业务错误提示后端文案并保持弹窗；成功提示收款已确认', async () => {
+    const a = await prime();
+    a.payConfirm.mockResolvedValueOnce(fail('金额与订单不符') as never);
+    const { actions } = await setup();
+
+    actions.payVisible.value = true;
+    actions.payAmount.value = 10;
+    await actions.confirmPay();
+    expect(messageSpy.error).toHaveBeenCalledWith('金额与订单不符');
+    expect(actions.payVisible.value).toBe(true);
+
+    a.payConfirm.mockResolvedValueOnce(ok(null) as never);
+    await actions.confirmPay();
+    expect(actions.payVisible.value).toBe(false);
+    expect(messageSpy.success).toHaveBeenCalledWith('收款已确认');
+  });
+
+  it('改期 / 转派业务错误提示兜底文案，reject 提示异常信息', async () => {
+    const a = await prime();
+    a.rescheduleOrder.mockResolvedValueOnce(fail('时段已被占用') as never);
+    a.transferOrder.mockResolvedValueOnce(fail('目标用户不可用') as never);
+    const { actions } = await setup();
+
+    actions.rescheduleSlotId.value = 'sl-1';
+    await actions.confirmReschedule();
+    expect(messageSpy.error).toHaveBeenCalledWith('时段已被占用');
+
+    actions.transferTarget.value = 'u-1';
+    await actions.confirmTransfer();
+    expect(messageSpy.error).toHaveBeenCalledWith('目标用户不可用');
+
+    a.rescheduleOrder.mockRejectedValueOnce(new Error('timeout'));
+    await actions.confirmReschedule();
+    expect(messageSpy.error).toHaveBeenCalledWith('timeout');
+  });
+
+  it('流水方向/状态标签：未知状态回落原值，空状态回落 --', async () => {
+    await prime();
+    const { actions } = await setup();
+
+    expect(actions.payDirectionLabel('refund')).toBe('退费');
+    expect(actions.payDirectionLabel('pay')).toBe('收款');
+    expect(actions.payStatusLabel('success')).toBe('支付成功');
+    expect(actions.payStatusLabel('')).toBe('--');
+    expect(actions.payStatusLabel(undefined)).toBe('--');
+    expect(actions.payStatusLabel('weird_status')).toBe('weird_status');
+  });
+
+  it('onAction("reschedule") 拉时段失败时给出错误提示且不复位面板', async () => {
+    const a = await prime();
+    a.fetchSlots.mockRejectedValue(new Error('slots 500'));
+    const { actions } = await setup();
+
+    actions.onAction('reschedule');
+    await flushPromises();
+    expect(messageSpy.error).toHaveBeenCalledWith('slots 500');
+    expect(actions.rescheduleVisible.value).toBe(true);
+    expect(actions.rescheduleLoading.value).toBe(false);
+  });
+});

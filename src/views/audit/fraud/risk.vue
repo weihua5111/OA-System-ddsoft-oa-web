@@ -16,12 +16,15 @@ import {
   NSpin,
   NTag
 } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { fraudCoreApi } from '../api/fraud-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { downloadCsv, fileStamp, removeSelectedRows } from '../demo/ext/depth-C07';
 import type { FraudRisk, FraudRiskLevel, FraudRiskTypeNode } from '../demo/ext/fraud-core';
 import PageAiAdvice from '../components/PageAiAdvice.vue';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'FraudRisk' });
@@ -167,6 +170,7 @@ async function openDetail(row: FraudRisk): Promise<void> {
 const modal = reactive({
   show: false,
   saving: false,
+  editingId: null as string | null,
   form: {
     typeId: '',
     description: '',
@@ -179,6 +183,7 @@ const modal = reactive({
 });
 
 function openCreate(): void {
+  modal.editingId = null;
   modal.form = {
     typeId: '',
     description: '',
@@ -187,6 +192,20 @@ function openCreate(): void {
     level: 'MEDIUM',
     unit: '',
     owner: ''
+  };
+  modal.show = true;
+}
+
+function openEdit(row: FraudRisk): void {
+  modal.editingId = row.id;
+  modal.form = {
+    typeId: row.typeId,
+    description: row.description,
+    hotSpot: row.hotSpot,
+    indicator: row.indicator,
+    level: row.level,
+    unit: row.unit,
+    owner: row.owner
   };
   modal.show = true;
 }
@@ -206,14 +225,141 @@ async function submit(): Promise<void> {
   }
   modal.saving = true;
   try {
-    await fraudCoreApi.risk.create(modal.form);
-    toastOk('风险已登记');
+    if (modal.editingId) {
+      await fraudCoreApi.risk.update(modal.editingId, modal.form);
+      pushTrail(modal.editingId, '编辑风险信息', `等级：${LEVEL_MAP[modal.form.level].label}`);
+      toastOk('风险信息已更新');
+    } else {
+      await fraudCoreApi.risk.create(modal.form);
+      toastOk('风险已登记');
+    }
     modal.show = false;
     await load();
+    if (detail.item && detail.item.id === modal.editingId) {
+      detail.item = await fraudCoreApi.risk.detail(detail.item.id);
+    }
   } catch (e) {
     toastError(e);
   } finally {
     modal.saving = false;
+  }
+}
+
+async function removeRisk(row: FraudRisk): Promise<void> {
+  try {
+    await fraudCoreApi.risk.remove(row.id);
+    pushTrail(row.id, '删除风险记录', row.code);
+    toastOk('风险记录已删除（演示内存态，刷新后复位）');
+    if (detail.item?.id === row.id) detail.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+const checkedRowKeys = ref<Array<string | number>>([]);
+const batchRemoving = ref(false);
+
+function onCheckChange(keys: Array<string | number>): void {
+  checkedRowKeys.value = keys;
+}
+
+async function batchRemove(): Promise<void> {
+  if (!checkedRowKeys.value.length || batchRemoving.value) return;
+  batchRemoving.value = true;
+  try {
+    const count = await removeSelectedRows({
+      rows: rows.value,
+      keys: checkedRowKeys.value,
+      keyOf: r => r.id,
+      remove: async r => {
+        await fraudCoreApi.risk.remove(r.id);
+        pushTrail(r.id, '批量删除风险记录', r.code);
+      }
+    });
+    checkedRowKeys.value = [];
+    toastOk(`已批量删除 ${count} 条风险记录（演示内存态，刷新后复位）`);
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    batchRemoving.value = false;
+  }
+}
+
+async function toggleStatus(row: FraudRisk): Promise<void> {
+  const next = row.status === 'ACTIVE' ? 'MONITOR' : 'ACTIVE';
+  try {
+    await fraudCoreApi.risk.setStatus(row.id, next);
+    pushTrail(
+      row.id,
+      next === 'MONITOR' ? '转入持续监测' : '恢复常态管控',
+      `原状态：${row.status === 'ACTIVE' ? '管控中' : '监测中'}`
+    );
+    toastOk(next === 'MONITOR' ? '已转入持续监测' : '已恢复常态管控');
+    await load();
+    if (detail.item?.id === row.id) detail.item = await fraudCoreApi.risk.detail(row.id);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+function exportDetail(r: FraudRisk): void {
+  downloadCsv(
+    `舞弊风险_${r.code}_${fileStamp()}.csv`,
+    ['编号', '舞弊类型', '风险描述', '易发环节', '预警指标', '等级', '涉及单位', '负责人', '评估日期', '状态'],
+    [
+      [
+        r.code,
+        r.typeName,
+        r.description,
+        r.hotSpot,
+        r.indicator,
+        LEVEL_MAP[r.level].label,
+        r.unit,
+        r.owner,
+        r.assessDate,
+        r.status === 'ACTIVE' ? '管控中' : '监测中'
+      ]
+    ]
+  );
+  toastOk('已导出该风险记录（CSV）');
+}
+
+/** 基于当前筛选条件导出全量（非当前页）CSV */
+async function exportCsv(): Promise<void> {
+  try {
+    const page = await fraudCoreApi.risk.page({
+      typeId: query.typeId,
+      level: query.level,
+      unit: query.unit,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
+    });
+    if (!page.rows.length) {
+      toastError('当前筛选条件下没有可导出的风险记录');
+      return;
+    }
+    downloadCsv(
+      `舞弊风险库_${fileStamp()}.csv`,
+      ['编号', '舞弊类型', '风险描述', '易发环节', '预警指标', '等级', '涉及单位', '负责人', '评估日期', '状态'],
+      page.rows.map(r => [
+        r.code,
+        r.typeName,
+        r.description,
+        r.hotSpot,
+        r.indicator,
+        LEVEL_MAP[r.level].label,
+        r.unit,
+        r.owner,
+        r.assessDate,
+        r.status === 'ACTIVE' ? '管控中' : '监测中'
+      ])
+    );
+    toastOk(`已导出 ${page.rows.length} 条风险记录（CSV）`);
+  } catch (e) {
+    toastError(e);
   }
 }
 
@@ -233,7 +379,8 @@ async function reassess(row: FraudRisk): Promise<void> {
 
 // ---------------- 风险列表表格列 ----------------
 
-const riskColumns = [
+const riskColumns: DataTableColumns<FraudRisk> = [
+  { type: 'selection' },
   { title: '编号', key: 'code', width: 110, render: (r: FraudRisk) => h('span', { class: 'mono' }, r.code) },
   {
     title: '风险描述',
@@ -257,6 +404,15 @@ const riskColumns = [
     render: (r: FraudRisk) =>
       h(NTag, { size: 'tiny', bordered: false, type: LEVEL_MAP[r.level].type }, () => LEVEL_MAP[r.level].label)
   },
+  {
+    title: '管控状态',
+    key: 'status',
+    width: 90,
+    render: (r: FraudRisk) =>
+      h(NTag, { size: 'tiny', bordered: false, type: r.status === 'ACTIVE' ? 'success' : 'warning' }, () =>
+        r.status === 'ACTIVE' ? '管控中' : '监测中'
+      )
+  },
   { title: '涉及单位', key: 'unit', width: 170, render: (r: FraudRisk) => r.unit },
   {
     title: '评估日期',
@@ -267,16 +423,29 @@ const riskColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 150,
+    width: 268,
+    fixed: 'right',
     render: (r: FraudRisk) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑'),
         h(
           NPopconfirm,
           { onPositiveClick: () => reassess(r) },
           {
-            trigger: () => h(NButton, { text: true, type: 'warning', size: 'tiny' }, () => '重新评估'),
+            trigger: () => h(NButton, { text: true, type: 'warning', size: 'tiny' }, () => '重评'),
             default: () => `确认对「${r.code}」重新评估并更新评估日期？`
+          }
+        ),
+        h(NButton, { text: true, type: 'info', size: 'tiny', onClick: () => toggleStatus(r) }, () =>
+          r.status === 'ACTIVE' ? '转监测' : '恢复管控'
+        ),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeRisk(r) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除风险「${r.code}」？删除后演示内存态不可恢复（刷新可复位种子）。`
           }
         )
       ])
@@ -323,6 +492,16 @@ const riskColumns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportCsv">导出 CSV</NButton>
+      <NPopconfirm @positive-click="batchRemove">
+        <template #trigger>
+          <NButton size="small" type="error" ghost :disabled="!checkedRowKeys.length" :loading="batchRemoving">
+            批量删除
+            <template v-if="checkedRowKeys.length">（{{ checkedRowKeys.length }}）</template>
+          </NButton>
+        </template>
+        确认删除选中的 {{ checkedRowKeys.length }} 条风险记录？删除仅影响当前演示内存数据。
+      </NPopconfirm>
       <NButton size="small" type="primary" @click="openCreate">新增风险</NButton>
     </template>
 
@@ -363,9 +542,15 @@ const riskColumns = [
               size="small"
               :pagination="false"
               :row-key="r => r.id"
+              :checked-row-keys="checkedRowKeys"
+              @update:checked-row-keys="onCheckChange"
             >
               <template #empty>
-                <NEmpty description="暂无舞弊风险记录" size="small" />
+                <NEmpty description="当前筛选下暂无舞弊风险记录" size="small">
+                  <template #extra>
+                    <NButton size="small" type="primary" @click="openCreate">新增风险</NButton>
+                  </template>
+                </NEmpty>
               </template>
             </NDataTable>
           </NSpin>
@@ -390,6 +575,9 @@ const riskColumns = [
           <div class="d-meta">
             <NTag size="small" :bordered="false" :type="LEVEL_MAP[detail.item.level].type">
               {{ LEVEL_MAP[detail.item.level].label }}
+            </NTag>
+            <NTag size="small" :bordered="false" :type="detail.item.status === 'ACTIVE' ? 'success' : 'warning'">
+              {{ detail.item.status === 'ACTIVE' ? '管控中' : '监测中' }}
             </NTag>
             <span>编号 {{ detail.item.code }}</span>
             <span>{{ detail.item.unit }}</span>
@@ -437,11 +625,28 @@ const riskColumns = [
           </ul>
           <NEmpty v-else description="暂无评估轨迹" size="small" />
         </div>
+
+        <template #footer>
+          <div class="d-foot">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton size="small" @click="exportDetail(detail.item)">导出本条</NButton>
+            <NButton size="small" type="info" @click="toggleStatus(detail.item)">
+              {{ detail.item.status === 'ACTIVE' ? '转持续监测' : '恢复管控' }}
+            </NButton>
+            <NButton size="small" type="warning" @click="reassess(detail.item)">重新评估</NButton>
+            <NButton size="small" type="primary" @click="openEdit(detail.item)">编辑</NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
 
-    <!-- 新增风险 -->
-    <NModal v-model:show="modal.show" preset="card" title="新增舞弊风险" style="width: 640px">
+    <!-- 新增 / 编辑风险 -->
+    <NModal
+      v-model:show="modal.show"
+      preset="card"
+      :title="modal.editingId ? '编辑舞弊风险' : '新增舞弊风险'"
+      style="width: 640px"
+    >
       <div class="form-grid">
         <div class="f-row span2">
           <label>
@@ -557,14 +762,6 @@ const riskColumns = [
   padding: 12px 16px 16px;
   min-width: 0;
 }
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
-}
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
   font-size: 12px;
@@ -644,6 +841,12 @@ const riskColumns = [
   display: flex;
   justify-content: flex-end;
   gap: 12px;
+}
+.d-foot {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 .d-head {
   margin-bottom: 12px;

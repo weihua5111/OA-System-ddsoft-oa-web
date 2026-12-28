@@ -6,7 +6,9 @@
 // 带文字的「主题」按钮改为「主题设置 + 切换明暗」两个纯图标按钮。
 import { NSwitch } from 'naive-ui';
 import { useThemeStore } from '@/store/modules/theme';
+import { useSidebarCollapsed } from '@/composables/use-sidebar-collapsed';
 import UserAvatar from '@/layouts/modules/global-header/components/user-avatar.vue';
+import SidebarCollapseToggle from '@/components/common/sidebar-collapse-toggle.vue';
 
 defineProps<{
   title: string;
@@ -18,11 +20,20 @@ const emit = defineEmits<{
   (e: 'openTheme'): void;
 }>();
 
+/** 20261228-chenweihua：与 CrmSidebar 共享收起状态，按钮内联放在顶栏面包屑左侧 */
+const sideCollapsed = useSidebarCollapsed('crm');
+
 const themeStore = useThemeStore();
 </script>
 
 <template>
   <header class="crm-top">
+    <SidebarCollapseToggle
+      inline
+      :collapsed="sideCollapsed"
+      label="客户管理导航"
+      @toggle="sideCollapsed = !sideCollapsed"
+    />
     <div class="crumb">
       <span class="crumb-root">CRM</span>
       <span class="crumb-sep">/</span>
@@ -105,6 +116,8 @@ const themeStore = useThemeStore();
 .crumb {
   display: flex;
   flex: 0 1 auto;
+  /* 20261228-chenweihua：顶栏新增左侧收起按钮后，面包屑用 auto 间距把右侧操作区推到最右 */
+  margin-right: auto;
   align-items: center;
   gap: 6px;
   min-width: 0;

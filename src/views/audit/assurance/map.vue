@@ -3,12 +3,25 @@
 // 风险领域 × 三道防线覆盖矩阵：色点表示覆盖 / 部分 / 缺失；顶部覆盖率统计；年度 / 单位筛选；
 // 点击单元格弹出详情抽屉（承担部门、检查频次、最近检查、说明）。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import { assuranceCoreApi } from '../api/assurance-core-ext-api';
-import { errText } from '../feedback';
-import type { MapDomain, MapLine, MapStatus } from '../demo/ext/assurance-core';
+import { errText, toastError, toastOk } from '../feedback';
+import type { MapCellCmd, MapDomain, MapLine, MapStatus } from '../demo/ext/assurance-core';
 import PageAiAdvice from '../components/PageAiAdvice.vue';
+import { createTraceMap, exportTableCsv, fileStamp, nowText, requireFields } from '../demo/ext/depth-C10';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditAssuranceMap' });
@@ -35,9 +48,7 @@ const query = reactive({ org: null as string | null });
 
 const orgOptions = computed(() => [...new Set(allRows.value.map(r => r.ownerOrg))].map(o => ({ label: o, value: o })));
 
-const rows = computed(() =>
-  query.org ? allRows.value.filter(r => r.ownerOrg === query.org) : allRows.value
-);
+const rows = computed(() => (query.org ? allRows.value.filter(r => r.ownerOrg === query.org) : allRows.value));
 
 // KPI 与当前筛选矩阵保持一致，避免静态统计与表格脱节
 const stats = computed(() => {
@@ -76,14 +87,115 @@ async function load(): Promise<void> {
 
 onMounted(load);
 
-// ---------------- 单元格详情 ----------------
+// ---------------- 导出（当前筛选全量矩阵扁平化） ----------------
+
+function exportCsv(): void {
+  const flatRows = rows.value.flatMap(d =>
+    (Object.keys(d.cells) as MapLine[]).map(line => {
+      const c = d.cells[line];
+      return {
+        domain: d.name,
+        org: d.ownerOrg,
+        line: LOAD_LINES.find(l => l.key === line)?.label || line,
+        status: STATUS_MAP[c.status],
+        dept: c.dept,
+        frequency: c.frequency,
+        lastCheck: c.lastCheck,
+        note: c.note
+      };
+    })
+  );
+  if (!flatRows.length) {
+    toastError('当前筛选结果为空，无可导出数据');
+    return;
+  }
+  exportTableCsv(
+    `保证地图覆盖矩阵-${fileStamp()}.csv`,
+    [
+      { title: '风险领域', key: 'domain' },
+      { title: '归口单位', key: 'org' },
+      { title: '防线', key: 'line' },
+      { title: '覆盖状态', key: 'status' },
+      { title: '承担部门', key: 'dept' },
+      { title: '检查频次', key: 'frequency' },
+      { title: '最近检查', key: 'lastCheck' },
+      { title: '覆盖说明', key: 'note' }
+    ],
+    flatRows
+  );
+  toastOk(`已导出 ${flatRows.length} 个覆盖单元格（CSV）`);
+}
 
 const detail = reactive({ show: false, domain: null as MapDomain | null, line: null as MapLine | null });
+
+// ---------------- 领域新增 / 删除 ----------------
+
+const domainModal = reactive({ show: false, saving: false, form: { name: '', ownerOrg: '' } });
+
+function openDomainCreate(): void {
+  domainModal.form = { name: '', ownerOrg: query.org || '' };
+  domainModal.show = true;
+}
+
+async function submitDomain(): Promise<void> {
+  const errMsg = requireFields([
+    { label: '风险领域名称', value: domainModal.form.name },
+    { label: '归口单位', value: domainModal.form.ownerOrg }
+  ]);
+  if (errMsg) {
+    toastError(errMsg);
+    return;
+  }
+  domainModal.saving = true;
+  try {
+    await assuranceCoreApi.map.create({ name: domainModal.form.name, ownerOrg: domainModal.form.ownerOrg });
+    toastOk('风险领域已新增，默认三条防线均为缺失，可逐格维护');
+    domainModal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e, '新增失败');
+  } finally {
+    domainModal.saving = false;
+  }
+}
+
+async function removeDomain(domain: MapDomain): Promise<void> {
+  try {
+    await assuranceCoreApi.map.remove(domain.id);
+    toastOk(`风险领域「${domain.name}」已删除`);
+    detail.show = false;
+    await load();
+  } catch (e) {
+    toastError(e, '删除失败');
+  }
+}
+
+// ---------------- 单元格详情与维护 ----------------
+
+const trace = createTraceMap();
+
+function traceKey(domainId: string, line: MapLine): string {
+  return `${domainId}:${line}`;
+}
 
 function openCell(domain: MapDomain, line: MapLine): void {
   detail.domain = domain;
   detail.line = line;
   detail.show = true;
+  const key = traceKey(domain.id, line);
+  if (!trace.map[key]) {
+    trace.ensure(key, [
+      {
+        at:
+          domain.cells[line].lastCheck && domain.cells[line].lastCheck !== '—'
+            ? domain.cells[line].lastCheck
+            : nowText(),
+        operator: '系统种子',
+        action: '矩阵单元格初始化',
+        note: STATUS_MAP[domain.cells[line].status]
+      }
+    ]);
+  }
 }
 
 const currentCell = computed(() => {
@@ -92,6 +204,59 @@ const currentCell = computed(() => {
 });
 
 const currentLineLabel = computed(() => LOAD_LINES.find(l => l.key === detail.line)?.label || '');
+
+const cellTraces = computed(() =>
+  detail.domain && detail.line ? trace.map[traceKey(detail.domain.id, detail.line)] || [] : []
+);
+
+const cellModal = reactive({
+  show: false,
+  saving: false,
+  form: { status: 'COVERED' as MapStatus, dept: '', frequency: '', lastCheck: '', note: '' }
+});
+
+function openCellEdit(): void {
+  if (!currentCell.value) return;
+  const c = currentCell.value;
+  cellModal.form = {
+    status: c.status,
+    dept: c.dept === '待明确' ? '' : c.dept,
+    frequency: c.frequency === '未设置' ? '' : c.frequency,
+    lastCheck: c.lastCheck && c.lastCheck !== '—' ? c.lastCheck : '',
+    note: c.note
+  };
+  cellModal.show = true;
+}
+
+async function submitCell(): Promise<void> {
+  if (!detail.domain || !detail.line) return;
+  const errMsg = requireFields([
+    { label: '承担部门', value: cellModal.form.dept },
+    { label: '检查频次', value: cellModal.form.frequency }
+  ]);
+  if (errMsg) {
+    toastError(errMsg);
+    return;
+  }
+  const cmd: MapCellCmd = { ...cellModal.form, lastCheck: cellModal.form.lastCheck || '—' };
+  cellModal.saving = true;
+  try {
+    await assuranceCoreApi.map.cellUpdate(detail.domain.id, detail.line, cmd);
+    trace.push(traceKey(detail.domain.id, detail.line), '更新覆盖单元格', {
+      note: `状态：${STATUS_MAP[cmd.status]}；承担部门：${cmd.dept}；频次：${cmd.frequency}`
+    });
+    toastOk('覆盖单元格已保存，矩阵统计已实时重算');
+    cellModal.show = false;
+    await load();
+    // load 后 detail.domain 引用为旧对象，重新定位以保持抽屉数据最新
+    const fresh = allRows.value.find(d => d.id === detail.domain?.id);
+    if (fresh) detail.domain = fresh;
+  } catch (e) {
+    toastError(e, '保存失败');
+  } finally {
+    cellModal.saving = false;
+  }
+}
 
 const mapColumns = [
   {
@@ -149,6 +314,8 @@ const mapColumns = [
         </div>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportCsv">导出 CSV</NButton>
+      <NButton size="small" type="primary" @click="openDomainCreate">新增风险领域</NButton>
     </template>
 
     <div class="kpi-grid">
@@ -188,18 +355,23 @@ const mapColumns = [
           :row-key="r => r.id"
         >
           <template #empty>
-            <NEmpty description="暂无保证地图数据" size="small" />
+            <NEmpty description="暂无保证地图数据，可新增风险领域并逐防线维护覆盖情况" size="small">
+              <NButton size="small" type="primary" @click="openDomainCreate">新增风险领域</NButton>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
     </div>
 
-    <NDrawer v-model:show="detail.show" :width="520" placement="right">
-      <NDrawerContent v-if="detail.domain" :title="`${detail.domain.name} · ${currentLineLabel}`" closable>
-        <template v-if="currentCell">
+    <NDrawer v-model:show="detail.show" :width="560" placement="right">
+      <NDrawerContent v-if="detail.domain && detail.line" closable>
+        <template #header>
+          {{ detail.domain.name }} · {{ currentLineLabel }}
+        </template>
+        <div v-if="currentCell" class="cell-body">
           <div class="d-meta">
-            <NTag size="small" :bordered="false" :type="STATUS_TAG[detail.domain!.cells[detail.line!].status]">
-              {{ STATUS_MAP[detail.domain!.cells[detail.line!].status] }}
+            <NTag size="small" :bordered="false" :type="STATUS_TAG[currentCell.status]">
+              {{ STATUS_MAP[currentCell.status] }}
             </NTag>
             <span>最近检查：{{ currentCell.lastCheck }}</span>
           </div>
@@ -219,11 +391,132 @@ const mapColumns = [
           </div>
           <div class="d-block">
             <label>覆盖说明</label>
-            <p>{{ currentCell.note }}</p>
+            <p>{{ currentCell.note || '—' }}</p>
+          </div>
+
+          <div class="d-block">
+            <label>维护轨迹</label>
+            <ul class="trace-list">
+              <li v-for="(t, i) in cellTraces" :key="i">
+                <div class="trace-head">
+                  <span class="trace-action">{{ t.action }}</span>
+                  <span class="trace-at">{{ t.at }}</span>
+                </div>
+                <div class="trace-meta">
+                  {{ t.operator }}
+                  <template v-if="t.note">· {{ t.note }}</template>
+                </div>
+              </li>
+              <li v-if="!cellTraces.length" class="trace-empty">暂无维护记录</li>
+            </ul>
+          </div>
+        </div>
+
+        <template #footer>
+          <div class="drawer-foot">
+            <NPopconfirm :positive-button-props="{ type: 'error' }" @positive-click="removeDomain(detail.domain!)">
+              <template #trigger>
+                <NButton size="small" type="error" ghost>删除领域</NButton>
+              </template>
+              确认删除风险领域「{{ detail.domain.name }}」及其三条防线覆盖矩阵？此操作仅作用于演示内存态。
+            </NPopconfirm>
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton size="small" type="primary" :disabled="!currentCell" @click="openCellEdit">编辑覆盖单元格</NButton>
           </div>
         </template>
       </NDrawerContent>
     </NDrawer>
+
+    <NModal v-model:show="domainModal.show" preset="card" title="新增风险领域" style="width: 480px">
+      <div class="form-grid">
+        <div class="f-row span2">
+          <label>
+            风险领域
+            <i>*</i>
+          </label>
+          <NInput
+            v-model:value="domainModal.form.name"
+            size="small"
+            maxlength="60"
+            placeholder="如：境外投资与汇率风险"
+          />
+        </div>
+        <div class="f-row span2">
+          <label>
+            归口单位
+            <i>*</i>
+          </label>
+          <NInput v-model:value="domainModal.form.ownerOrg" size="small" maxlength="40" placeholder="如：海外事业部" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="domainModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="domainModal.saving" @click="submitDomain">保存</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <NModal v-model:show="cellModal.show" preset="card" title="编辑覆盖单元格" style="width: 520px">
+      <div class="form-grid">
+        <div class="f-row">
+          <label>
+            覆盖状态
+            <i>*</i>
+          </label>
+          <NSelect
+            v-model:value="cellModal.form.status"
+            size="small"
+            :options="(Object.keys(STATUS_MAP) as MapStatus[]).map(s => ({ label: STATUS_MAP[s], value: s }))"
+          />
+        </div>
+        <div class="f-row">
+          <label>最近检查</label>
+          <input v-model="cellModal.form.lastCheck" type="date" class="date-native" />
+        </div>
+        <div class="f-row">
+          <label>
+            承担部门
+            <i>*</i>
+          </label>
+          <NInput
+            v-model:value="cellModal.form.dept"
+            size="small"
+            maxlength="40"
+            placeholder="如：审计部 / 风控合规部"
+          />
+        </div>
+        <div class="f-row">
+          <label>
+            检查频次
+            <i>*</i>
+          </label>
+          <NInput
+            v-model:value="cellModal.form.frequency"
+            size="small"
+            maxlength="30"
+            placeholder="如：每年一次 / 季度"
+          />
+        </div>
+        <div class="f-row span2">
+          <label>覆盖说明</label>
+          <NInput
+            v-model:value="cellModal.form.note"
+            type="textarea"
+            size="small"
+            :rows="3"
+            maxlength="300"
+            show-count
+          />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="cellModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="cellModal.saving" @click="submitCell">保存</NButton>
+        </div>
+      </template>
+    </NModal>
   </AuditPage>
 </template>
 
@@ -282,14 +575,6 @@ const mapColumns = [
   border-radius: var(--pv-radius);
   padding: 16px 20px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -427,5 +712,94 @@ const mapColumns = [
   color: var(--pv-text);
   line-height: 1.55;
   white-space: pre-wrap;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.f-row {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+}
+.f-row.span2 {
+  grid-column: 1 / -1;
+}
+.f-row label {
+  color: var(--pv-text-2);
+}
+.f-row label i {
+  color: var(--pv-error);
+  font-style: normal;
+}
+.date-native {
+  width: 100%;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--pv-border);
+  border-radius: var(--pv-radius-sm);
+  background: var(--pv-surface);
+  color: var(--pv-text);
+  font-size: 12px;
+  box-sizing: border-box;
+}
+.date-native:focus {
+  outline: none;
+  border-color: var(--pv-primary);
+}
+.m-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.drawer-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.trace-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.trace-list li {
+  padding: 8px 10px;
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius-sm);
+  background: var(--pv-fill);
+}
+.trace-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+.trace-action {
+  color: var(--pv-text);
+  font-weight: 600;
+}
+.trace-at {
+  color: var(--pv-muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.trace-meta {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--pv-muted);
+  line-height: 1.5;
+}
+.trace-empty {
+  color: var(--pv-muted);
+  font-size: 12px;
+  text-align: center;
+  padding: 12px 0;
 }
 </style>

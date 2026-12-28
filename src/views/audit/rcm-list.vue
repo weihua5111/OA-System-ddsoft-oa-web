@@ -3,12 +3,16 @@
 // 接口：/audit/v1/rcm/{page,create,{id}/publish,{id}/archive,{id}}。
 import { computed, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
+import type { DataTableColumns } from 'naive-ui';
 import { NButton, NDataTable, NEmpty, NInput, NInputNumber, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from './components/AuditPage.vue';
+import PageAiAdvice from './components/PageAiAdvice.vue';
+import './demo/ext/depth-advice-C03';
 import { auditApi } from './api';
 import { errText, toastError, toastOk } from './feedback';
 import { RCM_STATUS_MAP, RCM_STATUS_OPTIONS, fmtTime } from './constants';
 import type { Rcm, RcmCmd } from './types';
+import { c03Csv } from './demo/ext/depth-C03';
 import AuditFilterBar from './components/AuditFilterBar.vue';
 
 const router = useRouter();
@@ -132,9 +136,14 @@ async function archive(r: Rcm): Promise<void> {
   }
 }
 
+// r3：台账批量勾选状态（须在 remove 前声明；已发布/被引用矩阵由守卫拒绝并逐条回报）
+const checkedKeys = ref<string[]>([]);
+const batchDeleting = ref(false);
+
 async function remove(r: Rcm): Promise<void> {
   try {
     await auditApi.rcm.remove(r.id);
+    checkedKeys.value = checkedKeys.value.filter(k => k !== r.id);
     toastOk('已删除');
     await load();
   } catch (e) {
@@ -142,11 +151,89 @@ async function remove(r: Rcm): Promise<void> {
   }
 }
 
+function onCheck(keys: Array<string | number>): void {
+  checkedKeys.value = keys.map(String);
+}
+async function batchRemove(): Promise<void> {
+  const ids = [...checkedKeys.value];
+  if (!ids.length || batchDeleting.value) return;
+  batchDeleting.value = true;
+  try {
+    const results = await Promise.allSettled(ids.map(id => auditApi.rcm.remove(id)));
+    const failed = results.filter(r => r.status === 'rejected').length;
+    if (failed) {
+      toastError(`批量删除完成：${ids.length - failed} 个成功，${failed} 个被守卫拒绝（已发布或含引用明细）`);
+    } else {
+      toastOk(`已删除选中的 ${ids.length} 个矩阵`);
+    }
+    checkedKeys.value = [];
+    await load();
+  } finally {
+    batchDeleting.value = false;
+  }
+}
+
 function open(r: Rcm): void {
   router.push(`/audit/rcm/${r.id}`);
 }
 
-const columns = [
+/** 按当前筛选大页拉取全量矩阵台账导出 CSV */
+async function exportRcms(): Promise<void> {
+  try {
+    const pg = await auditApi.rcm.page({
+      keyword: query.keyword.trim() || undefined,
+      rcmYear: query.rcmYear || null,
+      status: query.status || undefined,
+      pageNum: 1,
+      pageSize: 1000
+    });
+    const all = pg.rows || [];
+    if (!all.length) {
+      toastError('当前筛选条件下没有可导出的矩阵');
+      return;
+    }
+    c03Csv(
+      'RCM风险控制矩阵台账',
+      ['年度', '矩阵名称', '适用组织', '状态', '版本', '明细数', '覆盖风险数', '发布人', '发布时间', '备注'],
+      all.map(r => [
+        r.rcmYear,
+        r.name,
+        r.orgName || '',
+        RCM_STATUS_MAP[r.status] || r.status,
+        r.versionNo > 0 ? `V${r.versionNo}` : '',
+        r.itemCount,
+        r.riskCount,
+        r.publishedBy || '',
+        fmtTime(r.publishedAt),
+        r.remark || ''
+      ])
+    );
+    toastOk(
+      `已导出 ${all.length} 个矩阵（当前筛选全量${pg.total && pg.total > all.length ? `，服务端共 ${pg.total} 条，本次导出前 ${all.length} 条` : ''}）`
+    );
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+/** 发布 / 归档关键操作二次确认 */
+function confirmBtn(r: Rcm, opts: { action: 'publish' | 'archive'; label: string; type: 'success' | 'warning' }) {
+  const { action, label, type } = opts;
+  return h(
+    NPopconfirm,
+    { onPositiveClick: () => (action === 'publish' ? publish(r) : archive(r)) },
+    {
+      trigger: () => h(NButton, { text: true, type, size: 'tiny' }, () => label),
+      default: () =>
+        action === 'publish'
+          ? `确认发布矩阵「${r.name}」？发布后固化为新版本，后续修改明细将回退为草稿并需重新发布。`
+          : `确认归档矩阵「${r.name}」？归档后只读，不可再编辑或发布。`
+    }
+  );
+}
+
+const columns: DataTableColumns<Rcm> = [
+  { type: 'selection', width: 40, fixed: 'left' },
   { title: '年度', key: 'rcmYear', width: 72, render: (r: Rcm) => h('span', { class: 'num' }, String(r.rcmYear)) },
   {
     title: '矩阵名称',
@@ -160,7 +247,11 @@ const columns = [
     key: 'status',
     width: 100,
     render: (r: Rcm) =>
-      h(NTag, { size: 'small', bordered: false, type: statusType(r.status) }, () => RCM_STATUS_MAP[r.status] || r.status)
+      h(
+        NTag,
+        { size: 'small', bordered: false, type: statusType(r.status) },
+        () => RCM_STATUS_MAP[r.status] || r.status
+      )
   },
   {
     title: '版本',
@@ -182,12 +273,8 @@ const columns = [
     render: (r: Rcm) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => open(r) }, () => '打开矩阵'),
-        r.status !== 'ARCHIVED'
-          ? h(NButton, { text: true, type: 'success', size: 'tiny', onClick: () => publish(r) }, () => '发布')
-          : null,
-        r.status === 'PUBLISHED'
-          ? h(NButton, { text: true, type: 'warning', size: 'tiny', onClick: () => archive(r) }, () => '归档')
-          : null,
+        r.status !== 'ARCHIVED' ? confirmBtn(r, { action: 'publish', label: '发布', type: 'success' }) : null,
+        r.status === 'PUBLISHED' ? confirmBtn(r, { action: 'archive', label: '归档', type: 'warning' }) : null,
         r.status !== 'PUBLISHED' && r.status !== 'ARCHIVED'
           ? h(
               NPopconfirm,
@@ -208,6 +295,7 @@ const columns = [
     title="RCM 风险控制矩阵"
     desc="风险 → 控制 → 测试程序的风险控制矩阵台账；发布即固化版本，已发布后修改明细回草稿并需重新发布"
   >
+    <PageAiAdvice page-key="rcm/list" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -239,6 +327,16 @@ const columns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportRcms">导出</NButton>
+      <NPopconfirm @positive-click="batchRemove">
+        <template #trigger>
+          <NButton size="small" type="error" :disabled="!checkedKeys.length" :loading="batchDeleting">
+            批量删除
+            <template v-if="checkedKeys.length">（{{ checkedKeys.length }}）</template>
+          </NButton>
+        </template>
+        确认删除选中的 {{ checkedKeys.length }} 个矩阵及其明细？已发布或被引用的矩阵将被守卫拒绝。
+      </NPopconfirm>
       <NButton size="small" type="primary" @click="openCreate">新建矩阵</NButton>
     </template>
 
@@ -254,9 +352,15 @@ const columns = [
           size="small"
           :pagination="false"
           :row-key="(r: Rcm) => r.id"
+          :checked-row-keys="checkedKeys"
+          @update:checked-row-keys="onCheck"
         >
           <template #empty>
-            <NEmpty description="暂无控制矩阵，点击右上角「新建矩阵」开始编制" size="small" />
+            <NEmpty description="暂无控制矩阵，点击右上角「新建矩阵」开始编制" size="small">
+              <template #extra>
+                <NButton size="tiny" type="primary" @click="openCreate">新建矩阵</NButton>
+              </template>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -311,14 +415,6 @@ const columns = [
   border-radius: var(--pv-radius);
   padding: 16px 20px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

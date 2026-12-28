@@ -283,7 +283,14 @@ export function imagePaintLayer(paint: Extract<Paint, { type: 'image' }>): strin
  * 图片填充用 cover/contain 等关键字；`none` 由调用方决定是否保留底图，
  * 这里统一返回 `transparent`，即「不画」。
  */
-export function paintToCss(paint: Paint | undefined | null): string {
+export function paintToCss(paint: Paint | string | undefined | null): string {
+  // 20261227-chenweihua：兼容裸 CSS 颜色字符串（AI 生成节点/历史草稿的 style.fill 可能直接写 "#bbf7d0"）。
+  // 未归一成 Paint 结构时，下面按 paint.type 分支会落到 transparent，导致节点存在却整块透明不可见。
+  if (typeof paint === 'string') {
+    const color = paint.trim();
+    if (!color || color === 'none' || color === 'transparent') return 'transparent';
+    return color;
+  }
   if (!paint) return 'transparent';
   if (paint.type === 'solid') return toRgba(paint.color, paint.opacity ?? 1);
   if (paint.type === 'linear' || paint.type === 'radial') return gradientCss(paint);
@@ -332,7 +339,11 @@ export function strokeGradientDrawable(stroke: StrokeStyle): boolean {
  * 无填充时用 `transparent` 渐变占位：它作为 padding-box 遮罩层，
  * 把外层渐变限制在边框圈内，不会整块形状漏出渐变。
  */
-function fillLayerCss(paint: Paint | undefined): string {
+function fillLayerCss(paint: Paint | string | undefined): string {
+  if (typeof paint === 'string') {
+    const color = paintToCss(paint);
+    return color === 'transparent' ? 'linear-gradient(transparent, transparent)' : `linear-gradient(${color}, ${color})`;
+  }
   if (!paint || paint.type === 'none') return 'linear-gradient(transparent, transparent)';
   if (paint.type === 'solid') {
     const color = toRgba(paint.color, paint.opacity ?? 1);
@@ -349,7 +360,10 @@ function fillLayerCss(paint: Paint | undefined): string {
  * 刚需场景就是圆角卡片/按钮。双层 background 同时兼容圆角与渐变。
  * 20261004-chenweihua（方案 B）
  */
-export function gradientStrokeStyle(stroke: StrokeStyle, fill: Paint | undefined): Record<string, string> | null {
+export function gradientStrokeStyle(
+  stroke: StrokeStyle,
+  fill: Paint | string | undefined
+): Record<string, string> | null {
   if (!strokeGradientDrawable(stroke)) return null;
   const grad = gradientCss(stroke.paint as Extract<Paint, { type: 'linear' | 'radial' }>);
   const result: Record<string, string> = {
@@ -359,7 +373,7 @@ export function gradientStrokeStyle(stroke: StrokeStyle, fill: Paint | undefined
     background: `${fillLayerCss(fill)} padding-box, ${grad} border-box`
   };
   // 图片填充：url 单独叠在遮罩层与边框渐变之间（padding-box 裁切，不污染边框圈）
-  if (fill && fill.type === 'image' && fill.url) {
+  if (fill && typeof fill !== 'string' && fill.type === 'image' && fill.url) {
     result.background = `${imagePaintLayer(fill)} padding-box, ${fillLayerCss(fill)} padding-box, ${grad} border-box`;
   }
   return result;
@@ -374,10 +388,15 @@ export function gradientStrokeStyle(stroke: StrokeStyle, fill: Paint | undefined
  */
 export function paintToCanvas(
   ctx: CanvasRenderingContext2D,
-  paint: Paint | undefined | null,
+  paint: Paint | string | undefined | null,
   w: number,
   h: number
 ): string | CanvasGradient | null {
+  // 20261227-chenweihua：同 paintToCss，裸颜色字符串按纯色处理，避免后续读 paint.stops 直接抛错
+  if (typeof paint === 'string') {
+    const color = paint.trim();
+    return color && color !== 'none' && color !== 'transparent' ? color : null;
+  }
   if (!paint || paint.type === 'none') return null;
   if (paint.type === 'solid') return toRgba(paint.color, paint.opacity ?? 1);
   if (paint.type === 'image') return null; // canvas 图片填充由调用方处理，这里不接管

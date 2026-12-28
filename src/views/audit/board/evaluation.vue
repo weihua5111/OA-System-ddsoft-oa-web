@@ -12,15 +12,19 @@ import {
   NInput,
   NInputNumber,
   NModal,
+  NPopconfirm,
   NSelect,
   NTag
 } from 'naive-ui';
 import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import { boardCoreApi } from '../api/board-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { EVAL_LEVEL_MAP } from '../demo/ext/board-core';
 import type { BoardEvaluation, EvalDimension, EvaluationLevel } from '../demo/ext/board-core';
+import { downloadWord, fileStamp } from '../demo/ext/depth-C06';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditBoardEvaluation' });
@@ -60,7 +64,7 @@ async function exportCsv(): Promise<void> {
       evaluator: query.evaluator,
       keyword: query.keyword.trim() || undefined,
       pageNum: 1,
-      pageSize: 9999
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
     });
     if (!p.rows.length) {
       toastError('当前筛选无评价记录可导出');
@@ -160,9 +164,21 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 100,
+    width: 170,
+    fixed: 'right' as const,
     render: (r: BoardEvaluation) =>
-      h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情')
+      h('div', { class: 'row-ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeEval(r.id) },
+          {
+            default: () => `确认删除「${r.evaluator} · ${r.year}」评价记录？删除后不可恢复（演示内存态）。`,
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除')
+          }
+        )
+      ])
   }
 ];
 
@@ -232,6 +248,7 @@ async function openDetail(item: BoardEvaluation): Promise<void> {
 const modal = reactive({
   show: false,
   saving: false,
+  editId: null as string | null,
   form: {
     year: currentYear,
     evaluator: null as string | null,
@@ -240,13 +257,23 @@ const modal = reactive({
   }
 });
 
+function blankScores(): Record<string, number> {
+  return { 治理结构: 80, 决策质量: 80, 监督有效性: 80, 信息披露: 80 };
+}
+
 function openCreate(): void {
-  modal.form = {
-    year: currentYear,
-    evaluator: null,
-    conclusions: '',
-    scores: { 治理结构: 80, 决策质量: 80, 监督有效性: 80, 信息披露: 80 }
-  };
+  modal.editId = null;
+  modal.form = { year: currentYear, evaluator: null, conclusions: '', scores: blankScores() };
+  modal.show = true;
+}
+
+function openEdit(item: BoardEvaluation): void {
+  modal.editId = item.id;
+  const scores = blankScores();
+  item.dimensions.forEach(d => {
+    if (DIMENSION_KEYS.includes(d.key)) scores[d.key] = d.score;
+  });
+  modal.form = { year: item.year, evaluator: item.evaluator, conclusions: item.conclusions, scores };
   modal.show = true;
 }
 
@@ -269,27 +296,68 @@ async function submit(): Promise<void> {
     score: Number(modal.form.scores[key]) || 0,
     weight: 25
   }));
+  const payload = {
+    year: modal.form.year,
+    evaluator,
+    conclusions: modal.form.conclusions.trim(),
+    dimensions
+  };
   modal.saving = true;
   try {
-    await boardCoreApi.evaluation.create({
-      year: modal.form.year,
-      evaluator,
-      conclusions: modal.form.conclusions.trim(),
-      dimensions
-    });
-    toastOk('评价已发起，综合得分与等级已由系统计算');
+    if (modal.editId) {
+      await boardCoreApi.evaluation.update(modal.editId, payload);
+      toastOk('评价已更新，综合得分与等级已重算（演示内存态）');
+    } else {
+      await boardCoreApi.evaluation.create(payload);
+      toastOk('评价已发起，综合得分与等级已由系统计算');
+    }
     modal.show = false;
     await Promise.all([load(), loadLatest()]);
+    if (detail.item?.id === modal.editId) await openDetailById(modal.editId);
   } catch (e) {
     toastError(e);
   } finally {
     modal.saving = false;
   }
 }
+
+async function removeEval(id: string): Promise<void> {
+  try {
+    await boardCoreApi.evaluation.remove(id);
+    toastOk('评价记录已删除（演示内存态）');
+    if (detail.item?.id === id) detail.show = false;
+    await Promise.all([load(), loadLatest()]);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function openDetailById(id: string): Promise<void> {
+  try {
+    detail.item = await boardCoreApi.evaluation.detail(id);
+    detail.show = true;
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+function exportEvalWord(e: BoardEvaluation): void {
+  const dims = e.dimensions.map(d => `<tr><td>${d.key}</td><td>${d.score}</td><td>${d.weight}%</td></tr>`).join('');
+  downloadWord(
+    `董事会评价-${e.evaluator}-${e.year}-${fileStamp()}.doc`,
+    `董事会运作评价 · ${e.evaluator}（${e.year}）`,
+    `<p>综合得分：<b>${e.overallScore}</b>\u3000等级：${EVAL_LEVEL_MAP[e.level]}\u3000评价日期：${e.date}</p>
+     <h2>分维度得分</h2>
+     <table><thead><tr><th>维度</th><th>得分</th><th>权重</th></tr></thead><tbody>${dims}</tbody></table>
+     <h2>评价结论</h2><p>${e.conclusions || '—'}</p>`
+  );
+  toastOk('评价单 Word 已开始下载');
+}
 </script>
 
 <template>
   <AuditPage title="董事会评价" desc="治理结构、决策质量、监督有效性与信息披露维度的董事会运作评价与等级跟踪">
+    <PageAiAdvice page-key="board/evaluation" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -409,11 +477,26 @@ async function submit(): Promise<void> {
           <label>评价结论</label>
           <p>{{ detail.item.conclusions || '-' }}</p>
         </div>
+        <template #footer>
+          <div class="drawer-foot">
+            <template v-if="detail.item">
+              <NButton size="small" secondary @click="exportEvalWord(detail.item)">导出评价单（Word）</NButton>
+              <NButton size="small" secondary @click="openEdit(detail.item)">编辑评价</NButton>
+              <NButton size="small" type="error" ghost @click="removeEval(detail.item.id)">删除</NButton>
+            </template>
+            <NButton size="small" type="primary" @click="detail.show = false">关闭</NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
 
-    <!-- 发起评价 -->
-    <NModal v-model:show="modal.show" preset="card" title="发起董事会评价" :style="{ width: '600px' }">
+    <!-- 发起 / 编辑评价 -->
+    <NModal
+      v-model:show="modal.show"
+      preset="card"
+      :title="modal.editId ? '编辑董事会评价' : '发起董事会评价'"
+      :style="{ width: '600px' }"
+    >
       <div class="form-grid">
         <div class="f-row">
           <label>评价年度</label>
@@ -444,7 +527,9 @@ async function submit(): Promise<void> {
       <template #footer>
         <div class="m-foot">
           <NButton size="small" @click="modal.show = false">取消</NButton>
-          <NButton size="small" type="primary" :loading="modal.saving" @click="submit">保存评价</NButton>
+          <NButton size="small" type="primary" :loading="modal.saving" @click="submit">
+            {{ modal.editId ? '保存修改' : '保存评价' }}
+          </NButton>
         </div>
       </template>
     </NModal>
@@ -515,14 +600,6 @@ async function submit(): Promise<void> {
 }
 .dt {
   margin-top: 12px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -631,5 +708,17 @@ async function submit(): Promise<void> {
   margin-bottom: 6px;
   font-size: 12px;
   color: var(--pv-text);
+}
+.drawer-foot {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.row-ops {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
 }
 </style>

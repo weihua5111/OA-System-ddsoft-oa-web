@@ -2,12 +2,16 @@
 // 20261225-chenweihua：W11 开放应用与 Webhook。应用列表（appKey 脱敏 / 状态 / 创建时间）+ 新增应用弹窗；
 // Webhook 订阅列表；投递日志（成功 / 失败 / 重试中）+ 重放操作。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NEmpty, NInput, NModal, NSelect, NSpin, NSwitch, NTag } from 'naive-ui';
+import { NButton, NDataTable, NEmpty, NInput, NModal, NPopconfirm, NSelect, NSpin, NSwitch, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
+import AiAdvice from '../components/AiAdvice.vue';
 import { cfgOpsApi } from '../api/cfg-ops-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { c12Advice, downloadCsv, fileStamp, pushTrace } from '../demo/ext/depth-C12';
+import type { DepthTrace } from '../demo/ext/depth-C12';
 import type { DeliveryLog, OpenApp, Webhook } from '../demo/ext/cfg-ops';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditConfigIntegration' });
@@ -18,9 +22,39 @@ const apps = ref<OpenApp[]>([]);
 const webhooks = ref<Webhook[]>([]);
 const deliveries = ref<DeliveryLog[]>([]);
 const total = ref(0);
+const traces = ref<DepthTrace[]>([]);
+function addTrace(action: string, note?: string): void {
+  pushTrace(traces.value, action, { note });
+}
 
 const query = reactive({ status: null as string | null, keyword: '', pageNum: 1, pageSize: 8 });
-const createModal = reactive({ show: false, saving: false, form: { appName: '', description: '' } });
+const appModal = reactive({
+  show: false,
+  saving: false,
+  id: '',
+  form: { appName: '', description: '' }
+});
+interface WhFormState {
+  name: string;
+  appId: string | null;
+  eventType: string;
+  url: string;
+  enabled: boolean;
+}
+interface WhModalState {
+  show: boolean;
+  saving: boolean;
+  id: string;
+  form: WhFormState;
+}
+const whModal = ref<WhModalState>({
+  show: false,
+  saving: false,
+  id: '',
+  form: { name: '', appId: null, eventType: '', url: '', enabled: true }
+});
+
+const appOptions = computed(() => apps.value.map(a => ({ label: a.appName, value: a.id })));
 
 const DELIVER_MAP: Record<string, { label: string; type: 'success' | 'error' | 'warning' }> = {
   SUCCESS: { label: '成功', type: 'success' },
@@ -68,33 +102,108 @@ function search(): void {
   load();
 }
 
-function openCreate(): void {
-  createModal.form = { appName: '', description: '' };
-  createModal.show = true;
+function openAppModal(a?: OpenApp): void {
+  appModal.id = a?.id || '';
+  appModal.form = { appName: a?.appName || '', description: a?.description || '' };
+  appModal.show = true;
 }
 
-async function submitCreate(): Promise<void> {
-  if (!createModal.form.appName.trim()) {
+async function submitApp(): Promise<void> {
+  if (!appModal.form.appName.trim()) {
     toastError('请填写应用名称');
     return;
   }
-  createModal.saving = true;
+  appModal.saving = true;
   try {
-    await cfgOpsApi.integration.appCreate(createModal.form);
-    toastOk('应用已创建，appKey 已生成');
-    createModal.show = false;
+    if (appModal.id) {
+      await cfgOpsApi.integration.appUpdate({ id: appModal.id, ...appModal.form });
+      addTrace('编辑开放应用', appModal.form.appName.trim());
+      toastOk('应用已更新');
+    } else {
+      await cfgOpsApi.integration.appCreate(appModal.form);
+      addTrace('新增开放应用', appModal.form.appName.trim());
+      toastOk('应用已创建，appKey 已生成（前端演示内存态，刷新复位）');
+    }
+    appModal.show = false;
     await load();
   } catch (e) {
     toastError(e);
   } finally {
-    createModal.saving = false;
+    appModal.saving = false;
+  }
+}
+
+async function removeApp(a: OpenApp): Promise<void> {
+  try {
+    await cfgOpsApi.integration.appRemove(a.id);
+    addTrace('删除开放应用', `${a.appName}（关联 Webhook 一并删除）`);
+    toastOk('应用及其 Webhook 已删除');
+    await load();
+  } catch (e) {
+    toastError(e);
   }
 }
 
 async function toggleApp(a: OpenApp): Promise<void> {
   try {
     await cfgOpsApi.integration.appToggle(a.id);
+    addTrace(a.status === 'ACTIVE' ? '停用开放应用' : '启用开放应用', a.appName);
     toastOk(a.status === 'ACTIVE' ? '应用已停用' : '应用已启用');
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+function openWhModal(w?: Webhook): void {
+  whModal.value.id = w?.id || '';
+  whModal.value.form = {
+    name: w?.name || '',
+    appId: w?.appId || apps.value[0]?.id || null,
+    eventType: w?.eventType || '',
+    url: w?.url || '',
+    enabled: w?.enabled ?? true
+  };
+  whModal.value.show = true;
+}
+
+async function submitWh(): Promise<void> {
+  const f = whModal.value.form;
+  if (!f.name.trim()) {
+    toastError('请填写订阅名称');
+    return;
+  }
+  if (!f.appId) {
+    toastError('请选择所属应用');
+    return;
+  }
+  if (!f.eventType.trim()) {
+    toastError('请填写事件类型');
+    return;
+  }
+  if (!/^https?:\/\/.+/.test(f.url.trim())) {
+    toastError('回调地址需以 http(s):// 开头');
+    return;
+  }
+  whModal.value.saving = true;
+  try {
+    await cfgOpsApi.integration.webhookSave({ id: whModal.value.id || undefined, ...f, appId: f.appId });
+    addTrace(whModal.value.id ? '编辑 Webhook' : '新增 Webhook', f.name.trim());
+    toastOk('Webhook 已保存（前端演示内存态，刷新复位）');
+    whModal.value.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    whModal.value.saving = false;
+  }
+}
+
+async function removeWh(w: Webhook): Promise<void> {
+  try {
+    await cfgOpsApi.integration.webhookRemove(w.id);
+    addTrace('删除 Webhook', w.name);
+    toastOk('订阅已删除');
     await load();
   } catch (e) {
     toastError(e);
@@ -104,6 +213,7 @@ async function toggleApp(a: OpenApp): Promise<void> {
 async function toggleWebhook(w: Webhook): Promise<void> {
   try {
     await cfgOpsApi.integration.webhookToggle(w.id);
+    addTrace(w.enabled ? '停用 Webhook' : '启用 Webhook', w.name);
     await load();
   } catch (e) {
     toastError(e);
@@ -113,11 +223,50 @@ async function toggleWebhook(w: Webhook): Promise<void> {
 async function replay(d: DeliveryLog): Promise<void> {
   try {
     const res = await cfgOpsApi.integration.deliveryReplay(d.id);
+    addTrace('重放投递记录', `${d.event} → ${d.target}`);
     toastOk(res.message);
     await load();
   } catch (e) {
     toastError(e);
   }
+}
+
+async function exportDeliveries(): Promise<void> {
+  try {
+    const p = await cfgOpsApi.integration.deliveryPage({
+      status: query.status || undefined,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
+    });
+    if (!p.rows.length) {
+      toastError('当前筛选下无可导出投递记录');
+      return;
+    }
+    downloadCsv(
+      `投递日志-${fileStamp()}.csv`,
+      ['事件', '目标地址', '投递时间', '状态', '次数'],
+      p.rows.map(d => [d.event, d.target, d.at, DELIVER_MAP[d.status].label, d.attempts])
+    );
+    addTrace('导出投递日志 CSV', `${p.rows.length} 条`);
+    toastOk(`已导出 ${p.rows.length} 条投递记录（CSV）`);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+function exportApps(): void {
+  if (!apps.value.length) {
+    toastError('暂无应用可导出');
+    return;
+  }
+  downloadCsv(
+    `开放应用-${fileStamp()}.csv`,
+    ['应用名称', 'appKey', '状态', '创建时间', '说明'],
+    apps.value.map(a => [a.appName, a.appKey, a.status === 'ACTIVE' ? '启用' : '停用', a.createdAt, a.description])
+  );
+  addTrace('导出开放应用 CSV', `${apps.value.length} 个`);
+  toastOk(`已导出 ${apps.value.length} 个应用（CSV）`);
 }
 
 function appName(id: string): string {
@@ -161,7 +310,11 @@ const deliveryColumns = [
 </script>
 
 <template>
-  <AuditPage title="开放应用与 Webhook" desc="第三方应用接入凭证、事件订阅回调地址与投递重试记录；已成功记录无需重放">
+  <AuditPage
+    title="开放应用与 Webhook"
+    desc="第三方应用接入凭证、事件订阅回调地址与投递重试记录；已成功记录无需重放（演示写操作仅保存在当前页面内存，刷新复位）"
+  >
+    <AiAdvice :advice="c12Advice('config/integration')" page-key="config/integration" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -188,31 +341,53 @@ const deliveryColumns = [
         />
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-      <NButton size="small" type="primary" @click="openCreate">新增应用</NButton>
+      <NButton size="small" @click="exportApps">导出应用 CSV</NButton>
+      <NButton size="small" @click="exportDeliveries">导出投递 CSV</NButton>
+      <NButton size="small" type="primary" @click="openAppModal()">新增应用</NButton>
     </template>
 
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
+    <div v-if="err" class="err">
+      加载失败：{{ err }}
+      <NButton size="tiny" type="primary" @click="load">重试</NButton>
+    </div>
 
     <NSpin :show="loading">
-      <PanelCard title="开放应用" :extra="`共 ${apps.length} 个应用`">
+      <PanelCard title="开放应用">
+        <template #extra>
+          <span class="card-extra-text">共 {{ apps.length }} 个应用</span>
+        </template>
         <div class="app-grid">
           <div v-for="a in apps" :key="a.id" class="app-card">
             <div class="app-head">
-              <div>
+              <div class="app-title">
                 <div class="app-name">{{ a.appName }}</div>
                 <div class="app-key mono">{{ a.appKey }}</div>
               </div>
               <NSwitch :value="a.status === 'ACTIVE'" size="small" @update:value="toggleApp(a)" />
             </div>
-            <p class="app-desc">{{ a.description }}</p>
-            <div class="app-meta">创建于 {{ a.createdAt }}</div>
+            <p class="app-desc">{{ a.description || '暂无说明' }}</p>
+            <div class="app-foot">
+              <span class="app-meta">创建于 {{ a.createdAt }}</span>
+              <span class="app-ops">
+                <NButton text type="primary" size="tiny" @click="openAppModal(a)">编辑</NButton>
+                <NPopconfirm @positive-click="removeApp(a)">
+                  <template #trigger>
+                    <NButton text type="error" size="tiny">删除</NButton>
+                  </template>
+                  确认删除应用「{{ a.appName }}」？其下 Webhook 订阅将一并删除。
+                </NPopconfirm>
+              </span>
+            </div>
           </div>
-          <div v-if="!apps.length"><NEmpty description="暂无开放应用" size="small" /></div>
+          <NEmpty v-if="!apps.length" description="暂无开放应用，点击右上角“新增应用”" size="small" />
         </div>
       </PanelCard>
 
       <div class="layout">
-        <PanelCard title="Webhook 订阅" :extra="`共 ${webhooks.length} 条订阅`">
+        <PanelCard title="Webhook 订阅">
+          <template #extra>
+            <NButton size="tiny" type="primary" @click="openWhModal()">新增订阅</NButton>
+          </template>
           <div class="wh-list">
             <div v-for="w in webhooks" :key="w.id" class="wh-row">
               <div class="wh-main">
@@ -220,13 +395,25 @@ const deliveryColumns = [
                 <div class="wh-event mono">{{ w.eventType }} · {{ appName(w.appId) }}</div>
                 <div class="wh-url mono">{{ w.url }}</div>
               </div>
-              <NSwitch :value="w.enabled" size="small" @update:value="toggleWebhook(w)" />
+              <div class="wh-ops">
+                <NSwitch :value="w.enabled" size="small" @update:value="toggleWebhook(w)" />
+                <NButton text type="primary" size="tiny" @click="openWhModal(w)">编辑</NButton>
+                <NPopconfirm @positive-click="removeWh(w)">
+                  <template #trigger>
+                    <NButton text type="error" size="tiny">删除</NButton>
+                  </template>
+                  确认删除 Webhook「{{ w.name }}」？
+                </NPopconfirm>
+              </div>
             </div>
-            <div v-if="!webhooks.length"><NEmpty description="暂无 Webhook 订阅" size="small" /></div>
+            <NEmpty v-if="!webhooks.length" description="暂无 Webhook 订阅，点击右上角新增" size="small" />
           </div>
         </PanelCard>
 
         <PanelCard title="投递日志">
+          <template #extra>
+            <NButton size="tiny" @click="exportDeliveries">导出 CSV</NButton>
+          </template>
           <NDataTable
             class="dt"
             :columns="deliveryColumns"
@@ -251,26 +438,103 @@ const deliveryColumns = [
           </div>
         </PanelCard>
       </div>
+
+      <PanelCard title="本次会话操作轨迹" class="trace-card">
+        <div v-if="!traces.length" class="trace-empty">
+          暂无写操作记录；应用 / Webhook 的增删改、启停、投递重放与导出后在此留痕（仅本次会话）。
+        </div>
+        <ul v-else class="trace-list">
+          <li v-for="(t, i) in traces" :key="i">
+            <span class="trace-at">{{ t.at }}</span>
+            <span class="trace-action">{{ t.action }}</span>
+            <span v-if="t.note" class="trace-note">{{ t.note }}</span>
+            <span class="trace-op">{{ t.operator }}</span>
+          </li>
+        </ul>
+      </PanelCard>
     </NSpin>
 
-    <NModal v-model:show="createModal.show" preset="card" title="新增开放应用" style="width: 520px">
+    <NModal
+      v-model:show="appModal.show"
+      preset="card"
+      :title="appModal.id ? '编辑开放应用' : '新增开放应用'"
+      style="width: 520px"
+    >
       <div class="form">
         <div class="f-row">
           <label>
             应用名称
             <i>*</i>
           </label>
-          <NInput v-model:value="createModal.form.appName" size="small" maxlength="64" />
+          <NInput v-model:value="appModal.form.appName" size="small" maxlength="64" />
         </div>
         <div class="f-row span2">
           <label>应用说明</label>
-          <NInput v-model:value="createModal.form.description" type="textarea" size="small" :rows="3" maxlength="200" />
+          <NInput v-model:value="appModal.form.description" type="textarea" size="small" :rows="3" maxlength="200" />
         </div>
       </div>
       <template #footer>
         <div class="m-foot">
-          <NButton size="small" @click="createModal.show = false">取消</NButton>
-          <NButton size="small" type="primary" :loading="createModal.saving" @click="submitCreate">创建应用</NButton>
+          <NButton size="small" :disabled="appModal.saving" @click="appModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="appModal.saving" @click="submitApp">保存</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <NModal
+      v-model:show="whModal.show"
+      preset="card"
+      :title="whModal.id ? '编辑 Webhook' : '新增 Webhook'"
+      style="width: 520px"
+    >
+      <div class="form">
+        <div class="f-row">
+          <label>
+            订阅名称
+            <i>*</i>
+          </label>
+          <NInput v-model:value="whModal.form.name" size="small" maxlength="64" placeholder="如：整改完成回调" />
+        </div>
+        <div class="f-row">
+          <label>
+            所属应用
+            <i>*</i>
+          </label>
+          <NSelect v-model:value="whModal.form.appId" size="small" :options="appOptions" placeholder="选择应用" />
+        </div>
+        <div class="f-row">
+          <label>
+            事件类型
+            <i>*</i>
+          </label>
+          <NInput
+            v-model:value="whModal.form.eventType"
+            size="small"
+            maxlength="64"
+            placeholder="如 AUDIT_FINDING_CLOSED"
+          />
+        </div>
+        <div class="f-row span2">
+          <label>
+            回调地址
+            <i>*</i>
+          </label>
+          <NInput
+            v-model:value="whModal.form.url"
+            size="small"
+            maxlength="200"
+            placeholder="https://example.com/hook"
+          />
+        </div>
+        <div class="f-row">
+          <label>启用</label>
+          <NSwitch v-model:value="whModal.form.enabled" size="small" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" :disabled="whModal.saving" @click="whModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="whModal.saving" @click="submitWh">保存</NButton>
         </div>
       </template>
     </NModal>
@@ -363,14 +627,6 @@ const deliveryColumns = [
   gap: 12px;
   margin-bottom: 12px;
 }
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
-}
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
   font-size: 12px;
@@ -451,5 +707,64 @@ const deliveryColumns = [
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+}
+.app-title {
+  min-width: 0;
+}
+.app-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.app-ops,
+.wh-ops {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+.card-extra-text {
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.trace-card {
+  margin-top: 16px;
+}
+.trace-empty {
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.trace-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.trace-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+  padding: 6px 8px;
+  border-radius: var(--pv-radius-sm);
+  background: var(--pv-fill);
+}
+.trace-at {
+  color: var(--pv-muted);
+  font-variant-numeric: tabular-nums;
+}
+.trace-action {
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.trace-note {
+  color: var(--pv-text-2);
+}
+.trace-op {
+  margin-left: auto;
+  color: var(--pv-muted);
 }
 </style>

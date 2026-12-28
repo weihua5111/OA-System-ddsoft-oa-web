@@ -5,6 +5,19 @@
  * - PDF：新开打印窗口调用 window.print()，由用户选择“另存为 PDF”，打印态样式在 buildReportHtml 内固定。
  * 预览、导出共用同一份 CommitteeReportModel，避免“预览一套、导出一套”。
  */
+import {
+  AlignmentType,
+  BorderStyle,
+  Document,
+  Packer,
+  Paragraph,
+  ShadingType,
+  Table,
+  TableCell,
+  TableRow,
+  TextRun,
+  WidthType
+} from 'docx';
 import type {
   CommitteeBlock,
   CommitteeChapter,
@@ -256,4 +269,240 @@ export function printReport(m: CommitteeReportModel): boolean {
     }
   }, 350);
   return true;
+}
+
+// ---------------- 真实 OOXML（.docx）导出（docx ^9，浏览器 Packer.toBlob） ----------------
+
+const DOCX_FONT = { ascii: 'Times New Roman', eastAsia: '宋体', hAnsi: 'Times New Roman' };
+const DOCX_HEADING_FONT = { ascii: 'Times New Roman', eastAsia: '黑体', hAnsi: 'Times New Roman' };
+const DOCX_BORDER = { style: BorderStyle.SINGLE, size: 4, color: '9AA7BD' };
+
+function docxRun(
+  text: unknown,
+  opts: { bold?: boolean; size?: number; color?: string; heading?: boolean } = {}
+): TextRun {
+  return new TextRun({
+    text: String(text ?? ''),
+    font: opts.heading ? DOCX_HEADING_FONT : DOCX_FONT,
+    size: opts.size ?? 21,
+    bold: opts.bold,
+    color: opts.color
+  });
+}
+
+function docxParagraph(
+  text: unknown,
+  opts: {
+    bold?: boolean;
+    size?: number;
+    color?: string;
+    heading?: boolean;
+    align?: (typeof AlignmentType)[keyof typeof AlignmentType];
+    before?: number;
+    after?: number;
+    indentFirstLine?: boolean;
+  } = {}
+): Paragraph {
+  return new Paragraph({
+    alignment: opts.align,
+    spacing: { before: opts.before ?? 0, after: opts.after ?? 80, line: 340 },
+    indent: opts.indentFirstLine ? { firstLine: 420 } : undefined,
+    children: [docxRun(text, opts)]
+  });
+}
+
+function docxBodyParagraphs(text: string): Paragraph[] {
+  return String(text || '（本章暂无正文）')
+    .split('\n')
+    .map(
+      line =>
+        new Paragraph({
+          spacing: { after: 80, line: 360 },
+          indent: { firstLine: 420 },
+          children: [docxRun(line)]
+        })
+    );
+}
+
+function docxTable(columns: string[], rows: Array<Array<string | number | null | undefined>>): Table {
+  const cell = (text: unknown, header = false): TableCell =>
+    new TableCell({
+      width: { size: Math.floor(100 / Math.max(columns.length, 1)), type: WidthType.PERCENTAGE },
+      margins: { top: 60, bottom: 60, left: 100, right: 100 },
+      shading: header ? { type: ShadingType.CLEAR, color: 'auto', fill: 'EEF2F9' } : undefined,
+      children: [
+        new Paragraph({
+          spacing: { after: 0, line: 300 },
+          children: [docxRun(text, { bold: header, size: 19 })]
+        })
+      ]
+    });
+  return new Table({
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    borders: {
+      top: DOCX_BORDER,
+      bottom: DOCX_BORDER,
+      left: DOCX_BORDER,
+      right: DOCX_BORDER,
+      insideHorizontal: DOCX_BORDER,
+      insideVertical: DOCX_BORDER
+    },
+    rows: [
+      new TableRow({ tableHeader: true, children: columns.map(c => cell(c, true)) }),
+      ...rows.map(r => new TableRow({ children: columns.map((_, i) => cell(r[i])) }))
+    ]
+  });
+}
+
+function docxBlockChildren(b: CommitteeBlock): Array<Paragraph | Table> {
+  const out: Array<Paragraph | Table> = [
+    docxParagraph(b.title, { bold: true, size: 23, before: 120, after: 60, heading: true })
+  ];
+  if (b.kind === 'METRIC') {
+    out.push(
+      new Paragraph({
+        spacing: { after: 60, line: 320 },
+        children: [
+          docxRun(b.value ?? '-', { bold: true, size: 30, color: '2F5496' }),
+          docxRun(` ${b.unit ?? ''}`, { size: 21, color: '555555' }),
+          docxRun(`  数据来源：${b.source}`, { size: 18, color: '888888' })
+        ]
+      })
+    );
+    if (b.note) out.push(docxParagraph(`备注：${b.note}`, { size: 18, color: '666666' }));
+  } else if (b.columns?.length && b.rows?.length) {
+    out.push(docxTable(b.columns, b.rows));
+    out.push(docxParagraph(`数据来源：${b.source}`, { size: 18, color: '888888', after: 60 }));
+    if (b.note) out.push(docxParagraph(`备注：${b.note}`, { size: 18, color: '666666' }));
+  } else {
+    // 文本块：note 优先作为正文，source 兜底
+    out.push(docxParagraph(b.note || b.source, { size: 20, color: '333333' }));
+  }
+  out.push(new Paragraph({ spacing: { after: 80 }, children: [] }));
+  return out;
+}
+
+export async function buildReportDocxBlob(m: CommitteeReportModel): Promise<Blob> {
+  const children: Array<Paragraph | Table> = [];
+
+  children.push(
+    docxParagraph(m.meta.title, {
+      bold: true,
+      size: 40,
+      heading: true,
+      align: AlignmentType.CENTER,
+      before: 120,
+      after: 120
+    })
+  );
+  children.push(
+    docxParagraph(`${m.meta.meetingName} · ${m.meta.period}`, {
+      size: 21,
+      color: '555555',
+      align: AlignmentType.CENTER,
+      after: 160
+    })
+  );
+  children.push(docxParagraph(`报告期：${m.meta.period}`, { size: 20, color: '444444', after: 40 }));
+  children.push(docxParagraph(`审议会议：${m.meta.meetingName}`, { size: 20, color: '444444', after: 40 }));
+  children.push(docxParagraph(`报告落款日期：${m.meta.reportDate}`, { size: 20, color: '444444', after: 40 }));
+  children.push(
+    docxParagraph(`生成时间：${m.generatedAt}（操作人：${m.operator}）`, { size: 20, color: '444444', after: 120 })
+  );
+
+  m.chapters.forEach(c => {
+    children.push(
+      docxParagraph(`${c.no}、${c.title}`, { bold: true, size: 28, heading: true, before: 200, after: 100 })
+    );
+    children.push(...docxBodyParagraphs(c.content || '（本章暂无正文）'));
+    if (c.dataBlock && !c.blocks.length) {
+      children.push(docxParagraph(c.dataBlock, { size: 20, color: '333333', before: 40, after: 80 }));
+    }
+    c.blocks.forEach(b => children.push(...docxBlockChildren(b)));
+  });
+
+  children.push(docxParagraph('审议议题与表决结果', { bold: true, size: 28, heading: true, before: 240, after: 100 }));
+
+  m.topics.forEach((t, i) => {
+    children.push(
+      docxParagraph(`${i + 1}. ${t.title}`, { bold: true, size: 24, heading: true, before: 140, after: 60 })
+    );
+    children.push(
+      docxParagraph(
+        `类型：${t.type}｜状态：${TOPIC_STATUS_TEXT[t.status]}｜提案人：${t.proposer}（${t.dept}）｜提交日期：${t.date}`,
+        { size: 19, color: '555555', after: 30 }
+      )
+    );
+    children.push(
+      docxParagraph(`表决要求：${t.voteRule}｜应到 ${t.shouldAttend} 人，实到 ${t.attendees} 人`, {
+        size: 19,
+        color: '555555',
+        after: 30
+      })
+    );
+    children.push(
+      new Paragraph({
+        spacing: { after: 60, line: 320 },
+        children: [
+          docxRun('赞成 ', { size: 21 }),
+          docxRun(t.votesFor, { bold: true, size: 22 }),
+          docxRun(' 票　反对 ', { size: 21 }),
+          docxRun(t.votesAgainst, { bold: true, size: 22 }),
+          docxRun(' 票　弃权 ', { size: 21 }),
+          docxRun(t.votesAbstain, { bold: true, size: 22 }),
+          docxRun(' 票', { size: 21 })
+        ]
+      })
+    );
+    if (t.ballots.length) {
+      children.push(
+        docxTable(
+          ['委员', '表决意见', '登记时间'],
+          t.ballots.map(b => [b.memberName, VOTE_CHOICE_TEXT[b.choice], b.time])
+        )
+      );
+      children.push(new Paragraph({ spacing: { after: 80 }, children: [] }));
+    }
+    if (t.resolution) {
+      children.push(docxParagraph(`决议：${t.resolution}`, { bold: true, size: 20, color: '1F6B45', after: 40 }));
+    }
+    if (t.postponeReason) {
+      children.push(docxParagraph(`暂缓原因：${t.postponeReason}`, { size: 20, color: '9A6A12', after: 40 }));
+    }
+    if (t.decidedAt) {
+      children.push(
+        docxParagraph(`决议时间：${t.decidedAt}（记录人：${t.operator ?? '-'}）`, {
+          size: 19,
+          color: '555555',
+          after: 40
+        })
+      );
+    }
+    t.logs.forEach(l => {
+      children.push(docxParagraph(`· ${l.time}｜${l.operator}｜${l.detail}`, { size: 18, color: '666666', after: 20 }));
+    });
+  });
+
+  children.push(docxParagraph(m.meta.issuer, { align: AlignmentType.RIGHT, before: 420, after: 40 }));
+  children.push(docxParagraph(m.meta.reportDate, { align: AlignmentType.RIGHT, after: 0 }));
+
+  const doc = new Document({
+    creator: m.operator,
+    title: m.meta.title,
+    description: '审计委员会工作报告（OOXML .docx 导出）',
+    styles: {
+      default: {
+        document: { run: { font: DOCX_FONT, size: 21 } }
+      }
+    },
+    sections: [{ properties: {}, children }]
+  });
+  return Packer.toBlob(doc);
+}
+
+export async function downloadReportDocx(m: CommitteeReportModel): Promise<string> {
+  const filename = `${m.meta.title}-${fileStamp()}.docx`;
+  const blob = await buildReportDocxBlob(m);
+  downloadBlob(filename, blob);
+  return filename;
 }

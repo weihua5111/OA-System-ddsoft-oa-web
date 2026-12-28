@@ -12,14 +12,17 @@ import {
   NInput,
   NInputNumber,
   NModal,
+  NPopconfirm,
   NSelect,
   NSpin,
   NTag
 } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import AiAdvice from '../components/AiAdvice.vue';
 import { projectApi } from '../api/project-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { PROGRAM_STATUS_MAP, PROGRAM_TYPE_MAP } from '../demo/ext/project-ext';
+import { c04Advice, downloadCsv, useBatchDelete } from '../demo/ext/depth-C04';
 import type { AuditProject, Program, ProgramStatus, ProgramType } from '../demo/ext/project-ext';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
@@ -170,7 +173,55 @@ function openDetail(p: Program): void {
   detail.show = true;
 }
 
+async function removeProgram(p: Program): Promise<void> {
+  try {
+    await projectApi.program.remove(p.id);
+    toastOk('审计程序已删除');
+    if (detail.item?.id === p.id) detail.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+// r3：批量勾选删除（仅未完成程序，复用带守卫 program.remove）
+const batch = useBatchDelete<Program>(
+  id => projectApi.program.remove(id),
+  () => filtered.value,
+  { reload: load, canRemove: p => p.status !== 'DONE', nameOf: p => p.name }
+);
+
+async function onBatchRemove(): Promise<void> {
+  const result = await batch.runBatchDelete();
+  if (result.ok) toastOk(`已批量删除 ${result.ok} 条审计程序`);
+  if (result.failed.length) toastError(result.failed.join('；'));
+}
+
+function exportCsv(): void {
+  if (!filtered.value.length) {
+    toastError('当前筛选条件下没有可导出的程序');
+    return;
+  }
+  downloadCsv(
+    `审计程序_${project.value?.code || pid}.csv`,
+    ['程序编号', '程序名称', '审计目标', '关联风险', '程序类型', '执行人', '状态', '底稿数', '执行结论'],
+    filtered.value.map(p => [
+      p.code,
+      p.name,
+      p.objective,
+      p.risk,
+      PROGRAM_TYPE_MAP[p.type],
+      p.executor,
+      PROGRAM_STATUS_MAP[p.status],
+      p.wpCount,
+      p.conclusion
+    ])
+  );
+  toastOk(`已导出 ${filtered.value.length} 条审计程序（CSV）`);
+}
+
 const programColumns = [
+  { type: 'selection' as const, width: 40 },
   { title: '程序编号', key: 'code', width: 120, render: (p: Program) => h('span', { class: 'mono' }, p.code) },
   {
     title: '程序名称',
@@ -215,7 +266,17 @@ const programColumns = [
     render: (p: Program) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(p) }, () => '详情'),
-        h(NButton, { text: true, type: 'warning', size: 'tiny', onClick: () => openEdit(p) }, () => '更新')
+        h(NButton, { text: true, type: 'warning', size: 'tiny', onClick: () => openEdit(p) }, () => '编辑'),
+        p.status !== 'DONE'
+          ? h(
+              NPopconfirm,
+              { onPositiveClick: () => removeProgram(p) },
+              {
+                trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+                default: () => `确认删除未完成程序「${p.name}」？已完成程序含底稿索引不可删除。`
+              }
+            )
+          : null
       ])
   }
 ];
@@ -226,6 +287,7 @@ const programColumns = [
     title="审计程序"
     desc="围绕审计目标与风险设计的检查 / 观察 / 询问 / 函证 / 重新计算 / 重新执行 / 分析程序，记录执行状态与结论"
   >
+    <AiAdvice :advice="c04Advice('project/programs')" page-key="project/programs" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -247,6 +309,21 @@ const programColumns = [
         />
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" :disabled="!filtered.length" @click="exportCsv">导出 CSV</NButton>
+      <NPopconfirm @positive-click="onBatchRemove">
+        <template #trigger>
+          <NButton
+            size="small"
+            type="error"
+            :disabled="!batch.checkedKeys.value.length"
+            :loading="batch.batchLoading.value"
+          >
+            批量删除
+            <template v-if="batch.checkedKeys.value.length">（{{ batch.checkedKeys.value.length }}）</template>
+          </NButton>
+        </template>
+        确认删除选中的 {{ batch.checkedKeys.value.length }} 条程序？仅未完成程序可删除，已完成程序含底稿索引不可删除。
+      </NPopconfirm>
       <NButton size="small" type="primary" @click="openCreate">新增程序</NButton>
     </template>
 
@@ -284,6 +361,8 @@ const programColumns = [
             size="small"
             :pagination="false"
             :row-key="(r: Program) => r.id"
+            :checked-row-keys="batch.checkedKeys.value"
+            @update:checked-row-keys="batch.onCheckedRowKeys"
           >
             <template #empty>
               <NEmpty description="暂无符合条件的程序" size="small" />
@@ -448,14 +527,6 @@ const programColumns = [
   border-radius: var(--pv-radius);
   padding: 12px 16px 16px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

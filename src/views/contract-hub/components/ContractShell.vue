@@ -26,6 +26,7 @@ import {
   SettingsOutline,
   ShieldCheckmarkOutline
 } from '@vicons/ionicons5';
+import SidebarCollapseToggle from '@/components/common/sidebar-collapse-toggle.vue';
 import UserAvatar from '@/layouts/modules/global-header/components/user-avatar.vue';
 // 20261221-chenweihua：合同域公共样式（--ch-* 变量 + .ch-panel/.ch-list 等）必须在这里引入。
 // 之前抽成独立文件却漏了 import，SVG 的 var(--ch-primary) 取不到值会 fallback 成黑色，
@@ -38,6 +39,9 @@ defineOptions({ name: 'ContractHubShell' });
 
 const route = useRoute();
 const router = useRouter();
+
+/** 20261228-chenweihua：左侧栏整体收起/展开（默认展开，仅当前页内存态） */
+const sideCollapsed = ref(false);
 
 const themeOverrides: GlobalThemeOverrides = {
   common: {
@@ -149,8 +153,8 @@ function doSearch(): void {
 </script>
 
 <template>
-  <div class="ch-app page-root">
-    <aside class="ch-side">
+  <div class="ch-app page-root" :class="{ 'ch-app--side-collapsed': sideCollapsed }">
+    <aside class="ch-side" :class="{ 'is-collapsed': sideCollapsed }">
       <div class="brand">
         <div class="brand-mark"><NIcon :size="18" :component="DocumentTextOutline" /></div>
         <div class="brand-text">
@@ -180,6 +184,13 @@ function doSearch(): void {
 
     <div class="ch-main">
       <header class="ch-top">
+        <!-- 20261228-chenweihua：侧栏收起/展开按钮移到顶栏内、面包屑左侧内联显示 -->
+        <SidebarCollapseToggle
+          inline
+          :collapsed="sideCollapsed"
+          label="合同中心导航"
+          @toggle="sideCollapsed = !sideCollapsed"
+        />
         <div class="crumb">
           <span class="crumb-root">合同中心</span>
           <span class="crumb-sep">/</span>
@@ -225,12 +236,18 @@ function doSearch(): void {
   color: var(--ch-text);
 }
 .ch-side {
+  position: relative;
+  z-index: 5;
   display: flex;
   flex: 0 0 220px;
   flex-direction: column;
   width: 220px;
   border-right: 1px solid var(--ch-border-soft);
   background: var(--ch-surface);
+}
+/* 20261228-chenweihua：收起后侧栏完全隐藏、不占列；收起/展开按钮在顶栏面包屑左侧内联显示 */
+.ch-side.is-collapsed {
+  display: none;
 }
 .brand {
   display: flex;
@@ -345,6 +362,8 @@ function doSearch(): void {
 .crumb {
   display: flex;
   align-items: center;
+  /* 20261228-chenweihua：顶栏左侧新增收起按钮后，面包屑用 auto 间距把右侧搜索与头像推到最右 */
+  margin-right: auto;
   gap: 6px;
   min-width: 0;
   overflow: hidden;
@@ -412,5 +431,13 @@ function doSearch(): void {
   .nav-item {
     justify-content: center;
   }
+}
+/* 20261228-chenweihua：侧栏收起后主内容左右贴边、无左右留白；展开态保持原样 */
+/* 20261228-chenweihua：侧栏收起后保留外壳默认四周边距，使左右间距与上下间距一致；仅内容区去掉额外左右内边距 */
+.ch-app--side-collapsed .ch-content {
+  margin-left: 0;
+  margin-right: 0;
+  padding-left: 0;
+  padding-right: 0;
 }
 </style>

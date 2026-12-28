@@ -4,6 +4,7 @@
 // 约束：菜单按角色矩阵收敛；徽标取数据层实时口径；页脚仅展示当前视角。
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { useSidebarCollapsed } from '@/composables/use-sidebar-collapsed';
 import { EXAM_ROLE_LABEL } from '@/types/api/exam';
 import { canAccess, currentRole, db } from '../demo/store';
 
@@ -21,6 +22,9 @@ interface NavGroup {
 
 const route = useRoute();
 const router = useRouter();
+
+/** 20261228-chenweihua：左侧栏整体收起/展开（与 ExTopbar 共享状态，按钮已移至顶栏面包屑左侧） */
+const sideCollapsed = useSidebarCollapsed('exam');
 
 const pendingReview = computed(() => db.questions.filter(q => q.status === 'pending').length);
 const pendingGrading = computed(() => db.gradingTasks.filter(t => t.status === 'pending').length);
@@ -104,7 +108,7 @@ const icons: Record<string, string> = {
 </script>
 
 <template>
-  <aside class="ex-side">
+  <aside class="ex-side" :class="{ 'is-collapsed': sideCollapsed }">
     <div class="brand">
       <div class="brand-mark">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="rgb(var(--primary-color))" stroke-width="2">
@@ -152,6 +156,8 @@ const icons: Record<string, string> = {
 
 <style scoped>
 .ex-side {
+  position: relative;
+  z-index: 5;
   width: 216px;
   flex: 0 0 auto;
   display: flex;
@@ -160,7 +166,10 @@ const icons: Record<string, string> = {
   border: 1px solid var(--ex-border-soft);
   border-radius: 6px;
   margin-right: 12px;
-  overflow: hidden;
+}
+/* 20261228-chenweihua：收起后侧栏完全隐藏、不占列；收起/展开按钮在顶栏面包屑左侧内联显示 */
+.ex-side.is-collapsed {
+  display: none;
 }
 .brand {
   display: flex;

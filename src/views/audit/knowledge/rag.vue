@@ -1,12 +1,15 @@
 <script setup lang="ts">
 // 20261225-chenweihua：FE-W08-08 法规智能问答。
 // 对话式界面（用户 / 回答气泡）+ 引用条文卡片（法规名、条号、原文片段、置信度）+ 点赞点踩 + 推荐问题 + 会话历史侧栏；规则匹配回答。
-import { defineOptions, onMounted, ref } from 'vue';
-import { NButton, NEmpty, NInput, NPopconfirm, NSpin, NTag } from 'naive-ui';
+import { defineOptions, onMounted, reactive, ref } from 'vue';
+import { NButton, NEmpty, NInput, NModal, NPopconfirm, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
+import AiAdvice from '../components/AiAdvice.vue';
 import { resKnowledgeApi } from '../api/res-knowledge-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { c12Advice, downloadMarkdown, fileStamp, pushTrace } from '../demo/ext/depth-C12';
+import type { DepthTrace } from '../demo/ext/depth-C12';
 import type { RagSession } from '../demo/ext/res-knowledge';
 
 defineOptions({ name: 'AuditKnowledgeRag' });
@@ -17,6 +20,61 @@ const sessions = ref<RagSession[]>([]);
 const current = ref<RagSession | null>(null);
 const input = ref('');
 const sending = ref(false);
+const traces = ref<DepthTrace[]>([]);
+function addTrace(action: string, note?: string): void {
+  pushTrace(traces.value, action, { note });
+}
+
+const renameModal = reactive({ show: false, saving: false, id: '', title: '' });
+
+function openRename(s: RagSession): void {
+  renameModal.id = s.id;
+  renameModal.title = s.title;
+  renameModal.show = true;
+}
+
+async function submitRename(): Promise<void> {
+  if (!renameModal.title.trim()) {
+    toastError('会话名称不能为空');
+    return;
+  }
+  renameModal.saving = true;
+  try {
+    await resKnowledgeApi.ragRenameSession(renameModal.id, renameModal.title);
+    addTrace('重命名问答会话', renameModal.title.trim());
+    toastOk('会话已重命名');
+    renameModal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    renameModal.saving = false;
+  }
+}
+
+function exportSession(): void {
+  const s = current.value;
+  if (!s || !s.messages.length) {
+    toastError('当前会话暂无问答内容可导出');
+    return;
+  }
+  const lines: string[] = [`# ${s.title}`, '', `导出时间：${new Date().toLocaleString('zh-CN')}`, ''];
+  s.messages.forEach(m => {
+    if (m.role === 'user') {
+      lines.push('## 提问', '', m.text, '');
+    } else {
+      lines.push('## 回答', '', m.text, '');
+      if (m.citations.length) {
+        lines.push('### 引用依据', '');
+        m.citations.forEach(c => lines.push(`- 《${c.law}》${c.article}（置信度 ${c.confidence}%）：${c.snippet}`));
+        lines.push('');
+      }
+    }
+  });
+  downloadMarkdown(`审计智能问答-${fileStamp()}.md`, lines.join('\n'));
+  addTrace('导出问答会话 Markdown', `${s.messages.length} 条消息`);
+  toastOk('会话已导出为 Markdown');
+}
 
 const recommended = [
   '采购项目什么情况下必须公开招标？',
@@ -63,6 +121,7 @@ async function ask(question?: string): Promise<void> {
     const session = await resKnowledgeApi.ragAsk(current.value?.id || null, q);
     current.value = session;
     input.value = '';
+    addTrace('提交法规问答', q.slice(0, 40));
     const list = await resKnowledgeApi.ragSessions();
     sessions.value = list;
   } catch (e) {
@@ -76,6 +135,7 @@ async function feedback(messageIndex: number, fb: 'like' | 'dislike'): Promise<v
   if (!current.value) return;
   try {
     await resKnowledgeApi.ragFeedback(current.value.id, messageIndex, fb);
+    addTrace(fb === 'like' ? '回答点赞' : '回答点踩', `消息 #${messageIndex + 1}`);
     await openSession(current.value.id);
   } catch (e) {
     toastError(e);
@@ -85,6 +145,7 @@ async function feedback(messageIndex: number, fb: 'like' | 'dislike'): Promise<v
 async function removeSession(id: string): Promise<void> {
   try {
     await resKnowledgeApi.ragRemoveSession(id);
+    addTrace('删除问答会话', id);
     toastOk('会话已删除');
     if (current.value?.id === id) current.value = null;
     await load();
@@ -100,13 +161,21 @@ function newSession(): void {
 </script>
 
 <template>
-  <AuditPage title="法规智能问答" desc="基于审计知识库与法规条文的规则匹配问答，回答附引用依据与置信度">
+  <AuditPage
+    title="法规智能问答"
+    desc="基于审计知识库与法规条文的规则匹配问答，回答附引用依据与置信度（演示问答与反馈仅保存在前端内存，刷新复位）"
+  >
+    <AiAdvice :advice="c12Advice('knowledge/rag')" page-key="knowledge/rag" />
     <template #actions>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" :disabled="!current" @click="exportSession">导出会话 MD</NButton>
       <NButton size="small" type="primary" @click="newSession">新会话</NButton>
     </template>
 
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
+    <div v-if="err" class="err">
+      加载失败：{{ err }}
+      <NButton size="tiny" type="primary" @click="load">重试</NButton>
+    </div>
 
     <div class="cols">
       <PanelCard title="会话历史" :extra="`${sessions.length} 个会话`">
@@ -121,17 +190,23 @@ function newSession(): void {
           >
             <div class="session-title">{{ s.title }}</div>
             <div class="session-time">{{ s.updatedAt }}</div>
-            <NPopconfirm @positive-click="removeSession(s.id)">
-              <template #trigger>
-                <NButton text type="error" size="tiny" class="session-del" @click.stop>删除</NButton>
-              </template>
-              确认删除会话「{{ s.title }}」？删除后不可恢复。
-            </NPopconfirm>
+            <span class="session-ops" @click.stop>
+              <NButton text type="primary" size="tiny" @click="openRename(s)">改名</NButton>
+              <NPopconfirm @positive-click="removeSession(s.id)">
+                <template #trigger>
+                  <NButton text type="error" size="tiny">删除</NButton>
+                </template>
+                确认删除会话「{{ s.title }}」？删除后不可恢复。
+              </NPopconfirm>
+            </span>
           </div>
         </template>
       </PanelCard>
 
       <PanelCard title="问答对话">
+        <template #extra>
+          <NButton size="tiny" :disabled="!current" @click="exportSession">导出当前会话</NButton>
+        </template>
         <template #default>
           <NSpin :show="loading">
             <div class="chat-scroll">
@@ -199,6 +274,31 @@ function newSession(): void {
         </template>
       </PanelCard>
     </div>
+
+    <PanelCard title="本次会话操作轨迹" class="trace-card">
+      <div v-if="!traces.length" class="trace-empty">
+        暂无写操作记录；提问、反馈、会话改名 / 删除与导出后在此留痕（仅本次会话）。
+      </div>
+      <ul v-else class="trace-list">
+        <li v-for="(t, i) in traces" :key="i">
+          <span class="trace-at">{{ t.at }}</span>
+          <span class="trace-action">{{ t.action }}</span>
+          <span v-if="t.note" class="trace-note">{{ t.note }}</span>
+          <span class="trace-op">{{ t.operator }}</span>
+        </li>
+      </ul>
+    </PanelCard>
+
+    <NModal v-model:show="renameModal.show" preset="card" :style="{ width: '440px' }">
+      <template #header>重命名会话</template>
+      <NInput v-model:value="renameModal.title" size="small" maxlength="60" placeholder="会话名称" />
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" :disabled="renameModal.saving" @click="renameModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="renameModal.saving" @click="submitRename">保存</NButton>
+        </div>
+      </template>
+    </NModal>
   </AuditPage>
 </template>
 
@@ -236,10 +336,69 @@ function newSession(): void {
   font-size: 11px;
   color: var(--pv-muted);
 }
-.session-del {
+.session-ops {
   position: absolute;
-  top: 8px;
+  top: 6px;
   right: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.session-row:hover .session-ops,
+.session-row.active .session-ops {
+  opacity: 1;
+}
+.m-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.trace-card {
+  margin-top: 16px;
+}
+.trace-empty {
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.trace-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.trace-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  padding: 6px 8px;
+  border-radius: var(--pv-radius-sm);
+  background: var(--pv-fill);
+}
+.trace-at {
+  color: var(--pv-muted);
+  font-variant-numeric: tabular-nums;
+}
+.trace-action {
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.trace-note {
+  color: var(--pv-text-2);
+}
+.trace-op {
+  margin-left: auto;
+  color: var(--pv-muted);
+}
+.err {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 .chat-scroll {
   display: flex;

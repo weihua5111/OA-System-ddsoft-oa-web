@@ -3,15 +3,38 @@
 // 模型维度卡（专业知识 / 审计技能 / 数据分析 / 沟通协调 / 职业道德，权重与均分条）；人员评估表按岗位 /
 // 匹配等级筛选分页；详情抽屉纯 SVG 雷达；「发起评估」选择人员后生成新评估记录。数据出口：talentCoreApi。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import PanelCard from '../components/PanelCard.vue';
+import AiAdvice from '../components/AiAdvice.vue';
 import { talentCoreApi } from '../api/talent-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { c12Advice, downloadCsv, fileStamp, pushTrace } from '../demo/ext/depth-C12';
+import type { DepthTrace } from '../demo/ext/depth-C12';
 import { COMPETENCY_LEVEL_MAP, COMPETENCY_LEVEL_OPTIONS } from '../demo/ext/talent-core';
 import type { CompetencyAssess, CompetencyDim, CompetencyLevel } from '../demo/ext/talent-core';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'TalentCompetency' });
+
+const traces = ref<DepthTrace[]>([]);
+function addTrace(action: string, note?: string): void {
+  pushTrace(traces.value, action, { note });
+}
 
 const loading = ref(false);
 const err = ref('');
@@ -169,13 +192,122 @@ async function submitLaunch(): Promise<void> {
   launchModal.saving = true;
   try {
     await talentCoreApi.competency.launch(launchModal.staffId);
-    toastOk('评估已发起');
+    addTrace('发起胜任力评估', launchModal.staffId);
+    toastOk('评估已发起（前端演示内存态，刷新复位）');
     launchModal.show = false;
     await load();
   } catch (e) {
     toastError(e);
   } finally {
     launchModal.saving = false;
+  }
+}
+
+// ---------------- 评分录入 / 删除 / 导出 / 模型权重 ----------------
+
+const scoreModal = reactive({ show: false, saving: false, id: '', staffName: '', scores: [] as number[] });
+
+function openScore(a: CompetencyAssess): void {
+  scoreModal.id = a.id;
+  scoreModal.staffName = a.staffName;
+  scoreModal.scores = a.dims.map(d => d.score);
+  scoreModal.show = true;
+}
+
+async function submitScore(): Promise<void> {
+  if (scoreModal.scores.some(v => v === null || Number.isNaN(Number(v)) || Number(v) < 0 || Number(v) > 100)) {
+    toastError('各维度得分须为 0-100 的数字');
+    return;
+  }
+  scoreModal.saving = true;
+  try {
+    await talentCoreApi.competency.saveScores(scoreModal.id, scoreModal.scores.map(Number));
+    addTrace('录入胜任力评分', scoreModal.staffName);
+    toastOk('评分已保存，综合得分与匹配等级已重算');
+    scoreModal.show = false;
+    await load();
+    if (detail.item?.id === scoreModal.id) {
+      try {
+        detail.item = await talentCoreApi.competency.get(scoreModal.id);
+      } catch (e) {
+        toastError(e);
+      }
+    }
+  } catch (e) {
+    toastError(e);
+  } finally {
+    scoreModal.saving = false;
+  }
+}
+
+async function removeAssess(a: CompetencyAssess): Promise<void> {
+  try {
+    await talentCoreApi.competency.remove(a.id);
+    addTrace('删除评估记录', `${a.id} · ${a.staffName}`);
+    toastOk('评估记录已删除');
+    if (detail.item?.id === a.id) detail.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function exportAssess(): Promise<void> {
+  try {
+    const page = await talentCoreApi.competency.page({ ...query, pageNum: 1, pageSize: AUDIT_EXPORT_PAGE_SIZE });
+    if (!page.rows.length) {
+      toastError('当前筛选结果为空，无可导出评估');
+      return;
+    }
+    downloadCsv(
+      `胜任力评估-${fileStamp()}.csv`,
+      ['编号', '姓名', '部门', '岗位', '综合得分', '匹配度', '匹配等级', ...modelDims.value.map(d => d.name)],
+      page.rows.map(a => [
+        a.id,
+        a.staffName,
+        a.dept,
+        a.position,
+        a.overall,
+        a.matchDegree,
+        COMPETENCY_LEVEL_MAP[a.matchLevel],
+        ...a.dims.map(d => d.score)
+      ])
+    );
+    addTrace('导出胜任力评估 CSV', `${page.rows.length} 条（按当前筛选全量）`);
+    toastOk(`已导出 ${page.rows.length} 条评估（CSV，含 BOM）`);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+const modelModal = reactive({ show: false, saving: false, weights: [] as number[] });
+const modelWeightSum = computed(() => modelModal.weights.reduce((a, b) => a + (Number(b) || 0), 0));
+
+function openModelEdit(): void {
+  modelModal.weights = modelDims.value.map(d => d.weight);
+  modelModal.show = true;
+}
+
+async function submitModel(): Promise<void> {
+  if (modelModal.weights.some(w => Number.isNaN(Number(w)) || Number(w) < 0 || Number(w) > 100)) {
+    toastError('权重须为 0-100 的数字');
+    return;
+  }
+  if (Math.abs(modelWeightSum.value - 100) > 0.01) {
+    toastError(`权重合计须为 100%，当前为 ${modelWeightSum.value}%`);
+    return;
+  }
+  modelModal.saving = true;
+  try {
+    await talentCoreApi.competency.modelSave(modelModal.weights.map(Number));
+    addTrace('调整胜任力模型权重', modelModal.weights.join('/'));
+    toastOk('模型权重已保存，存量评估综合得分已重算');
+    modelModal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    modelModal.saving = false;
   }
 }
 
@@ -227,17 +359,30 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 100,
+    width: 200,
     render: (a: CompetencyAssess) =>
       h('div', { class: 'ops' }, [
-        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(a) }, () => '雷达')
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(a) }, () => '雷达'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openScore(a) }, () => '评分'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeAssess(a) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除评估记录「${a.staffName} · ${a.id}」？`
+          }
+        )
       ])
   }
 ];
 </script>
 
 <template>
-  <AuditPage title="胜任力模型" desc="五维胜任力模型权重与人员评估结果，含维度雷达、综合得分、匹配度与差距项">
+  <AuditPage
+    title="胜任力模型"
+    desc="五维胜任力模型权重与人员评估结果，含维度雷达、综合得分、匹配度与差距项（演示写操作仅保存在当前页面内存，刷新复位）"
+  >
+    <AiAdvice :advice="c12Advice('talent/competency')" page-key="talent/competency" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -271,9 +416,14 @@ const columns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportAssess">导出 CSV</NButton>
       <NButton size="small" type="primary" @click="openLaunch">发起评估</NButton>
     </template>
 
+    <div class="model-toolbar">
+      <span class="toolbar-title">胜任力模型维度（权重合计 100%）</span>
+      <NButton size="tiny" type="primary" @click="openModelEdit">调整权重</NButton>
+    </div>
     <div class="model-cards">
       <div v-for="(d, i) in modelDims" :key="d.name" class="model-card">
         <div class="model-head">
@@ -291,7 +441,10 @@ const columns = [
       <NEmpty v-if="!modelDims.length" description="暂无胜任力模型维度" size="small" />
     </div>
 
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
+    <div v-if="err" class="err">
+      加载失败：{{ err }}
+      <NButton size="tiny" type="primary" @click="load">重试</NButton>
+    </div>
 
     <div class="card">
       <NSpin :show="loading">
@@ -305,7 +458,11 @@ const columns = [
           :row-key="(a: CompetencyAssess) => a.id"
         >
           <template #empty>
-            <NEmpty description="暂无胜任力评估记录" size="small" />
+            <NEmpty description="暂无胜任力评估记录" size="small">
+              <template #extra>
+                <NButton size="small" type="primary" @click="openLaunch">发起评估</NButton>
+              </template>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -320,9 +477,33 @@ const columns = [
       </div>
     </div>
 
+    <PanelCard title="操作轨迹（当前会话，演示态刷新复位）" class="trace-panel">
+      <NEmpty v-if="!traces.length" description="暂无操作轨迹" size="small" />
+      <div v-for="(t, i) in traces" :key="i" class="trace-list">
+        <div class="trace-item">
+          <span class="trace-at">{{ t.at }}</span>
+          <span class="trace-action">{{ t.action }}</span>
+          <span class="trace-note">{{ t.note }}</span>
+          <span class="trace-op">{{ t.operator }}</span>
+        </div>
+      </div>
+    </PanelCard>
+
     <!-- 评估详情抽屉 -->
     <NDrawer v-model:show="detail.show" :width="620" placement="right">
       <NDrawerContent v-if="detail.item" closable>
+        <template #footer>
+          <div class="drawer-footer">
+            <NButton @click="detail.show = false">关闭</NButton>
+            <NButton type="primary" @click="openScore(detail.item)">录入评分</NButton>
+            <NPopconfirm @positive-click="removeAssess(detail.item)">
+              <template #trigger>
+                <NButton type="error">删除评估</NButton>
+              </template>
+              确认删除该评估记录？删除后不可恢复。
+            </NPopconfirm>
+          </div>
+        </template>
         <div class="d-head">
           <div class="d-name">{{ detail.item.staffName }} · 胜任力评估</div>
           <div class="d-meta">
@@ -413,6 +594,54 @@ const columns = [
         </template>
       </NDrawerContent>
     </NDrawer>
+
+    <!-- 评分录入弹窗 -->
+    <NModal v-model:show="scoreModal.show" preset="card" title="录入维度评分" style="width: 520px">
+      <div class="f-row">
+        <label>评估对象</label>
+        <span>{{ scoreModal.staffName }}（{{ scoreModal.id }}）</span>
+      </div>
+      <div v-for="(d, i) in modelDims" :key="d.name" class="f-row">
+        <label>{{ d.name }}（权重 {{ d.weight }}%）</label>
+        <NInputNumber
+          v-model:value="scoreModal.scores[i]"
+          :min="0"
+          :max="100"
+          :show-button="false"
+          style="width: 160px"
+        />
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="scoreModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="scoreModal.saving" @click="submitScore">保存并重算</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <!-- 模型权重弹窗 -->
+    <NModal v-model:show="modelModal.show" preset="card" title="调整胜任力模型权重" style="width: 520px">
+      <div v-for="(d, i) in modelDims" :key="d.name" class="f-row">
+        <label>{{ d.name }}</label>
+        <NInputNumber
+          v-model:value="modelModal.weights[i]"
+          :min="0"
+          :max="100"
+          :show-button="false"
+          style="width: 160px"
+        />
+        <span class="unit">%</span>
+      </div>
+      <div class="weight-sum" :class="{ bad: Math.abs(modelWeightSum - 100) > 0.01 }">
+        合计：{{ modelWeightSum }}%（须为 100%）
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="modelModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="modelModal.saving" @click="submitModel">保存权重</NButton>
+        </div>
+      </template>
+    </NModal>
   </AuditPage>
 </template>
 
@@ -475,14 +704,6 @@ const columns = [
   border-radius: var(--pv-radius);
   padding: 12px 16px 16px;
   min-width: 0;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -662,6 +883,67 @@ const columns = [
   gap: 12px;
 }
 .muted {
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.model-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 4px 0 10px;
+}
+.toolbar-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.drawer-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.trace-panel {
+  margin-top: 12px;
+}
+.trace-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.trace-item {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--pv-text-2);
+}
+.trace-at {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--pv-muted);
+}
+.trace-action {
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.trace-note {
+  flex: 1;
+  min-width: 120px;
+}
+.trace-op {
+  color: var(--pv-muted);
+}
+.weight-sum {
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--pv-text-2);
+}
+.weight-sum.bad {
+  color: var(--pv-error, #d03050);
+  font-weight: 600;
+}
+.unit {
   font-size: 12px;
   color: var(--pv-muted);
 }

@@ -13,6 +13,10 @@ import type { EvalContext } from './expression';
 import { pickConditionActions } from './expression';
 import { beginDebugChain, endDebugChain, waitDebugContinue } from './debugGate';
 import { defaultTransition, runTween } from './transition';
+import type { LowcodeExecutionResult } from './actionExecutors';
+import { isLowcodeActionType } from './actionExecutors';
+import { isDangerousActionUrl, nowMs } from './expressionSafety';
+import { type RuntimeActionStatus, recordRuntimeAction } from './runtimeDiagnostics';
 
 /** 节点运行期覆写（渲染层订阅；执行器不碰 DOM） */
 export interface NodeRuntimeOverride {
@@ -76,6 +80,11 @@ export interface ActionRunOptions {
   bus?: EventBus;
   /** capability.lowcode 开门后才执行后 6 项 */
   lowcode?: boolean;
+  /**
+   * STUDIO-FE-08：低代码动作统一执行器（fetchData/submitForm/validateForm/openDrawer/refreshComponent/toast）。
+   * 提供时优先于旧 hooks 回调，返回结构化执行结果（含 HITL 回执），由执行器负责治理通道。
+   */
+  lowcodeExecutor?: (action: EventAction) => Promise<LowcodeExecutionResult>;
   /**
    * 几何覆写后通知（move/resize/rotate 触发器用）。
    * 同链内由调用方去抖，避免自触发死循环。20260923-chenweihua
@@ -192,6 +201,10 @@ export async function runActions(
       // eslint-disable-next-line no-await-in-loop -- 事件动作必须按声明顺序串行执行（等待跳转/动效/低代码调用返回后才轮到下一步）
       await waitDebugContinue(type);
 
+      const startedAt = nowMs();
+      let actionStatus: RuntimeActionStatus = isLowcodeActionType(type) && !lowcode ? 'skipped' : 'success';
+      let actionDetail: string | undefined;
+      try {
       if (type === 'navigate') {
         const id = action.targetId?.trim();
         // eslint-disable-next-line no-await-in-loop -- 事件动作必须按声明顺序串行执行（等待跳转/动效/低代码调用返回后才轮到下一步）
@@ -206,8 +219,9 @@ export async function runActions(
       }
       if (type === 'openUrl') {
         const url = action.url?.trim();
-        if (url) hooks.openUrl(url, action.newWindow);
-        else warn(hooks, 'openUrl 缺少 url，已跳过');
+        if (!url) warn(hooks, 'openUrl 缺少 url，已跳过');
+        else if (isDangerousActionUrl(url)) warn(hooks, `openUrl 协议被拦截：${url.slice(0, 24)}`);
+        else hooks.openUrl(url, action.newWindow);
         continue;
       }
       if (type === 'wait') {
@@ -257,7 +271,11 @@ export async function runActions(
           if (id) hooks.mediaPlay?.(id, action.params?.play !== false);
         } else if (lowcode) {
           // eslint-disable-next-line no-await-in-loop -- 事件动作必须按声明顺序串行执行（等待跳转/动效/低代码调用返回后才轮到下一步）
-          await runLowcode(action, hooks);
+          const lowResult = await runLowcode(action, hooks, options);
+          if (lowResult) {
+            actionStatus = lowResult.status;
+            actionDetail = lowResult.message;
+          }
         }
         continue;
       }
@@ -459,7 +477,24 @@ export async function runActions(
 
       if (lowcode) {
         // eslint-disable-next-line no-await-in-loop -- 事件动作必须按声明顺序串行执行（等待跳转/动效/低代码调用返回后才轮到下一步）
-        await runLowcode(action, hooks);
+        const lowResult = await runLowcode(action, hooks, options);
+        if (lowResult) {
+          actionStatus = lowResult.status;
+          actionDetail = lowResult.message;
+        }
+      }
+      } catch (err) {
+        actionStatus = 'error';
+        actionDetail = err instanceof Error ? err.message : String(err);
+        throw err;
+      } finally {
+        recordRuntimeAction({
+          type,
+          status: actionStatus,
+          durationMs: nowMs() - startedAt,
+          detail: actionDetail,
+          nodeId: action.targetId
+        });
       }
     }
   } finally {
@@ -467,7 +502,14 @@ export async function runActions(
   }
 }
 
-async function runLowcode(action: EventAction, hooks: ActionHooks): Promise<void> {
+async function runLowcode(
+  action: EventAction,
+  hooks: ActionHooks,
+  options?: ActionRunOptions
+): Promise<LowcodeExecutionResult | undefined> {
+  if (options?.lowcodeExecutor) {
+    return options.lowcodeExecutor(action);
+  }
   switch (action.type) {
     case 'toast': {
       const msg = typeof action.params?.message === 'string' ? action.params.message : '';
@@ -501,4 +543,5 @@ async function runLowcode(action: EventAction, hooks: ActionHooks): Promise<void
     default:
       break;
   }
+  return undefined;
 }

@@ -13,16 +13,30 @@ import {
   NInput,
   NInputNumber,
   NModal,
+  NPopconfirm,
   NSelect,
   NSpin,
   NTag
 } from 'naive-ui';
 import dayjs from 'dayjs';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { grcMainApi } from '../api/grc-core-main-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import type { GrcPlan, PlanStatus } from '../demo/ext/grc-core-main';
+import {
+  C01TraceTimeline,
+  addTrace,
+  exportCsv,
+  fileStamp,
+  overlayList,
+  overlayPage,
+  overlayRemove,
+  overlayUpsert,
+  traceScope
+} from '../demo/ext/depth-C01';
+import type { C01Column } from '../demo/ext/depth-C01';
+import type { GrcPlan, MilestoneStatus, PlanStatus } from '../demo/ext/grc-core-main';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditGrcPlan' });
@@ -93,10 +107,11 @@ async function load(): Promise<void> {
       pageNum: query.pageNum,
       pageSize: query.pageSize
     });
-    rows.value = page.rows || [];
-    total.value = page.total || 0;
+    const mergedPage = overlayPage('c01-plan', page.rows || [], page.total || 0);
+    rows.value = mergedPage.rows;
+    total.value = mergedPage.total;
     const allPage = await grcMainApi.plan.page({ pageNum: 1, pageSize: 500 });
-    all.value = allPage.rows || [];
+    all.value = overlayList('c01-plan', allPage.rows || []);
   } catch (e) {
     err.value = errText(e);
     rows.value = [];
@@ -124,23 +139,28 @@ function reset(): void {
 // ---------------- 详情抽屉 ----------------
 
 const detail = reactive({ show: false, item: null as GrcPlan | null });
+const flowTarget = ref<PlanStatus | null>(null);
 
 async function openDetail(item: GrcPlan): Promise<void> {
   try {
-    detail.item = await grcMainApi.plan.detail(item.id);
+    const fetched = await grcMainApi.plan.detail(item.id);
+    const [merged] = overlayList('c01-plan', [fetched]);
+    detail.item = merged ?? fetched;
+    flowTarget.value = null;
     detail.show = true;
   } catch (e) {
     toastError(e);
   }
 }
 
-// ---------------- 新增计划 ----------------
+// ---------------- 新增 / 编辑计划 ----------------
 
 const currentYear = dayjs().year();
 
 const modal = reactive({
   show: false,
   saving: false,
+  editId: '',
   form: {
     year: currentYear,
     title: '',
@@ -154,6 +174,7 @@ const modal = reactive({
 
 function openCreate(): void {
   const y = dayjs().year();
+  modal.editId = '';
   modal.form = {
     year: y,
     title: '',
@@ -162,6 +183,20 @@ function openCreate(): void {
     startDate: `${y}-01-01`,
     endDate: `${y}-12-31`,
     remark: ''
+  };
+  modal.show = true;
+}
+
+function openEdit(item: GrcPlan): void {
+  modal.editId = item.id;
+  modal.form = {
+    year: item.year,
+    title: item.title,
+    ownerDept: item.ownerDept,
+    ownerName: item.ownerName,
+    startDate: item.startDate,
+    endDate: item.endDate,
+    remark: item.remark
   };
   modal.show = true;
 }
@@ -190,14 +225,221 @@ async function submitCreate(): Promise<void> {
   }
   modal.saving = true;
   try {
-    await grcMainApi.plan.create({ ...f, year: f.year });
-    toastOk('计划已创建');
+    if (modal.editId) {
+      const origin = all.value.find(p => p.id === modal.editId) ?? detail.item;
+      if (!origin) throw new Error('计划不存在或已被删除');
+      const updated: GrcPlan = {
+        ...origin,
+        year: f.year,
+        title: f.title.trim(),
+        ownerDept: f.ownerDept.trim(),
+        ownerName: f.ownerName.trim(),
+        startDate: f.startDate,
+        endDate: f.endDate,
+        remark: f.remark.trim()
+      };
+      overlayUpsert('c01-plan', updated, true);
+      addTrace(traceScope('grc-plan', updated.id), '编辑年度计划', `${updated.code} ${updated.title}`);
+      toastOk('计划已更新（演示内存态，刷新复位）');
+      if (detail.item?.id === updated.id) detail.item = updated;
+    } else {
+      await grcMainApi.plan.create({ ...f, year: f.year });
+      addTrace(traceScope('grc-plan', '*'), '新增年度计划', `${f.year} 年度 ${f.title}`);
+      toastOk('计划已创建');
+    }
     modal.show = false;
     await load();
   } catch (e) {
     toastError(e);
   } finally {
     modal.saving = false;
+  }
+}
+
+// ---------------- 删除 / 状态流转 ----------------
+
+async function removePlan(item: GrcPlan): Promise<void> {
+  overlayRemove('c01-plan', item.id);
+  addTrace(traceScope('grc-plan', item.id), '删除年度计划', `${item.code} ${item.title}`);
+  toastOk('计划已删除（演示内存态，刷新复位）');
+  if (detail.item?.id === item.id) detail.show = false;
+  await load();
+}
+
+// ---------------- 批量勾选删除 ----------------
+
+const checkedKeys = ref<string[]>([]);
+const batchRemoving = ref(false);
+
+async function batchRemove(): Promise<void> {
+  const ids = [...checkedKeys.value];
+  if (!ids.length || batchRemoving.value) return;
+  batchRemoving.value = true;
+  let removed = 0;
+  let skipped = 0;
+  try {
+    for (const id of ids) {
+      const row = rows.value.find(r => r.id === id);
+      if (row) {
+        overlayRemove('c01-plan', id);
+        addTrace(traceScope('grc-plan', id), '批量删除年度计划', `${row.code} ${row.title}`);
+        removed += 1;
+      } else {
+        skipped += 1;
+      }
+    }
+    checkedKeys.value = [];
+    toastOk(
+      `批量删除完成：成功 ${removed} 条${skipped ? `，跳过 ${skipped} 条（当前列表未找到）` : ''}（演示内存态，刷新复位）`
+    );
+    await load();
+  } finally {
+    batchRemoving.value = false;
+  }
+}
+
+/** 合法状态流转：计划中→进行中/逾期；进行中→完成/逾期；逾期→进行中/完成；完成终态 */
+const FLOW_MAP: Record<PlanStatus, PlanStatus[]> = {
+  PLANNING: ['IN_PROGRESS', 'OVERDUE'],
+  IN_PROGRESS: ['DONE', 'OVERDUE'],
+  OVERDUE: ['IN_PROGRESS', 'DONE'],
+  DONE: []
+};
+
+const flowOptions = computed(() =>
+  detail.item ? FLOW_MAP[detail.item.status].map(s => ({ label: `流转为「${PLAN_STATUS_MAP[s]}」`, value: s })) : []
+);
+
+function canFlow(item: GrcPlan): boolean {
+  return FLOW_MAP[item.status].length > 0;
+}
+
+/** 状态流转时的进度联动：完成=100；从计划中首次进入进行中给 10%；其余保持 */
+function flowProgress(item: GrcPlan, target: PlanStatus): number {
+  if (target === 'DONE') return 100;
+  if (target === 'IN_PROGRESS' && item.progress === 0) return 10;
+  return item.progress;
+}
+
+async function submitFlow(): Promise<void> {
+  const item = detail.item;
+  const target = flowTarget.value;
+  if (!item || !target) {
+    toastError('请选择目标状态');
+    return;
+  }
+  if (!FLOW_MAP[item.status].includes(target)) {
+    toastError(`非法流转：${PLAN_STATUS_MAP[item.status]} 不能变更为 ${PLAN_STATUS_MAP[target]}`);
+    return;
+  }
+  const updated: GrcPlan = {
+    ...item,
+    status: target,
+    progress: flowProgress(item, target)
+  };
+  overlayUpsert('c01-plan', updated, true);
+  addTrace(
+    traceScope('grc-plan', item.id),
+    '状态流转',
+    `${PLAN_STATUS_MAP[item.status]} → ${PLAN_STATUS_MAP[target]}；进度 ${updated.progress}%`
+  );
+  detail.item = updated;
+  flowTarget.value = null;
+  toastOk('状态已流转并留痕');
+  await load();
+}
+
+// ---------------- 里程碑维护（子表） ----------------
+
+const msModal = reactive({
+  show: false,
+  saving: false,
+  editIndex: -1,
+  form: { name: '', planDate: '', status: 'PENDING' as MilestoneStatus }
+});
+
+const msStatusOptions = (Object.keys(MS_STATUS_MAP) as MilestoneStatus[]).map(v => ({
+  label: MS_STATUS_MAP[v],
+  value: v
+}));
+
+function openMsCreate(): void {
+  msModal.editIndex = -1;
+  msModal.form = { name: '', planDate: dayjs().format('YYYY-MM-DD'), status: 'PENDING' };
+  msModal.show = true;
+}
+
+function openMsEdit(index: number): void {
+  const m = detail.item?.milestones[index];
+  if (!m) return;
+  msModal.editIndex = index;
+  msModal.form = { name: m.name, planDate: m.planDate, status: m.status };
+  msModal.show = true;
+}
+
+function persistMilestones(): void {
+  if (!detail.item) return;
+  overlayUpsert('c01-plan', detail.item, true);
+  addTrace(traceScope('grc-plan', detail.item.id), '维护里程碑', `当前 ${detail.item.milestones.length} 个里程碑`);
+}
+
+function submitMs(): void {
+  const item = detail.item;
+  if (!item) return;
+  if (!msModal.form.name.trim()) {
+    toastError('请填写里程碑名称');
+    return;
+  }
+  if (!msModal.form.planDate) {
+    toastError('请选择计划日期');
+    return;
+  }
+  const ms = { name: msModal.form.name.trim(), planDate: msModal.form.planDate, status: msModal.form.status };
+  if (msModal.editIndex >= 0) item.milestones.splice(msModal.editIndex, 1, ms);
+  else item.milestones.push(ms);
+  persistMilestones();
+  msModal.show = false;
+  toastOk('里程碑已保存');
+}
+
+function removeMs(index: number): void {
+  const item = detail.item;
+  if (!item) return;
+  const [removed] = item.milestones.splice(index, 1);
+  persistMilestones();
+  toastOk(`里程碑「${removed?.name ?? ''}」已删除`);
+}
+
+// ---------------- 导出 ----------------
+
+const exportColumns: C01Column<GrcPlan>[] = [
+  { title: '编号', key: 'code' },
+  { title: '年度', key: 'year' },
+  { title: '计划事项', key: 'title' },
+  { title: '牵头部门', key: 'ownerDept' },
+  { title: '责任人', key: 'ownerName' },
+  { title: '开始日期', key: 'startDate' },
+  { title: '结束日期', key: 'endDate' },
+  { title: '进度(%)', key: 'progress' },
+  { title: '状态', key: 'status', format: p => PLAN_STATUS_MAP[p.status] },
+  { title: '备注', key: 'remark' }
+];
+
+async function exportPlans(): Promise<void> {
+  try {
+    const page = await grcMainApi.plan.page({
+      year: query.year || undefined,
+      status: query.status || undefined,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: 500
+    });
+    const exportRows = overlayList('c01-plan', page.rows || []);
+    const count = exportCsv(`内控年度计划台账-${fileStamp()}`, exportColumns, exportRows);
+    addTrace(traceScope('grc-plan', '*'), '导出计划台账 CSV', `导出 ${count} 条`);
+    toastOk(`已按当前筛选导出 ${count} 条计划（CSV）`);
+  } catch (e) {
+    toastError(e);
   }
 }
 
@@ -220,9 +462,14 @@ async function submitProgress(): Promise<void> {
   progressModal.saving = true;
   try {
     await grcMainApi.plan.updateProgress(progressModal.id, v);
-    toastOk('进度已更新');
+    addTrace(traceScope('grc-plan', progressModal.id), '更新进度', `完成进度调整为 ${v}%`);
+    toastOk('进度已更新并留痕');
     progressModal.show = false;
     await load();
+    if (detail.item?.id === progressModal.id) {
+      const [merged] = overlayList('c01-plan', [{ ...detail.item, progress: v }]);
+      if (merged) detail.item = merged;
+    }
   } catch (e) {
     toastError(e);
   } finally {
@@ -231,6 +478,7 @@ async function submitProgress(): Promise<void> {
 }
 
 const columns = [
+  { type: 'selection' as const },
   { title: '编号', key: 'code', width: 100, render: (p: GrcPlan) => h('span', { class: 'mono' }, p.code) },
   {
     title: '计划事项',
@@ -270,11 +518,21 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 150,
+    width: 230,
+    fixed: 'right' as const,
     render: (p: GrcPlan) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(p) }, () => '详情'),
-        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openProgress(p) }, () => '更新进度')
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(p) }, () => '编辑'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openProgress(p) }, () => '进度'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removePlan(p) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除计划「${p.title}」？删除仅在当前演示会话生效，刷新后复位。`
+          }
+        )
       ])
   }
 ];
@@ -285,6 +543,7 @@ const columns = [
     title="内控年度计划"
     desc="年度内控计划事项、牵头部门、里程碑与进度跟踪，覆盖制度修订、风险评估、测试与整改等专项"
   >
+    <PageAiAdvice page-key="grc/plan" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -318,6 +577,7 @@ const columns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportPlans">导出 CSV</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增计划</NButton>
     </template>
 
@@ -344,6 +604,18 @@ const columns = [
       <div v-if="err" class="err">加载失败：{{ err }}</div>
 
       <PanelCard title="" :extra="rangeText">
+        <div class="batch-bar">
+          <NPopconfirm @positive-click="batchRemove">
+            <template #trigger>
+              <NButton size="small" type="error" ghost :disabled="!checkedKeys.length" :loading="batchRemoving">
+                批量删除
+                <template v-if="checkedKeys.length">（已选 {{ checkedKeys.length }} 项）</template>
+              </NButton>
+            </template>
+            确认删除勾选的 {{ checkedKeys.length }} 项年度计划？删除后演示内存态刷新复位。
+          </NPopconfirm>
+          <span v-if="checkedKeys.length" class="batch-hint">仅删除当前勾选行，勾选状态在删除后清空</span>
+        </div>
         <NDataTable
           class="dt"
           :columns="columns"
@@ -351,11 +623,15 @@ const columns = [
           :bordered="false"
           size="small"
           :pagination="false"
-          :scroll-x="1100"
+          :scroll-x="1280"
           :row-key="(r: GrcPlan) => r.id"
+          :checked-row-keys="checkedKeys"
+          @update:checked-row-keys="(keys: Array<string | number>) => (checkedKeys = keys.map(String))"
         >
           <template #empty>
-            <NEmpty description="暂无计划事项" size="small" />
+            <NEmpty description="暂无符合条件的计划事项" size="small">
+              <NButton size="tiny" type="primary" @click="openCreate">新增年度计划</NButton>
+            </NEmpty>
           </template>
         </NDataTable>
         <div class="pager">
@@ -404,28 +680,71 @@ const columns = [
           </div>
         </div>
         <div class="d-block">
-          <label>里程碑（{{ detail.item.milestones.length }}）</label>
+          <div class="d-label-row">
+            <label>里程碑（{{ detail.item.milestones.length }}）</label>
+            <NButton size="tiny" type="primary" ghost @click="openMsCreate">新增里程碑</NButton>
+          </div>
           <div class="ms-list">
-            <div v-for="(m, i) in detail.item.milestones" :key="i" class="ms-item">
+            <div v-for="(m, i) in detail.item.milestones" :key="`${m.name}-${i}`" class="ms-item">
               <span class="ms-dot" :class="m.status" />
               <div class="ms-main">
                 <div class="ms-name">{{ m.name }}</div>
                 <div class="muted">{{ m.planDate }}</div>
               </div>
               <NTag size="tiny" :bordered="false" :type="msTag(m.status)">{{ MS_STATUS_MAP[m.status] }}</NTag>
+              <NButton text type="primary" size="tiny" @click="openMsEdit(i)">编辑</NButton>
+              <NPopconfirm @positive-click="removeMs(i)">
+                <template #trigger>
+                  <NButton text type="error" size="tiny">删除</NButton>
+                </template>
+                确认删除里程碑「{{ m.name }}」？
+              </NPopconfirm>
             </div>
           </div>
-          <NEmpty v-if="!detail.item.milestones.length" description="暂无里程碑" size="small" />
+          <NEmpty v-if="!detail.item.milestones.length" description="暂无里程碑，点击右上角新增" size="small">
+            <NButton size="tiny" type="primary" @click="openMsCreate">新增里程碑</NButton>
+          </NEmpty>
         </div>
         <div class="d-block">
           <label>备注</label>
           <p>{{ detail.item.remark || '-' }}</p>
         </div>
+        <div class="d-block">
+          <label>本会话操作留痕</label>
+          <C01TraceTimeline :id="detail.item.id" entity="grc-plan" />
+        </div>
+        <template #footer>
+          <div class="drawer-foot">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton size="small" @click="exportPlans">导出台账</NButton>
+            <NButton size="small" @click="openEdit(detail.item)">编辑</NButton>
+            <NButton size="small" @click="openProgress(detail.item)">更新进度</NButton>
+            <NSelect
+              v-model:value="flowTarget"
+              size="small"
+              :options="flowOptions"
+              :disabled="!canFlow(detail.item)"
+              :placeholder="canFlow(detail.item) ? '状态流转' : '已完成，终态不可流转'"
+              style="width: 170px"
+            />
+            <NPopconfirm v-if="flowTarget" @positive-click="submitFlow">
+              <template #trigger>
+                <NButton size="small" type="warning">确认流转</NButton>
+              </template>
+              确认将计划状态流转为所选状态？非法流转将被阻断并提示。
+            </NPopconfirm>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
 
-    <!-- 新增计划 -->
-    <NModal v-model:show="modal.show" preset="card" title="新增年度计划" style="width: 640px">
+    <!-- 新增 / 编辑计划 -->
+    <NModal
+      v-model:show="modal.show"
+      preset="card"
+      :title="modal.editId ? '编辑年度计划' : '新增年度计划'"
+      style="width: 640px"
+    >
       <div class="form-grid">
         <div class="f-row">
           <label>年度</label>
@@ -510,6 +829,41 @@ const columns = [
         <div class="m-foot">
           <NButton size="small" @click="progressModal.show = false">取消</NButton>
           <NButton size="small" type="primary" :loading="progressModal.saving" @click="submitProgress">保存</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <!-- 里程碑新增 / 编辑 -->
+    <NModal
+      v-model:show="msModal.show"
+      preset="card"
+      :title="msModal.editIndex >= 0 ? '编辑里程碑' : '新增里程碑'"
+      style="width: 460px"
+    >
+      <div class="form-block">
+        <label>
+          里程碑名称
+          <i>*</i>
+        </label>
+        <NInput v-model:value="msModal.form.name" size="small" placeholder="如 完成内控缺陷整改测试" maxlength="60" />
+        <label>
+          计划日期
+          <i>*</i>
+        </label>
+        <NDatePicker
+          v-model:formatted-value="msModal.form.planDate"
+          type="date"
+          value-format="yyyy-MM-dd"
+          size="small"
+          style="width: 100%"
+        />
+        <label>状态</label>
+        <NSelect v-model:value="msModal.form.status" size="small" :options="msStatusOptions" />
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="msModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" @click="submitMs">保存</NButton>
         </div>
       </template>
     </NModal>
@@ -637,6 +991,17 @@ const columns = [
   text-align: center;
   color: var(--pv-muted);
   font-size: 12px;
+}
+.batch-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.batch-hint {
+  font-size: 12px;
+  color: var(--pv-muted);
 }
 .pager {
   display: flex;
@@ -775,14 +1140,6 @@ const columns = [
   justify-content: flex-end;
   gap: 12px;
 }
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
-}
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
   font-size: 12px;
@@ -798,5 +1155,27 @@ const columns = [
   align-items: center;
   gap: 8px;
   white-space: nowrap;
+}
+.d-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.d-label-row label {
+  margin: 0;
+}
+.drawer-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.form-block label i {
+  color: var(--pv-error);
+  font-style: normal;
+  margin-left: 2px;
 }
 </style>

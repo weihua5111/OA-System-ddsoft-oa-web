@@ -7,9 +7,11 @@ import { useRouter } from 'vue-router';
 import { NButton, NEmpty, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import { insightCoreApi } from '../api/insight-core-ext-api';
-import { errText } from '../feedback';
+import { errText, toastError, toastOk } from '../feedback';
+import { downloadCsv, fileStamp } from '../demo/ext/depth-C07';
 import type { InsightKpi, NameValue, TrendPoint } from '../demo/ext/insight-core';
 import PageAiAdvice from '../components/PageAiAdvice.vue';
+import GapAReadonlyBadge from '../components/gap/GapAReadonlyBadge.vue';
 
 defineOptions({ name: 'AuditInsightDashboard' });
 
@@ -130,21 +132,49 @@ function gaugeArc(rate: number): string {
 function pct(v: number | null | undefined): string {
   return `${Number.isFinite(Number(v)) ? Number(v).toFixed(1) : '0.0'}%`;
 }
+
+// C07：按当前驾驶舱数据真实导出 CSV（KPI + 趋势 + 单位/类型分布，长表结构）
+function exportDashboard(): void {
+  if (!kpi.value) {
+    toastError('驾驶舱数据尚未加载完成，暂无可导出内容');
+    return;
+  }
+  const k = kpi.value;
+  const rows: Array<[string, string, string | number, string | number]> = [
+    ['KPI', '年度计划完成率', pct(k.yearPlanCompleteRate), `已开展 ${k.auditCount} 个 / 超期 ${k.overdueCount}`],
+    ['KPI', '发现问题数', k.findingCount, `重大 ${k.majorRiskCount} 项`],
+    ['KPI', '整改闭环率', pct(k.rectifyRate), '已闭环/全部在跟踪'],
+    ['KPI', '追回及挽回金额(万元)', k.recoveredAmount, ''],
+    ['KPI', '重大风险数', k.majorRiskCount, '']
+  ];
+  trend.value.forEach(t => rows.push(['近12月趋势', t.period, t.findings, t.rectified]));
+  orgDist.value.forEach(o => rows.push(['单位分布', o.label, o.value, o.code]));
+  typeDist.value.forEach(t => rows.push(['类型分布', t.label, t.value, t.code]));
+  downloadCsv(`领导审计驾驶舱_${fileStamp()}.csv`, ['板块', '维度/期间', '数值A', '数值B/编码'], rows);
+  toastOk(`已导出驾驶舱数据 ${rows.length} 行（CSV，含 KPI/趋势/分布）`);
+}
 </script>
 
 <template>
   <AuditPage title="领导审计驾驶舱" desc="年度审计计划完成、发现问题、整改闭环、追回金额与重大风险一屏总览">
     <PageAiAdvice page-key="insight/dashboard" />
+    <!-- 20261227 L2-A：洞察驾驶舱只读标注，不做假表单 -->
+    <GapAReadonlyBadge
+      block
+      label="只读驾驶舱"
+      reason="本页为审计洞察分析驾驶舱，仅提供指标趋势、组织/类型分布图表与单位筛选查询，数据由各业务台账聚合而来；本页不提供新增、编辑、删除等维护入口，也没有提交、关闭、作废等状态变更操作，故不存在二次确认场景。"
+    />
     <template #actions>
       <NSelect
         v-model:value="unitCode"
         size="small"
         clearable
-        placeholder="被审计单位"
+        placeholder="被审计单位（联动单位分布）"
         :options="orgOptions"
-        style="width: 200px"
+        style="width: 240px"
       />
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportDashboard">导出 CSV</NButton>
     </template>
 
     <div v-if="err" class="err">

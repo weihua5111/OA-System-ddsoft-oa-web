@@ -6,9 +6,13 @@ import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { qmsCoreApi } from '../api/qms-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { exportRowsAuto } from '../demo/ext/depth-C11';
 import { CHARTER_STATUS_MAP, CHARTER_STATUS_OPTIONS } from '../demo/ext/qms-core';
 import type { QmsCharter } from '../demo/ext/qms-core';
 import PageAiAdvice from '../components/PageAiAdvice.vue';
+import GapBCrudModal from '../components/gap/gapB-CrudModal.vue';
+import GapBConfirmButton from '../components/gap/gapB-ConfirmButton.vue';
+import { type GapBField, gapBToast } from '../components/gap/gapB-kit';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditQmsCharter' });
@@ -77,6 +81,21 @@ const versionColumns = [
     width: 100,
     render: (row: QmsCharter) =>
       h(NTag, { size: 'tiny', bordered: false, type: statusTagType(row.status) }, () => CHARTER_STATUS_MAP[row.status])
+  },
+  {
+    title: '操作',
+    key: 'gapbOps',
+    width: 132,
+    render: (row: QmsCharter) =>
+      h('div', { class: 'gapb-row-ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => gapBOpenEdit(row) }, () => '编辑'),
+        h(GapBConfirmButton, {
+          text: '删除',
+          size: 'tiny',
+          title: `确认删除章程版本「${row.version}」？删除仅作用于当前页面内存态，刷新后复位。`,
+          onConfirm: () => gapBDelete(row)
+        })
+      ])
   }
 ];
 
@@ -203,6 +222,134 @@ async function approve(): Promise<void> {
   }
 }
 
+// ---------------- B 批：内存态编辑 / 删除（刷新复位，不改后端与既有种子） ----------------
+
+const gapBEditShow = ref(false);
+const gapBEditing = ref<QmsCharter | null>(null);
+const gapBForm = ref<Record<string, unknown>>({});
+const gapBFields: GapBField[] = [
+  { key: 'title', label: '章程标题', required: true, span: 2, placeholder: '请输入章程标题' },
+  { key: 'effectiveDate', label: '生效日期', placeholder: 'YYYY-MM-DD' },
+  { key: 'approver', label: '审批机构', placeholder: '请输入审批机构' },
+  { key: 'owner', label: '归口部门', placeholder: '请输入归口部门' },
+  { key: 'scope', label: '适用范围', type: 'textarea', span: 2, placeholder: '请输入适用范围' }
+];
+
+function gapBOpenEdit(row: QmsCharter): void {
+  gapBEditing.value = row;
+  gapBForm.value = {
+    title: row.title,
+    effectiveDate: row.effectiveDate,
+    approver: row.approver,
+    owner: row.owner,
+    scope: row.scope
+  };
+  gapBEditShow.value = true;
+}
+
+function gapBSubmitEdit(values: Record<string, unknown>): void {
+  const row = gapBEditing.value;
+  if (!row) return;
+  row.title = String(values.title ?? '');
+  row.effectiveDate = String(values.effectiveDate ?? '');
+  row.approver = String(values.approver ?? '');
+  row.owner = String(values.owner ?? '');
+  row.scope = String(values.scope ?? '');
+  if (selected.value?.id === row.id) selected.value = { ...selected.value, ...row };
+  if (detail.value?.id === row.id) detail.value = { ...detail.value, ...row };
+  gapBEditShow.value = false;
+  gapBToast('章程版本已更新');
+}
+
+function gapBDelete(row: QmsCharter): void {
+  const idx = rows.value.findIndex(r => r.id === row.id);
+  if (idx >= 0) rows.value.splice(idx, 1);
+  total.value = Math.max(0, total.value - 1);
+  if (selected.value?.id === row.id) selected.value = null;
+  if (detail.value?.id === row.id) detail.value = null;
+  gapBToast('章程版本已删除');
+}
+
+const C11_TITLE_MAP = {
+  id: '编号',
+  code: '编号',
+  name: '名称',
+  title: '标题',
+  status: '状态',
+  keyword: '关键词',
+  createdAt: '创建时间',
+  updatedAt: '更新时间',
+  createTime: '创建时间',
+  ownerName: '负责人',
+  owner: '责任部门',
+  ownerDept: '归口部门',
+  desc: '说明',
+  description: '描述',
+  level: '等级',
+  type: '类型',
+  result: '结果',
+  action: '动作',
+  remark: '备注',
+  opinion: '意见',
+  conclusion: '结论',
+  score: '得分',
+  total: '综合得分',
+  year: '年度',
+  category: '分类',
+  dimension: '维度',
+  domainName: '所属领域',
+  method: '方法',
+  frequency: '频率',
+  dueDate: '截止日期',
+  finishedAt: '完成时间',
+  operator: '操作人',
+  reason: '原因',
+  measure: '整改措施',
+  deadline: '整改期限',
+  progress: '进度',
+  grade: '评级',
+  version: '版本',
+  publisher: '发布人',
+  publishedAt: '发布时间',
+  deptName: '部门',
+  projectName: '项目名称',
+  auditPeriod: '审计期间',
+  scope: '范围',
+  objective: '目标',
+  content: '内容',
+  detail: '详情',
+  sampleSize: '样本量',
+  findingCount: '发现数',
+  riskLevel: '风险等级',
+  closeOpinion: '闭环意见',
+  summary: '总结',
+  note: '备注说明',
+  value: '数值',
+  unit: '单位',
+  target: '目标值',
+  actual: '实际值',
+  trend: '趋势',
+  classify: '密级',
+  contacts: '联系方式',
+  amount: '金额'
+};
+
+async function c11ExportCsv(): Promise<void> {
+  try {
+    const data = await qmsCoreApi.charter.list({ ...query, pageNum: 1, pageSize: 5000 });
+    const list = Array.isArray(data) ? data : data.rows || [];
+    exportRowsAuto({
+      fileBase: '审计章程修订',
+      title: '审计章程修订记录',
+      rows: list as Record<string, unknown>[],
+      titleMap: C11_TITLE_MAP
+    });
+    toastOk(`已导出 ${list.length} 条记录（CSV）`);
+  } catch (e) {
+    toastError(e, '导出失败');
+  }
+}
+
 onMounted(load);
 </script>
 
@@ -210,6 +357,7 @@ onMounted(load);
   <AuditPage title="审计章程" desc="内部审计章程版本、生效范围、条文与修订记录；修订稿经审批后替代现行版本">
     <PageAiAdvice page-key="quality/charter" />
     <template #actions>
+      <NButton size="small" @click="c11ExportCsv">导出 CSV</NButton>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
         <NInput
@@ -354,9 +502,14 @@ onMounted(load);
           </div>
         </div>
         <div class="m-foot">
-          <NButton size="small" type="primary" :disabled="detail.status !== 'REVIEWING'" @click="approve">
-            审批通过
-          </NButton>
+          <GapBConfirmButton
+            size="small"
+            type="primary"
+            text="审批通过"
+            :disabled="detail.status !== 'REVIEWING'"
+            title="确认审批通过该章程版本？审批通过后将替代现行版本（演示内存态，刷新后复位）。"
+            @confirm="approve"
+          />
         </div>
       </NDrawerContent>
     </NDrawer>
@@ -384,6 +537,16 @@ onMounted(load);
         </div>
       </template>
     </NModal>
+
+    <!-- B 批：编辑章程版本（内存态） -->
+    <GapBCrudModal
+      v-model:show="gapBEditShow"
+      title="编辑章程版本（演示）"
+      :fields="gapBFields"
+      :initial="gapBForm"
+      submit-text="保存修改"
+      @submit="gapBSubmitEdit"
+    />
   </AuditPage>
 </template>
 
@@ -411,14 +574,6 @@ onMounted(load);
   .grid-2 {
     grid-template-columns: minmax(0, 1fr);
   }
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -591,5 +746,10 @@ onMounted(load);
   display: flex;
   justify-content: flex-end;
   gap: 12px;
+}
+.gapb-row-ops {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 </style>

@@ -11,16 +11,21 @@ import {
   NDrawerContent,
   NEmpty,
   NInput,
+  NModal,
   NPopconfirm,
   NSelect,
   NSpin,
   NTag
 } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
-import { stratCoreApi } from '../api/strat-core-ext-api';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import SpecialMethodPanel from '../special/parts/SpecialMethodPanel.vue';
+import { c10StratCoreApi, stratCoreApi } from '../api/strat-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import type { ValueItem, ValueStatus, ValueType } from '../demo/ext/strat-core';
+import { exportTableCsv, fileStamp, requireFields } from '../demo/ext/depth-C10';
+import type { ValueCmd, ValueItem, ValueStatus, ValueType } from '../demo/ext/strat-core';
 import { VALUE_STATUS_MAP, VALUE_TYPE_MAP, VALUE_TYPE_OPTIONS } from '../demo/ext/strat-core';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditStrategyValue' });
@@ -189,6 +194,129 @@ async function recognize(status: ValueStatus): Promise<void> {
   }
 }
 
+// ---------------- 新增 / 编辑 / 删除 / 导出 ----------------
+
+const valueModal = reactive({ show: false, saving: false, editingId: '', form: emptyValue() });
+
+function emptyValue(): ValueCmd {
+  return {
+    projectName: '',
+    type: 'EVA',
+    contribution: 0,
+    dept: '',
+    ownerName: '',
+    year: new Date().getFullYear(),
+    note: ''
+  };
+}
+
+function openCreate(): void {
+  valueModal.editingId = '';
+  valueModal.form = emptyValue();
+  valueModal.show = true;
+}
+
+function openEdit(item: ValueItem): void {
+  if (item.status === 'CONFIRMED') {
+    toastError('已认定记录为只读，如需调整请先在详情中驳回');
+    return;
+  }
+  valueModal.editingId = item.id;
+  valueModal.form = {
+    projectName: item.projectName,
+    type: item.type,
+    contribution: item.contribution,
+    dept: item.dept,
+    ownerName: item.ownerName,
+    year: item.year,
+    note: item.note
+  };
+  valueModal.show = true;
+}
+
+async function submitValue(): Promise<void> {
+  const f = valueModal.form;
+  const msg = requireFields([
+    { label: '价值项目名称', value: f.projectName },
+    { label: '归属部门', value: f.dept },
+    { label: '责任人', value: f.ownerName }
+  ]);
+  if (msg) {
+    toastError(msg);
+    return;
+  }
+  if (!Number.isFinite(Number(f.contribution)) || Number(f.contribution) < 0) {
+    toastError('贡献金额必须为不小于 0 的数字');
+    return;
+  }
+  valueModal.saving = true;
+  try {
+    if (valueModal.editingId) {
+      await c10StratCoreApi.value.update(valueModal.editingId, f);
+      toastOk('价值记录已更新');
+    } else {
+      await c10StratCoreApi.value.create(f);
+      toastOk('价值贡献记录已新增（待认定）');
+    }
+    valueModal.show = false;
+    await load();
+    if (detail.item && detail.item.id === valueModal.editingId) {
+      const fresh = rows.value.find(r => r.id === valueModal.editingId);
+      if (fresh) detail.item = fresh;
+    }
+  } catch (e) {
+    toastError(e);
+  } finally {
+    valueModal.saving = false;
+  }
+}
+
+async function removeValue(item: ValueItem): Promise<void> {
+  try {
+    await c10StratCoreApi.value.remove(item.id);
+    toastOk(`价值记录 ${item.code} 已删除`);
+    if (detail.item?.id === item.id) detail.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function exportCsv(): Promise<void> {
+  try {
+    const page = await stratCoreApi.value.page({
+      type: query.type || undefined,
+      status: query.status || undefined,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
+    });
+    if (!page.rows.length) {
+      toastError('当前筛选结果为空，无可导出数据');
+      return;
+    }
+    exportTableCsv(
+      `价值审计明细-${fileStamp()}.csv`,
+      [
+        { title: '编号', key: 'code' },
+        { title: '项目', key: 'projectName' },
+        { title: '类型', render: (r: ValueItem) => VALUE_TYPE_MAP[r.type] },
+        { title: '贡献(万元)', key: 'contribution' },
+        { title: '状态', render: (r: ValueItem) => VALUE_STATUS_MAP[r.status] },
+        { title: '部门', key: 'dept' },
+        { title: '责任人', key: 'ownerName' },
+        { title: '年度', key: 'year' },
+        { title: '认定日期', key: 'recognizedAt' },
+        { title: '说明', key: 'note' }
+      ],
+      page.rows
+    );
+    toastOk(`已按当前筛选导出 ${page.rows.length} 条价值记录（CSV）`);
+  } catch (e) {
+    toastError(e, '导出失败');
+  }
+}
+
 const valueColumns = [
   { title: '编号', key: 'code', width: 108, render: (r: ValueItem) => h('span', { class: 'mono' }, r.code) },
   {
@@ -227,10 +355,21 @@ const valueColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 96,
+    width: 170,
     render: (r: ValueItem) =>
       h('div', { class: 'ops' }, [
-        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情')
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
+        r.status !== 'CONFIRMED'
+          ? h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑')
+          : null,
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeValue(r) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除价值记录 ${r.code}？仅作用于演示内存态。`
+          }
+        )
       ])
   }
 ];
@@ -238,6 +377,7 @@ const valueColumns = [
 
 <template>
   <AuditPage title="价值审计" desc="价值创造指标与贡献认定；EVA、经济增加值、降本增效与管理提升项按口径复核认定">
+    <PageAiAdvice page-key="strategy/value" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -271,6 +411,8 @@ const valueColumns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportCsv">导出 CSV</NButton>
+      <NButton size="small" type="primary" @click="openCreate">新增价值记录</NButton>
     </template>
 
     <div class="kpi-row">
@@ -311,7 +453,9 @@ const valueColumns = [
             :row-key="(r: ValueItem) => r.id"
           >
             <template #empty>
-              <NEmpty description="暂无价值贡献记录" size="small" />
+              <NEmpty description="暂无价值贡献记录，可登记 EVA/降本增效等贡献" size="small">
+                <NButton size="small" type="primary" @click="openCreate">新增价值记录</NButton>
+              </NEmpty>
             </template>
           </NDataTable>
         </NSpin>
@@ -420,6 +564,20 @@ const valueColumns = [
           <NEmpty v-else description="暂无认定轨迹" size="small" />
         </div>
         <div class="m-foot">
+          <NButton
+            v-if="detail.item.status !== 'CONFIRMED'"
+            size="small"
+            type="primary"
+            @click="openEdit(detail.item!)"
+          >
+            编辑
+          </NButton>
+          <NPopconfirm :positive-button-props="{ type: 'error' }" @positive-click="removeValue(detail.item!)">
+            <template #trigger>
+              <NButton size="small" type="error" ghost>删除</NButton>
+            </template>
+            确认删除该价值记录？仅作用于演示内存态。
+          </NPopconfirm>
           <NPopconfirm v-if="detail.item.status !== 'CONFIRMED'" @positive-click="recognize('CONFIRMED')">
             <template #trigger>
               <NButton size="small" type="primary">认定通过</NButton>
@@ -441,6 +599,60 @@ const valueColumns = [
         </div>
       </NDrawerContent>
     </NDrawer>
+
+    <NModal
+      v-model:show="valueModal.show"
+      preset="card"
+      :title="valueModal.editingId ? '编辑价值贡献记录' : '新增价值贡献记录'"
+      style="width: 620px"
+    >
+      <div class="form-grid">
+        <div class="f-row span2">
+          <label>
+            项目名称
+            <i>*</i>
+          </label>
+          <NInput v-model:value="valueModal.form.projectName" size="small" maxlength="80" />
+        </div>
+        <div class="f-row">
+          <label>价值类型</label>
+          <NSelect v-model:value="valueModal.form.type" size="small" :options="VALUE_TYPE_OPTIONS" />
+        </div>
+        <div class="f-row">
+          <label>贡献金额(万元)</label>
+          <NInput v-model:number="valueModal.form.contribution" size="small" />
+        </div>
+        <div class="f-row">
+          <label>
+            归属部门
+            <i>*</i>
+          </label>
+          <NInput v-model:value="valueModal.form.dept" size="small" />
+        </div>
+        <div class="f-row">
+          <label>
+            责任人
+            <i>*</i>
+          </label>
+          <NInput v-model:value="valueModal.form.ownerName" size="small" />
+        </div>
+        <div class="f-row">
+          <label>年度</label>
+          <NInput v-model:number="valueModal.form.year" size="small" />
+        </div>
+        <div class="f-row span2">
+          <label>说明</label>
+          <NInput v-model:value="valueModal.form.note" type="textarea" size="small" :rows="3" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="valueModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="valueModal.saving" @click="submitValue">保存</NButton>
+        </div>
+      </template>
+    </NModal>
+    <SpecialMethodPanel type-key="strategy/value" />
   </AuditPage>
 </template>
 
@@ -511,14 +723,6 @@ const valueColumns = [
   font-size: 11px;
   font-weight: 600;
   color: var(--pv-text);
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -761,5 +965,27 @@ const valueColumns = [
   .layout {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.f-row {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+}
+.f-row.span2 {
+  grid-column: 1 / -1;
+}
+.f-row label {
+  color: var(--pv-text-2);
+}
+.f-row label i {
+  color: var(--pv-error);
+  font-style: normal;
 }
 </style>

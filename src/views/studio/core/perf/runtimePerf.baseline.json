@@ -1,0 +1,12 @@
+{
+  "updatedAt": "2026-12-27",
+  "metrics": {
+    "cull1000Ms": 0.007,
+    "cullSpatial1000Ms": 0.047,
+    "dataOverrides1000Ms": 0.306,
+    "evaluateExpression1000Ms": 0.21,
+    "evalDataExpression1000Ms": 0.14,
+    "actionChain20Ms": 0.014,
+    "patchBatch1000Ms": 0.082
+  }
+}

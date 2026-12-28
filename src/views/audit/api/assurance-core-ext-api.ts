@@ -41,6 +41,21 @@ export const assuranceCoreApi = {
             url: `${BASE}/assurance/map/stats`,
             method: 'get'
           })
+      ),
+    create: (cmd: demo.MapDomainCmd) =>
+      via(
+        () => demo.mapDomainCreate(cmd),
+        () => http<string>({ url: `${BASE}/assurance/map/create`, method: 'post', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.mapDomainRemove(id),
+        () => http({ url: `${BASE}/assurance/map/${id}/remove`, method: 'post' })
+      ),
+    cellUpdate: (domainId: string, line: demo.MapLine, cmd: demo.MapCellCmd) =>
+      via(
+        () => demo.mapCellUpdate(domainId, line, cmd),
+        () => http({ url: `${BASE}/assurance/map/${domainId}/cell/${line}`, method: 'post', data: cmd })
       )
   },
 
@@ -64,6 +79,21 @@ export const assuranceCoreApi = {
       via(
         () => demo.planStatus(id, status),
         () => http({ url: `${BASE}/assurance/plan/${id}/status`, method: 'post', data: { status } })
+      ),
+    update: (id: string, cmd: demo.PlanUpdateCmd) =>
+      via(
+        () => demo.planUpdate(id, cmd),
+        () => http({ url: `${BASE}/assurance/plan/${id}/update`, method: 'post', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.planRemove(id),
+        () => http({ url: `${BASE}/assurance/plan/${id}/remove`, method: 'post' })
+      ),
+    void: (id: string) =>
+      via(
+        () => demo.planVoid(id),
+        () => http({ url: `${BASE}/assurance/plan/${id}/void`, method: 'post' })
       )
   },
 
@@ -92,6 +122,21 @@ export const assuranceCoreApi = {
       via(
         () => demo.relianceAdopt(id, cmd),
         () => http({ url: `${BASE}/assurance/reliance/${id}/adopt`, method: 'post', data: cmd })
+      ),
+    create: (cmd: demo.RelianceCreateCmd) =>
+      via(
+        () => demo.relianceCreate(cmd),
+        () => http<string>({ url: `${BASE}/assurance/reliance/create`, method: 'post', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.relianceRemove(id),
+        () => http({ url: `${BASE}/assurance/reliance/${id}/remove`, method: 'post' })
+      ),
+    adoptRemove: (id: string, adoptId: string) =>
+      via(
+        () => demo.relianceAdoptRemove(id, adoptId),
+        () => http({ url: `${BASE}/assurance/reliance/${id}/adopt/${adoptId}/remove`, method: 'post' })
       )
   },
 
@@ -115,6 +160,56 @@ export const assuranceCoreApi = {
       via(
         () => demo.externalMeetingAdd(id, cmd),
         () => http({ url: `${BASE}/assurance/external/${id}/meeting`, method: 'post', data: cmd })
+      ),
+    create: (cmd: demo.ExternalFirmCmd) =>
+      via(
+        () => demo.externalCreate(cmd),
+        () => http<string>({ url: `${BASE}/assurance/external/create`, method: 'post', data: cmd })
+      ),
+    update: (id: string, cmd: demo.ExternalFirmCmd) =>
+      via(
+        () => demo.externalUpdate(id, cmd),
+        () => http({ url: `${BASE}/assurance/external/${id}/update`, method: 'post', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.externalRemove(id),
+        () => http({ url: `${BASE}/assurance/external/${id}/remove`, method: 'post' })
+      ),
+    demandAdd: (id: string, name: string, deadline: string) =>
+      via(
+        () => demo.externalDemandAdd(id, name, deadline),
+        () => http<string>({ url: `${BASE}/assurance/external/${id}/demand`, method: 'post', data: { name, deadline } })
+      ),
+    demandRemove: (id: string, demandId: string) =>
+      via(
+        () => demo.externalDemandRemove(id, demandId),
+        () => http({ url: `${BASE}/assurance/external/${id}/demand/${demandId}/remove`, method: 'post' })
+      ),
+    meetingRemove: (id: string, meetingId: string) =>
+      via(
+        () => demo.externalMeetingRemove(id, meetingId),
+        () => http({ url: `${BASE}/assurance/external/${id}/meeting/${meetingId}/remove`, method: 'post' })
+      ),
+    questionAdd: (id: string, cmd: demo.QuestionCmd) =>
+      via(
+        () => demo.externalQuestionAdd(id, cmd),
+        () => http<string>({ url: `${BASE}/assurance/external/${id}/question`, method: 'post', data: cmd })
+      ),
+    questionReply: (id: string, questionId: string) =>
+      via(
+        () => demo.externalQuestionReply(id, questionId),
+        () => http({ url: `${BASE}/assurance/external/${id}/question/${questionId}/reply`, method: 'post' })
+      ),
+    questionClose: (id: string, questionId: string) =>
+      via(
+        () => demo.externalQuestionClose(id, questionId),
+        () => http({ url: `${BASE}/assurance/external/${id}/question/${questionId}/close`, method: 'post' })
+      ),
+    questionRemove: (id: string, questionId: string) =>
+      via(
+        () => demo.externalQuestionRemove(id, questionId),
+        () => http({ url: `${BASE}/assurance/external/${id}/question/${questionId}/remove`, method: 'post' })
       )
   },
 
@@ -138,6 +233,21 @@ export const assuranceCoreApi = {
       via(
         () => demo.gapClose(id),
         () => http({ url: `${BASE}/assurance/gap/${id}/close`, method: 'post' })
+      ),
+    create: (cmd: demo.GapCmd) =>
+      via(
+        () => demo.gapCreate(cmd),
+        () => http<string>({ url: `${BASE}/assurance/gap/create`, method: 'post', data: cmd })
+      ),
+    update: (id: string, cmd: demo.GapCmd) =>
+      via(
+        () => demo.gapUpdate(id, cmd),
+        () => http({ url: `${BASE}/assurance/gap/${id}/update`, method: 'post', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.gapRemove(id),
+        () => http({ url: `${BASE}/assurance/gap/${id}/remove`, method: 'post' })
       )
   }
 };

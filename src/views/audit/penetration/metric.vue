@@ -1,13 +1,29 @@
 <script setup lang="ts">
 // 20261225-chenweihua：FE-W20-02 指标穿透（指标列表 + 下级单位值对比下钻 + 异常线索台账）。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NInput,
+  NInputNumber,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { penCoreApi } from '../api/pen-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { CLUE_LEVEL_MAP, METRIC_CATEGORY_MAP, TRACE_STATUS_MAP } from '../demo/ext/pen-core';
 import type { ClueLevel, MetricCategory, PenClue, PenMetric, PenMetricUnit } from '../demo/ext/pen-core';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import { requireFields, uid, useDepthTrail } from '../demo/ext/depth-C09';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditPenMetric' });
@@ -15,9 +31,7 @@ defineOptions({ name: 'AuditPenMetric' });
 const loading = ref(false);
 const err = ref('');
 const all = ref<PenMetric[]>([]);
-const clues = ref<PenClue[]>([]);
 const allClues = ref<PenClue[]>([]);
-const clueTotal = ref(0);
 const selectedId = ref('');
 const selected = ref<PenMetric | null>(null);
 const detailLoading = ref(false);
@@ -29,6 +43,11 @@ const query = reactive({
   pageNum: 1,
   pageSize: 8
 });
+
+const clues = computed<PenClue[]>(() =>
+  allClues.value.slice((query.pageNum - 1) * query.pageSize, query.pageNum * query.pageSize)
+);
+const clueTotal = computed(() => allClues.value.length);
 
 const CATEGORY_OPTIONS = (Object.keys(METRIC_CATEGORY_MAP) as MetricCategory[]).map(k => ({
   label: METRIC_CATEGORY_MAP[k],
@@ -75,7 +94,7 @@ async function load(): Promise<void> {
     const page = await penCoreApi.metric.page({ pageNum: 1, pageSize: 500 });
     all.value = page.rows;
     if (!selectedId.value && rows.value.length) await selectMetric(rows.value[0].id);
-    await Promise.all([loadClues(), loadAllClues()]);
+    await loadAllClues();
   } catch (e) {
     err.value = errText(e);
   } finally {
@@ -83,17 +102,7 @@ async function load(): Promise<void> {
   }
 }
 
-async function loadClues(): Promise<void> {
-  try {
-    const page = await penCoreApi.metric.cluePage({ pageNum: query.pageNum, pageSize: query.pageSize });
-    clues.value = page.rows;
-    clueTotal.value = page.total;
-  } catch (e) {
-    err.value = errText(e);
-  }
-}
-
-/** KPI 与导出使用全量线索，避免仅统计当前分页 */
+/** KPI 与导出使用全量线索，避免仅统计当前分页；线索增删改在前端内存态进行 */
 async function loadAllClues(): Promise<void> {
   try {
     const page = await penCoreApi.metric.cluePage({ pageNum: 1, pageSize: 500 });
@@ -243,6 +252,305 @@ function exportClues(): void {
   toastOk(`已导出 ${allClues.value.length} 条异常线索`);
 }
 
+const { trailMap, ensure: ensureTrail, log: logTrail } = useDepthTrail();
+
+function syncMetricView(id: string): void {
+  const m = all.value.find(x => x.id === id) || null;
+  if (selected.value?.id === id) selected.value = m;
+  if (drawer.item?.id === id) drawer.item = m;
+}
+
+// ---------------- 指标维护 ----------------
+
+const metricModal = reactive({
+  show: false,
+  editId: '',
+  saving: false,
+  form: {
+    code: '',
+    name: '',
+    category: 'FINANCE' as MetricCategory,
+    caliber: '',
+    targetValue: 0,
+    unit: '',
+    ownerName: ''
+  }
+});
+
+function openMetricCreate(): void {
+  metricModal.editId = '';
+  metricModal.form = {
+    code: `MET-${Date.now().toString(36).toUpperCase()}`,
+    name: '',
+    category: 'FINANCE',
+    caliber: '',
+    targetValue: 0,
+    unit: '万元',
+    ownerName: ''
+  };
+  metricModal.show = true;
+}
+
+function openMetricEdit(m: PenMetric): void {
+  metricModal.editId = m.id;
+  metricModal.form = {
+    code: m.code,
+    name: m.name,
+    category: m.category,
+    caliber: m.caliber,
+    targetValue: m.targetValue,
+    unit: m.unit,
+    ownerName: m.ownerName
+  };
+  metricModal.show = true;
+}
+
+function submitMetric(): void {
+  const f = metricModal.form;
+  const errMsg = requireFields(f as unknown as Record<string, unknown>, [
+    ['code', '指标编号'],
+    ['name', '指标名称'],
+    ['caliber', '指标口径'],
+    ['unit', '计量单位'],
+    ['ownerName', '负责人']
+  ]);
+  if (errMsg) {
+    toastError(errMsg);
+    return;
+  }
+  if (typeof f.targetValue !== 'number' || f.targetValue < 0) {
+    toastError('目标值需为不小于 0 的数字');
+    return;
+  }
+  metricModal.saving = true;
+  try {
+    if (metricModal.editId) {
+      const target = all.value.find(m => m.id === metricModal.editId);
+      if (!target) throw new Error('指标不存在或已被删除');
+      Object.assign(target, { ...f, updatedAt: new Date().toISOString().slice(0, 10) });
+      logTrail(target.id, '编辑指标', `更新指标「${f.name}」口径与目标值`);
+      syncMetricView(target.id);
+      toastOk('指标已更新（演示内存态）');
+    } else {
+      const item: PenMetric = {
+        id: uid('MET'),
+        ...f,
+        updatedAt: new Date().toISOString().slice(0, 10),
+        units: []
+      };
+      all.value.unshift(item);
+      logTrail(item.id, '新增指标', `登记指标「${f.name}」`);
+      selectedId.value = item.id;
+      selected.value = item;
+      toastOk('指标已新增（演示内存态，刷新复位）');
+    }
+    metricModal.show = false;
+  } catch (e) {
+    toastError(e);
+  } finally {
+    metricModal.saving = false;
+  }
+}
+
+function removeMetric(m: PenMetric): void {
+  const idx = all.value.findIndex(x => x.id === m.id);
+  if (idx >= 0) all.value.splice(idx, 1);
+  allClues.value = allClues.value.filter(c => c.metricId !== m.id);
+  logTrail(m.id, '删除指标', `删除指标「${m.name}」及其线索`);
+  if (selectedId.value === m.id) {
+    selectedId.value = all.value[0]?.id || '';
+    selected.value = all.value[0] || null;
+  }
+  if (drawer.item?.id === m.id) drawer.show = false;
+  toastOk('指标已删除（演示内存态）');
+}
+
+// ---------------- 异常线索维护 ----------------
+
+const CLUE_FLOW: Record<PenClue['status'], PenClue['status'] | null> = {
+  PENDING: 'CHECKING',
+  CHECKING: 'RECTIFIED',
+  RECTIFIED: 'CLOSED',
+  CLOSED: null
+};
+const CLUE_NEXT_LABEL: Record<PenClue['status'], string> = {
+  PENDING: '开始核查',
+  CHECKING: '核查完成·整改',
+  RECTIFIED: '复核销号',
+  CLOSED: '已销号'
+};
+
+const clueModal = reactive({
+  show: false,
+  editId: '',
+  saving: false,
+  form: {
+    metricId: '',
+    orgName: '',
+    actual: 0,
+    threshold: 0,
+    level: 'MID' as ClueLevel,
+    status: 'PENDING' as PenClue['status'],
+    at: new Date().toISOString().slice(0, 10),
+    summary: ''
+  }
+});
+
+function openClueCreate(metricId?: string): void {
+  clueModal.editId = '';
+  clueModal.form = {
+    metricId: metricId || selectedId.value || all.value[0]?.id || '',
+    orgName: '',
+    actual: 0,
+    threshold: selected.value?.targetValue || 0,
+    level: 'MID',
+    status: 'PENDING',
+    at: new Date().toISOString().slice(0, 10),
+    summary: ''
+  };
+  clueModal.show = true;
+}
+
+function openClueEdit(c: PenClue): void {
+  ensureClueTrail(c);
+  clueModal.editId = c.id;
+  clueModal.form = {
+    metricId: c.metricId,
+    orgName: c.orgName,
+    actual: c.actual,
+    threshold: c.threshold,
+    level: c.level,
+    status: c.status,
+    at: c.at,
+    summary: c.summary
+  };
+  clueModal.show = true;
+}
+
+function submitClue(): void {
+  const f = clueModal.form;
+  const errMsg = requireFields(f as unknown as Record<string, unknown>, [
+    ['metricId', '所属指标'],
+    ['orgName', '下级单位'],
+    ['at', '日期'],
+    ['summary', '线索说明']
+  ]);
+  if (errMsg) {
+    toastError(errMsg);
+    return;
+  }
+  if (typeof f.actual !== 'number' || f.actual < 0 || typeof f.threshold !== 'number' || f.threshold < 0) {
+    toastError('实际值与阈值需为不小于 0 的数字');
+    return;
+  }
+  clueModal.saving = true;
+  try {
+    if (clueModal.editId) {
+      const target = allClues.value.find(c => c.id === clueModal.editId);
+      if (!target) throw new Error('线索不存在或已被删除');
+      Object.assign(target, { ...f });
+      logTrail(target.id, '编辑线索', `更新「${target.orgName}」异常线索`);
+      toastOk('线索已更新（演示内存态）');
+    } else {
+      const item: PenClue = { id: uid('CLUE'), ...f };
+      allClues.value.unshift(item);
+      logTrail(item.id, '登记异常线索', `${item.orgName} 实际 ${item.actual} / 阈值 ${item.threshold}`);
+      toastOk('线索已登记（演示内存态，刷新复位）');
+    }
+    clueModal.show = false;
+  } catch (e) {
+    toastError(e);
+  } finally {
+    clueModal.saving = false;
+  }
+}
+
+function removeClue(c: PenClue): void {
+  const idx = allClues.value.findIndex(x => x.id === c.id);
+  if (idx >= 0) allClues.value.splice(idx, 1);
+  logTrail(c.id, '删除线索', `删除「${c.orgName}」异常线索`);
+  toastOk('线索已删除（演示内存态）');
+}
+
+function advanceClue(c: PenClue): void {
+  const next = CLUE_FLOW[c.status];
+  if (!next) {
+    toastError('该线索已销号关闭，不可继续流转');
+    return;
+  }
+  const prev = c.status;
+  c.status = next;
+  logTrail(c.id, '状态流转', `${TRACE_STATUS_MAP[prev]} → ${TRACE_STATUS_MAP[next]}`);
+  toastOk(`已流转为「${TRACE_STATUS_MAP[next]}」`);
+}
+
+function ensureClueTrail(c: PenClue): void {
+  if (!ensureTrail(c.id).length) logTrail(c.id, '线索登记', `登记于 ${c.at}，等级 ${CLUE_LEVEL_MAP[c.level]}`);
+}
+
+// ---------------- 下级单位值维护（指标子表） ----------------
+
+const unitModal = reactive({
+  show: false,
+  editOrg: '',
+  targetId: '',
+  saving: false,
+  form: { orgName: '', actual: 0, abnormal: false }
+});
+
+function openUnitCreate(m: PenMetric): void {
+  unitModal.editOrg = '';
+  unitModal.targetId = m.id;
+  unitModal.form = { orgName: '', actual: 0, abnormal: false };
+  unitModal.show = true;
+}
+
+function openUnitEdit(m: PenMetric, u: PenMetricUnit): void {
+  unitModal.targetId = m.id;
+  unitModal.editOrg = u.orgName;
+  unitModal.form = { orgName: u.orgName, actual: u.actual, abnormal: u.abnormal };
+  unitModal.show = true;
+}
+
+function submitUnit(): void {
+  const m = all.value.find(x => x.id === unitModal.targetId);
+  if (!m) {
+    toastError('指标不存在');
+    return;
+  }
+  const f = unitModal.form;
+  if (!f.orgName.trim()) {
+    toastError('请填写下级单位名称');
+    return;
+  }
+  if (typeof f.actual !== 'number' || f.actual < 0) {
+    toastError('实际值需为不小于 0 的数字');
+    return;
+  }
+  if (unitModal.editOrg) {
+    const u = m.units.find(x => x.orgName === unitModal.editOrg);
+    if (u) Object.assign(u, { orgName: f.orgName.trim(), actual: f.actual, abnormal: f.abnormal });
+    logTrail(m.id, '维护下级单位值', `更新 ${f.orgName} 实际值 ${f.actual}`);
+  } else {
+    if (m.units.some(x => x.orgName === f.orgName.trim())) {
+      toastError('该下级单位已存在，请勿重复添加');
+      return;
+    }
+    m.units.push({ orgName: f.orgName.trim(), actual: f.actual, abnormal: f.abnormal });
+    logTrail(m.id, '新增下级单位值', `新增 ${f.orgName} 实际值 ${f.actual}`);
+  }
+  syncMetricView(m.id);
+  unitModal.show = false;
+  toastOk('下级单位值已保存（演示内存态）');
+}
+
+function removeUnit(m: PenMetric, u: PenMetricUnit): void {
+  m.units = m.units.filter(x => x.orgName !== u.orgName);
+  logTrail(m.id, '删除下级单位值', `移除 ${u.orgName}`);
+  syncMetricView(m.id);
+  toastOk('已移除该下级单位值');
+}
+
 const metricColumns = [
   {
     title: '指标名称',
@@ -273,11 +581,21 @@ const metricColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 150,
+    width: 230,
+    fixed: 'right' as const,
     render: (m: PenMetric) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => selectMetric(m.id) }, () => '下钻'),
-        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDrawer(m) }, () => '详情')
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDrawer(m) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openMetricEdit(m) }, () => '编辑'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeMetric(m) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除指标「${m.name}」？其异常线索将一并移除。`
+          }
+        )
       ])
   }
 ];
@@ -319,7 +637,30 @@ const clueColumns = [
     render: (c: PenClue) =>
       h(NTag, { size: 'tiny', bordered: false, type: statusTagType(c.status) }, () => TRACE_STATUS_MAP[c.status])
   },
-  { title: '日期', key: 'at', width: 110 }
+  { title: '日期', key: 'at', width: 110 },
+  {
+    title: '操作',
+    key: 'ops',
+    width: 220,
+    fixed: 'right' as const,
+    render: (c: PenClue) =>
+      h('div', { class: 'ops' }, [
+        h(
+          NButton,
+          { text: true, type: 'primary', size: 'tiny', disabled: c.status === 'CLOSED', onClick: () => advanceClue(c) },
+          () => CLUE_NEXT_LABEL[c.status]
+        ),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openClueEdit(c) }, () => '编辑'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeClue(c) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除线索「${c.orgName}」？`
+          }
+        )
+      ])
+  }
 ];
 
 function metricRowClass(m: PenMetric): string {
@@ -331,6 +672,7 @@ onMounted(load);
 
 <template>
   <AuditPage title="指标穿透" desc="穿透指标口径、目标值与下级单位实际值对比，异常值标红并联动异常线索台账">
+    <PageAiAdvice page-key="penetration/metric" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -354,6 +696,7 @@ onMounted(load);
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
+      <NButton size="small" type="primary" @click="openMetricCreate">新增指标</NButton>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
@@ -379,6 +722,7 @@ onMounted(load);
         <PanelCard title="穿透指标列表">
           <template #extra>
             <span class="pc-note">共 {{ filtered.length }} 条</span>
+            <NButton size="tiny" type="primary" ghost @click="openMetricCreate">新增</NButton>
             <NButton size="tiny" ghost type="primary" @click="exportMetrics">导出 CSV</NButton>
           </template>
           <NDataTable
@@ -439,6 +783,7 @@ onMounted(load);
       <PanelCard title="异常线索台账">
         <template #extra>
           <span class="pc-note">共 {{ clueTotal }} 条</span>
+          <NButton size="tiny" type="primary" ghost @click="openClueCreate()">新增线索</NButton>
           <NButton size="tiny" ghost type="primary" @click="exportClues">导出线索 CSV</NButton>
         </template>
         <NDataTable
@@ -456,12 +801,8 @@ onMounted(load);
         </NDataTable>
         <div class="pager">
           <span class="pager-text">第 {{ query.pageNum }} / {{ cluePageCount }} 页 · 共 {{ clueTotal }} 条</span>
-          <NButton size="tiny" :disabled="query.pageNum <= 1" @click="((query.pageNum -= 1), loadClues())">
-            上一页
-          </NButton>
-          <NButton size="tiny" :disabled="query.pageNum >= cluePageCount" @click="((query.pageNum += 1), loadClues())">
-            下一页
-          </NButton>
+          <NButton size="tiny" :disabled="query.pageNum <= 1" @click="query.pageNum -= 1">上一页</NButton>
+          <NButton size="tiny" :disabled="query.pageNum >= cluePageCount" @click="query.pageNum += 1">下一页</NButton>
         </div>
       </PanelCard>
 
@@ -495,16 +836,186 @@ onMounted(load);
               <p>{{ drawer.item.caliber }}</p>
             </div>
             <div class="d-block">
-              <label>下级单位实际值</label>
+              <div class="block-head">
+                <label>下级单位实际值（子表维护）</label>
+                <NButton size="tiny" type="primary" ghost @click="openUnitCreate(drawer.item)">新增单位值</NButton>
+              </div>
               <div v-if="drawer.item.units.length">
                 <div v-for="u in drawer.item.units" :key="u.orgName" class="clue-row">
                   <span>{{ u.orgName }}</span>
-                  <span class="num" :class="{ bad: u.abnormal }">{{ u.actual }}{{ drawer.item.unit }}</span>
+                  <span class="unit-ops">
+                    <span class="num" :class="{ bad: u.abnormal }">{{ u.actual }}{{ drawer.item.unit }}</span>
+                    <NButton text type="primary" size="tiny" @click="openUnitEdit(drawer.item, u)">编辑</NButton>
+                    <NPopconfirm @positive-click="removeUnit(drawer.item, u)">
+                      <template #trigger>
+                        <NButton text type="error" size="tiny">移除</NButton>
+                      </template>
+                      确认移除「{{ u.orgName }}」的单位值？
+                    </NPopconfirm>
+                  </span>
                 </div>
               </div>
-              <NEmpty v-else description="暂无下级单位数据" size="small" />
+              <NEmpty v-else description="暂无下级单位数据，可点击右上角新增" size="small" />
+            </div>
+            <div class="d-block">
+              <label>维护轨迹</label>
+              <ul v-if="trailMap.get(drawer.item.id)?.length" class="trail-list">
+                <li v-for="t in trailMap.get(drawer.item.id)" :key="t.id" class="trail-item">
+                  <div class="trail-head">
+                    <span class="trail-action">{{ t.action }}</span>
+                    <span class="trail-meta">{{ t.at }} · {{ t.operator }}</span>
+                  </div>
+                  <p v-if="t.detail" class="trail-detail">{{ t.detail }}</p>
+                </li>
+              </ul>
+              <NEmpty v-else description="暂无维护轨迹" size="small" />
             </div>
           </NSpin>
+          <template #footer>
+            <div class="drawer-footer">
+              <NButton size="small" @click="drawer.show = false">关闭</NButton>
+              <NButton size="small" type="primary" ghost @click="openClueCreate(drawer.item.id)">登记线索</NButton>
+              <NButton size="small" type="primary" @click="openMetricEdit(drawer.item)">编辑指标</NButton>
+              <NPopconfirm @positive-click="removeMetric(drawer.item)">
+                <template #trigger>
+                  <NButton size="small" type="error" ghost>删除指标</NButton>
+                </template>
+                确认删除该指标及其全部异常线索？
+              </NPopconfirm>
+            </div>
+          </template>
+        </NDrawerContent>
+      </NDrawer>
+
+      <!-- 指标新增/编辑 -->
+      <NDrawer v-model:show="metricModal.show" :width="560" placement="right">
+        <NDrawerContent :title="metricModal.editId ? '编辑穿透指标' : '新增穿透指标'" closable>
+          <NForm label-placement="left" label-width="92" size="small">
+            <NFormItem label="指标编号" required>
+              <NInput v-model:value="metricModal.form.code" />
+            </NFormItem>
+            <NFormItem label="指标名称" required>
+              <NInput v-model:value="metricModal.form.name" />
+            </NFormItem>
+            <NFormItem label="指标类别" required>
+              <NSelect v-model:value="metricModal.form.category" :options="CATEGORY_OPTIONS" />
+            </NFormItem>
+            <NFormItem label="指标口径" required>
+              <NInput v-model:value="metricModal.form.caliber" type="textarea" :rows="3" />
+            </NFormItem>
+            <NFormItem label="目标值">
+              <NInputNumber v-model:value="metricModal.form.targetValue" :min="0" class="full-w" />
+            </NFormItem>
+            <NFormItem label="计量单位" required>
+              <NInput v-model:value="metricModal.form.unit" placeholder="如：万元 / % / 次" />
+            </NFormItem>
+            <NFormItem label="负责人" required>
+              <NInput v-model:value="metricModal.form.ownerName" />
+            </NFormItem>
+          </NForm>
+          <template #footer>
+            <div class="drawer-footer">
+              <NButton size="small" @click="metricModal.show = false">取消</NButton>
+              <NButton size="small" type="primary" :loading="metricModal.saving" @click="submitMetric">保存</NButton>
+            </div>
+          </template>
+        </NDrawerContent>
+      </NDrawer>
+
+      <!-- 线索新增/编辑 -->
+      <NDrawer v-model:show="clueModal.show" :width="560" placement="right">
+        <NDrawerContent :title="clueModal.editId ? '编辑异常线索' : '登记异常线索'" closable>
+          <NForm label-placement="left" label-width="92" size="small">
+            <NFormItem label="所属指标" required>
+              <NSelect
+                v-model:value="clueModal.form.metricId"
+                :options="all.map(m => ({ label: `${m.name}（${m.code}）`, value: m.id }))"
+              />
+            </NFormItem>
+            <NFormItem label="下级单位" required>
+              <NInput v-model:value="clueModal.form.orgName" />
+            </NFormItem>
+            <NFormItem label="实际值">
+              <NInputNumber v-model:value="clueModal.form.actual" :min="0" class="full-w" />
+            </NFormItem>
+            <NFormItem label="阈值">
+              <NInputNumber v-model:value="clueModal.form.threshold" :min="0" class="full-w" />
+            </NFormItem>
+            <NFormItem label="风险等级">
+              <NSelect
+                v-model:value="clueModal.form.level"
+                :options="
+                  (Object.keys(CLUE_LEVEL_MAP) as ClueLevel[]).map(k => ({ label: CLUE_LEVEL_MAP[k], value: k }))
+                "
+              />
+            </NFormItem>
+            <NFormItem label="状态">
+              <NSelect
+                v-model:value="clueModal.form.status"
+                :options="
+                  (Object.keys(TRACE_STATUS_MAP) as PenClue['status'][]).map(k => ({
+                    label: TRACE_STATUS_MAP[k],
+                    value: k
+                  }))
+                "
+              />
+            </NFormItem>
+            <NFormItem label="日期" required>
+              <NInput v-model:value="clueModal.form.at" placeholder="YYYY-MM-DD" />
+            </NFormItem>
+            <NFormItem label="线索说明" required>
+              <NInput v-model:value="clueModal.form.summary" type="textarea" :rows="3" />
+            </NFormItem>
+          </NForm>
+          <div v-if="clueModal.editId" class="d-block">
+            <label>处理轨迹</label>
+            <ul v-if="trailMap.get(clueModal.editId)?.length" class="trail-list">
+              <li v-for="t in trailMap.get(clueModal.editId)" :key="t.id" class="trail-item">
+                <div class="trail-head">
+                  <span class="trail-action">{{ t.action }}</span>
+                  <span class="trail-meta">{{ t.at }} · {{ t.operator }}</span>
+                </div>
+                <p v-if="t.detail" class="trail-detail">{{ t.detail }}</p>
+              </li>
+            </ul>
+            <NEmpty v-else description="暂无轨迹" size="small" />
+          </div>
+          <template #footer>
+            <div class="drawer-footer">
+              <NButton size="small" @click="clueModal.show = false">取消</NButton>
+              <NButton size="small" type="primary" :loading="clueModal.saving" @click="submitClue">保存</NButton>
+            </div>
+          </template>
+        </NDrawerContent>
+      </NDrawer>
+
+      <!-- 下级单位值新增/编辑 -->
+      <NDrawer v-model:show="unitModal.show" :width="480" placement="right">
+        <NDrawerContent :title="unitModal.editOrg ? '编辑下级单位值' : '新增下级单位值'" closable>
+          <NForm label-placement="left" label-width="92" size="small">
+            <NFormItem label="单位名称" required>
+              <NInput v-model:value="unitModal.form.orgName" />
+            </NFormItem>
+            <NFormItem label="实际值">
+              <NInputNumber v-model:value="unitModal.form.actual" :min="0" class="full-w" />
+            </NFormItem>
+            <NFormItem label="是否异常">
+              <NSelect
+                :value="unitModal.form.abnormal ? 'true' : 'false'"
+                :options="[
+                  { label: '异常（标红）', value: 'true' },
+                  { label: '正常', value: 'false' }
+                ]"
+                @update:value="v => (unitModal.form.abnormal = v === 'true')"
+              />
+            </NFormItem>
+          </NForm>
+          <template #footer>
+            <div class="drawer-footer">
+              <NButton size="small" @click="unitModal.show = false">取消</NButton>
+              <NButton size="small" type="primary" @click="submitUnit">保存</NButton>
+            </div>
+          </template>
         </NDrawerContent>
       </NDrawer>
     </NSpin>
@@ -563,14 +1074,6 @@ onMounted(load);
 .pc-note {
   font-size: 12px;
   color: var(--pv-muted);
-  white-space: nowrap;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
   white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
@@ -715,10 +1218,76 @@ onMounted(load);
 .clue-row {
   display: flex;
   justify-content: space-between;
+  align-items: center;
+  gap: 8px;
   padding: 6px 0;
   border-bottom: 1px solid var(--pv-border-soft);
   font-size: 12px;
   color: var(--pv-text-2);
+}
+.unit-ops {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.block-head label {
+  margin-bottom: 0;
+}
+.drawer-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.full-w {
+  width: 100%;
+}
+.ops {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.trail-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.trail-item {
+  position: relative;
+  padding: 8px 10px;
+  background: var(--pv-fill);
+  border-radius: 0 var(--pv-radius-sm) var(--pv-radius-sm) 0;
+}
+.trail-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+.trail-action {
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.trail-meta {
+  color: var(--pv-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.trail-detail {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--pv-text-2);
+  line-height: 1.5;
 }
 @media (max-width: 1280px) {
   .layout {

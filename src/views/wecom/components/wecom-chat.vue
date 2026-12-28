@@ -12,7 +12,8 @@
  *
  * 左侧会话列表保持 wecom UI 风格，数据从共享 Store 获取
  */
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import { NButton, NModal } from 'naive-ui';
 import CarbonIcon from '@/components/icon/CarbonIcon.vue';
 import { $t } from '@/locales';
@@ -38,13 +39,26 @@ import WecomIcon from './WecomIcon.vue';
 
 /* ────────── Props & Emits ────────── */
 // chatList prop 保留仅用于兼容父组件传参，实际数据来源于 useWecomIm → Store
-defineProps<{
+const props = defineProps<{
   chatList: ChatItem[];
+  /** 20261227-chenweihua：是否在会话列表首位固定虚拟「AI 助手」入口（悬浮 IM 浮层启用） */
+  showAiEntry?: boolean;
+  /** 20261227-chenweihua：外层消息浮层是否处于可见态（用于打开时决定默认停在 AI 还是未读 IM 会话） */
+  modalActive?: boolean;
 }>();
 
 const emit = defineEmits<{
   (e: 'total-unread', count: number): void;
+  /** 20261227-chenweihua：AI 面板内跳转模型配置等需要先关闭外层 IM 浮层 */
+  (e: 'close'): void;
 }>();
+
+/** 20261227-chenweihua：虚拟「AI 助手」会话标识，不写入 IM 真实会话数据 */
+const AI_ENTRY_ID = '__ai_assistant__';
+/** AI 面板异步加载，避免 /wecom 独立聊天页未启用 AI 入口时也拉取 AI chunk */
+const AiAssistantPanel = defineAsyncComponent(() => import('@/components/AiFloatingAssistant/AiAssistantPanel.vue'));
+/** 20261227-chenweihua：/audit 页面的 AI 首项承接审计 Copilot（与直接打开审计 Copilot 界面一致），非审计页不加载该 chunk */
+const AuditCopilotPanel = defineAsyncComponent(() => import('@/views/audit/components/copilot/AuditCopilotPanel.vue'));
 
 /* ────────── 共享 Store 接入 ────────── */
 const im = useWecomIm();
@@ -62,6 +76,63 @@ const wsConnected = computed(() => im.store.websockState);
 
 /* ────────── 本地 UI 状态 ────────── */
 const keyword = ref('');
+const route = useRoute();
+// 20261227-chenweihua：内控审计子系统（含匿名演示路径）的 AI 对话统一使用审计 Copilot 面板
+const isAuditRoute = computed(() => route.path === '/audit' || route.path.startsWith('/audit/'));
+// 20261227-chenweihua：是否选中虚拟「AI 助手」会话；面板首次打开后保持挂载（v-show），切换会话不丢对话上下文
+const aiEntryActive = ref(false);
+const aiPanelMounted = ref(false);
+/** 虚拟「AI 助手」会话条目，固定置顶展示，不占用真实 IM 会话列表 */
+const aiEntryChat = computed<WecomChatItem>(() => ({
+  id: AI_ENTRY_ID,
+  type: 'single',
+  name: '消息助手',
+  avatar: 'AI',
+  avatarColor: 'rgb(var(--primary-color))',
+  lastMessage: '问答、检索与当前页面操作',
+  lastTime: '',
+  unread: 0,
+  pinned: true,
+  muted: false,
+  messages: [],
+  mentionUnread: 0,
+  draftText: ''
+}));
+watch(
+  () => aiEntryActive.value,
+  active => {
+    if (active && props.showAiEntry) aiPanelMounted.value = true;
+  },
+  { immediate: true }
+);
+/** 20261227-chenweihua：浮层打开时优先直达未读 IM 会话；没有未读且没有上次会话时默认停在 AI 助手 */
+watch(
+  () => props.modalActive,
+  active => {
+    if (!active || !props.showAiEntry) return;
+    // 20261227-chenweihua：/audit 入口较特殊，打开后直接呈现审计 Copilot（如图），IM 会话仍可随时点选
+    if (isAuditRoute.value) {
+      aiEntryActive.value = true;
+      return;
+    }
+    const hasUnread = (im.store.messageList || []).some((s: any) => Number(s.badge || 0) > 0);
+    if (hasUnread) {
+      aiEntryActive.value = false;
+      return;
+    }
+    if (!im.store.selectMsgIndex) aiEntryActive.value = true;
+  },
+  { immediate: true }
+);
+/** 外部切到真实 IM 会话时退出 AI 助手视图（/audit 浮层打开期间保持审计 Copilot 为默认视图） */
+watch(
+  () => im.store.selectMsgIndex,
+  value => {
+    if (!value || !aiEntryActive.value) return;
+    if (isAuditRoute.value && props.modalActive) return;
+    aiEntryActive.value = false;
+  }
+);
 const contextMenuVisible = ref(false);
 const contextMenuChatId = ref<string | null>(null);
 const contextMenuPos = ref({ x: 0, y: 0 });
@@ -243,11 +314,12 @@ const totalMentionUnread = computed(() =>
 
 const displayChats = computed(() => {
   const list = sortedChats.value;
-  if (list.length <= sessionRenderLimit.value) return list;
-  return list.slice(0, sessionRenderLimit.value);
+  const visibleList = list.length <= sessionRenderLimit.value ? list : list.slice(0, sessionRenderLimit.value);
+  // 20261227-chenweihua：浮层内嵌模式在会话列表顶部固定虚拟「AI 助手」入口
+  return props.showAiEntry ? [aiEntryChat.value, ...visibleList] : visibleList;
 });
 
-const hasMoreSessions = computed(() => sortedChats.value.length > displayChats.value.length);
+const hasMoreSessions = computed(() => sortedChats.value.length > sessionRenderLimit.value);
 
 function onSessionListScroll(e: Event) {
   const el = e.target as HTMLElement;
@@ -343,6 +415,17 @@ watch(
 /* ────────── 会话操作 ────────── */
 
 /** 选中会话 → 设置 Store 的 selectMsgIndex（触发 MessageArea/SendBox 切换） */
+/** 会话条目点击：虚拟「AI 助手」切到 AI 对话面板，其余仍走原 IM 会话选择 */
+function onChatItemClick(chatId: string | number) {
+  if (suppressSelectClick) return;
+  if (props.showAiEntry && String(chatId) === AI_ENTRY_ID) {
+    aiEntryActive.value = true;
+    return;
+  }
+  aiEntryActive.value = false;
+  selectChat(chatId);
+}
+
 function selectChat(chatId: string | number) {
   // 下拉刷新的拖拽刚结束时不响应点击，避免误开被拖过的会话
   if (suppressSelectClick) return;
@@ -482,6 +565,7 @@ function handleAiSelectSession(payload: { sessionId: string; type?: string }) {
     window.$message?.warning('该会话不在当前列表，可能已被删除或尚未同步');
     return;
   }
+  aiEntryActive.value = false;
   selectChat(sid);
 }
 
@@ -541,6 +625,8 @@ function handleMessageForward(payload: any) {
 
 /* ────────── 右键菜单 ────────── */
 function showContextMenu(chatId: string | number, e: MouseEvent) {
+  // 20261227-chenweihua：虚拟「AI 助手」会话不支持置顶/免打扰/删除等 IM 操作
+  if (String(chatId) === AI_ENTRY_ID) return;
   contextMenuChatId.value = String(chatId);
   contextMenuPos.value = { x: e.clientX, y: e.clientY };
   contextMenuVisible.value = true;
@@ -674,13 +760,16 @@ const statusLabelMap: Record<string, string> = {
             class="chat-item"
             :class="{
               active:
-                String(im.activeSessionId) === String(chat.id) || String(im.store.selectMsgIndex) === String(chat.id),
+                (props.showAiEntry && String(chat.id) === AI_ENTRY_ID && aiEntryActive) ||
+                (!aiEntryActive &&
+                  (String(im.activeSessionId) === String(chat.id) ||
+                    String(im.store.selectMsgIndex) === String(chat.id))),
               pinned: chat.pinned,
               muted: chat.muted
             }"
             role="button"
             tabindex="0"
-            @click="selectChat(chat.id)"
+            @click="onChatItemClick(chat.id)"
             @contextmenu.prevent="showContextMenu(chat.id, $event)"
             @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
             @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
@@ -735,7 +824,7 @@ const statusLabelMap: Record<string, string> = {
           </div>
 
           <!-- 空状态 -->
-          <div v-if="sortedChats.length === 0" class="empty-state">
+          <div v-if="displayChats.length === 0" class="empty-state">
             <WecomIcon name="search" :size="32" color="rgb(var(--primary-color))" />
             <p>{{ $t('wecom.noSearchResult') }}</p>
           </div>
@@ -815,15 +904,25 @@ const statusLabelMap: Record<string, string> = {
 
       <!-- ═══ 右侧：对话窗口（浮动 IM 引擎驱动） ═══ -->
       <div class="chat-main">
+        <!--
+          20261227-chenweihua：虚拟「AI 助手」会话视图。
+          首次选中后常驻挂载、仅用 v-show 隐藏，切换到 IM 会话再切回不丢失 AI 对话上下文；
+          showAiEntry=false（/wecom/chat 独立整页）时不渲染，保持原页面行为不变。
+        -->
+        <div v-if="showAiEntry && aiPanelMounted" v-show="aiEntryActive" class="ai-entry-wrap">
+          <AuditCopilotPanel v-if="isAuditRoute" :active="aiEntryActive" embedded @close="emit('close')" />
+          <AiAssistantPanel v-else @close="emit('close')" />
+        </div>
+
         <!-- 未选中会话 / 数据未加载 -->
-        <div v-if="!im.activeSessionId || sortedChats.length === 0" class="no-chat-selected">
+        <div v-if="!aiEntryActive && (!im.activeSessionId || sortedChats.length === 0)" class="no-chat-selected">
           <div class="no-chat-icon-wrap"><WecomIcon name="message" :size="48" color="#d0d4dc" /></div>
           <h3>{{ $t('wecom.selectSessionToChat') }}</h3>
           <p>{{ $t('wecom.chooseContactOrGroup') }}</p>
         </div>
 
         <!-- 会话已选中 → 浮动 IM 组件接管 -->
-        <template v-else>
+        <template v-else-if="!aiEntryActive">
           <!-- 左侧：头部 + 消息区 + 输入框 -->
           <div class="left-chat">
             <!-- 头部信息栏（保持 wecom 风格） -->
@@ -1249,6 +1348,14 @@ const statusLabelMap: Record<string, string> = {
   min-width: 0;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
+}
+/* 20261227-chenweihua：内嵌 AI 对话面板外层容器，v-show 隐藏时保留组件状态不丢上下文 */
+.ai-entry-wrap {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
   overflow: hidden;
 }
 .message-area-wrapper {

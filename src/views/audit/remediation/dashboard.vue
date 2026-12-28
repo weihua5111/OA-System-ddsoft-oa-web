@@ -8,14 +8,19 @@ import { useRouter } from 'vue-router';
 import { NButton, NDataTable, NEmpty, NSelect, NSpin, NTag } from 'naive-ui';
 import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
+import AiAdvice from '../components/AiAdvice.vue';
+import GapAReadonlyBadge from '../components/gap/GapAReadonlyBadge.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { remediationApi } from '../api/remediation-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { ISSUE_STATUS_MAP, issueStatusTagType } from '../demo/ext/remediation-ext';
 import type { Issue, IssueStatus } from '../demo/ext/remediation-ext';
+import { c05Advice } from '../demo/ext/depth-C05';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditRemedyDashboard' });
+
+const aiAdvice = c05Advice('remediation/dashboard');
 
 const router = useRouter();
 const loading = ref(false);
@@ -166,6 +171,13 @@ const trend = computed(() => {
 
 const overdueRows = computed(() => filtered.value.filter(i => i.status === 'OVERDUE'));
 
+// 最新整改任务：AI 写链路审批通过后同步到本台账的 REC 记录也应在此可见（按创建时间倒序）
+const recentRows = computed(() =>
+  [...filtered.value]
+    .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
+    .slice(0, 8)
+);
+
 function goRemediation(id: string): void {
   router.push(`/audit/remediation/${id}`);
 }
@@ -269,6 +281,14 @@ const overdueColumns = [
         { size: 'tiny', bordered: false, type: issueStatusTagType(item.status) },
         () => ISSUE_STATUS_MAP[item.status]
       )
+  },
+  {
+    title: '操作',
+    key: 'ops',
+    width: 110,
+    fixed: 'right' as const,
+    render: (item: Issue) =>
+      h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => goRemediation(item.id) }, () => '整改跟踪')
   }
 ];
 
@@ -278,7 +298,14 @@ function overdueRowProps(item: Issue): Record<string, unknown> {
 </script>
 
 <template>
-  <AuditPage title="整改总览看板" desc="问题整改进度、单位排名、类别分布与逾期跟踪的综合概览">
+  <AuditPage title="整改总览看板" desc="问题整改进度、单位排名、类别分布、最新整改任务与逾期跟踪的综合概览">
+    <AiAdvice v-if="aiAdvice" :advice="aiAdvice" page-key="remediation/dashboard" />
+    <!-- 20261227 L2-A：整改总览看板只读标注，不做假表单 -->
+    <GapAReadonlyBadge
+      block
+      label="只读看板"
+      reason="本页为整改总览看板，仅提供 KPI 展示、排名/分布/趋势分析、最新整改任务与逾期清单下钻、年度与单位筛选及 CSV 导出；整改单的新增、编辑、删除以及验收、销号等状态流转均在整改跟踪页面办理，本看板不提供维护表单，也无提交类危险操作，故无二次确认场景。"
+    />
     <template #actions>
       <AuditFilterBar>
         <NSelect
@@ -303,7 +330,10 @@ function overdueRowProps(item: Issue): Record<string, unknown> {
     </template>
 
     <NSpin :show="loading">
-      <div v-if="err" class="err">加载失败：{{ err }}</div>
+      <div v-if="err" class="err">
+        加载失败：{{ err }}
+        <NButton size="tiny" type="primary" text @click="load">重试</NButton>
+      </div>
 
       <div class="kpis">
         <div class="kpi-card">
@@ -406,6 +436,23 @@ function overdueRowProps(item: Issue): Record<string, unknown> {
             已销号问题
           </span>
         </div>
+      </PanelCard>
+
+      <PanelCard title="最新整改任务" :extra="`共 ${recentRows.length} 项（按创建时间倒序，最多展示 8 项）`">
+        <NDataTable
+          class="dt"
+          :columns="overdueColumns"
+          :data="recentRows"
+          :bordered="false"
+          size="small"
+          :pagination="false"
+          :row-key="(item: Issue) => item.id"
+          :row-props="overdueRowProps"
+        >
+          <template #empty>
+            <NEmpty description="暂无整改任务" size="small" />
+          </template>
+        </NDataTable>
       </PanelCard>
 
       <PanelCard title="逾期问题清单" :extra="`共 ${overdueRows.length} 项`">
@@ -599,14 +646,6 @@ function overdueRowProps(item: Issue): Record<string, unknown> {
   margin-top: 10px;
   font-size: 11px;
   color: var(--pv-muted);
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

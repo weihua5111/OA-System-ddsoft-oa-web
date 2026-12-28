@@ -5,8 +5,11 @@ import { defineOptions, h, onMounted, ref } from 'vue';
 import { NButton, NDataTable, NEmpty, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
+import AiAdvice from '../components/AiAdvice.vue';
+import GapBReadonlyBadge from '../components/gap/gapB-ReadonlyBadge.vue';
 import { planningApi } from '../api/planning-ext-api';
-import { errText } from '../feedback';
+import { errText, toastError, toastOk } from '../feedback';
+import { c04Advice, downloadCsv } from '../demo/ext/depth-C04';
 import type { MonitorRow, MonitorSummary } from '../demo/ext/planning-ext';
 
 defineOptions({ name: 'AuditPlanMonitor' });
@@ -50,6 +53,41 @@ async function load(): Promise<void> {
 }
 
 onMounted(load);
+
+function exportCsv(): void {
+  if (!rows.value.length) {
+    toastError('暂无监控数据可导出');
+    return;
+  }
+  downloadCsv(
+    '计划执行监控导出.csv',
+    [
+      '所属计划',
+      '审计对象',
+      '项目类型',
+      '进度(%)',
+      '计划工时',
+      '实际工时',
+      '偏差工时',
+      '偏差率(%)',
+      '状态',
+      '预警级别'
+    ],
+    rows.value.map(r => [
+      r.planName,
+      r.objectName,
+      r.projectType,
+      r.progress,
+      r.planHours,
+      r.actualHours,
+      r.deviationHours,
+      r.deviationRate,
+      STATUS_MAP[r.status] || r.status,
+      LEVEL_MAP[r.level] || r.level
+    ])
+  );
+  toastOk(`已导出 ${rows.value.length} 条监控明细（CSV）`);
+}
 
 const columns = [
   {
@@ -117,8 +155,13 @@ const columns = [
     title="计划执行监控"
     desc="年度计划条目进度、工时偏差与红 / 黄预警；完成率与偏差口径取监控接口，与计划条目一致"
   >
+    <AiAdvice :advice="c04Advice('plan/monitor')" page-key="plan/monitor" />
     <template #actions>
+      <GapBReadonlyBadge
+        reason="计划执行监控为只读分析视图，KPI、进度偏差与红黄灯预警均来自监控接口，本页仅支持刷新与 CSV 导出；计划条目维护请前往审计计划台账，不提供新增、编辑、删除与状态变更操作。"
+      />
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" :disabled="!rows.length" @click="exportCsv">导出 CSV</NButton>
     </template>
 
     <div v-if="err" class="err">
@@ -213,14 +256,6 @@ const columns = [
   margin-top: 4px;
   font-size: 12px;
   color: var(--pv-muted);
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

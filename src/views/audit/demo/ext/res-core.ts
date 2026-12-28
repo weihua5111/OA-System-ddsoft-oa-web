@@ -212,10 +212,36 @@ export interface CharterCmd {
   summary: string;
 }
 
+export interface OrgUnitCmd {
+  id?: string;
+  parentId?: string;
+  name: string;
+  head: string;
+  headTitle: string;
+  memberCount: number;
+  desc: string;
+}
+
 export interface PerfScoreCmd {
   stage: PerfStage;
   score: number;
   summary: string;
+}
+
+export interface PerfReviewCmd {
+  staffName: string;
+  dept: string;
+  year: number;
+}
+
+export interface PerfSchemeCmd {
+  id?: string;
+  year: number;
+  title: string;
+  cycle: string;
+  dimension: string[];
+  weight: number[];
+  desc: string;
 }
 
 // ---------------- 状态 / 播种 / 复位 ----------------
@@ -1169,6 +1195,19 @@ export function staffUpdate(id: string, cmd: StaffCmd): void {
   s.remark = cmd.remark || '';
 }
 
+export function staffRemove(id: string): void {
+  const idx = resCoreState.staff.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-RES-404 审计人员不存在');
+  resCoreState.staff.splice(idx, 1);
+}
+
+export function staffStatus(id: string, status: StaffStatus): void {
+  const s = resCoreState.staff.find(x => x.id === id);
+  if (!s) throw new Error('AUD-RES-404 审计人员不存在');
+  if (!['ON_POST', 'LEAVE', 'OFF_POST'].includes(status)) throw new Error('AUD-RES-400 非法人员状态');
+  s.status = status;
+}
+
 // ---------------- 资源排期 ----------------
 
 export function heatRows(): HeatRow[] {
@@ -1225,6 +1264,27 @@ export function externalReject(id: string, opinion: string): void {
   if (!opinion.trim()) throw new Error('AUD-RES-400 驳回意见不能为空');
   e.status = 'REJECTED';
   e.opinion = opinion.trim();
+}
+
+export function externalUpdate(id: string, cmd: ExternalCmd): void {
+  const e = resCoreState.externals.find(x => x.id === id);
+  if (!e) throw new Error('AUD-RES-404 外聘申请不存在');
+  if (e.status !== 'PENDING') throw new Error('AUD-RES-409 仅待审批申请可编辑，已审批记录不可修改');
+  const firm = (cmd.firm || '').trim();
+  if (!firm) throw new Error('AUD-RES-400 机构名称不能为空');
+  if (!cmd.startDate || !cmd.endDate) throw new Error('AUD-RES-400 起止日期不能为空');
+  e.firm = firm;
+  e.role = cmd.role || e.role;
+  e.startDate = cmd.startDate;
+  e.endDate = cmd.endDate;
+  e.days = Number(cmd.days) || 0;
+  e.dailyFee = Number(cmd.dailyFee) || 0;
+}
+
+export function externalRemove(id: string): void {
+  const idx = resCoreState.externals.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-RES-404 外聘申请不存在');
+  resCoreState.externals.splice(idx, 1);
 }
 
 export function externalEvalCreate(cmd: {
@@ -1327,6 +1387,89 @@ export function charterCreate(cmd: CharterCmd): string {
   return id;
 }
 
+export function charterUpdate(id: string, cmd: CharterCmd): void {
+  const c = resCoreState.charters.find(x => x.id === id);
+  if (!c) throw new Error('AUD-RES-404 制度文件不存在');
+  if (c.status === 'DEPRECATED') throw new Error('AUD-RES-409 已废止制度不可编辑，如需沿用请重新登记');
+  const title = (cmd.title || '').trim();
+  if (!title) throw new Error('AUD-RES-400 制度标题不能为空');
+  c.title = title;
+  c.category = cmd.category || c.category;
+  c.owner = cmd.owner || c.owner;
+  c.summary = cmd.summary || '';
+}
+
+export function charterRemove(id: string): void {
+  const idx = resCoreState.charters.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-RES-404 制度文件不存在');
+  if (resCoreState.charters[idx].status !== 'REVISING') {
+    throw new Error('AUD-RES-409 仅修订中（草稿）制度可删除；现行制度请走废止流程保留留痕');
+  }
+  resCoreState.charters.splice(idx, 1);
+}
+
+function findUnitNode(list: OrgUnit[], id: string): OrgUnit | undefined {
+  for (const u of list) {
+    if (u.id === id) return u;
+    const hit = findUnitNode(u.children, id);
+    if (hit) return hit;
+  }
+  return undefined;
+}
+
+function removeUnitNode(list: OrgUnit[], id: string): boolean {
+  const idx = list.findIndex(u => u.id === id);
+  if (idx >= 0) {
+    list.splice(idx, 1);
+    return true;
+  }
+  return list.some(u => removeUnitNode(u.children, id));
+}
+
+export function orgUnitSave(cmd: OrgUnitCmd): string {
+  const name = (cmd.name || '').trim();
+  if (!name) throw new Error('AUD-RES-400 机构名称不能为空');
+  const memberCount = Number(cmd.memberCount);
+  if (Number.isNaN(memberCount) || memberCount < 0) throw new Error('AUD-RES-400 编制人数必须为不小于 0 的整数');
+  if (cmd.id) {
+    const u = findUnitNode(resCoreState.units, cmd.id);
+    if (!u) throw new Error('AUD-RES-404 机构不存在');
+    u.name = name;
+    u.head = (cmd.head || '').trim();
+    u.headTitle = (cmd.headTitle || '').trim();
+    u.memberCount = Math.floor(memberCount);
+    u.desc = cmd.desc || '';
+    return u.id;
+  }
+  const parentId = cmd.parentId || '';
+  const unit: OrgUnit = {
+    id: uid('ORG-2026'),
+    code: `ORG-2026-${String(resCoreState.units.length + 1).padStart(2, '0')}`,
+    name,
+    parentId,
+    head: (cmd.head || '').trim() || '待定',
+    headTitle: (cmd.headTitle || '').trim() || '负责人',
+    memberCount: Math.floor(memberCount),
+    desc: cmd.desc || '',
+    children: []
+  };
+  if (parentId) {
+    const parent = findUnitNode(resCoreState.units, parentId);
+    if (!parent) throw new Error('AUD-RES-404 上级机构不存在');
+    parent.children.push(unit);
+  } else {
+    resCoreState.units.push(unit);
+  }
+  return unit.id;
+}
+
+export function orgUnitRemove(id: string): void {
+  const u = findUnitNode(resCoreState.units, id);
+  if (!u) throw new Error('AUD-RES-404 机构不存在');
+  if (u.children.length) throw new Error('AUD-RES-409 该机构下存在下级机构，请先调整或删除下级机构');
+  removeUnitNode(resCoreState.units, id);
+}
+
 // ---------------- 绩效考核 ----------------
 
 export function perfSchemes(): PerfScheme[] {
@@ -1382,8 +1525,87 @@ export function perfScore(id: string, cmd: PerfScoreCmd): void {
 export function perfFinalize(id: string, grade: PerfGrade): void {
   const r = resCoreState.reviews.find(x => x.id === id);
   if (!r) throw new Error('AUD-RES-404 考核记录不存在');
+  if (r.stage === 'RESULT') throw new Error('AUD-RES-409 该记录已定稿，不可重复定稿');
+  if (!r.leaderScore) throw new Error('AUD-RES-409 上级评分未完成，不能定稿');
+  if (!grade) throw new Error('AUD-RES-400 请选择最终等级');
   r.grade = grade;
   r.stage = 'RESULT';
   r.resultScore = Math.round((r.selfScore + r.leaderScore) / 2);
   r.updatedAt = now();
+}
+
+export function perfReviewCreate(cmd: PerfReviewCmd): string {
+  const staffName = (cmd.staffName || '').trim();
+  const dept = (cmd.dept || '').trim();
+  const year = Number(cmd.year);
+  if (!staffName) throw new Error('AUD-RES-400 被考核人姓名不能为空');
+  if (!dept) throw new Error('AUD-RES-400 所属部门不能为空');
+  if (!year || year < 2000 || year > 2100) throw new Error('AUD-RES-400 考核年度不合法');
+  const id = uid('PERF-2026');
+  resCoreState.reviews.unshift({
+    id,
+    code: `PERF-${year}-${String(resCoreState.reviews.length + 1).padStart(3, '0')}`,
+    staffName,
+    dept,
+    year,
+    stage: 'SELF',
+    grade: '',
+    selfScore: 0,
+    leaderScore: 0,
+    resultScore: 0,
+    summary: '',
+    updatedAt: now()
+  });
+  return id;
+}
+
+export function perfReviewRemove(id: string): void {
+  const idx = resCoreState.reviews.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-RES-404 考核记录不存在');
+  if (resCoreState.reviews[idx].stage === 'RESULT') {
+    throw new Error('AUD-RES-409 已定稿记录不可删除，如需更正请走考核复核流程');
+  }
+  resCoreState.reviews.splice(idx, 1);
+}
+
+export function perfSchemeSave(cmd: PerfSchemeCmd): string {
+  const title = (cmd.title || '').trim();
+  if (!title) throw new Error('AUD-RES-400 方案名称不能为空');
+  const dimensions = (cmd.dimension || []).map(d => String(d).trim()).filter(Boolean);
+  const weights = (cmd.weight || []).map(w => Number(w));
+  if (!dimensions.length) throw new Error('AUD-RES-400 至少配置一个考核维度');
+  if (dimensions.length !== weights.length) throw new Error('AUD-RES-400 维度与权重数量不一致');
+  if (weights.some(w => Number.isNaN(w) || w < 0 || w > 100)) throw new Error('AUD-RES-400 权重须为 0-100 的数字');
+  const sum = weights.reduce((a, b) => a + b, 0);
+  if (Math.abs(sum - 100) > 0.01) throw new Error(`AUD-RES-400 维度权重合计须为 100%，当前为 ${sum}%`);
+  const year = Number(cmd.year);
+  if (!year || year < 2000 || year > 2100) throw new Error('AUD-RES-400 方案年度不合法');
+  if (cmd.id) {
+    const s = resCoreState.schemes.find(x => x.id === cmd.id);
+    if (!s) throw new Error('AUD-RES-404 考核方案不存在');
+    s.year = year;
+    s.title = title;
+    s.cycle = cmd.cycle || s.cycle;
+    s.dimension = dimensions;
+    s.weight = weights;
+    s.desc = cmd.desc || '';
+    return s.id;
+  }
+  const id = uid('SCHEME-2026');
+  resCoreState.schemes.unshift({
+    id,
+    year,
+    title,
+    cycle: cmd.cycle || '年度',
+    dimension: dimensions,
+    weight: weights,
+    desc: cmd.desc || ''
+  });
+  return id;
+}
+
+export function perfSchemeRemove(id: string): void {
+  const idx = resCoreState.schemes.findIndex(x => x.id === id);
+  if (idx < 0) throw new Error('AUD-RES-404 考核方案不存在');
+  resCoreState.schemes.splice(idx, 1);
 }

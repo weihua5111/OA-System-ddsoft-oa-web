@@ -69,6 +69,8 @@ describe('knowledge 知识库页', () => {
     expect(a.fetchKb).toHaveBeenCalledWith({ pageNum: 1, pageSize: 50, faultCodeId: undefined, keyword: undefined });
     // 两个根节点都渲染；只有第一个根带 2 个子按钮（无 children 的根走 `?? []` 不出按钮）
     expect(wrapper.findAllComponents({ name: 'NCollapseItem' })).toHaveLength(2);
+    // 20261228-chenweihua：分类名走 #header 插槽（此前误用 #title，真实 UI 只剩箭头、分类名空白）
+    expect(wrapper.findAll('.rsv-kb__node').map(n => n.text())).toEqual(['硬件故障', '软件故障']);
     const childButtons = wrapper.findAll('.n-collapse-item .n-button');
     expect(childButtons.map(b => b.text())).toEqual(['屏幕', '键盘']);
     expect(wrapper.findAll('.rsv-kb__item')).toHaveLength(1);
@@ -191,5 +193,26 @@ describe('knowledge 知识库页', () => {
 
     expect(wrapper.findAllComponents({ name: 'NCollapseItem' })).toHaveLength(0);
     expect(wrapper.findAll('.rsv-kb__tree .n-button')).toHaveLength(1); // 只剩 All
+  });
+
+  it('点击知识卡片打开详情弹窗展示全文，关闭按钮收起', async () => {
+    const a = await api();
+    const longText = '检查空开并复位漏电保护器'.repeat(10);
+    a.fetchKb.mockResolvedValue(pageOk([kb({ content: longText })], 1) as never);
+
+    const wrapper = await mountPage();
+    await flushPromises();
+
+    const item = wrapper.find('.rsv-kb__item');
+    expect(item.find('.rsv-kb__content').text().endsWith('…')).toBe(true);
+    expect(wrapper.findComponent({ name: 'NModal' }).props('show')).toBe(false);
+
+    await item.trigger('click');
+    expect(wrapper.findComponent({ name: 'NModal' }).props('show')).toBe(true);
+    expect(wrapper.find('.rsv-kb__detail-content').text()).toBe(longText);
+
+    const closeBtn = wrapper.findAllComponents({ name: 'NButton' }).find(b => b.text() === '关闭');
+    await closeBtn!.trigger('click');
+    expect(wrapper.findComponent({ name: 'NModal' }).props('show')).toBe(false);
   });
 });

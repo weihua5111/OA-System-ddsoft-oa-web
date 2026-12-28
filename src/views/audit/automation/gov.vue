@@ -17,9 +17,11 @@ import {
 } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import { procAiApi } from '../api/proc-ai-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import type { ChangeApproval, GovAsset, GovRiskLevel, GovStatus } from '../demo/ext/proc-ai';
+import type { ChangeApproval, GovAsset, GovAssetType, GovRiskLevel, GovStatus } from '../demo/ext/proc-ai';
+import { DepthFormDrawer, DepthTrailTimeline, downloadCsv, uid, useDepthTrail } from '../demo/ext/depth-C09';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditProcGov' });
@@ -123,6 +125,200 @@ async function openDetail(a: GovAsset): Promise<void> {
   }
 }
 
+// ---------------- 资产 / 审批维护（页面演示内存态，刷新复位） ----------------
+
+const { trailMap, log: logTrail } = useDepthTrail();
+
+const assetModal = reactive({
+  show: false,
+  saving: false,
+  editId: '',
+  model: {
+    code: '',
+    name: '',
+    assetType: '机器人' as GovAssetType,
+    riskLevel: 'MEDIUM' as GovRiskLevel,
+    complianceScore: 90,
+    owner: '',
+    status: 'ACTIVE' as GovStatus
+  }
+});
+const assetFields = [
+  { key: 'code', label: '资产编号', required: true },
+  { key: 'name', label: '资产名称', required: true },
+  {
+    key: 'assetType',
+    label: '资产类型',
+    type: 'select' as const,
+    required: true,
+    options: ASSET_TYPES.map(t => ({ label: t, value: t }))
+  },
+  {
+    key: 'riskLevel',
+    label: '风险等级',
+    type: 'select' as const,
+    options: [
+      { label: '高风险', value: 'HIGH' },
+      { label: '中风险', value: 'MEDIUM' },
+      { label: '低风险', value: 'LOW' }
+    ]
+  },
+  { key: 'complianceScore', label: '合规评分', type: 'number' as const, min: 0, max: 100 },
+  { key: 'owner', label: '责任人', required: true },
+  {
+    key: 'status',
+    label: '状态',
+    type: 'select' as const,
+    options: [
+      { label: '在用', value: 'ACTIVE' },
+      { label: '已停用', value: 'DEPRECATED' },
+      { label: '已退役', value: 'RETIRED' }
+    ]
+  }
+];
+
+function openAssetCreate(): void {
+  assetModal.editId = '';
+  assetModal.model = {
+    code: '',
+    name: '',
+    assetType: '机器人' as GovAssetType,
+    riskLevel: 'MEDIUM',
+    complianceScore: 90,
+    owner: '',
+    status: 'ACTIVE'
+  };
+  assetModal.show = true;
+}
+
+function openAssetEdit(a: GovAsset): void {
+  assetModal.editId = a.id;
+  assetModal.model = {
+    code: a.code,
+    name: a.name,
+    assetType: a.assetType,
+    riskLevel: a.riskLevel,
+    complianceScore: a.complianceScore,
+    owner: a.owner,
+    status: a.status
+  };
+  assetModal.show = true;
+}
+
+function submitAsset(): void {
+  const m = assetModal.model;
+  if (!m.code.trim() || !m.name.trim() || !m.owner.trim()) {
+    toastError('资产编号、名称与责任人必填');
+    return;
+  }
+  if (assetModal.editId) {
+    const target = assets.value.find(x => x.id === assetModal.editId);
+    if (target) Object.assign(target, { ...m, code: m.code.trim(), name: m.name.trim() });
+    logTrail(assetModal.editId, '编辑资产台账', m.name);
+    if (detail.asset?.id === assetModal.editId) detail.asset = target || detail.asset;
+    toastOk('资产已更新（演示内存态）');
+  } else {
+    if (assets.value.some(a => a.code === m.code.trim())) {
+      toastError('资产编号已存在，请勿重复建档');
+      return;
+    }
+    const item: GovAsset = {
+      id: uid('GOV'),
+      ...m,
+      code: m.code.trim(),
+      name: m.name.trim(),
+      updatedAt: nowMinute(),
+      approvals: []
+    };
+    assets.value.unshift(item);
+    logTrail(item.id, '新增自动化资产', item.name);
+    toastOk('资产已建档（演示内存态，刷新复位）');
+  }
+  assetModal.show = false;
+}
+
+function removeAsset(a: GovAsset): void {
+  assets.value = assets.value.filter(x => x.id !== a.id);
+  logTrail(a.id, '删除资产', a.name);
+  if (detail.asset?.id === a.id) detail.show = false;
+  toastOk('资产已删除（演示内存态）');
+}
+
+function nowMinute(): string {
+  const d = new Date();
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+function exportAssetsCsv(): void {
+  const list = filtered.value;
+  if (!list.length) {
+    toastError('当前筛选结果为空，无可导出资产');
+    return;
+  }
+  const n = downloadCsv(
+    `自动化治理资产-${new Date().toISOString().slice(0, 10)}.csv`,
+    ['编号', '名称', '类型', '风险等级', '合规评分', '状态', '责任人', '更新时间'],
+    list.map(a => [
+      a.code,
+      a.name,
+      a.assetType,
+      RISK_MAP[a.riskLevel],
+      a.complianceScore,
+      STATUS_MAP[a.status],
+      a.owner,
+      a.updatedAt
+    ])
+  );
+  toastOk(`已导出 ${n} 项资产（CSV，基于当前筛选全量）`);
+}
+
+const approvalModal = reactive({
+  show: false,
+  saving: false,
+  model: { title: '', applicant: '', remark: '' }
+});
+const approvalFields = [
+  { key: 'title', label: '变更事项', required: true },
+  { key: 'applicant', label: '申请人', required: true },
+  { key: 'remark', label: '变更说明', type: 'textarea' as const, required: true }
+];
+
+function openApprovalCreate(): void {
+  approvalModal.model = { title: '', applicant: '', remark: '' };
+  approvalModal.show = true;
+}
+
+function submitApproval(): void {
+  const m = approvalModal.model;
+  if (!m.title.trim() || !m.applicant.trim() || !m.remark.trim()) {
+    toastError('变更事项、申请人与说明必填');
+    return;
+  }
+  const ap: ChangeApproval = {
+    id: uid('CHG'),
+    title: m.title.trim(),
+    applicant: m.applicant.trim(),
+    time: nowMinute(),
+    status: 'APPROVING',
+    remark: m.remark.trim()
+  };
+  approvals.value.unshift(ap);
+  if (detail.asset) {
+    detail.asset.approvals.unshift(ap);
+    logTrail(detail.asset.id, '发起变更审批', ap.title);
+  }
+  toastOk('变更审批已发起（演示内存态）');
+  approvalModal.show = false;
+}
+
+function decideApproval(ap: ChangeApproval, pass: boolean): void {
+  ap.status = pass ? 'APPROVED' : 'REJECTED';
+  const asset = assets.value.find(a => a.approvals.some(x => x.id === ap.id));
+  if (asset) logTrail(asset.id, pass ? '审批通过' : '审批驳回', ap.title);
+  toastOk(pass ? '审批已通过（演示内存态）' : '审批已驳回（演示内存态）');
+}
+
 const assetColumns = [
   {
     title: '资产名称',
@@ -165,10 +361,12 @@ const assetColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 150,
+    width: 230,
+    fixed: 'right' as const,
     render: (a: GovAsset) => {
       const btns = [
-        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(a) }, () => '详情')
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(a) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openAssetEdit(a) }, () => '编辑')
       ];
       if (a.status !== 'RETIRED') {
         btns.push(
@@ -176,12 +374,22 @@ const assetColumns = [
             NPopconfirm,
             { onPositiveClick: () => retire(a) },
             {
-              trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '退役'),
+              trigger: () => h(NButton, { text: true, type: 'warning', size: 'tiny' }, () => '退役'),
               default: () => `确认将「${a.name}」退役？退役后停止运行并归档台账。`
             }
           )
         );
       }
+      btns.push(
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeAsset(a) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除资产「${a.name}」？仅作用于当前演示内存态。`
+          }
+        )
+      );
       return h('div', { class: 'ops' }, btns);
     }
   }
@@ -204,12 +412,40 @@ const approvalColumns = [
     render: (ap: ChangeApproval) =>
       h(NTag, { size: 'small', bordered: false, type: APPROVAL_TAG[ap.status] }, () => APPROVAL_MAP[ap.status])
   },
-  { title: '备注', key: 'remark', minWidth: 160, ellipsis: { tooltip: true } }
+  { title: '备注', key: 'remark', minWidth: 160, ellipsis: { tooltip: true } },
+  {
+    title: '审批操作',
+    key: 'ops',
+    width: 150,
+    fixed: 'right' as const,
+    render: (ap: ChangeApproval) =>
+      ap.status === 'APPROVING'
+        ? h('div', { class: 'ops' }, [
+            h(
+              NPopconfirm,
+              { onPositiveClick: () => decideApproval(ap, true) },
+              {
+                trigger: () => h(NButton, { text: true, type: 'success', size: 'tiny' }, () => '通过'),
+                default: () => `确认通过变更「${ap.title}」？`
+              }
+            ),
+            h(
+              NPopconfirm,
+              { onPositiveClick: () => decideApproval(ap, false) },
+              {
+                trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '驳回'),
+                default: () => `确认驳回变更「${ap.title}」？`
+              }
+            )
+          ])
+        : h('span', { class: 'sub-text' }, '已处理')
+  }
 ];
 </script>
 
 <template>
   <AuditPage title="自动化治理" desc="机器人 / 编排 / 智能体 / 连接器资产台账：风险分级、合规评分与变更审批跟踪">
+    <PageAiAdvice page-key="automation/gov" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -248,6 +484,8 @@ const approvalColumns = [
           @keyup.enter="search"
         />
       </AuditFilterBar>
+      <NButton size="small" secondary :disabled="!filtered.length" @click="exportAssetsCsv">导出台账</NButton>
+      <NButton size="small" type="primary" @click="openAssetCreate">新增资产</NButton>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
@@ -282,7 +520,9 @@ const approvalColumns = [
           :row-key="(a: GovAsset) => a.id"
         >
           <template #empty>
-            <NEmpty description="暂无自动化资产" size="small" />
+            <NEmpty description="暂无自动化资产，可点击右上角新增" size="small">
+              <NButton size="tiny" type="primary" @click="openAssetCreate">新增资产</NButton>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -297,6 +537,9 @@ const approvalColumns = [
     </PanelCard>
 
     <PanelCard title="变更审批记录" :extra="`共 ${approvals.length} 条`">
+      <template #extra>
+        <NButton size="tiny" type="primary" ghost @click="openApprovalCreate">发起变更审批</NButton>
+      </template>
       <NSpin :show="loading">
         <NDataTable
           class="dt"
@@ -308,7 +551,9 @@ const approvalColumns = [
           :row-key="(ap: ChangeApproval) => ap.id"
         >
           <template #empty>
-            <NEmpty description="暂无变更审批记录" size="small" />
+            <NEmpty description="暂无变更审批记录，可发起变更" size="small">
+              <NButton size="tiny" type="primary" @click="openApprovalCreate">发起变更审批</NButton>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -354,8 +599,42 @@ const approvalColumns = [
             <NEmpty v-if="!detail.asset.approvals.length" description="暂无变更审批记录" size="small" />
           </div>
         </div>
+        <div class="d-block">
+          <label>维护留痕</label>
+          <DepthTrailTimeline :items="trailMap.get(detail.asset.id) || []" />
+        </div>
+        <template #footer>
+          <div class="drawer-footer">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton size="small" type="primary" @click="openAssetEdit(detail.asset)">编辑资产</NButton>
+            <NButton size="small" type="primary" ghost @click="openApprovalCreate">发起变更</NButton>
+            <NPopconfirm @positive-click="removeAsset(detail.asset)">
+              <template #trigger>
+                <NButton size="small" type="error" ghost>删除</NButton>
+              </template>
+              确认删除该资产？仅作用于当前演示内存态。
+            </NPopconfirm>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
+
+    <DepthFormDrawer
+      v-model:show="assetModal.show"
+      :title="assetModal.editId ? '编辑自动化资产' : '新增自动化资产'"
+      :fields="assetFields"
+      :model="assetModal.model"
+      :saving="assetModal.saving"
+      @submit="submitAsset"
+    />
+    <DepthFormDrawer
+      v-model:show="approvalModal.show"
+      title="发起变更审批"
+      :fields="approvalFields"
+      :model="approvalModal.model"
+      :saving="approvalModal.saving"
+      @submit="submitApproval"
+    />
   </AuditPage>
 </template>
 
@@ -391,14 +670,6 @@ const approvalColumns = [
   align-items: center;
   gap: 12px;
   margin-bottom: 12px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -541,5 +812,11 @@ const approvalColumns = [
   font-size: 12px;
   color: var(--pv-text-2);
   line-height: 1.55;
+}
+.drawer-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
 }
 </style>

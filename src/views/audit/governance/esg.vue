@@ -3,14 +3,56 @@
 // ESG 指标清单（环境 E / 社会 S / 治理 G；维度筛选 + 分页）+ 达成率条 + 问题与鉴证；详情抽屉。
 // 数据出口：govItEsgApi.esg。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import AuditPage from '../components/AuditPage.vue';
+import SpecialMethodPanel from '../special/parts/SpecialMethodPanel.vue';
 import { govItEsgApi } from '../api/gov-it-esg-ext-api';
-import { errText, toastError } from '../feedback';
+import { errText, toastError, toastOk } from '../feedback';
+import {
+  type C11ExportColumn,
+  type C11Field,
+  C11FormModal,
+  type C11Trace,
+  C11TraceList,
+  applyOverlay,
+  exportRowsCsv,
+  nextId,
+  overlayCreate,
+  overlayMergeDetail,
+  overlayRemove,
+  overlayUpdate,
+  todayText,
+  useC11BatchDelete
+} from '../demo/ext/depth-C11';
 import { ESG_DIMENSION_MAP, ESG_DIMENSION_OPTIONS, type EsgDimension, type EsgIndicator } from '../demo/ext/gov-it-esg';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditGovEsg' });
+
+type DetailItem = EsgIndicator & { traces?: C11Trace[] };
+const OV_KEY = 'c11-gov-esg';
+const esgFields: C11Field[] = [
+  { key: 'name', label: '指标名称', required: true, span: true },
+  { key: 'dimension', label: '维度', type: 'select', options: ESG_DIMENSION_OPTIONS, required: true },
+  { key: 'unit', label: '单位' },
+  { key: 'target', label: '目标值', type: 'number' },
+  { key: 'actual', label: '实际值', type: 'number' },
+  { key: 'reachRate', label: '达成率%', type: 'number', min: 0, max: 200 },
+  { key: 'ownerName', label: '负责人', required: true },
+  { key: 'issue', label: '问题与鉴证', type: 'textarea', span: true }
+];
 
 const loading = ref(false);
 const err = ref('');
@@ -60,9 +102,9 @@ async function load(): Promise<void> {
       }),
       govItEsgApi.esg.page({ pageNum: 1, pageSize: 500 })
     ]);
-    rows.value = page.rows || [];
+    rows.value = applyOverlay(OV_KEY, page.rows || []);
     total.value = page.total || 0;
-    allRows.value = allPage.rows || [];
+    allRows.value = applyOverlay(OV_KEY, allPage.rows || []);
   } catch (e) {
     err.value = errText(e);
     rows.value = [];
@@ -87,15 +129,135 @@ function reset(): void {
   load();
 }
 
-const detail = reactive({ show: false, item: null as EsgIndicator | null });
+const detail = reactive({ show: false, item: null as DetailItem | null });
 
 async function openDetail(item: EsgIndicator): Promise<void> {
   try {
-    detail.item = await govItEsgApi.esg.detail(item.id);
+    const remote = await govItEsgApi.esg.detail(item.id);
+    detail.item = overlayMergeDetail(OV_KEY, remote);
     detail.show = true;
   } catch (e) {
     toastError(e);
   }
+}
+
+async function exportCsv(): Promise<void> {
+  try {
+    const page = await govItEsgApi.esg.page({
+      dimension: query.dimension || undefined,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: 5000
+    });
+    const data = applyOverlay(OV_KEY, page.rows || []);
+    const columns: C11ExportColumn<EsgIndicator>[] = [
+      { title: '编号', key: 'code' },
+      { title: '维度', format: r => ESG_DIMENSION_MAP[r.dimension] },
+      { title: '指标', key: 'name' },
+      { title: '目标', format: r => `${r.target}${r.unit}` },
+      { title: '实际', format: r => `${r.actual}${r.unit}` },
+      { title: '达成率%', key: 'reachRate' },
+      { title: '负责人', key: 'ownerName' },
+      { title: '问题与鉴证', key: 'issue' }
+    ];
+    exportRowsCsv({ fileBase: 'ESG审计指标', title: 'ESG 审计指标清单', columns, rows: data });
+    toastOk(`已导出 ${data.length} 项指标（CSV）`);
+  } catch (e) {
+    toastError(e, '导出失败');
+  }
+}
+
+const fModal = reactive({
+  show: false,
+  saving: false,
+  mode: 'create' as 'create' | 'edit',
+  id: '',
+  form: {} as Record<string, unknown>
+});
+function openCreate(): void {
+  fModal.mode = 'create';
+  fModal.id = '';
+  fModal.form = { name: '', dimension: 'E', unit: '', target: 0, actual: 0, reachRate: 0, ownerName: '', issue: '' };
+  fModal.show = true;
+}
+function openEdit(r: EsgIndicator): void {
+  fModal.mode = 'edit';
+  fModal.id = r.id;
+  fModal.form = {
+    name: r.name,
+    dimension: r.dimension,
+    unit: r.unit,
+    target: r.target,
+    actual: r.actual,
+    reachRate: r.reachRate,
+    ownerName: r.ownerName,
+    issue: r.issue
+  };
+  fModal.show = true;
+}
+async function submitForm(): Promise<void> {
+  const f = fModal.form;
+  fModal.saving = true;
+  try {
+    if (fModal.mode === 'create') {
+      const row: EsgIndicator = {
+        id: nextId('ESG'),
+        code: `ESG-${Date.now().toString().slice(-6)}`,
+        name: String(f.name),
+        dimension: f.dimension as EsgDimension,
+        unit: String(f.unit || ''),
+        target: Number(f.target) || 0,
+        actual: Number(f.actual) || 0,
+        reachRate: Number(f.reachRate) || 0,
+        ownerName: String(f.ownerName),
+        updatedAt: todayText(),
+        issue: String(f.issue || '')
+      };
+      overlayCreate(OV_KEY, row, { action: '新增ESG指标', detail: row.name });
+      toastOk('指标已新增（演示内存态，刷新还原）');
+    } else {
+      overlayUpdate(OV_KEY, fModal.id, {
+        patch: { ...f, updatedAt: todayText() },
+        action: '编辑ESG指标',
+        detail: String(f.name)
+      });
+      toastOk('指标已保存（演示内存态）');
+    }
+    fModal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    fModal.saving = false;
+  }
+}
+async function removeRow(r: EsgIndicator): Promise<void> {
+  overlayRemove(OV_KEY, r.id, { action: '删除ESG指标', detail: r.name });
+  toastOk('已删除（演示内存态）');
+  if (detail.item?.id === r.id) detail.show = false;
+  await load();
+}
+
+const { checkedKeys, onCheckedRowKeys, removeChecked } = useC11BatchDelete({
+  ovKey: OV_KEY,
+  action: '批量删除ESG指标',
+  label: 'ESG指标',
+  rows: () => rows.value,
+  reload: load
+});
+function exportDetail(): void {
+  if (!detail.item) return;
+  exportRowsCsv({
+    fileBase: `ESG指标-${detail.item.code}`,
+    title: `ESG 指标 ${detail.item.code}`,
+    columns: [
+      { title: '编号', key: 'code' },
+      { title: '指标', key: 'name' },
+      { title: '达成率', key: 'reachRate' },
+      { title: '问题', key: 'issue' }
+    ],
+    rows: [detail.item]
+  });
 }
 
 function reachBarClass(rate: number): string {
@@ -105,6 +267,7 @@ function reachBarClass(rate: number): string {
 }
 
 const columns = [
+  { type: 'selection' as const },
   { title: '编号', key: 'code', width: 100, render: (r: EsgIndicator) => h('span', { class: 'mono' }, r.code) },
   {
     title: '维度',
@@ -150,15 +313,27 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 90,
+    width: 168,
     render: (r: EsgIndicator) =>
-      h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情')
+      h('div', { class: 'ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeRow(r) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除指标「${r.name}」？演示态刷新后还原。`
+          }
+        )
+      ])
   }
 ];
 </script>
 
 <template>
   <AuditPage title="ESG 审计" desc="环境 E / 社会 S / 治理 G 指标清单：目标值、实际值、达成率、问题与鉴证跟踪">
+    <PageAiAdvice page-key="governance/esg" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -168,7 +343,7 @@ const columns = [
           placeholder="维度"
           clearable
           :options="ESG_DIMENSION_OPTIONS"
-          style="width: 120px"
+          class="w-120px"
           @update:value="search"
         />
         <NInput
@@ -176,13 +351,15 @@ const columns = [
           size="small"
           placeholder="指标名 / 编号 / 负责人"
           clearable
-          style="width: 220px"
+          class="w-220px"
           @keyup.enter="search"
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportCsv">导出 CSV</NButton>
+      <NButton size="small" type="primary" @click="openCreate">新增指标</NButton>
     </template>
 
     <div class="stats">
@@ -204,6 +381,17 @@ const columns = [
 
     <NSpin :show="loading">
       <div class="card">
+        <div class="batch-bar">
+          <NPopconfirm @positive-click="removeChecked">
+            <template #trigger>
+              <NButton size="small" type="error" ghost :disabled="!checkedKeys.length">
+                批量删除
+                <template v-if="checkedKeys.length">（已选 {{ checkedKeys.length }}）</template>
+              </NButton>
+            </template>
+            确认删除勾选的 {{ checkedKeys.length }} 条 ESG 指标？仅删除选中记录，演示态刷新后还原。
+          </NPopconfirm>
+        </div>
         <NDataTable
           class="dt"
           :columns="columns"
@@ -212,6 +400,8 @@ const columns = [
           size="small"
           :pagination="false"
           :row-key="(r: EsgIndicator) => r.id"
+          :checked-row-keys="checkedKeys"
+          @update:checked-row-keys="onCheckedRowKeys"
         >
           <template #empty>
             <NEmpty description="暂无 ESG 指标" size="small" />
@@ -268,8 +458,29 @@ const columns = [
           <label>问题与鉴证说明</label>
           <p>{{ detail.item.issue || '-' }}</p>
         </div>
+        <div class="d-block">
+          <label>操作轨迹（{{ detail.item.traces?.length || 0 }}）</label>
+          <C11TraceList :traces="detail.item.traces || []" />
+        </div>
+        <template #footer>
+          <div class="flex justify-end gap-2">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton size="small" @click="exportDetail">导出本条</NButton>
+            <NButton size="small" type="primary" @click="openEdit(detail.item!)">编辑指标</NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
+
+    <C11FormModal
+      v-model:show="fModal.show"
+      :title="fModal.mode === 'create' ? '新增 ESG 指标' : '编辑 ESG 指标'"
+      :fields="esgFields"
+      :model="fModal.form"
+      :saving="fModal.saving"
+      @save="submitForm"
+    />
+    <SpecialMethodPanel type-key="governance/esg" />
   </AuditPage>
 </template>
 
@@ -312,13 +523,10 @@ const columns = [
   padding: 12px 16px 16px;
   min-width: 0;
 }
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
+.batch-bar {
+  display: flex;
+  justify-content: flex-end;
+  padding-bottom: 10px;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

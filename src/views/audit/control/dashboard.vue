@@ -6,11 +6,15 @@ import { computed, h, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { NButton, NDataTable, NEmpty, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+import GapAReadonlyBadge from '../components/gap/GapAReadonlyBadge.vue';
+import '../demo/ext/depth-advice-C03';
 import HeatmapMatrix from '../components/HeatmapMatrix.vue';
 import { controlDashboardApi } from '../api/control-dashboard-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { DIMENSION_MAP, RISK_LEVEL_MAP, levelTagType } from '../constants';
 import type { ControlDashboardView, HeatmapType, NameValue, UncoveredRisk } from '../types/control-dashboard';
+import { c03HtmlReport, c03Table } from '../demo/ext/depth-C03';
 
 const router = useRouter();
 
@@ -67,6 +71,70 @@ onMounted(load);
 
 function go(path: string, query?: Record<string, string>): void {
   router.push({ path, query });
+}
+
+/** 导出当前看板快照为独立 HTML（可直接用 Word 打开另存 .doc），真实 Blob 下载 */
+function exportSnapshot(): void {
+  const v = view.value;
+  if (!v) {
+    toastError('看板数据尚未加载完成，请稍后重试');
+    return;
+  }
+  const o = v.overview;
+  const kpiRows: Array<Array<string | number>> = [
+    [
+      '风险总数 / 已评估 / 重大 / 较大',
+      `${o.risk.totalRisks} / ${o.risk.assessedRisks} / ${o.risk.criticalRisks} / ${o.risk.highRisks}`
+    ],
+    [
+      '控制总数 / 关键控制 / 已测试 / 有效',
+      `${o.control.totalControls} / ${o.control.keyControls} / ${o.control.testedControls} / ${o.control.effectiveControls}`
+    ],
+    ['控制测试覆盖率 / 通过率', `${pct(o.control.testCoverageRate)} / ${pct(o.control.testPassRate)}`],
+    ['RCM 总数 / 已发布 / 最新版本', `${o.rcm.totalRcm} / ${o.rcm.publishedRcm} / ${o.rcm.latestVersion ?? '-'}`],
+    [
+      '缺陷总数 / 重大 / 重要 / 一般',
+      `${o.deficiency.totalDeficiencies} / ${o.deficiency.majorDeficiencies} / ${o.deficiency.importantDeficiencies} / ${o.deficiency.generalDeficiencies}`
+    ],
+    [
+      '整改中 / 已关闭 / 整改率 / 逾期',
+      `${o.deficiency.rectifyingDeficiencies} / ${o.deficiency.closedDeficiencies} / ${pct(o.deficiency.rectifyRate)} / ${o.deficiency.overdueDeficiencies}`
+    ],
+    [
+      'CSA 方案 / 任务总数 / 已完成 / 完成率',
+      `${o.csa.schemeCount} / ${o.csa.taskTotal} / ${o.csa.taskDone} / ${pct(o.csa.doneRate)}`
+    ],
+    [
+      'SoD 冲突 / 未处理 / 已豁免 / 已解决',
+      `${o.sod.totalConflicts} / ${o.sod.openConflicts} / ${o.sod.waivedConflicts} / ${o.sod.resolvedConflicts}`
+    ],
+    ['外审发现 / 未关闭', `${o.external.totalFindings} / ${o.external.openFindings}`]
+  ];
+  let body = `<h2>一、总览指标</h2>${c03Table(['指标', '数值'], kpiRows)}`;
+  body += `<h2>二、控制覆盖率（按风险维度）</h2>${c03Table(
+    ['风险维度', '风险总数', '已覆盖', '未覆盖', '覆盖率'],
+    v.coverage.groups.map(g => [g.dimension, g.totalRisks, g.coveredRisks, g.uncoveredRisks, pct(g.coverageRate)])
+  )}`;
+  body += `<h2>三、未覆盖风险清单（接口封顶 50 条）</h2>${c03Table(
+    ['风险编码', '风险名称', '风险等级', '风险维度'],
+    v.coverage.uncoveredRiskList.map(r => [
+      r.code,
+      r.name,
+      RISK_LEVEL_MAP[r.riskLevel] || r.riskLevel,
+      DIMENSION_MAP[r.dimension] || r.dimension
+    ])
+  )}`;
+  const nv = (list: NameValue[]) => list.map(x => [x.label || x.code, x.value]);
+  body += '<h2>四、缺陷分布</h2>';
+  body += c03Table(['按等级', '数量'], nv(v.deficiency.byLevel));
+  body += c03Table(['按来源', '数量'], nv(v.deficiency.bySource));
+  body += c03Table(['按状态', '数量'], nv(v.deficiency.byStatus));
+  body += `<h2>五、近 12 个月趋势</h2>${c03Table(
+    ['月份', '风险评估', '控制测试', '新增缺陷', '关闭缺陷', 'CSA 完成'],
+    v.trend.points.map(p => [p.period, p.riskAssess, p.controlTest, p.deficiencyNew, p.deficiencyClosed, p.csaDone])
+  )}`;
+  c03HtmlReport('内控看板快照', '内控看板快照（前端演示数据）', body);
+  toastOk('看板快照已导出（HTML，可用 Word 打开）');
 }
 
 // ---------------- 格式化 ----------------
@@ -214,8 +282,16 @@ const uncoveredColumns = [
 
 <template>
   <AuditPage title="内控看板" desc="风险、控制、RCM 覆盖、缺陷、CSA、SoD、认证与外审发现一屏总览">
+    <PageAiAdvice page-key="control/dashboard" />
+    <!-- 20261227 L2-A：内控看板只读标注，不做假表单 -->
+    <GapAReadonlyBadge
+      block
+      label="只读看板"
+      reason="本页为内控运行看板，展示控制有效性热力图、未覆盖风险与缺陷聚合指标，仅支持热力切换、格子下钻与筛选查询；控制与风险的新增、编辑、删除及测试、评价、整改流转均在对应业务页面办理，本看板不提供维护表单与状态变更操作，故无二次确认场景。"
+    />
     <template #actions>
       <NButton size="small" :loading="loading" @click="onRefresh">刷新</NButton>
+      <NButton size="small" :disabled="!view" @click="exportSnapshot">导出快照</NButton>
     </template>
 
     <div class="basis-tip">
@@ -709,14 +785,6 @@ const uncoveredColumns = [
 .cov-rate-sub {
   font-size: 12px;
   color: var(--pv-muted);
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

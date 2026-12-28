@@ -8,14 +8,18 @@ import { useRoute, useRouter } from 'vue-router';
 import { NButton, NDataTable, NEmpty, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
+import AiAdvice from '../components/AiAdvice.vue';
+import GapBConfirmButton from '../components/gap/gapB-ConfirmButton.vue';
+import { gapBToast } from '../components/gap/gapB-kit';
 import { workpaperApi } from '../api/workpaper-ext-api';
-import { errText } from '../feedback';
+import { errText, toastError, toastOk } from '../feedback';
 import {
   REVIEW_STATUS_MAP,
   REVIEW_STATUS_OPTIONS,
   WP_CONCLUSION_MAP,
   WP_CONCLUSION_OPTIONS
 } from '../demo/ext/workpaper-ext';
+import { c04Advice, downloadCsv } from '../demo/ext/depth-C04';
 import type { Workpaper } from '../demo/ext/workpaper-ext';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
@@ -78,7 +82,6 @@ async function load(): Promise<void> {
     allProjects.value = [...projMap.entries()].map(([value, label]) => ({ value, label }));
     const list = await workpaperApi.workpaper.projectList(projectId);
     rows.value = list;
-    if (!list.length) notFound.value = true;
   } catch (e) {
     err.value = errText(e);
     rows.value = [];
@@ -97,6 +100,36 @@ function switchProject(id: string): void {
 
 function goEditor(w: Workpaper): void {
   router.push(`/audit/workpaper/editor/${w.id}`);
+}
+
+// B 批：项目底稿索引删除仅作用于当前页面内存态（刷新复位，不调后端、不影响底稿库种子）
+function gapBDelete(w: Workpaper): void {
+  const idx = rows.value.findIndex(r => r.id === w.id);
+  if (idx >= 0) rows.value.splice(idx, 1);
+  gapBToast(`底稿「${w.indexNo} ${w.name}」已从本项目索引移除`);
+}
+
+function exportCsv(): void {
+  if (!filtered.value.length) {
+    toastError('当前筛选下没有可导出的底稿');
+    return;
+  }
+  downloadCsv(
+    `项目底稿目录_${projectName.value}.csv`,
+    ['底稿编号', '索引号', '底稿名称', '业务循环', '编制人', '编制日期', '复核状态', '审计结论', '复核人'],
+    filtered.value.map(w => [
+      w.code,
+      w.indexNo,
+      w.name,
+      w.cycle,
+      w.preparer,
+      w.prepareDate,
+      REVIEW_STATUS_MAP[w.reviewStatus],
+      WP_CONCLUSION_MAP[w.conclusion],
+      w.reviewer
+    ])
+  );
+  toastOk(`已导出 ${filtered.value.length} 份底稿目录（CSV）`);
 }
 
 function reviewTagType(s: Workpaper['reviewStatus']): 'default' | 'info' | 'success' | 'warning' {
@@ -148,9 +181,18 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 110,
+    width: 176,
     render: (r: Workpaper) =>
-      h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => goEditor(r) }, () => '进入编辑器')
+      h('div', { class: 'gapb-ops-cell' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => goEditor(r) }, () => '进入编辑器'),
+        h(GapBConfirmButton, {
+          text: '移除',
+          type: 'error',
+          size: 'tiny',
+          title: `确认将底稿「${r.indexNo} ${r.name}」从当前项目索引移除？仅移除本页内存态展示，刷新后复位。`,
+          onConfirm: () => gapBDelete(r)
+        })
+      ])
   }
 ];
 
@@ -161,6 +203,7 @@ function barPercent(n: number): number {
 
 <template>
   <AuditPage :title="`项目底稿目录 · ${projectName}`" desc="按业务循环与索引号分组的项目底稿清单、复核进度与结论分布">
+    <AiAdvice :advice="c04Advice('workpaper/index')" page-key="workpaper/index" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -190,11 +233,15 @@ function barPercent(n: number): number {
         />
       </AuditFilterBar>
       <NButton size="small" @click="router.push('/audit/workpaper/library')">返回底稿库</NButton>
+      <NButton size="small" :disabled="!filtered.length" @click="exportCsv">导出 CSV</NButton>
       <NButton size="small" type="primary" @click="router.push('/audit/workpaper/library')">新增底稿</NButton>
     </template>
 
     <NSpin :show="loading">
-      <div v-if="err" class="err">加载失败：{{ err }}</div>
+      <div v-if="err" class="err">
+        <span>加载失败：{{ err }}</span>
+        <NButton size="tiny" @click="load">重试</NButton>
+      </div>
 
       <div v-if="notFound && !loading" class="missing">
         <NEmpty description="未找到对应记录" />
@@ -234,6 +281,26 @@ function barPercent(n: number): number {
             </div>
           </div>
           <NEmpty v-else description="暂无结论分布" size="small" />
+        </PanelCard>
+
+        <PanelCard v-if="!filtered.length" title="底稿目录">
+          <NEmpty :description="rows.length ? '当前筛选条件下暂无底稿' : '该项目尚未建立审计底稿'">
+            <template #extra>
+              <NButton v-if="!rows.length" size="small" type="primary" @click="router.push('/audit/workpaper/library')">
+                去底稿库新增
+              </NButton>
+              <NButton
+                v-else
+                size="small"
+                @click="
+                  query.reviewStatus = null;
+                  query.conclusion = null;
+                "
+              >
+                清空筛选
+              </NButton>
+            </template>
+          </NEmpty>
         </PanelCard>
 
         <PanelCard v-for="g in groups" :key="g.cycle" :title="`${g.cycle}（${g.list.length}）`">
@@ -339,14 +406,6 @@ function barPercent(n: number): number {
   font-variant-numeric: tabular-nums;
   color: var(--pv-text);
 }
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
-}
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
   font-size: 12px;
@@ -377,10 +436,20 @@ function barPercent(n: number): number {
   text-decoration: underline;
 }
 .err {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   padding: 12px 16px;
   border: 1px solid var(--pv-error);
   border-radius: var(--pv-radius);
   color: var(--pv-error);
   font-size: 12px;
+}
+.gapb-ops-cell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
 }
 </style>

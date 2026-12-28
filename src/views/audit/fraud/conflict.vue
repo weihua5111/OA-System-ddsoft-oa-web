@@ -3,12 +3,16 @@
 // 左侧申报表单（岗位/关联企业/关系类型/金额/说明），右侧我的申报历史（年度/状态筛选）与审批流转；
 // 申报提交、审批通过/驳回为内存操作。数据出口：fraudIntegrityApi.conflict。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NEmpty, NInput, NModal, NSelect, NTag } from 'naive-ui';
+import { NButton, NDataTable, NEmpty, NInput, NModal, NPopconfirm, NSelect, NTag } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { fraudIntegrityApi } from '../api/fraud-integrity-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { downloadCsv, fileStamp, removeSelectedRows } from '../demo/ext/depth-C07';
 import type { ConflictApproveAction, ConflictDecl, ConflictStatus, RelationType } from '../demo/ext/fraud-integrity';
+import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 // 类型适配：NInput 的 value/type 声明未覆盖 number 场景（运行时原生透传）；
@@ -71,7 +75,14 @@ function openHistory(row: ConflictDecl): void {
   historyModal.show = true;
 }
 
-const form = reactive({ post: '', relatedCompany: '', relationType: '配偶' as RelationType, amount: 0, note: '' });
+const form = reactive({
+  editingId: null as string | null,
+  post: '',
+  relatedCompany: '',
+  relationType: '配偶' as RelationType,
+  amount: 0,
+  note: ''
+});
 
 const query = reactive({ year: new Date().getFullYear() as number | null, status: null as ConflictStatus | null });
 
@@ -107,11 +118,22 @@ async function load(): Promise<void> {
 }
 
 function resetForm(): void {
+  form.editingId = null;
   form.post = '';
   form.relatedCompany = '';
   form.relationType = '配偶';
   form.amount = 0;
   form.note = '';
+}
+
+function editRow(row: ConflictDecl): void {
+  form.editingId = row.id;
+  form.post = row.post;
+  form.relatedCompany = row.relatedCompany;
+  form.relationType = row.relationType;
+  form.amount = row.amount;
+  form.note = row.note;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 async function submit(): Promise<void> {
@@ -129,16 +151,133 @@ async function submit(): Promise<void> {
     return;
   }
   try {
-    await fraudIntegrityApi.conflict.create({
-      post: form.post,
-      relatedCompany: form.relatedCompany,
-      relationType: form.relationType,
-      amount,
-      note: form.note
-    });
-    toastOk('申报已提交审批');
+    if (form.editingId) {
+      await fraudIntegrityApi.conflict.update(form.editingId, {
+        post: form.post,
+        relatedCompany: form.relatedCompany,
+        relationType: form.relationType,
+        amount,
+        note: form.note
+      });
+      pushTrail(form.editingId, '编辑申报内容', form.relatedCompany);
+      toastOk('申报内容已更新（仍为草稿/退回状态，可提交审批）');
+    } else {
+      await fraudIntegrityApi.conflict.create({
+        post: form.post,
+        relatedCompany: form.relatedCompany,
+        relationType: form.relationType,
+        amount,
+        note: form.note
+      });
+      toastOk('申报已提交审批');
+    }
     resetForm();
     await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function submitRow(row: ConflictDecl): Promise<void> {
+  try {
+    await fraudIntegrityApi.conflict.submit(row.id);
+    pushTrail(row.id, '提交审批', '草稿/退回件重新提交');
+    toastOk('已提交审批');
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function removeRow(row: ConflictDecl): Promise<void> {
+  try {
+    await fraudIntegrityApi.conflict.remove(row.id);
+    toastOk('申报记录已删除（演示内存态，刷新后复位）');
+    if (form.editingId === row.id) resetForm();
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+const checkedRowKeys = ref<Array<string | number>>([]);
+const batchRemoving = ref(false);
+
+function onCheckChange(keys: Array<string | number>): void {
+  checkedRowKeys.value = keys;
+}
+
+async function batchRemoveRows(): Promise<void> {
+  if (!checkedRowKeys.value.length || batchRemoving.value) return;
+  batchRemoving.value = true;
+  const selectedIds = new Set(checkedRowKeys.value);
+  // 仅 DRAFT/REJECTED 允许删除，PENDING/APPROVED 由数据层守卫拦截，批量时先剔除并提示
+  const targets = rows.value.filter(r => selectedIds.has(r.id) && (r.status === 'DRAFT' || r.status === 'REJECTED'));
+  const skipped = selectedIds.size - targets.length;
+  try {
+    const count = await removeSelectedRows({
+      rows: targets,
+      keys: targets.map(r => r.id),
+      keyOf: r => r.id,
+      remove: r => fraudIntegrityApi.conflict.remove(r.id)
+    });
+    checkedRowKeys.value = [];
+    toastOk(
+      `已批量删除 ${count} 条申报${skipped ? `，跳过 ${skipped} 条审批中/已批准记录` : ''}（演示内存态，刷新后复位）`
+    );
+    if (form.editingId && selectedIds.has(form.editingId)) resetForm();
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    batchRemoving.value = false;
+  }
+}
+
+async function exportRows(): Promise<void> {
+  try {
+    const page = await fraudIntegrityApi.conflict.page({
+      year: query.year,
+      status: query.status,
+      pageNum: 1,
+      pageSize: AUDIT_EXPORT_PAGE_SIZE
+    });
+    if (!page.rows.length) {
+      toastError('当前筛选条件下没有可导出的申报记录');
+      return;
+    }
+    downloadCsv(
+      `利益冲突申报台账_${fileStamp()}.csv`,
+      [
+        '编号',
+        '申报人',
+        '年度',
+        '岗位',
+        '关联企业',
+        '关系类型',
+        '金额(万元)',
+        '状态',
+        '申报日期',
+        '审批人',
+        '审批意见',
+        '情况说明'
+      ],
+      page.rows.map(c => [
+        c.code,
+        c.applicant,
+        c.year,
+        c.post,
+        c.relatedCompany,
+        c.relationType,
+        c.amount,
+        STATUS_MAP[c.status].label,
+        c.applyDate,
+        c.approver,
+        c.flowNote,
+        c.note
+      ])
+    );
+    toastOk(`已导出 ${page.rows.length} 条申报记录（CSV）`);
   } catch (e) {
     toastError(e);
   }
@@ -193,7 +332,8 @@ const yearOptions = computed(() => {
 
 // ---------------- 申报历史表格列 ----------------
 
-const conflictColumns = [
+const conflictColumns: DataTableColumns<ConflictDecl> = [
+  { type: 'selection' },
   { title: '编号', key: 'code', width: 100, render: (c: ConflictDecl) => h('span', { class: 'mono' }, c.code) },
   {
     title: '岗位 / 关联企业',
@@ -224,10 +364,25 @@ const conflictColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 220,
-    render: (c: ConflictDecl) =>
-      h('div', { class: 'ops' }, [
+    width: 360,
+    fixed: 'right',
+    render: (c: ConflictDecl) => {
+      const editable = c.status === 'DRAFT' || c.status === 'REJECTED';
+      return h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openHistory(c) }, () => '轨迹'),
+        editable
+          ? h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => editRow(c) }, () => '编辑')
+          : null,
+        c.status === 'DRAFT'
+          ? h(
+              NPopconfirm,
+              { onPositiveClick: () => submitRow(c) },
+              {
+                trigger: () => h(NButton, { text: true, type: 'success', size: 'tiny' }, () => '提交审批'),
+                default: () => `确认提交申报「${c.code}」进入审批？`
+              }
+            )
+          : null,
         c.status === 'PENDING'
           ? h('div', { class: 'ops-group' }, [
               h(
@@ -241,8 +396,22 @@ const conflictColumns = [
                 () => '驳回'
               )
             ])
-          : h('span', { class: 'muted ellipsis', title: c.flowNote }, c.flowNote)
-      ])
+          : null,
+        editable
+          ? h(
+              NPopconfirm,
+              { onPositiveClick: () => removeRow(c) },
+              {
+                trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+                default: () => `确认删除${c.status === 'REJECTED' ? '已驳回的' : '草稿'}申报「${c.code}」？`
+              }
+            )
+          : null,
+        !editable && c.status !== 'PENDING'
+          ? h('span', { class: 'muted ellipsis', title: c.flowNote }, c.flowNote || '—')
+          : null
+      ]);
+    }
   }
 ];
 </script>
@@ -250,6 +419,7 @@ const conflictColumns = [
 <template>
   <AuditPage title="利益冲突申报" desc="员工申报与本人岗位存在关联的亲属企业、兼职与投资关系，按制度回避并提交审批">
     <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+    <PageAiAdvice page-key="fraud/conflict" />
     <template #actions>
       <AuditFilterBar>
         <NSelect
@@ -270,10 +440,24 @@ const conflictColumns = [
           style="width: 120px"
           @update:value="load"
         />
+        <NButton size="small" @click="exportRows">导出 CSV</NButton>
+        <NPopconfirm @positive-click="batchRemoveRows">
+          <template #trigger>
+            <NButton size="small" type="error" ghost :disabled="!checkedRowKeys.length" :loading="batchRemoving">
+              批量删除
+              <template v-if="checkedRowKeys.length">（{{ checkedRowKeys.length }}）</template>
+            </NButton>
+          </template>
+          确认删除选中的 {{ checkedRowKeys.length }} 条申报？审批中/已批准记录将自动跳过。
+        </NPopconfirm>
       </AuditFilterBar>
     </template>
     <div class="layout">
-      <PanelCard title="填报利益冲突申报">
+      <PanelCard :title="form.editingId ? `编辑申报 ${form.editingId}` : '填报利益冲突申报'">
+        <div v-if="form.editingId" class="edit-tip">
+          正在编辑草稿/退回申报，保存后仍需点击列表「提交审批」。
+          <NButton size="tiny" text type="primary" @click="resetForm">取消编辑</NButton>
+        </div>
         <div class="form-grid">
           <div class="f-row span2">
             <label>
@@ -320,7 +504,9 @@ const conflictColumns = [
           </div>
         </div>
         <div class="form-foot">
-          <NButton size="small" type="primary" :loading="loading" @click="submit">提交申报</NButton>
+          <NButton size="small" type="primary" :loading="loading" @click="submit">
+            {{ form.editingId ? '保存修改' : '提交申报' }}
+          </NButton>
           <NButton size="small" @click="resetForm">清空</NButton>
         </div>
       </PanelCard>
@@ -336,9 +522,15 @@ const conflictColumns = [
           size="small"
           :pagination="false"
           :row-key="r => r.id"
+          :checked-row-keys="checkedRowKeys"
+          @update:checked-row-keys="onCheckChange"
         >
           <template #empty>
-            <NEmpty description="暂无申报记录" size="small" />
+            <NEmpty description="当前筛选下暂无申报记录" size="small">
+              <template #extra>
+                <NButton size="small" type="primary" @click="resetForm">新增申报</NButton>
+              </template>
+            </NEmpty>
           </template>
         </NDataTable>
       </PanelCard>
@@ -434,20 +626,25 @@ const conflictColumns = [
   gap: 12px;
   margin-top: 16px;
 }
+.edit-tip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 6px 10px;
+  border: 1px solid var(--pv-primary);
+  border-radius: var(--pv-radius);
+  background: var(--pv-fill);
+  font-size: 12px;
+  color: var(--pv-text-2);
+}
 .filters {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   margin-bottom: 12px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

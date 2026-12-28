@@ -17,9 +17,11 @@ import {
 } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import { procAiApi } from '../api/proc-ai-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { AgentCase } from '../demo/ext/proc-ai';
+import { DepthFormDrawer, DepthTrailTimeline, downloadCsv, uid, useDepthTrail } from '../demo/ext/depth-C09';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditProcAgentTest' });
@@ -115,6 +117,131 @@ function openDetail(c: AgentCase): void {
   detail.show = true;
 }
 
+// ---------------- 用例维护（页面演示内存态，刷新复位） ----------------
+
+const { trailMap, log: logTrail } = useDepthTrail();
+
+const caseModal = reactive({
+  show: false,
+  saving: false,
+  editId: '',
+  model: {
+    caseName: '',
+    agentName: '',
+    input: '',
+    expected: '',
+    actual: '',
+    result: 'PASS' as AgentCase['result'],
+    durationMs: 0,
+    remark: ''
+  }
+});
+const caseFields = [
+  { key: 'caseName', label: '用例名称', required: true },
+  { key: 'agentName', label: '所属智能体', required: true },
+  { key: 'input', label: '输入', type: 'textarea' as const, required: true },
+  { key: 'expected', label: '期望输出', type: 'textarea' as const, required: true },
+  { key: 'actual', label: '实际结果', type: 'textarea' as const },
+  {
+    key: 'result',
+    label: '执行结果',
+    type: 'select' as const,
+    options: [
+      { label: '通过', value: 'PASS' },
+      { label: '失败', value: 'FAIL' }
+    ]
+  },
+  { key: 'durationMs', label: '耗时(ms)', type: 'number' as const, min: 0 },
+  { key: 'remark', label: '备注 / 偏差原因', type: 'textarea' as const }
+];
+
+function openCaseCreate(): void {
+  caseModal.editId = '';
+  caseModal.model = {
+    caseName: '',
+    agentName: query.agentName || agentOptions.value[0]?.value || '',
+    input: '',
+    expected: '',
+    actual: '',
+    result: 'PASS',
+    durationMs: 0,
+    remark: ''
+  };
+  caseModal.show = true;
+}
+
+function openCaseEdit(c: AgentCase): void {
+  caseModal.editId = c.id;
+  caseModal.model = {
+    caseName: c.caseName,
+    agentName: c.agentName,
+    input: c.input,
+    expected: c.expected,
+    actual: c.actual,
+    result: c.result,
+    durationMs: c.durationMs,
+    remark: c.remark
+  };
+  caseModal.show = true;
+}
+
+function submitCase(): void {
+  const m = caseModal.model;
+  if (!m.caseName.trim() || !m.agentName.trim() || !m.input.trim() || !m.expected.trim()) {
+    toastError('用例名称、智能体、输入与期望输出必填');
+    return;
+  }
+  if (caseModal.editId) {
+    const target = cases.value.find(x => x.id === caseModal.editId);
+    if (target) Object.assign(target, { ...m, caseName: m.caseName.trim() });
+    logTrail(caseModal.editId, '编辑测试用例', m.caseName);
+    toastOk('用例已更新（演示内存态）');
+  } else {
+    const item: AgentCase = {
+      id: uid('AGT-CASE'),
+      ...m,
+      caseName: m.caseName.trim(),
+      updatedAt: new Date().toISOString().slice(0, 16).replace('T', ' ')
+    };
+    cases.value.unshift(item);
+    logTrail(item.id, '新增测试用例', item.caseName);
+    toastOk('测试用例已新增（演示内存态，刷新复位）');
+  }
+  caseModal.show = false;
+}
+
+function removeCase(c: AgentCase): void {
+  cases.value = cases.value.filter(x => x.id !== c.id);
+  logTrail(c.id, '删除测试用例', c.caseName);
+  if (detail.item?.id === c.id) detail.show = false;
+  toastOk('用例已删除（演示内存态）');
+}
+
+function exportCsv(): void {
+  const list = filtered.value;
+  if (!list.length) {
+    toastError('当前筛选结果为空，无可导出用例');
+    return;
+  }
+  const n = downloadCsv(
+    `智能体测试用例-${new Date().toISOString().slice(0, 10)}.csv`,
+    ['编号', '用例名称', '智能体', '输入', '期望输出', '实际结果', '结果', '耗时(ms)', '更新时间', '备注'],
+    list.map(c => [
+      c.id,
+      c.caseName,
+      c.agentName,
+      c.input,
+      c.expected,
+      c.actual,
+      RESULT_MAP[c.result],
+      c.durationMs,
+      c.updatedAt,
+      c.remark
+    ])
+  );
+  toastOk(`已导出 ${n} 条用例（CSV，基于当前筛选全量）`);
+}
+
 const caseColumns = [
   { title: '编号', key: 'id', width: 110, render: (c: AgentCase) => h('span', { class: 'mono' }, c.id) },
   {
@@ -146,16 +273,26 @@ const caseColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 130,
+    width: 210,
+    fixed: 'right' as const,
     render: (c: AgentCase) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(c) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openCaseEdit(c) }, () => '编辑'),
         h(
           NPopconfirm,
           { onPositiveClick: () => runCase(c) },
           {
-            trigger: () => h(NButton, { text: true, type: 'success', size: 'tiny' }, () => '执行测试'),
+            trigger: () => h(NButton, { text: true, type: 'success', size: 'tiny' }, () => '执行'),
             default: () => `确认重新执行用例「${c.caseName}」？`
+          }
+        ),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeCase(c) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除用例「${c.caseName}」？仅作用于当前演示内存态。`
           }
         )
       ])
@@ -165,6 +302,7 @@ const caseColumns = [
 
 <template>
   <AuditPage title="智能体测试" desc="按智能体归集测试集与通过率，用例期望 / 实际输出逐条比对，失败项回流规则优化">
+    <PageAiAdvice page-key="automation/agenttest" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -202,6 +340,8 @@ const caseColumns = [
           @keyup.enter="search"
         />
       </AuditFilterBar>
+      <NButton size="small" secondary :disabled="!filtered.length" @click="exportCsv">导出用例</NButton>
+      <NButton size="small" type="primary" @click="openCaseCreate">新增用例</NButton>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
@@ -238,7 +378,9 @@ const caseColumns = [
           :row-key="(c: AgentCase) => c.id"
         >
           <template #empty>
-            <NEmpty description="暂无测试用例" size="small" />
+            <NEmpty description="暂无测试用例，可点击右上角新增" size="small">
+              <NButton size="tiny" type="primary" @click="openCaseCreate">新增用例</NButton>
+            </NEmpty>
           </template>
         </NDataTable>
       </NSpin>
@@ -280,8 +422,39 @@ const caseColumns = [
           <label>备注与偏差原因</label>
           <p>{{ detail.item.remark }}</p>
         </div>
+        <div class="d-block">
+          <label>维护留痕</label>
+          <DepthTrailTimeline :items="trailMap.get(detail.item.id) || []" />
+        </div>
+        <template #footer>
+          <div class="drawer-footer">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton size="small" type="primary" @click="openCaseEdit(detail.item)">编辑</NButton>
+            <NPopconfirm @positive-click="runCase(detail.item)">
+              <template #trigger>
+                <NButton size="small" type="success" ghost>执行测试</NButton>
+              </template>
+              确认重新执行该用例？
+            </NPopconfirm>
+            <NPopconfirm @positive-click="removeCase(detail.item)">
+              <template #trigger>
+                <NButton size="small" type="error" ghost>删除</NButton>
+              </template>
+              确认删除该用例？仅作用于当前演示内存态。
+            </NPopconfirm>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
+
+    <DepthFormDrawer
+      v-model:show="caseModal.show"
+      :title="caseModal.editId ? '编辑测试用例' : '新增测试用例'"
+      :fields="caseFields"
+      :model="caseModal.model"
+      :saving="caseModal.saving"
+      @submit="submitCase"
+    />
   </AuditPage>
 </template>
 
@@ -344,14 +517,6 @@ const caseColumns = [
   align-items: center;
   gap: 12px;
   margin-bottom: 12px;
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;
@@ -466,5 +631,11 @@ const caseColumns = [
   margin: 0;
   color: var(--pv-text);
   line-height: 1.55;
+}
+.drawer-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
 }
 </style>

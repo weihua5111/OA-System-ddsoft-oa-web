@@ -76,6 +76,11 @@ export const cfgAccessApi = {
       via(
         () => demo.roleUserRevoke(userId),
         () => http({ url: `${BASE}/cfg/role/user/${userId}/revoke`, method: 'post' })
+      ),
+    grant: (roleId: string, cmd: { userName: string; account: string; dept: string }) =>
+      via(
+        () => demo.roleUserGrant(roleId, cmd),
+        () => http<string>({ url: `${BASE}/cfg/role/${roleId}/user/grant`, method: 'post', data: cmd })
       )
   },
   policy: {
@@ -93,6 +98,22 @@ export const cfgAccessApi = {
       via(
         () => demo.policyUpdate(id, cmd),
         () => http({ url: `${BASE}/cfg/scope/policy/${id}/update`, method: 'post', data: cmd })
+      ),
+    create: (cmd: {
+      name: string;
+      code: string;
+      ruleType: ScopePolicy['ruleType'];
+      description: string;
+      ownerName: string;
+    }) =>
+      via(
+        () => demo.policyCreate(cmd),
+        () => http<string>({ url: `${BASE}/cfg/scope/policy/create`, method: 'post', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.policyRemove(id),
+        () => http({ url: `${BASE}/cfg/scope/policy/${id}`, method: 'delete' })
       )
   },
   ext: {
@@ -110,6 +131,16 @@ export const cfgAccessApi = {
       via(
         () => demo.extAccountExtend(id, months),
         () => http({ url: `${BASE}/cfg/ext-account/${id}/extend`, method: 'post', data: { months } })
+      ),
+    create: (cmd: { account: string; unit: string; contact: string; source: string; expireAt: string }) =>
+      via(
+        () => demo.extAccountCreate(cmd),
+        () => http<string>({ url: `${BASE}/cfg/ext-account/create`, method: 'post', data: cmd })
+      ),
+    remove: (id: string) =>
+      via(
+        () => demo.extAccountRemove(id),
+        () => http({ url: `${BASE}/cfg/ext-account/${id}`, method: 'delete' })
       )
   },
   log: {

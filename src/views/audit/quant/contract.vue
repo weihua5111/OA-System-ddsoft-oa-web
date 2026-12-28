@@ -2,10 +2,26 @@
 // 20261226：FE-AUDIT-102 合同风险感知页（合同智能解析台账 + 标准条款比对 + 风险条款清单）。
 // 演示数据来自 demo/ext/fe-audit-101-114.ts；支持关键词/类别/风险等级/解析状态筛选、
 // 合同条款抽屉、风险条款清单联动定位；不接后端，解析与比对结果为演示口径。
-import { computed, defineOptions, h, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NTag } from 'naive-ui';
+import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
+import {
+  NButton,
+  NDataTable,
+  NDatePicker,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
 import AuditPage from '../components/AuditPage.vue';
 import { toastError, toastOk } from '../feedback';
+import { useC08Selection, useC08Traces } from '../demo/ext/depth-C08';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
 import {
   CLAUSE_DEVIATION_MAP,
@@ -16,14 +32,29 @@ import {
   type ContractParseStatus,
   type ContractRecord,
   type ContractRiskLevel,
+  type ContractStatus,
   contractClauses,
   contractRecords
 } from '../demo/ext/fe-audit-101-114';
 
 defineOptions({ name: 'AuditQuantContract' });
 
-const rows = ref<ContractRecord[]>(contractRecords.map(r => ({ ...r })));
-const clauses = ref<ContractClause[]>(contractClauses.map(c => ({ ...c })));
+const loading = ref(true);
+const rows = ref<ContractRecord[]>([]);
+const clauses = ref<ContractClause[]>([]);
+const { checkedKeys, onChecked, clear: clearChecked } = useC08Selection<ContractRecord>();
+
+// 演示种子异步水合：保留 loading 边界，后续替换为后端接口时仅需改本函数
+onMounted(async () => {
+  loading.value = true;
+  try {
+    await Promise.resolve();
+    rows.value = contractRecords.map(r => ({ ...r }));
+    clauses.value = contractClauses.map(c => ({ ...c }));
+  } finally {
+    loading.value = false;
+  }
+});
 
 const query = reactive({
   keyword: '',
@@ -227,7 +258,298 @@ function openClauseContract(code: string): void {
   if (c) openDetail(c);
 }
 
+// ---------------- 合同 / 条款维护（前端演示内存态，刷新复位；不改只读种子文件） ----------------
+
+const { traces: detailTraces, refresh: refreshTraces } = useC08Traces('quant.contract');
+
+const contractStatusOptions = (Object.entries(CONTRACT_STATUS_MAP) as [ContractStatus, string][]).map(
+  ([value, label]) => ({
+    label,
+    value
+  })
+);
+const parseStatusOptions = parseOptions;
+const deviationOptionsAll = deviationOptions;
+
+function fmtDate(ts: number | null): string {
+  if (!ts) return '';
+  const d = new Date(ts);
+  const m = `${d.getMonth() + 1}`.padStart(2, '0');
+  const day = `${d.getDate()}`.padStart(2, '0');
+  return `${d.getFullYear()}-${m}-${day}`;
+}
+
+const contractModal = reactive({
+  show: false,
+  mode: 'create' as 'create' | 'edit',
+  saving: false,
+  id: '',
+  form: {
+    code: '',
+    name: '',
+    party: '',
+    category: '',
+    amountWan: 0,
+    signDate: null as number | null,
+    expireDate: null as number | null,
+    dept: '',
+    ownerName: '',
+    riskLevel: 'LOW' as ContractRiskLevel,
+    parseStatus: 'PARSED' as ContractParseStatus,
+    status: 'REVIEW' as ContractStatus
+  }
+});
+
+function openContractCreate(): void {
+  contractModal.mode = 'create';
+  contractModal.id = '';
+  Object.assign(contractModal.form, {
+    code: `HT-2026-${String(rows.value.length + 1).padStart(3, '0')}`,
+    name: '',
+    party: '',
+    category: '采购合同',
+    amountWan: 0,
+    signDate: Date.now(),
+    expireDate: null,
+    dept: '',
+    ownerName: '',
+    riskLevel: 'LOW',
+    parseStatus: 'PARSED',
+    status: 'REVIEW'
+  });
+  contractModal.show = true;
+}
+
+function openContractEdit(r: ContractRecord): void {
+  contractModal.mode = 'edit';
+  contractModal.id = r.id;
+  Object.assign(contractModal.form, {
+    code: r.code,
+    name: r.name,
+    party: r.party,
+    category: r.category,
+    amountWan: r.amountWan,
+    signDate: r.signDate ? new Date(r.signDate).getTime() : null,
+    expireDate: r.expireDate ? new Date(r.expireDate).getTime() : null,
+    dept: r.dept,
+    ownerName: r.ownerName,
+    riskLevel: r.riskLevel,
+    parseStatus: r.parseStatus,
+    status: r.status
+  });
+  contractModal.show = true;
+}
+
+function validateContractForm(f: typeof contractModal.form): string {
+  if (!f.code.trim() || !f.name.trim() || !f.party.trim() || !f.category.trim()) {
+    return '请完整填写合同编号、名称、对方单位与类别';
+  }
+  if (!Number.isFinite(f.amountWan) || f.amountWan < 0) {
+    return '合同金额需为不小于 0 的数字（万元）';
+  }
+  if (!f.signDate) return '请选择签署日期';
+  if (f.expireDate && f.expireDate < f.signDate) return '到期日期不能早于签署日期';
+  return '';
+}
+
+function riskScoreOf(level: ContractRiskLevel): number {
+  if (level === 'HIGH') return 82;
+  if (level === 'MEDIUM') return 62;
+  return 32;
+}
+
+function submitContract(): void {
+  const f = contractModal.form;
+  const validationError = validateContractForm(f);
+  if (validationError) {
+    toastError(validationError);
+    return;
+  }
+  if (contractModal.mode === 'create') {
+    if (rows.value.some(r => r.code === f.code.trim())) {
+      toastError('合同编号已存在，请更换');
+      return;
+    }
+    const record: ContractRecord = {
+      id: `C-${Date.now()}`,
+      code: f.code.trim(),
+      name: f.name.trim(),
+      party: f.party.trim(),
+      category: f.category.trim(),
+      amountWan: f.amountWan,
+      signDate: fmtDate(f.signDate),
+      expireDate: fmtDate(f.expireDate),
+      dept: f.dept.trim() || '未分配',
+      ownerName: f.ownerName.trim() || '未分配',
+      parseStatus: f.parseStatus,
+      riskLevel: f.riskLevel,
+      score: riskScoreOf(f.riskLevel),
+      clauseCount: 0,
+      riskClauseCount: 0,
+      status: f.status
+    };
+    rows.value.unshift(record);
+    refreshTraces(record.id);
+    toastOk('合同已新增（演示内存态，刷新复位）');
+  } else {
+    const target = rows.value.find(r => r.id === contractModal.id);
+    if (target) {
+      Object.assign(target, {
+        code: f.code.trim(),
+        name: f.name.trim(),
+        party: f.party.trim(),
+        category: f.category.trim(),
+        amountWan: f.amountWan,
+        signDate: fmtDate(f.signDate),
+        expireDate: fmtDate(f.expireDate),
+        dept: f.dept.trim() || target.dept,
+        ownerName: f.ownerName.trim() || target.ownerName,
+        riskLevel: f.riskLevel,
+        parseStatus: f.parseStatus,
+        status: f.status
+      });
+      if (detail.contract?.id === target.id) detail.contract = target;
+      toastOk('合同已更新（演示内存态）');
+    }
+  }
+  contractModal.show = false;
+}
+
+function deleteContract(r: ContractRecord): void {
+  rows.value = rows.value.filter(x => x.id !== r.id);
+  clauses.value = clauses.value.filter(c => c.contractCode !== r.code);
+  if (detail.contract?.id === r.id) detail.show = false;
+}
+
+function removeContract(r: ContractRecord): void {
+  deleteContract(r);
+  toastOk(`合同「${r.code}」及其条款已删除（演示内存态，刷新复位）`);
+}
+
+function batchRemoveContracts(): void {
+  const ids = new Set(checkedKeys.value);
+  if (!ids.size) {
+    toastError('请先勾选要删除的合同');
+    return;
+  }
+  const targets = filtered.value.filter(r => ids.has(r.id));
+  targets.forEach(deleteContract);
+  clearChecked();
+  toastOk(`已批量删除 ${targets.length} 份合同及其风险条款（演示内存态，刷新复位）`);
+}
+
+function syncContractClauseCount(code: string): void {
+  const target = rows.value.find(r => r.code === code);
+  if (target) target.riskClauseCount = clauses.value.filter(c => c.contractCode === code).length;
+}
+
+const clauseModal = reactive({
+  show: false,
+  mode: 'create' as 'create' | 'edit',
+  saving: false,
+  id: '',
+  form: {
+    contractCode: '',
+    clauseType: '付款条款',
+    title: '',
+    original: '',
+    standard: '',
+    deviation: 'HIGH' as ClauseDeviation,
+    riskLevel: 'MEDIUM' as ContractRiskLevel,
+    suggestion: ''
+  }
+});
+
+const clauseTypeOptions = [
+  '付款条款',
+  '交付验收',
+  '违约责任',
+  '知识产权',
+  '保密条款',
+  '争议解决',
+  '不可抗力',
+  '其他'
+].map(v => ({ label: v, value: v }));
+
+function openClauseCreate(code?: string): void {
+  clauseModal.mode = 'create';
+  clauseModal.id = '';
+  Object.assign(clauseModal.form, {
+    contractCode: code || rows.value[0]?.code || '',
+    clauseType: '付款条款',
+    title: '',
+    original: '',
+    standard: '',
+    deviation: 'HIGH',
+    riskLevel: 'MEDIUM',
+    suggestion: ''
+  });
+  clauseModal.show = true;
+}
+
+function openClauseEdit(c: ContractClause): void {
+  clauseModal.mode = 'edit';
+  clauseModal.id = c.id;
+  Object.assign(clauseModal.form, { ...c });
+  clauseModal.show = true;
+}
+
+function submitClause(): void {
+  const f = clauseModal.form;
+  if (!f.contractCode) {
+    toastError('请选择所属合同');
+    return;
+  }
+  if (!f.title.trim() || !f.original.trim() || !f.suggestion.trim()) {
+    toastError('请填写条款标题、合同原文与修订建议');
+    return;
+  }
+  if (clauseModal.mode === 'create') {
+    const record: ContractClause = {
+      id: `CL-${Date.now()}`,
+      contractCode: f.contractCode,
+      clauseType: f.clauseType,
+      title: f.title.trim(),
+      original: f.original.trim(),
+      standard: f.standard.trim() || '按集团标准合同模板执行',
+      deviation: f.deviation,
+      riskLevel: f.riskLevel,
+      suggestion: f.suggestion.trim()
+    };
+    clauses.value.unshift(record);
+    syncContractClauseCount(f.contractCode);
+    toastOk('风险条款已新增（演示内存态）');
+  } else {
+    const target = clauses.value.find(c => c.id === clauseModal.id);
+    if (target) {
+      const oldCode = target.contractCode;
+      Object.assign(target, {
+        ...f,
+        title: f.title.trim(),
+        original: f.original.trim(),
+        suggestion: f.suggestion.trim()
+      });
+      syncContractClauseCount(oldCode);
+      syncContractClauseCount(f.contractCode);
+      toastOk('风险条款已更新（演示内存态）');
+    }
+  }
+  clauseModal.show = false;
+}
+
+function removeClause(c: ContractClause): void {
+  clauses.value = clauses.value.filter(x => x.id !== c.id);
+  syncContractClauseCount(c.contractCode);
+  toastOk('风险条款已删除（演示内存态）');
+}
+
+function openDetailWithTrace(r: ContractRecord): void {
+  openDetail(r);
+  refreshTraces(r.id);
+}
+
 const contractColumns = [
+  { type: 'selection' as const, width: 44 },
   { title: '合同编号', key: 'code', width: 120, render: (r: ContractRecord) => h('span', { class: 'mono' }, r.code) },
   {
     title: '合同名称 / 对方',
@@ -305,10 +627,21 @@ const contractColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 76,
+    width: 158,
     fixed: 'right' as const,
     render: (r: ContractRecord) =>
-      h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '条款')
+      h('div', { class: 'ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetailWithTrace(r) }, () => '条款'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openContractEdit(r) }, () => '编辑'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeContract(r) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => `确认删除合同「${r.code}」及其全部风险条款？演示内存态，刷新复位。`
+          }
+        )
+      ])
   }
 ];
 
@@ -365,6 +698,24 @@ const clauseColumns = [
     key: 'suggestion',
     minWidth: 240,
     render: (r: ContractClause) => h('span', { class: 'clamp-2 cell-text' }, r.suggestion)
+  },
+  {
+    title: '操作',
+    key: 'ops',
+    width: 110,
+    fixed: 'right' as const,
+    render: (r: ContractClause) =>
+      h('div', { class: 'ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openClauseEdit(r) }, () => '编辑'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => removeClause(r) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+            default: () => '确认删除该风险条款？演示内存态，刷新复位。'
+          }
+        )
+      ])
   }
 ];
 
@@ -404,6 +755,20 @@ const detailClauseColumns = [
     key: 'suggestion',
     minWidth: 220,
     render: (r: ContractClause) => h('span', { class: 'clamp-3 cell-text' }, r.suggestion)
+  },
+  {
+    title: '操作',
+    key: 'ops',
+    width: 70,
+    render: (r: ContractClause) =>
+      h(
+        NPopconfirm,
+        { onPositiveClick: () => removeClause(r) },
+        {
+          trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '删除'),
+          default: () => '确认删除该条款？演示内存态，刷新复位。'
+        }
+      )
   }
 ];
 </script>
@@ -413,6 +778,7 @@ const detailClauseColumns = [
     title="合同风险感知"
     desc="合同智能解析、标准模板条款比对与风险条款清单；高风险条款可联动 ERM 应对方案（FE-AUDIT-101）与整改台账"
   >
+    <PageAiAdvice page-key="quant/contract" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -455,6 +821,7 @@ const detailClauseColumns = [
         <NButton size="small" @click="reset">重置</NButton>
       </AuditFilterBar>
       <NButton size="small" @click="reset">重置筛选</NButton>
+      <NButton size="small" type="primary" @click="openContractCreate">新增合同</NButton>
     </template>
 
     <div class="stats">
@@ -488,20 +855,35 @@ const detailClauseColumns = [
           <NButton size="tiny" ghost type="primary" @click="exportContracts">导出台账 CSV</NButton>
         </span>
       </div>
-      <NDataTable
-        class="dt"
-        :columns="contractColumns"
-        :data="paged"
-        :bordered="false"
-        size="small"
-        :pagination="false"
-        :scroll-x="1480"
-        :row-key="(r: ContractRecord) => r.id"
-      >
-        <template #empty>
-          <NEmpty description="暂无符合条件的合同" size="small" />
-        </template>
-      </NDataTable>
+      <div v-if="checkedKeys.length" class="batch-bar">
+        <span>已勾选 {{ checkedKeys.length }} 份合同（跨页勾选，批量删除仅作用于勾选项）</span>
+        <NPopconfirm @positive-click="batchRemoveContracts">
+          <template #trigger>
+            <NButton size="tiny" type="error" ghost>批量删除</NButton>
+          </template>
+          确认删除勾选合同及其全部风险条款？演示内存态，刷新复位。
+        </NPopconfirm>
+      </div>
+      <NSpin :show="loading">
+        <NDataTable
+          class="dt"
+          :columns="contractColumns"
+          :data="paged"
+          :bordered="false"
+          size="small"
+          :pagination="false"
+          :scroll-x="1480"
+          :row-key="(r: ContractRecord) => r.id"
+          :checked-row-keys="checkedKeys"
+          @update:checked-row-keys="onChecked"
+        >
+          <template #empty>
+            <NEmpty description="暂无符合条件的合同，可登记合同台账" size="small">
+              <NButton size="small" type="primary" @click="openContractCreate">新增合同</NButton>
+            </NEmpty>
+          </template>
+        </NDataTable>
+      </NSpin>
       <div class="pager">
         <span class="pager-text">{{ rangeText }}</span>
         <NButton size="tiny" :disabled="query.pageNum <= 1" @click="query.pageNum -= 1">上一页</NButton>
@@ -537,6 +919,7 @@ const detailClauseColumns = [
             clearable
             class="w-220"
           />
+          <NButton size="tiny" type="primary" @click="openClauseCreate()">新增条款</NButton>
           <NButton size="tiny" ghost type="primary" @click="exportClauses">导出条款 CSV</NButton>
         </span>
       </div>
@@ -551,7 +934,9 @@ const detailClauseColumns = [
         :row-key="(r: ContractClause) => r.id"
       >
         <template #empty>
-          <NEmpty description="暂无符合条件的风险条款" size="small" />
+          <NEmpty description="暂无符合条件的风险条款，可手工登记比对条款" size="small">
+            <NButton size="small" type="primary" @click="openClauseCreate()">新增条款</NButton>
+          </NEmpty>
         </template>
       </NDataTable>
     </div>
@@ -612,7 +997,10 @@ const detailClauseColumns = [
         </div>
 
         <div class="block">
-          <label>条款比对明细（{{ detailClauses.length }} 条风险/偏离条款）</label>
+          <div class="sub-head">
+            <label>条款比对明细（{{ detailClauses.length }} 条风险/偏离条款）</label>
+            <NButton size="tiny" type="primary" ghost @click="openClauseCreate(detail.contract.code)">新增条款</NButton>
+          </div>
           <NDataTable
             class="dt"
             :columns="detailClauseColumns"
@@ -625,15 +1013,203 @@ const detailClauseColumns = [
             <template #empty>
               <NEmpty
                 :description="
-                  detail.contract.parseStatus === 'PARSING' ? '合同解析中，暂未生成条款比对结果' : '该合同暂无风险条款'
+                  detail.contract.parseStatus === 'PARSING'
+                    ? '合同解析中，可先手工登记风险条款'
+                    : '该合同暂无风险条款，可新增'
                 "
                 size="small"
-              />
+              >
+                <NButton size="small" type="primary" @click="openClauseCreate(detail.contract.code)">新增条款</NButton>
+              </NEmpty>
             </template>
           </NDataTable>
         </div>
+
+        <div class="block">
+          <div class="sub-head"><span>操作留痕</span></div>
+          <div v-if="!detailTraces.length" class="trace-empty">暂无本会话操作留痕（新增 / 编辑 / 删除后在此显示）</div>
+          <div v-for="t in detailTraces" :key="t.at + t.action" class="trace-row">
+            <span class="trace-time">{{ t.at }}</span>
+            <span class="trace-action">{{ t.action }}</span>
+            <span class="trace-note">{{ t.note }}</span>
+            <span class="trace-operator">{{ t.operator }}</span>
+          </div>
+        </div>
+        <template #footer>
+          <div class="drawer-foot">
+            <template v-if="detail.contract">
+              <NButton size="small" type="primary" @click="detail.contract && openContractEdit(detail.contract)">
+                编辑合同
+              </NButton>
+              <NButton size="small" @click="detail.contract && openClauseCreate(detail.contract.code)">
+                新增条款
+              </NButton>
+              <NPopconfirm @positive-click="detail.contract && removeContract(detail.contract)">
+                <template #trigger>
+                  <NButton size="small" type="error" ghost>删除合同</NButton>
+                </template>
+                确认删除该合同及其全部条款？演示内存态，刷新复位。
+              </NPopconfirm>
+            </template>
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
+
+    <!-- 新增 / 编辑合同 -->
+    <NModal
+      v-model:show="contractModal.show"
+      preset="card"
+      :title="contractModal.mode === 'create' ? '新增合同' : '编辑合同'"
+      class="c08-modal"
+    >
+      <div class="form-grid">
+        <div class="f-row">
+          <label>
+            合同编号
+            <i>*</i>
+          </label>
+          <NInput v-model:value="contractModal.form.code" size="small" placeholder="如 HT-2026-001" />
+        </div>
+        <div class="f-row">
+          <label>
+            合同名称
+            <i>*</i>
+          </label>
+          <NInput v-model:value="contractModal.form.name" size="small" />
+        </div>
+        <div class="f-row">
+          <label>
+            对方单位
+            <i>*</i>
+          </label>
+          <NInput v-model:value="contractModal.form.party" size="small" />
+        </div>
+        <div class="f-row">
+          <label>
+            合同类别
+            <i>*</i>
+          </label>
+          <NInput v-model:value="contractModal.form.category" size="small" />
+        </div>
+        <div class="f-row">
+          <label>
+            金额（万元）
+            <i>*</i>
+          </label>
+          <NInputNumber
+            v-model:value="contractModal.form.amountWan"
+            size="small"
+            :min="0"
+            :show-button="false"
+            class="full-width"
+          />
+        </div>
+        <div class="f-row">
+          <label>经办部门</label>
+          <NInput v-model:value="contractModal.form.dept" size="small" />
+        </div>
+        <div class="f-row">
+          <label>负责人</label>
+          <NInput v-model:value="contractModal.form.ownerName" size="small" />
+        </div>
+        <div class="f-row">
+          <label>风险等级</label>
+          <NSelect v-model:value="contractModal.form.riskLevel" size="small" :options="riskOptions" />
+        </div>
+        <div class="f-row">
+          <label>解析状态</label>
+          <NSelect v-model:value="contractModal.form.parseStatus" size="small" :options="parseStatusOptions" />
+        </div>
+        <div class="f-row">
+          <label>履行状态</label>
+          <NSelect v-model:value="contractModal.form.status" size="small" :options="contractStatusOptions" />
+        </div>
+        <div class="f-row">
+          <label>
+            签署日期
+            <i>*</i>
+          </label>
+          <NDatePicker v-model:value="contractModal.form.signDate" size="small" type="date" class="full-width" />
+        </div>
+        <div class="f-row">
+          <label>到期日期</label>
+          <NDatePicker v-model:value="contractModal.form.expireDate" size="small" type="date" class="full-width" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="contractModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" @click="submitContract">保存</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <!-- 新增 / 编辑风险条款 -->
+    <NModal
+      v-model:show="clauseModal.show"
+      preset="card"
+      :title="clauseModal.mode === 'create' ? '新增风险条款' : '编辑风险条款'"
+      class="c08-modal"
+    >
+      <div class="form-grid">
+        <div class="f-row">
+          <label>
+            所属合同
+            <i>*</i>
+          </label>
+          <NSelect
+            v-model:value="clauseModal.form.contractCode"
+            size="small"
+            :options="rows.map(r => ({ label: `${r.code} · ${r.name}`, value: r.code }))"
+          />
+        </div>
+        <div class="f-row">
+          <label>条款类型</label>
+          <NSelect v-model:value="clauseModal.form.clauseType" size="small" :options="clauseTypeOptions" />
+        </div>
+        <div class="f-row span2">
+          <label>
+            条款标题
+            <i>*</i>
+          </label>
+          <NInput v-model:value="clauseModal.form.title" size="small" />
+        </div>
+        <div class="f-row span2">
+          <label>
+            合同原文摘录
+            <i>*</i>
+          </label>
+          <NInput v-model:value="clauseModal.form.original" type="textarea" size="small" :rows="3" />
+        </div>
+        <div class="f-row span2">
+          <label>标准模板口径</label>
+          <NInput v-model:value="clauseModal.form.standard" type="textarea" size="small" :rows="2" />
+        </div>
+        <div class="f-row">
+          <label>偏离判定</label>
+          <NSelect v-model:value="clauseModal.form.deviation" size="small" :options="deviationOptionsAll" />
+        </div>
+        <div class="f-row">
+          <label>风险等级</label>
+          <NSelect v-model:value="clauseModal.form.riskLevel" size="small" :options="riskOptions" />
+        </div>
+        <div class="f-row span2">
+          <label>
+            修订建议
+            <i>*</i>
+          </label>
+          <NInput v-model:value="clauseModal.form.suggestion" type="textarea" size="small" :rows="3" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="clauseModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" @click="submitClause">保存</NButton>
+        </div>
+      </template>
+    </NModal>
   </AuditPage>
 </template>
 
@@ -727,14 +1303,6 @@ const detailClauseColumns = [
 .hint {
   font-size: 11px;
   color: var(--pv-muted);
-}
-.dt :deep(.n-data-table-th) {
-  padding: 10px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-muted);
-  background: var(--pv-fill);
-  white-space: nowrap;
 }
 .dt :deep(.n-data-table-td) {
   padding: 10px 8px;

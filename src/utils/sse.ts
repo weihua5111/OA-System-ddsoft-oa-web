@@ -240,7 +240,7 @@ export const initSSE = async (url: string) => {
     let content = data.value;
     const noticeType = content.match(/\[dict\.(.*?)\]/)?.[1];
     if (noticeType) {
-      content = content.replace(`dict.${noticeType}`, $t(`dict.${noticeType}` as App.I18n.I18nKey));
+      content = content.replace(`dict.${noticeType}`, ($t as (key: string) => string)(`dict.${noticeType}`));
     }
     window.$notification?.create({
       title: '消息',
