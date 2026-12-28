@@ -2105,11 +2105,14 @@ onUnmounted(() => {
  * 暗色主题适配（20261228-chenweihua）
  * 原则：上面亮色字面量一律保留，只追加 html.dark 覆盖，浅色主题零视觉回归。
  * 1) 页头、Hero 渐变、统计卡、公告列表、状态/标签浅底在暗色下都是刺眼亮块，
- *    统一换成与主题令牌（--container-bg-color / --fill-* / --line-color / --mix-base）
- *    协调的暗色取值；主题色浅底用 color-mix 与 --mix-base 混合，暗色下自然变成深色微光。
+ *    统一换成与主题令牌（--container-bg-color / --fill-* / --line-color）协调的暗色取值。
+ *    主题色浅底用 rgb(var(--primary-color) / 16%) 斜杠透明度写法，不依赖 color-mix：
+ *    color-mix 在旧内核浏览器里不支持时整条声明会被丢弃，这些浅底就会原样保持亮色。
  * 2) 分割线、进度条轨道、箭头等浅灰在暗色下发亮，统一改走令牌色。
- * 3) 分类/服务/支持/办件统计的图标底色来自模板内联样式（浅色字面量），
- *    暗色下用 currentColor（仍是内联设置的主题色）混 18% 透明做底色，不改模板数据。
+ * 3) 分类/服务/支持/办件统计的图标底色来自模板内联样式（浅色字面量）：
+ *    先给中性半透明底兜底，再用 currentColor 混 18% 透明做彩色微光（支持 color-mix 时生效），
+ *    currentColor 仍是模板内联设置的主题色。
+ * 4) 亮色下的蓝灰/黑色阴影在暗色底上几乎不可见，hover 阴影、搜索框、返回顶部阴影补深色值。
  */
 html.dark .customer-portal::-webkit-scrollbar-thumb {
   background: var(--fill-3);
@@ -2127,13 +2130,13 @@ html.dark .cp-avatar,
 html.dark .cp-quick-btn:hover,
 html.dark .cp-notice-type,
 html.dark .cp-tag-在线办理 {
-  background: color-mix(in srgb, rgb(var(--primary-color)) 16%, var(--mix-base));
+  background: rgb(var(--primary-color) / 16%);
 }
 html.dark .cp-hero {
   background:
     radial-gradient(900px 420px at 85% -10%, rgba(79, 124, 255, 0.2), transparent 60%),
     radial-gradient(700px 380px at -10% 20%, rgba(139, 92, 246, 0.16), transparent 60%),
-    linear-gradient(180deg, #1c1c1e 0%, #161618 100%);
+    linear-gradient(180deg, #232327 0%, #1c1c1e 100%);
 }
 html.dark .cp-hero-stat {
   background: rgba(44, 44, 46, 0.75);
@@ -2141,6 +2144,12 @@ html.dark .cp-hero-stat {
 html.dark .cp-hero-stat:hover {
   background: rgb(var(--container-bg-color));
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+}
+html.dark .cp-hero-search {
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+html.dark .cp-hero-search:focus-within {
+  box-shadow: 0 10px 30px rgba(79, 124, 255, 0.28);
 }
 html.dark .cp-hero-card {
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
@@ -2163,22 +2172,37 @@ html.dark .cp-category-icon,
 html.dark .cp-service-icon,
 html.dark .cp-support-icon,
 html.dark .cp-affair-stat-icon {
+  background: rgb(255 255 255 / 0.08) !important;
   background: color-mix(in srgb, currentColor 18%, transparent) !important;
 }
 html.dark .cp-tag-材料申报,
 html.dark .cp-status-processing {
-  background: color-mix(in srgb, #f59e0b 16%, var(--mix-base));
+  background: rgba(245, 158, 11, 0.16);
 }
 html.dark .cp-tag-实时查询,
 html.dark .cp-status-finished {
-  background: color-mix(in srgb, #10b981 16%, var(--mix-base));
+  background: rgba(16, 185, 129, 0.16);
 }
 html.dark .cp-tag-在线学习,
 html.dark .cp-status-approved {
-  background: color-mix(in srgb, #06b6d4 16%, var(--mix-base));
+  background: rgba(6, 182, 212, 0.16);
+}
+html.dark .cp-service-hot {
+  color: #f87171;
 }
 html.dark .cp-affair-progress-track {
   background: var(--fill-3);
+}
+html.dark .cp-category-card:hover,
+html.dark .cp-service-card:hover,
+html.dark .cp-affair-stat:hover,
+html.dark .cp-affair-item:hover,
+html.dark .cp-process-step:hover,
+html.dark .cp-support-card:hover {
+  box-shadow: 0 12px 26px -8px rgba(0, 0, 0, 0.5);
+}
+html.dark .cp-backtop {
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
 }
 
 /*
