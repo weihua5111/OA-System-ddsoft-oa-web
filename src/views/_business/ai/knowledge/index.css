@@ -22,6 +22,8 @@
   grid-template-columns: minmax(260px, 0.8fr) minmax(0, 1.6fr);
   gap: 12px;
   align-items: start;
+  /* 20261228-chenweihua：与上方 UI Schema 降级提示块保持 12px 垂直间距 */
+  margin-top: 12px;
 }
 .kb-meta {
   display: flex;
