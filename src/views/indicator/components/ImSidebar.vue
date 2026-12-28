@@ -207,25 +207,25 @@ const icons: Record<string, string> = {
   padding: 6px 10px;
   font-weight: 600;
 }
+/* 20261228-chenweihua：一级菜单对齐审计侧栏 .nav-list 主入口（高 36、13px、左右 12px、间距 8、图标 17） */
 .nav-item {
   width: 100%;
+  height: 36px;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
+  gap: 8px;
+  padding: 0 12px;
   border: 0;
   cursor: pointer;
   background: transparent;
   color: var(--im-text-2);
   border-radius: var(--im-radius);
   font-size: 13px;
-  font-weight: 500;
   text-align: left;
   transition:
     background 0.15s,
     color 0.15s;
   margin-bottom: 2px;
-  position: relative;
 }
 .nav-item:hover {
   background: var(--im-fill);
@@ -236,18 +236,10 @@ const icons: Record<string, string> = {
   color: var(--im-primary);
   font-weight: 600;
 }
-.nav-item.active::before {
-  content: '';
-  position: absolute;
-  left: -12px;
-  top: 8px;
-  bottom: 8px;
-  width: 3px;
-  border-radius: 2px;
-  background: var(--im-primary);
-}
 .nav-ico {
   flex: 0 0 auto;
+  /* 20261228-chenweihua：对齐审计侧栏图标透明度 */
+  opacity: 0.85;
 }
 .nav-label {
   flex: 1;

@@ -463,7 +463,8 @@ const icons: Record<string, string> = {
 .nav-caret {
   flex: 0 0 auto;
   width: 24px;
-  height: 30px;
+  /* 20261228-chenweihua：与一级菜单 36px 行高对齐 */
+  height: 36px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -486,28 +487,26 @@ const icons: Record<string, string> = {
 .nav-caret.open svg {
   transform: rotate(180deg);
 }
-/* 子菜单：左侧细竖线 + 圆点缩进，激活态沿用主色浅底 */
+/* 20261228-chenweihua：子菜单对齐审计侧栏 .ws-nav-sub（左缩进 20 + 细竖线引导） */
 .nav-sub {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  margin: 2px 0 6px 18px;
-  padding-left: 8px;
+  gap: 1px;
+  margin: 1px 0 3px 20px;
+  padding: 0 0 0 8px;
   border-left: 1px solid var(--pv-border-soft);
 }
 .nav-sub-item {
-  padding: 6px 10px;
-  font-size: 12px;
-  font-weight: 500;
+  /* 20261228-chenweihua：二级菜单对齐审计侧栏 .ws-nav-sub-item（高 30、12.5px、左右 10px） */
+  height: 30px;
+  padding: 0 10px;
+  font-size: 12.5px;
   color: var(--pv-muted);
 }
 .nav-sub-item.active {
   background: var(--pv-primary-soft);
   color: var(--pv-primary);
   font-weight: 600;
-}
-.nav-sub-item.active::before {
-  display: none;
 }
 .nav-sub-dot {
   flex: 0 0 auto;
@@ -517,25 +516,25 @@ const icons: Record<string, string> = {
   background: currentColor;
   opacity: 0.55;
 }
+/* 20261228-chenweihua：一级菜单对齐审计侧栏 .nav-list 主入口（高 36、13px、左右 12px、间距 8、图标 17） */
 .nav-item {
   width: 100%;
+  height: 36px;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
+  gap: 8px;
+  padding: 0 12px;
   border: 0;
   cursor: pointer;
   background: transparent;
   color: var(--pv-text-2);
-  border-radius: var(--pv-radius);
+  border-radius: var(--pv-radius-sm);
   font-size: 13px;
-  font-weight: 500;
   text-align: left;
   transition:
     background 0.15s,
     color 0.15s;
   margin-bottom: 2px;
-  position: relative;
 }
 .nav-item:hover:not(:disabled) {
   background: var(--pv-fill);
@@ -546,22 +545,14 @@ const icons: Record<string, string> = {
   color: var(--pv-primary);
   font-weight: 600;
 }
-.nav-item.active::before {
-  content: '';
-  position: absolute;
-  left: -12px;
-  top: 8px;
-  bottom: 8px;
-  width: 3px;
-  border-radius: 2px;
-  background: var(--pv-primary);
-}
 .nav-item.soon {
   opacity: 0.5;
   cursor: not-allowed;
 }
 .nav-ico {
   flex: 0 0 auto;
+  /* 20261228-chenweihua：对齐审计侧栏图标透明度 */
+  opacity: 0.85;
 }
 .nav-label {
   flex: 1;
