@@ -76,7 +76,6 @@ export const RSV_NAV_GROUPS: RsvNavGroup[] = [
     icon: 'grid',
     items: [
       { path: '/reservation', label: '服务广场', icon: 'grid', desc: '按场景浏览全部可预约服务' },
-      { path: '/reservation/detail', label: '服务详情', icon: 'info', desc: '查看服务规则、时段余量与评价' },
       { path: '/reservation/book', label: '预约下单', icon: 'calplus', desc: '选时段、填表单、提交预约' },
       { path: '/reservation/registration', label: '活动报名', icon: 'ticket', desc: '活动与培训报名入口' },
       { path: '/reservation/recurring', label: '周期预约', icon: 'repeat', desc: '按周/按天批量生成预约单' },
