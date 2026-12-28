@@ -395,8 +395,34 @@ function goAgain() {
 </template>
 
 <style scoped>
+/* 20261228-chenweihua：选择服务面板标题、下拉、提示改为同一行展示 */
+.svc-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 12px 18px;
+}
+.svc-pick .rsv-panel__head {
+  flex: none;
+  padding: 0;
+  border-bottom: none;
+}
+.svc-pick .rsv-panel__body {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-width: 0;
+  padding: 0;
+}
+.svc-pick :deep(.n-select) {
+  width: 320px;
+  max-width: 100%;
+}
 .svc-pick__hint {
-  margin: 10px 0 0;
+  margin: 0;
   font-size: 12px;
   color: var(--pv-muted);
 }
