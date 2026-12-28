@@ -76,7 +76,7 @@ export function bizMeta(form?: string | null): BizMeta {
 
 /** 场景 → 图标（取 shell/nav 的 RSV_ICONS 名称） */
 export const SCENE_ICON: Record<string, string> = {
-  'scene-meeting': 'calplus',
+  'scene-meeting': 'meeting',
   'scene-admin': 'ledger',
   'scene-training': 'book',
   'scene-it': 'desktop',

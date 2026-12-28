@@ -23,6 +23,8 @@ export interface RsvNavGroup {
 export const RSV_ICONS: Record<string, string> = {
   grid: 'M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z',
   calplus: 'M4 6h16v14H4zM8 3v4M16 3v4M4 10h16M12 13v4M10 15h4',
+  // 20261228-chenweihua：会议空间专属图标（投影幕布+讲解内容），替代通用日历图标
+  meeting: 'M2 3h20M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3M7 21l5-5 5 5M8 8h8M8 11h5',
   ticket: 'M4 6h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4zM10 6v12',
   repeat: 'M4 12a8 8 0 0 1 13.7-5.6L20 8M20 4v4h-4M20 12a8 8 0 0 1-13.7 5.6L4 16M4 20v-4h4',
   list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
