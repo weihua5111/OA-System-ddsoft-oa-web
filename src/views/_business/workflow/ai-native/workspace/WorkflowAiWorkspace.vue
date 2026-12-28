@@ -9,7 +9,7 @@
  * - 会话仅 UI 内存态（刷新可新建），不写业务事实、不写 localStorage。
  */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { useRoute } from 'vue-router';
 import type { AgentRun } from '../agent/types';
 import { createWorkflowAgentRuntime } from '../agent/runtime';
 import type { WorkflowApprovalActionPayload, WorkflowBlockAction } from '../blocks/types';
@@ -26,7 +26,6 @@ import { computeStageSteps, stageLabelOf, stageToneOf } from './presenters';
 defineOptions({ name: 'WorkflowAiWorkspace' });
 
 const route = useRoute();
-const router = useRouter();
 
 /* ---------------- runtime 与状态 ---------------- */
 const runtime = createWorkflowAgentRuntime();
@@ -189,9 +188,13 @@ async function onApprovalAction(payload: WorkflowApprovalActionPayload): Promise
   syncRuns();
 }
 
+/**
+ * 20261229-chenweihua：块内动作、命令面板等所有站内页面跳转统一走 goClassic，
+ * 在新浏览器窗口以 _full=1 无导航模式打开，不覆盖当前工作台窗口。
+ */
 function goRoute(routePath: string | undefined): void {
   if (!routePath || !routePath.startsWith('/')) return;
-  router.push(routePath).catch(() => undefined);
+  goClassic(routePath);
 }
 
 function onBlockAction(payload: { blockId: string; action: WorkflowBlockAction }): void {
