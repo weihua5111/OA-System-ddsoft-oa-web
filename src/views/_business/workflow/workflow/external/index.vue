@@ -653,7 +653,8 @@ onMounted(() => {
   flex-wrap: wrap;
   padding: 18px 24px;
   border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
-  border-radius: 14px;
+  /* 20261229-chenweihua：页头圆角调整为 8px */
+  border-radius: 8px;
   background:
     radial-gradient(circle at 92% -40%, rgb(var(--primary-color, 22 93 255) / 14%), transparent 55%),
     var(--surface-bg-color, #fff);
@@ -745,7 +746,8 @@ onMounted(() => {
 .content-panel {
   background: var(--surface-bg-color, #fff);
   border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
-  border-radius: 14px;
+  /* 20261229-chenweihua：分类栏与内容区圆角调整为 8px */
+  border-radius: 8px;
   /* 20261229-chenweihua：分类栏与内容区去掉阴影 */
   box-shadow: none;
 }
