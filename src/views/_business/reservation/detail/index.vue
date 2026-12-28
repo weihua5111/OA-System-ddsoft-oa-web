@@ -66,11 +66,24 @@ const effectiveSlotMode = computed<Api.Reservation.SlotMode>(
 );
 const quotaMode = computed(() => effectiveSlotMode.value === 'quota');
 
+// 20261228-chenweihua：时段按当前选中资源过滤，避免多资源同一时刻重复展示
+const visibleSlots = computed(() =>
+  resourceId.value ? slots.value.filter(s => s.resourceId === resourceId.value) : slots.value
+);
+
 /** 今日无时段但其他日期有时段时，把选中日切到第一个有时段的日期 */
 function syncActiveDay() {
-  if (slots.value.some(s => s.slotTime.slice(0, 10) === activeDay.value)) return;
-  const first = slots.value[0]?.slotTime?.slice(0, 10);
+  if (visibleSlots.value.some(s => s.slotTime.slice(0, 10) === activeDay.value)) return;
+  const first = visibleSlots.value[0]?.slotTime?.slice(0, 10);
   if (first && dayOptions.some(d => d.value === first)) activeDay.value = first;
+}
+
+/** 切换资源：清理不属于该资源的已选时段 */
+function selectResource(id: string) {
+  resourceId.value = id;
+  if (selectedSlot.value && !slots.value.some(s => s.id === selectedSlot.value && s.resourceId === id)) {
+    selectedSlot.value = null;
+  }
 }
 
 async function loadServiceOptions() {
@@ -114,6 +127,12 @@ async function load() {
     detail.value = d.data;
     resources.value = r.data?.rows ?? [];
     slots.value = s.data ?? [];
+    // 20261228-chenweihua：默认选中首个资源（或带入的资源），时段列表只展示该资源的时段
+    const queryResource = route.query.resourceId as string | undefined;
+    resourceId.value =
+      queryResource && resources.value.some(item => item.id === queryResource)
+        ? queryResource
+        : (resources.value[0]?.id ?? '');
     syncActiveDay();
   } catch (e) {
     // 20261008-审计修复：补 catch 防 Uncaught (in promise)
@@ -230,11 +249,11 @@ onMounted(() => {
           <DetailResources
             :resources="resources"
             :selected-id="resourceId"
-            @update:selected-id="resourceId = $event"
+            @update:selected-id="selectResource"
             @book="bookResource"
           />
           <DetailSlots
-            :slots="slots"
+            :slots="visibleSlots"
             :slot-mode="effectiveSlotMode"
             :quota-mode="quotaMode"
             :config-ready="Boolean(config)"

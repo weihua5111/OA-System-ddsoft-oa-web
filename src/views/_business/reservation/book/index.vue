@@ -99,38 +99,16 @@ function pickService(id: string | null | undefined) {
   router.push({ path: '/reservation/book', query: { serviceId: id } });
 }
 
-async function loadBase() {
-  try {
-    const [r, s] = await Promise.all([
-      fetchResources({ pageNum: 1, pageSize: 50, serviceId }),
-      fetchSlots({ serviceId, dateFrom: localDateStr(), dateTo: localDateStr() })
-    ]);
-    resources.value = r.data?.rows ?? [];
-    slots.value = s.data ?? [];
-  } catch (e) {
-    // 20261008-审计修复：补 catch 防 Uncaught (in promise)
-    // eslint-disable-next-line no-console
-    console.error('[book] load failed:', e);
-  }
-}
-
-onMounted(async () => {
-  if (!serviceId) loadServiceOptions();
-  await loadBase();
-  // 支持从详情页带入选中的资源/时段
-  if (route.query.resourceId) resourceId.value = route.query.resourceId as string;
-  if (route.query.slotId) slotId.value = route.query.slotId as string;
-});
-
-/** 切换日期后按 dateFrom/dateTo 重新拉当日时段，并清掉旧日期的选中项 */
-async function selectDate(day: string) {
-  if (day === activeDate.value || slotsLoading.value) return;
-  activeDate.value = day;
-  slotId.value = null;
-  waiting.value = null;
+/** 20261228-chenweihua：按当前选中资源拉取指定日期时段，避免多资源同一时刻重复展示 */
+async function loadSlots(day: string) {
   slotsLoading.value = true;
   try {
-    const res = await fetchSlots({ serviceId, dateFrom: day, dateTo: day });
+    const res = await fetchSlots({
+      serviceId,
+      resourceId: resourceId.value || undefined,
+      dateFrom: day,
+      dateTo: day
+    });
     slots.value = res.data ?? [];
   } catch (e) {
     // eslint-disable-next-line no-console
@@ -139,6 +117,51 @@ async function selectDate(day: string) {
   } finally {
     slotsLoading.value = false;
   }
+}
+
+async function loadBase() {
+  try {
+    const r = await fetchResources({ pageNum: 1, pageSize: 50, serviceId });
+    resources.value = r.data?.rows ?? [];
+    // 支持从详情页带入选中的资源/时段；未带入时默认选中首个资源
+    const queryResource = route.query.resourceId as string | undefined;
+    resourceId.value =
+      queryResource && resources.value.some(item => item.id === queryResource)
+        ? queryResource
+        : (resources.value[0]?.id ?? '');
+    if (route.query.slotId) slotId.value = route.query.slotId as string;
+  } catch (e) {
+    // 20261008-审计修复：补 catch 防 Uncaught (in promise)
+    // eslint-disable-next-line no-console
+    console.error('[book] load failed:', e);
+    return;
+  }
+  await loadSlots(localDateStr());
+  // 带入的时段若不属于当前资源则清掉选中，避免确认页展示失效时段
+  if (slotId.value && !slots.value.some(s => s.id === slotId.value)) slotId.value = null;
+}
+
+onMounted(async () => {
+  if (!serviceId) loadServiceOptions();
+  await loadBase();
+});
+
+/** 切换资源：清空已选时段并按当前资源重拉当日时段 */
+async function selectResource(id: string) {
+  if (id === resourceId.value) return;
+  resourceId.value = id;
+  slotId.value = null;
+  waiting.value = null;
+  await loadSlots(activeDate.value);
+}
+
+/** 切换日期后按 dateFrom/dateTo 重新拉当日时段，并清掉旧日期的选中项 */
+async function selectDate(day: string) {
+  if (day === activeDate.value || slotsLoading.value) return;
+  activeDate.value = day;
+  slotId.value = null;
+  waiting.value = null;
+  await loadSlots(day);
 }
 
 function next() {
@@ -298,7 +321,7 @@ function goAgain() {
         v-if="visibleSteps[current] === 'resource'"
         :resources="resources"
         :selected-id="resourceId"
-        @update:selected-id="resourceId = $event"
+        @update:selected-id="selectResource"
       />
 
       <!-- 选时段 -->

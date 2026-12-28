@@ -805,8 +805,9 @@ function buildSlots(slots: Api.Reservation.Slot[]): Api.Reservation.Slot[] {
         const full = day === 0 && hour === 10 && (item.serviceId === '1' || item.serviceId === '6');
         const bookedCount = full ? capacity : (day + hour + idx) % (capacity + 1);
         const remain = Math.max(0, capacity - bookedCount);
+        // 20261228-chenweihua：时段 id 带上资源 id 与时分，避免同一服务多资源同时刻生成重复 id
         out.push({
-          id: `slot-${item.serviceId}-${fmtDay(start)}-${pad2(hour)}`,
+          id: `slot-${item.serviceId}-${item.resourceId}-${fmtDay(start)}-${pad2(hour)}00`,
           serviceId: item.serviceId,
           resourceId: item.resourceId,
           resourceName: item.resourceName,
@@ -1947,7 +1948,7 @@ export function createSeedDb(): ReservationDemoDb {
   const waitings: Api.Reservation.Waiting[] = [
     {
       id: 'w-1',
-      slotId: `slot-1-${fmtDay(dayAt(0, 10))}-10`,
+      slotId: `slot-1-r-room-301-${fmtDay(dayAt(0, 10))}-1000`,
       resourceId: 'r-room-301',
       seq: 1,
       aheadCount: 0,
@@ -1956,7 +1957,7 @@ export function createSeedDb(): ReservationDemoDb {
     },
     {
       id: 'w-2',
-      slotId: `slot-1-${fmtDay(dayAt(0, 10))}-10`,
+      slotId: `slot-1-r-room-301-${fmtDay(dayAt(0, 10))}-1000`,
       resourceId: 'r-room-301',
       seq: 2,
       aheadCount: 1,

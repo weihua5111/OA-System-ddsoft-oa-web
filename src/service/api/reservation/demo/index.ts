@@ -1139,7 +1139,8 @@ function fillDaySlots(ctx: DaySlotCtx, fallbackName: string): number {
   const resource = demoDb.resources.find(r => String(r.serviceId ?? '') === ctx.serviceId);
   let count = 0;
   for (let cur = ctx.startMin; cur + ctx.slotMinutes <= ctx.endMin; cur += ctx.stepMin) {
-    const id = `slot-${ctx.serviceId}-${ctx.day}-${pad2(Math.floor(cur / 60))}${pad2(cur % 60)}`;
+    // 20261228-chenweihua：与预置时段 id 同口径（含资源 id 与时分），避免生成时与已有/其他资源时段冲突
+    const id = `slot-${ctx.serviceId}-${resource?.id ?? ''}-${ctx.day}-${pad2(Math.floor(cur / 60))}${pad2(cur % 60)}`;
     const exists = demoDb.slots.some(s => s.id === id);
     const blocked = isPartialBlocked({
       serviceId: ctx.serviceId,
