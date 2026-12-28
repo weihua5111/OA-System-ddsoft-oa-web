@@ -52,7 +52,7 @@ const groups: NavGroup[] = [
     ]
   },
   {
-    title: '模型与治理',
+    title: '模型与治理(后台设置)',
     items: [
       { path: '/ai/model', label: '模型服务', icon: 'chip' },
       {
