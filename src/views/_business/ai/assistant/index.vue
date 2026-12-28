@@ -26,8 +26,9 @@ import type { StreamChatItem } from '../composables/useAiStream';
 import AiChatPanel from '../components/AiChatPanel.vue';
 import AssistantSidebar from './AssistantSidebar.vue';
 
+/** 20261229-chenweihua：被 AI 工作台内嵌时隐藏页头，独立 /ai/assistant 路由保持原样 */
+withDefaults(defineProps<{ hideHead?: boolean }>(), { hideHead: false });
 defineOptions({ name: 'AiAssistantPage' });
-
 const message = useMessage();
 const route = useRoute();
 const { items, streaming, send, stop, reset } = useAiStream();
@@ -371,7 +372,7 @@ onMounted(async () => {
 
 <template>
   <div class="assistant-page">
-    <div class="assistant-head">
+    <div v-if="!hideHead" class="assistant-head">
       <div>
         <h2 class="assistant-title">智能助手</h2>
         <p class="assistant-desc">选择已发布的智能体开始对话，支持流式回答、工具调用与写操作审批</p>

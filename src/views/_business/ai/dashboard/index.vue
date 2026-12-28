@@ -124,7 +124,7 @@ useAiPageBridge({
         </div>
       </template>
       <template #assistant>
-        <AiAssistantPage class="dashboard-assistant" />
+        <AiAssistantPage class="dashboard-assistant" hide-head />
       </template>
     </AiDashboardHome>
 
