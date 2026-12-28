@@ -80,7 +80,6 @@ export const RSV_NAV_GROUPS: RsvNavGroup[] = [
       { path: '/reservation/registration', label: '活动报名', icon: 'ticket', desc: '活动与培训报名入口' },
       { path: '/reservation/recurring', label: '周期预约', icon: 'repeat', desc: '按周/按天批量生成预约单' },
       { path: '/reservation/my', label: '我的预约', icon: 'list', desc: '按形态查看我的全部预约单' },
-      { path: '/reservation/order-detail', label: '订单详情', icon: 'file', desc: '进度步骤、凭证、支付与评价' },
       { path: '/reservation/review', label: '服务评价', icon: 'star', desc: '对已完成的服务评分' },
       { path: '/reservation/visitor-pass', label: '访客通行证', icon: 'idcard', desc: '访客凭证与二维码' },
       { path: '/reservation/external-login', label: '外部登录', icon: 'login', desc: '外部人员验证码登录查单' }
