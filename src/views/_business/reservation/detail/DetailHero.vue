@@ -36,6 +36,7 @@ const resLabel = computed(() => RESOURCE_TYPE_LABEL[props.service.resourceType] 
       <!-- 20261228-chenweihua：服务信息改为两行，第一行标签+标题，第二行简介+提示 -->
       <div class="hero__text">
         <div class="hero__row">
+          <h1 class="hero__title">{{ service.name }}</h1>
           <div class="hero__badges">
             <span class="rsv-chip rsv-chip--primary">{{ meta.label }}</span>
             <span class="rsv-chip">
@@ -45,7 +46,6 @@ const resLabel = computed(() => RESOURCE_TYPE_LABEL[props.service.resourceType] 
             <span class="rsv-chip">{{ slotLabel }}</span>
             <span class="rsv-chip">{{ resLabel }}</span>
           </div>
-          <h1 class="hero__title">{{ service.name }}</h1>
         </div>
         <div class="hero__row">
           <p class="hero__desc">{{ service.description || service.summary || '暂无服务说明' }}</p>
