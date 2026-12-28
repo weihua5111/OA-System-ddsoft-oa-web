@@ -196,10 +196,15 @@ function openTheme(): void {
 .rsv-faint {
   color: var(--pv-faint);
 }
+/* 20261228-chenweihua：卡片每行最多 4 个，不足 4 个时自动拉满整行宽度 */
 .rsv-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 14px;
+}
+.rsv-grid > * {
+  flex: 1 1 calc(25% - 10.5px);
+  min-width: 220px;
 }
 .rsv-grid--stats {
   display: grid;
