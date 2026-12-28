@@ -104,108 +104,119 @@ function print() {
       icon="idcard"
     />
 
-    <!-- 仅未带 orderId 时展示订单选择：客户端按服务名筛「访客」类，筛不到回落全量 -->
-    <section v-if="!orderId" class="rsv-panel rsv-vp__pick">
-      <div class="rsv-panel__body rsv-vp__pick-body">
-        <span class="rsv-vp__pick-label">
-          <RsvIcon name="search" :size="14" />
-          选择访客订单
-        </span>
-        <NSelect
-          :options="orderOptions"
-          :loading="loadingOrders"
-          filterable
-          placeholder="请选择访客预约订单"
-          @update:value="(v: string) => pickOrder(v)"
-        />
-        <p v-if="!loadingOrders && !orderOptions.length" class="rsv-vp__pick-hint">
-          {{ loadFailed ? '访客订单加载失败，请稍后重试。' : '暂无可展示的访客预约订单，请先完成访客预约。' }}
-        </p>
-        <p v-else-if="!loadingOrders" class="rsv-vp__pick-hint">
-          已优先筛选服务名称含「访客」的订单，选择后将自动加载对应凭证配置。
-        </p>
-      </div>
-    </section>
-
-    <!-- 渐变通行证卡：打印时只保留这一块 -->
-    <article class="rsv-vp__card">
-      <header class="rsv-vp__card-head">
-        <div class="rsv-vp__site">
-          <span class="rsv-vp__site-ico" aria-hidden="true">
-            <RsvIcon name="idcard" :size="22" />
-          </span>
-          <div class="rsv-vp__site-text">
-            <strong class="rsv-vp__site-name">{{ siteName }}</strong>
-            <span class="rsv-vp__site-sub">VISITOR PASS</span>
-          </div>
-        </div>
-        <span class="rsv-vp__type">
-          <NTag type="info" size="small" :bordered="false">{{ credLabel }}</NTag>
-        </span>
-      </header>
-
-      <div class="rsv-vp__card-body">
-        <div class="rsv-vp__qr">
-          <QrDisplay :order-id="orderId" :qr-mode="qrMode" :refresh-sec="refreshSec" />
-        </div>
-
-        <div class="rsv-vp__meta-list">
-          <div v-if="visitorName" class="rsv-vp__meta-row">
-            <span class="rsv-vp__meta-label">访客</span>
-            <span class="rsv-vp__meta">{{ visitorName }}</span>
-          </div>
-          <div v-if="hostName" class="rsv-vp__meta-row">
-            <span class="rsv-vp__meta-label">接待人</span>
-            <span class="rsv-vp__meta">{{ hostName }}</span>
-          </div>
-          <div v-if="!visitorName && !hostName" class="rsv-vp__meta-row">
-            <span class="rsv-vp__meta-label">访客信息</span>
-            <span class="rsv-vp__meta-note">
-              {{ orderId ? '访客与接待人信息以订单为准' : '请先从上方选择访客订单' }}
+    <!-- 20261228-chenweihua：通行证与订单选择左右并排，仅带 orderId 时通行证居中 -->
+    <div class="rsv-vp__stage" :class="{ 'is-single': !!orderId }">
+      <!-- 渐变通行证卡：打印时只保留这一块 -->
+      <article class="rsv-vp__card">
+        <header class="rsv-vp__card-head">
+          <div class="rsv-vp__site">
+            <span class="rsv-vp__site-ico" aria-hidden="true">
+              <RsvIcon name="idcard" :size="22" />
             </span>
+            <div class="rsv-vp__site-text">
+              <strong class="rsv-vp__site-name">{{ siteName }}</strong>
+              <span class="rsv-vp__site-sub">VISITOR PASS</span>
+            </div>
           </div>
+          <span class="rsv-vp__type">
+            <NTag type="info" size="small" :bordered="false">{{ credLabel }}</NTag>
+          </span>
+        </header>
+
+        <div class="rsv-vp__card-body">
+          <div class="rsv-vp__qr">
+            <QrDisplay :order-id="orderId" :qr-mode="qrMode" :refresh-sec="refreshSec" />
+          </div>
+
+          <div class="rsv-vp__meta-list">
+            <div v-if="visitorName" class="rsv-vp__meta-row">
+              <span class="rsv-vp__meta-label">访客</span>
+              <span class="rsv-vp__meta">{{ visitorName }}</span>
+            </div>
+            <div v-if="hostName" class="rsv-vp__meta-row">
+              <span class="rsv-vp__meta-label">接待人</span>
+              <span class="rsv-vp__meta">{{ hostName }}</span>
+            </div>
+            <div v-if="!visitorName && !hostName" class="rsv-vp__meta-row">
+              <span class="rsv-vp__meta-label">访客信息</span>
+              <span class="rsv-vp__meta-note">
+                {{ orderId ? '访客与接待人信息以订单为准' : '请先从右侧选择访客订单' }}
+              </span>
+            </div>
+          </div>
+
+          <p class="rsv-vp__hint">
+            <RsvIcon name="info" :size="14" />
+            <span>{{ modeHint }}</span>
+          </p>
         </div>
 
-        <p class="rsv-vp__hint">
-          <RsvIcon name="info" :size="14" />
-          <span>{{ modeHint }}</span>
-        </p>
-      </div>
+        <footer class="rsv-vp__card-foot">
+          <NButton class="rsv-vp__print" type="primary" block @click="print">
+            <template #icon>
+              <RsvIcon name="download" :size="15" />
+            </template>
+            {{ t('action', 'print') }}
+          </NButton>
+        </footer>
+      </article>
 
-      <footer class="rsv-vp__card-foot">
-        <NButton class="rsv-vp__print" type="primary" block @click="print">
-          <template #icon>
-            <RsvIcon name="download" :size="15" />
-          </template>
-          {{ t('action', 'print') }}
-        </NButton>
-      </footer>
-    </article>
+      <!-- 仅未带 orderId 时展示订单选择：客户端按服务名筛「访客」类，筛不到回落全量 -->
+      <section v-if="!orderId" class="rsv-panel rsv-vp__pick">
+        <div class="rsv-panel__head">
+          <span class="rsv-panel__title">
+            <RsvIcon name="search" :size="15" />
+            选择访客订单
+          </span>
+        </div>
+        <div class="rsv-panel__body rsv-vp__pick-body">
+          <NSelect
+            :options="orderOptions"
+            :loading="loadingOrders"
+            filterable
+            placeholder="请选择访客预约订单"
+            @update:value="(v: string) => pickOrder(v)"
+          />
+          <p v-if="!loadingOrders && !orderOptions.length" class="rsv-vp__pick-hint">
+            {{ loadFailed ? '访客订单加载失败，请稍后重试。' : '暂无可展示的访客预约订单，请先完成访客预约。' }}
+          </p>
+          <p v-else-if="!loadingOrders" class="rsv-vp__pick-hint">
+            已优先筛选服务名称含「访客」的订单，选择后将自动加载对应凭证配置。
+          </p>
+        </div>
+      </section>
+    </div>
   </div>
 </template>
 
 <style scoped>
 .rsv-vp {
-  max-width: 980px;
+  max-width: 1040px;
   margin: 0 auto;
+}
+/* 20261228-chenweihua：通行证与订单选择并排，窄屏自动堆叠 */
+.rsv-vp__stage {
+  display: grid;
+  grid-template-columns: minmax(0, 400px) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+  justify-content: center;
+  width: 100%;
+  max-width: 880px;
+  margin: 0 auto;
+}
+.rsv-vp__stage.is-single {
+  grid-template-columns: minmax(0, 420px);
+  max-width: 420px;
 }
 .rsv-vp__pick {
   width: 100%;
-  max-width: 520px;
-  margin: 0 auto;
+  overflow: hidden;
 }
 .rsv-vp__pick-body {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-}
-.rsv-vp__pick-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--pv-text-2);
+  gap: 10px;
 }
 .rsv-vp__pick-hint {
   margin: 0;
@@ -214,9 +225,8 @@ function print() {
   color: var(--pv-muted);
 }
 .rsv-vp__card {
-  width: 400px;
+  width: 100%;
   max-width: 100%;
-  margin: 0 auto;
   overflow: hidden;
   background: var(--pv-surface);
   border: 1px solid var(--pv-border-soft);
@@ -283,9 +293,10 @@ function print() {
 .rsv-vp__qr {
   display: flex;
   justify-content: center;
-  padding: 12px;
-  border-radius: calc(var(--pv-radius) + 4px);
-  background: var(--pv-fill);
+  padding: 14px;
+  border: 1px dashed var(--pv-border);
+  border-radius: calc(var(--pv-radius) + 6px);
+  background: var(--pv-surface);
 }
 .rsv-vp__meta-list {
   display: flex;
@@ -337,6 +348,13 @@ function print() {
 }
 .rsv-vp__card-foot {
   padding: 12px 18px 18px;
+}
+@media (max-width: 820px) {
+  .rsv-vp__stage,
+  .rsv-vp__stage.is-single {
+    grid-template-columns: minmax(0, 420px);
+    justify-content: center;
+  }
 }
 @media print {
   body * {

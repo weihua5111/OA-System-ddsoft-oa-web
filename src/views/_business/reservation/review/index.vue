@@ -187,15 +187,13 @@ function goOrder() {
     </section>
 
     <template v-else>
-      <!-- 未带 orderId：拉取可评价订单（待评价 / 已完成）供选择 -->
-      <section v-if="!orderId" class="rsv-panel">
-        <header class="rsv-panel__head">
-          <span class="rsv-panel__title">
-            <RsvIcon name="list" :size="15" />
-            选择要评价的订单
-          </span>
-        </header>
-        <div class="rsv-panel__body rsv-review__pick">
+      <!-- 20261228-chenweihua：评价上下文收拢为一行信息条 -->
+      <section v-if="!orderId" class="rsv-panel rsv-review__ctx">
+        <span class="rsv-review__ctx-title">
+          <RsvIcon name="list" :size="15" />
+          选择订单
+        </span>
+        <div class="rsv-review__ctx-pick">
           <NSelect
             :options="orderOptions"
             :loading="loadingOrders"
@@ -203,67 +201,62 @@ function goOrder() {
             placeholder="请选择要评价的已完成订单"
             @update:value="(v: string) => pickOrder(v)"
           />
-          <p v-if="!loadingOrders && !orderOptions.length && ordersFailed" class="rsv-review__pick-state">
-            可评价订单加载失败，请稍后重试。
-            <button type="button" class="rsv-review__linkbtn" @click="loadReviewableOrders">重新加载</button>
-          </p>
-          <p v-else-if="!loadingOrders && !orderOptions.length" class="rsv-review__pick-state">
-            暂无可评价订单，完成服务并确认结果后可在这里评价。
-          </p>
-          <p v-else-if="!loadingOrders" class="rsv-review__pick-state">仅展示状态为「待评价」或「已完成」的订单。</p>
         </div>
+        <p v-if="!loadingOrders && !orderOptions.length && ordersFailed" class="rsv-review__pick-state">
+          可评价订单加载失败，请稍后重试。
+          <button type="button" class="rsv-review__linkbtn" @click="loadReviewableOrders">重新加载</button>
+        </p>
+        <p v-else-if="!loadingOrders && !orderOptions.length" class="rsv-review__pick-state">
+          暂无可评价订单，完成服务并确认结果后可在这里评价。
+        </p>
+        <p v-else-if="!loadingOrders" class="rsv-review__pick-state">仅展示状态为「待评价」或「已完成」的订单。</p>
       </section>
 
-      <!-- 带 orderId：展示评价对象信息（详情拉取失败不阻塞评价） -->
-      <section v-if="orderId" class="rsv-panel">
-        <header class="rsv-panel__head">
-          <span class="rsv-panel__title">
-            <RsvIcon name="file" :size="15" />
-            评价对象
+      <!-- 带 orderId：评价对象信息条 -->
+      <section v-if="orderId" class="rsv-panel rsv-review__ctx">
+        <span class="rsv-review__ctx-title">
+          <RsvIcon name="file" :size="15" />
+          评价对象
+        </span>
+        <div v-if="loadingOrderInfo" class="rsv-review__order-sk">
+          <NSkeleton text width="160px" :height="18" />
+          <NSkeleton text width="120px" />
+        </div>
+        <div v-else-if="orderInfo" class="rsv-review__order-info">
+          <strong class="rsv-review__order-name">{{ orderInfo.serviceName }}</strong>
+          <span class="rsv-review__order-no">{{ orderInfo.orderNo }}</span>
+          <span v-if="orderInfo.slotTime" class="rsv-review__order-time">
+            服务时段 {{ shortTime(orderInfo.slotTime) }}
           </span>
-          <StatusTag v-if="orderInfo" :status="orderInfo.status" small />
-        </header>
-        <div class="rsv-panel__body">
-          <div v-if="loadingOrderInfo" class="rsv-review__order-sk">
-            <NSkeleton text width="38%" :height="18" />
-            <NSkeleton text width="60%" />
+        </div>
+        <p v-else class="rsv-review__pick-state">未获取到订单信息（订单 {{ orderId }}），仍可直接提交评价。</p>
+        <StatusTag v-if="orderInfo" :status="orderInfo.status" small />
+      </section>
+
+      <!-- 20261228-chenweihua：评分、标签、文字评价合并为左右分栏评价卡 -->
+      <section class="rsv-panel rsv-review__body">
+        <div class="rsv-review__score-col">
+          <div class="rsv-review__score-head">
+            <div class="rsv-review__score-num">{{ Number(score).toFixed(1) }}</div>
+            <div class="rsv-review__score-meta">
+              <span class="rsv-review__score-tip">整体满意度</span>
+              <strong class="rsv-review__score-text">{{ scoreLabel }}</strong>
+            </div>
           </div>
-          <div v-else-if="orderInfo" class="rsv-review__order-info">
-            <strong class="rsv-review__order-name">{{ orderInfo.serviceName }}</strong>
-            <span class="rsv-review__order-no">{{ orderInfo.orderNo }}</span>
-            <span v-if="orderInfo.slotTime" class="rsv-review__order-time">
-              服务时段 {{ shortTime(orderInfo.slotTime) }}
+          <div class="rsv-review__rate">
+            <NRate :value="score" allow-half size="large" @update:value="(v: any) => (score = v)" />
+          </div>
+          <p class="rsv-review__score-hint">点击星星评分（满分 5 分），评分将用于服务质量统计与改进。</p>
+
+          <div class="rsv-review__divider"></div>
+
+          <div class="rsv-review__sub-head">
+            <span class="rsv-review__sub-title">
+              <RsvIcon name="zap" :size="14" />
+              快捷标签
             </span>
+            <span class="rsv-review__sub">可多选</span>
           </div>
-          <p v-else class="rsv-review__pick-state">未获取到订单信息（订单 {{ orderId }}），仍可直接提交评价。</p>
-        </div>
-      </section>
-
-      <!-- 评分大卡 -->
-      <section class="rsv-panel rsv-review__score-card">
-        <div class="rsv-review__score-head">
-          <div class="rsv-review__score-num">{{ Number(score).toFixed(1) }}</div>
-          <div class="rsv-review__score-meta">
-            <span class="rsv-review__score-tip">整体满意度</span>
-            <strong class="rsv-review__score-text">{{ scoreLabel }}</strong>
-          </div>
-        </div>
-        <div class="rsv-review__rate">
-          <NRate :value="score" allow-half size="large" @update:value="(v: any) => (score = v)" />
-        </div>
-        <p class="rsv-review__score-hint">点击星星评分（满分 5 分），评分将用于服务质量统计与改进。</p>
-      </section>
-
-      <!-- 快捷标签 -->
-      <section class="rsv-panel">
-        <header class="rsv-panel__head">
-          <span class="rsv-panel__title">
-            <RsvIcon name="zap" :size="15" />
-            快捷标签
-          </span>
-          <span class="rsv-review__sub">可多选</span>
-        </header>
-        <div class="rsv-panel__body">
           <div class="rsv-review__tags">
             <NTag
               v-for="tag in tagOptions"
@@ -278,22 +271,19 @@ function goOrder() {
             </NTag>
           </div>
         </div>
-      </section>
 
-      <!-- 文字评价 + 匿名开关 -->
-      <section class="rsv-panel">
-        <header class="rsv-panel__head">
-          <span class="rsv-panel__title">
-            <RsvIcon name="text" :size="15" />
-            文字评价
-          </span>
-          <span class="rsv-review__counter">{{ content.length }}/500</span>
-        </header>
-        <div class="rsv-panel__body">
+        <div class="rsv-review__write-col">
+          <div class="rsv-review__sub-head">
+            <span class="rsv-review__sub-title">
+              <RsvIcon name="text" :size="14" />
+              文字评价
+            </span>
+            <span class="rsv-review__counter">{{ content.length }}/500</span>
+          </div>
           <NInput
             :value="content"
             type="textarea"
-            :rows="5"
+            :rows="6"
             :maxlength="500"
             placeholder="说说本次服务的体验、建议或需要改进的地方"
             @update:value="onContentInput"
@@ -319,14 +309,31 @@ function goOrder() {
 </template>
 
 <style scoped>
+/* 20261228-chenweihua：评价页放宽至 960px，上下文信息条单行展示 */
 .rsv-review {
-  max-width: 720px;
+  max-width: 960px;
   margin: 0 auto;
 }
-.rsv-review__pick {
+.rsv-review__ctx {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 12px 16px;
+}
+.rsv-review__ctx-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--pv-text);
+}
+.rsv-review__ctx-pick {
+  flex: 1 1 280px;
+  max-width: 420px;
+  min-width: 0;
 }
 .rsv-review__pick-state {
   margin: 0;
@@ -344,14 +351,18 @@ function goOrder() {
 }
 .rsv-review__order-sk {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.rsv-review__order-info {
-  display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
+  flex: 1 1 240px;
+}
+.rsv-review__order-info {
+  display: flex;
+  flex: 1 1 240px;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
   font-size: 12.5px;
   color: var(--pv-muted);
 }
@@ -364,13 +375,22 @@ function goOrder() {
 .rsv-review__order-time {
   font-variant-numeric: tabular-nums;
 }
-.rsv-review__score-card {
+/* 20261228-chenweihua：评分与文字评价左右分栏，窄屏自动上下排布 */
+.rsv-review__body {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.rsv-review__score-col {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 10px;
-  padding: 22px 20px;
-  background: linear-gradient(135deg, var(--pv-primary-soft), var(--pv-surface) 70%);
+  padding: 22px 22px;
+  background: linear-gradient(150deg, var(--pv-primary-soft), var(--pv-surface) 78%);
+  border-right: 1px solid var(--pv-border-soft);
 }
 .rsv-review__score-head {
   display: flex;
@@ -378,7 +398,7 @@ function goOrder() {
   gap: 14px;
 }
 .rsv-review__score-num {
-  font-size: 44px;
+  font-size: 46px;
   font-weight: 700;
   line-height: 1;
   color: var(--pv-primary);
@@ -394,19 +414,41 @@ function goOrder() {
   color: var(--pv-muted);
 }
 .rsv-review__score-text {
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 650;
   color: var(--pv-text);
 }
 .rsv-review__rate {
-  transform: scale(1.15);
+  transform: scale(1.12);
   transform-origin: center;
 }
 .rsv-review__score-hint {
   margin: 0;
   font-size: 12px;
+  line-height: 1.5;
   color: var(--pv-muted);
   text-align: center;
+}
+.rsv-review__divider {
+  width: 100%;
+  height: 1px;
+  margin: 6px 0 2px;
+  background: var(--pv-border-soft);
+}
+.rsv-review__sub-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+.rsv-review__sub-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--pv-text);
 }
 .rsv-review__sub,
 .rsv-review__counter {
@@ -418,13 +460,24 @@ function goOrder() {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  width: 100%;
+}
+.rsv-review__write-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px 22px;
+  min-width: 0;
+}
+.rsv-review__write-col :deep(.n-input) {
+  flex: 1;
 }
 .rsv-review__anon {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  margin-top: 12px;
+  margin-top: 2px;
 }
 .rsv-review__anon-label {
   font-size: 12.5px;
@@ -433,6 +486,15 @@ function goOrder() {
 .rsv-review__anon-hint {
   font-size: 12px;
   color: var(--pv-muted);
+}
+@media (max-width: 760px) {
+  .rsv-review__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rsv-review__score-col {
+    border-right: 0;
+    border-bottom: 1px solid var(--pv-border-soft);
+  }
 }
 .rsv-review__error {
   padding: 8px 12px;

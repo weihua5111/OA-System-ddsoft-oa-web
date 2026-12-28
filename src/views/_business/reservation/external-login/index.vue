@@ -174,7 +174,7 @@ onBeforeUnmount(clearTimer);
 
 <template>
   <div class="rsv-page rsv-ext">
-    <div class="rsv-ext__shell">
+    <div class="rsv-ext__shell" :class="{ 'is-orders': loggedIn }">
       <!-- 品牌 / 场景说明区 -->
       <section class="rsv-ext__hero">
         <span class="rsv-ext__badge">
@@ -212,15 +212,26 @@ onBeforeUnmount(clearTimer);
           <div class="rsv-panel__body rsv-ext__form">
             <div class="rsv-ext__field">
               <span class="rsv-ext__label">{{ t('nav', 'f_mobile') }}</span>
-              <NInput :value="mobile" :placeholder="t('nav', 'f_mobile')" @update:value="(v: any) => (mobile = v)" />
+              <NInput
+                :value="mobile"
+                size="large"
+                :placeholder="t('nav', 'f_mobile')"
+                @update:value="(v: any) => (mobile = v)"
+              />
             </div>
             <div class="rsv-ext__field">
               <span class="rsv-ext__label">{{ t('nav', 'f_code') }}</span>
               <div class="rsv-ext__code-row">
-                <NInput :value="code" :placeholder="t('nav', 'f_code')" @update:value="(v: any) => (code = v)" />
+                <NInput
+                  :value="code"
+                  size="large"
+                  :placeholder="t('nav', 'f_code')"
+                  @update:value="(v: any) => (code = v)"
+                />
                 <NButton
                   secondary
                   type="primary"
+                  size="large"
                   :disabled="countdown > 0 || sendingCode"
                   :loading="sendingCode"
                   @click="sendCode"
@@ -230,7 +241,7 @@ onBeforeUnmount(clearTimer);
               </div>
             </div>
             <p v-if="formError" class="rsv-ext__error">{{ formError }}</p>
-            <NButton type="primary" block :loading="loggingIn" :disabled="loggingIn" @click="login">
+            <NButton type="primary" size="large" block :loading="loggingIn" :disabled="loggingIn" @click="login">
               {{ t('action', 'login') }}
             </NButton>
             <p class="rsv-ext__tip">请确认手机号与预约时登记的一致；未收到验证码可稍后重试。</p>
@@ -253,7 +264,7 @@ onBeforeUnmount(clearTimer);
             <p v-if="formError" class="rsv-ext__error">{{ formError }}</p>
             <div v-if="orders.length" class="rsv-ext__orders">
               <div v-for="o in orders" :key="o.id" class="rsv-ext__order">
-                <NCard size="small">
+                <NCard size="small" class="rsv-ext__order-card">
                   <div class="rsv-ext__order-row">
                     <div class="rsv-ext__order-main">
                       <div class="rsv-ext__order-title">
@@ -291,27 +302,45 @@ onBeforeUnmount(clearTimer);
 </template>
 
 <style scoped>
+/* 20261228-chenweihua：外部登录页改为居中双栏认证卡，登录后自动切换为窄侧栏 + 宽单据区 */
 .rsv-ext {
   align-items: center;
+  justify-content: center;
 }
 .rsv-ext__shell {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 400px);
   gap: 20px;
   width: 100%;
-  max-width: 920px;
+  max-width: 880px;
+  margin: 0 auto;
   align-items: stretch;
 }
+.rsv-ext__shell.is-orders {
+  grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
+  max-width: 1040px;
+  align-items: start;
+}
 .rsv-ext__hero {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 12px;
-  padding: 26px 24px;
-  border-radius: calc(var(--pv-radius) + 8px);
+  padding: 28px 26px;
+  overflow: hidden;
+  border-radius: calc(var(--pv-radius) + 12px);
   color: rgb(255 255 255);
-  background: linear-gradient(128deg, var(--pv-primary) 0%, var(--pv-info) 100%);
+  background:
+    radial-gradient(circle at 100% 0%, rgb(255 255 255 / 0.22), transparent 55%),
+    linear-gradient(140deg, var(--pv-primary) 0%, var(--pv-info) 100%);
   box-shadow: var(--pv-shadow-md);
+}
+.rsv-ext__shell.is-orders .rsv-ext__hero {
+  padding: 20px 18px;
+  gap: 10px;
+  position: sticky;
+  top: 12px;
 }
 .rsv-ext__badge {
   display: inline-flex;
@@ -320,35 +349,43 @@ onBeforeUnmount(clearTimer);
   padding: 4px 10px;
   border-radius: 999px;
   font-size: 12px;
-  background: rgb(255 255 255 / 0.16);
+  background: rgb(255 255 255 / 0.18);
 }
 .rsv-ext__title {
   margin: 0;
-  font-size: 24px;
+  font-size: 26px;
   font-weight: 700;
-  line-height: 1.3;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+}
+.rsv-ext__shell.is-orders .rsv-ext__title {
+  font-size: 20px;
 }
 .rsv-ext__desc {
   margin: 0;
   font-size: 13px;
-  line-height: 1.65;
+  line-height: 1.7;
   color: rgb(255 255 255 / 0.88);
 }
 .rsv-ext__points {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin: 6px 0 0;
+  gap: 8px;
+  width: 100%;
+  margin: 8px 0 0;
   padding: 0;
   list-style: none;
 }
 .rsv-ext__points li {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: 9px;
+  padding: 8px 10px;
+  border-radius: 10px;
   font-size: 12.5px;
   line-height: 1.55;
-  color: rgb(255 255 255 / 0.9);
+  color: rgb(255 255 255 / 0.92);
+  background: rgb(255 255 255 / 0.1);
 }
 .rsv-ext__point-ico {
   display: inline-flex;
@@ -358,17 +395,19 @@ onBeforeUnmount(clearTimer);
   height: 24px;
   flex: none;
   border-radius: 50%;
-  background: rgb(255 255 255 / 0.16);
+  background: rgb(255 255 255 / 0.18);
 }
 .rsv-ext__panel {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  box-shadow: var(--pv-shadow-sm);
 }
 .rsv-ext__form {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
+  padding: 20px 20px 22px;
 }
 .rsv-ext__field {
   display: flex;
@@ -376,7 +415,7 @@ onBeforeUnmount(clearTimer);
   gap: 6px;
 }
 .rsv-ext__label {
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--pv-text-2);
 }
@@ -403,6 +442,7 @@ onBeforeUnmount(clearTimer);
   font-size: 12px;
   line-height: 1.5;
   color: var(--pv-muted);
+  text-align: center;
 }
 .rsv-ext__head-ops {
   display: flex;
@@ -424,6 +464,16 @@ onBeforeUnmount(clearTimer);
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+.rsv-ext__order-card {
+  border-radius: 12px;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.rsv-ext__order-card:hover {
+  border-color: var(--pv-primary-border, var(--pv-border));
+  box-shadow: var(--pv-shadow-sm);
 }
 .rsv-ext__order-row {
   display: flex;
@@ -469,14 +519,19 @@ onBeforeUnmount(clearTimer);
   gap: 4px;
 }
 @media (max-width: 860px) {
-  .rsv-ext__shell {
+  .rsv-ext__shell,
+  .rsv-ext__shell.is-orders {
     grid-template-columns: minmax(0, 1fr);
     max-width: 520px;
+    align-items: stretch;
   }
-  .rsv-ext__hero {
+  .rsv-ext__hero,
+  .rsv-ext__shell.is-orders .rsv-ext__hero {
+    position: static;
     padding: 20px 18px;
   }
-  .rsv-ext__title {
+  .rsv-ext__title,
+  .rsv-ext__shell.is-orders .rsv-ext__title {
     font-size: 20px;
   }
 }
