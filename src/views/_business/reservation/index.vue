@@ -261,7 +261,7 @@ function clearFilter() {
 .plaza-hero {
   position: relative;
   overflow: hidden;
-  padding: 26px 28px;
+  padding: 16px 28px;
   border-radius: calc(var(--pv-radius) + 8px);
   color: var(--pv-on-primary);
   background: linear-gradient(
