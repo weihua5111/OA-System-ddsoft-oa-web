@@ -91,7 +91,8 @@ onMounted(async () => {
           <RsvIcon name="layers" :size="15" />
           故障分类
         </div>
-        <NButton block quaternary size="small" :type="!activeCode ? 'primary' : 'default'" @click="pickCode('')">
+        <!-- 20261228-chenweihua：分类项统一为列表行样式，选中态用主题浅底高亮 -->
+        <NButton block quaternary size="small" class="rsv-kb__item-btn" :class="{ 'is-active': !activeCode }" @click="pickCode('')">
           全部
         </NButton>
         <NCollapse arrow-placement="right" display-directive="show" :default-expanded-names="tree.map(n => n.id)">
@@ -109,7 +110,8 @@ onMounted(async () => {
                 block
                 quaternary
                 size="small"
-                :type="activeCode === c.id ? 'primary' : 'default'"
+                class="rsv-kb__item-btn rsv-kb__child"
+                :class="{ 'is-active': activeCode === c.id }"
                 @click="pickCode(c.id)"
               >
                 {{ c.name }}
@@ -196,42 +198,118 @@ onMounted(async () => {
   gap: 16px;
   align-items: flex-start;
 }
+/* 20261228-chenweihua：分类树卡片改为紧凑列表风格，吸顶并统一行高、圆角与选中高亮 */
 .rsv-kb__tree {
-  width: 230px;
+  width: 240px;
   flex: none;
-  padding: 14px 12px;
+  padding: 14px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
+  position: sticky;
+  top: 12px;
+  max-height: calc(100vh - 36px);
+  overflow-y: auto;
+  box-sizing: border-box;
 }
 .rsv-kb__tree-title {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 2px 4px 8px;
+  padding: 0 4px 10px;
   font-size: 12.5px;
   font-weight: 600;
   color: var(--pv-muted);
   border-bottom: 1px solid var(--pv-border-soft);
 }
+/* 分类节点：整行可点，箭头弱化放右侧 */
 .rsv-kb__node {
-  display: inline-block;
-  padding: 1px 4px;
-  border-radius: 4px;
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  padding: 6px 6px;
+  border-radius: 7px;
   font-size: 13px;
   color: var(--pv-text-2);
   cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
-.rsv-kb__node:hover,
+.rsv-kb__node:hover {
+  color: var(--pv-primary);
+  background: var(--pv-fill);
+}
 .rsv-kb__node.is-active {
   color: var(--pv-primary);
   background: var(--pv-primary-soft);
+  font-weight: 500;
 }
 .rsv-kb__children {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 2px 0 4px 6px;
+  gap: 2px;
+  padding: 2px 0 4px 10px;
+}
+/* 分类行按钮：去掉 Naive 默认边框与居中，改成左对齐列表项 */
+.rsv-kb__tree :deep(.rsv-kb__item-btn) {
+  justify-content: flex-start;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 7px;
+  font-size: 13px;
+  color: var(--pv-text-2);
+  text-align: left;
+}
+.rsv-kb__tree :deep(.rsv-kb__item-btn .n-button__content) {
+  justify-content: flex-start;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rsv-kb__tree :deep(.rsv-kb__item-btn:hover) {
+  color: var(--pv-primary);
+  background: var(--pv-fill);
+}
+.rsv-kb__tree :deep(.rsv-kb__item-btn.is-active) {
+  color: var(--pv-primary);
+  background: var(--pv-primary-soft);
+  font-weight: 500;
+}
+.rsv-kb__tree :deep(.rsv-kb__child) {
+  height: 30px;
+  padding-left: 16px;
+  font-size: 12.5px;
+}
+/* 折叠面板：去掉 Naive 默认大间距，标题行与列表项对齐 */
+.rsv-kb__tree :deep(.n-collapse) {
+  --n-title-padding: 0 !important;
+  --n-item-margin: 2px 0 0 0 !important;
+  --n-title-font-size: 13px !important;
+  --n-title-text-color: var(--pv-text-2) !important;
+  --n-arrow-color: var(--pv-muted) !important;
+  --n-divider-color: transparent !important;
+}
+.rsv-kb__tree :deep(.n-collapse-item__header) {
+  min-height: 34px;
+  padding: 0 4px;
+  border-radius: 7px;
+  transition: background-color 0.15s ease;
+}
+.rsv-kb__tree :deep(.n-collapse-item__header:hover) {
+  background: var(--pv-fill);
+}
+.rsv-kb__tree :deep(.n-collapse-item__header-main) {
+  flex: 1;
+  min-width: 0;
+}
+.rsv-kb__tree :deep(.n-collapse-item__content-inner) {
+  padding-top: 2px !important;
+}
+.rsv-kb__tree :deep(.n-collapse-item-arrow) {
+  color: var(--pv-muted);
+  font-size: 14px;
 }
 .rsv-kb__main {
   flex: 1;
