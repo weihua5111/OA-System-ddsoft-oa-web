@@ -35,17 +35,26 @@ const loading = ref(false);
 const orders = ref<Api.Reservation.Order[]>([]);
 
 /**
- * 事件色按状态取。四栏状态各自的语义色与 StatusTag 保持一致，
+ * 事件配色按状态取。四栏状态各自的语义色与 StatusTag 保持一致，
  * 不用 portal-copy 的色表（那是给文字用的，色值在两处各存一份反而容易漂）。
+ * 20261228-chenweihua：改为「浅底 + 左色条 + 深色文字」的色条配色，
+ * 与日程管理（rili-calendar）月视图的流程条目保持同一套视觉语言。
  */
-const STATUS_COLOR: Record<string, string> = {
-  assigned: '#3a6df0',
-  provider_confirmed: '#52c41a',
-  confirmed: '#52c41a',
-  pending_service_form: '#f59e0b',
-  ready: '#f59e0b',
-  servicing: '#f59e0b'
+interface EventTone {
+  bg: string;
+  border: string;
+  text: string;
+}
+const STATUS_TONE: Record<string, EventTone> = {
+  assigned: { border: '#3a6df0', bg: 'rgba(58, 109, 240, 0.12)', text: '#1d4ed8' },
+  provider_confirmed: { border: '#52c41a', bg: 'rgba(82, 196, 26, 0.14)', text: '#15803d' },
+  confirmed: { border: '#52c41a', bg: 'rgba(82, 196, 26, 0.14)', text: '#15803d' },
+  pending_service_form: { border: '#f59e0b', bg: 'rgba(245, 158, 11, 0.14)', text: '#b45309' },
+  ready: { border: '#f59e0b', bg: 'rgba(245, 158, 11, 0.14)', text: '#b45309' },
+  servicing: { border: '#f59e0b', bg: 'rgba(245, 158, 11, 0.14)', text: '#b45309' }
 };
+/** 未命中状态色时的兜底中性色条 */
+const DEFAULT_TONE: EventTone = { border: '#94a3b8', bg: 'rgba(148, 163, 184, 0.16)', text: '#64748b' };
 
 /**
  * 20261009-audit：用类型谓词收窄，而不是在 map 里写 `o.slotTime?.slice()` / `?? ''`。
@@ -57,15 +66,19 @@ type DatedOrder = Api.Reservation.Order & { slotTime: string };
 const events = computed<EventInput[]>(() =>
   orders.value
     .filter((o): o is DatedOrder => Boolean(o.slotTime))
-    .map(o => ({
-      id: o.id,
-      title: `${o.serviceName} ${o.slotTime.slice(11, 16)}`.trim(),
-      start: o.slotTime,
-      end: o.endTime ?? o.slotTime,
-      backgroundColor: STATUS_COLOR[o.status] ?? '#94a3b8',
-      borderColor: STATUS_COLOR[o.status] ?? '#94a3b8',
-      extendedProps: { status: o.status, orderNo: o.orderNo }
-    }))
+    .map(o => {
+      const tone = STATUS_TONE[o.status] ?? DEFAULT_TONE;
+      return {
+        id: o.id,
+        title: `${o.serviceName} ${o.slotTime.slice(11, 16)}`.trim(),
+        start: o.slotTime,
+        end: o.endTime ?? o.slotTime,
+        backgroundColor: tone.bg,
+        borderColor: tone.border,
+        textColor: tone.text,
+        extendedProps: { status: o.status, orderNo: o.orderNo }
+      };
+    })
 );
 
 const options = computed<CalendarOptions>(() => ({
@@ -81,6 +94,8 @@ const options = computed<CalendarOptions>(() => ({
   fixedWeekCount: false,
   dayMaxEventRows: 3,
   expandRows: true,
+  // 20261228-chenweihua：月视图用块状色条展示，与日程管理月视图条目一致
+  eventDisplay: 'block',
   events: events.value,
   eventClick(info) {
     // 点日程直达详情，比让人回四栏里找单更快
@@ -135,5 +150,185 @@ onMounted(load);
 <style scoped>
 .rsv-sched__empty {
   padding: 24px 0;
+}
+
+/*
+ * 20261228-chenweihua：复用日程管理（rili-calendar）的视觉令牌与组件风格
+ * 卡片内边距去掉让日历铺满；工具栏改为白底细线 + 分段按钮；
+ * 网格线、今天列、日期圆圈、色条条目全部对齐日程管理月视图。
+ */
+.rsv-sched {
+  overflow: hidden;
+}
+.rsv-sched :deep(.n-card__content) {
+  padding: 0;
+}
+.rsv-sched :deep(.fc) {
+  --fc-border-color: var(--rili-line-4, rgba(0, 20, 92, 0.07));
+  --fc-today-bg-color: var(--rili-today-tint, rgba(14, 98, 255, 0.035));
+  --fc-neutral-bg-color: var(--rili-bg-fill, #f7f8fb);
+  --fc-page-bg-color: transparent;
+  font-family: var(--font-sans);
+  color: var(--rili-text-1, #1f2233);
+}
+
+/* 工具栏：与日程管理页头一致的白底带底边 + 左侧分段翻页组 */
+.rsv-sched :deep(.fc .fc-toolbar.fc-header-toolbar) {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 14px;
+  background: var(--rili-bg-page, transparent);
+  border-bottom: 1px solid var(--rili-line-3, rgba(0, 20, 92, 0.06));
+}
+.rsv-sched :deep(.fc .fc-toolbar-chunk) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rsv-sched :deep(.fc .fc-toolbar-title) {
+  margin: 0 0 0 4px;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--rili-text-1, #1f2233);
+}
+.rsv-sched :deep(.fc .fc-button-group) {
+  border: 1px solid var(--rili-line-5, rgba(0, 20, 92, 0.08));
+  border-radius: 4px;
+  overflow: hidden;
+}
+.rsv-sched :deep(.fc .fc-button) {
+  height: 30px;
+  margin: 0;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--rili-text-1, #1f2233);
+  background: transparent;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+.rsv-sched :deep(.fc .fc-button-group > .fc-button + .fc-button) {
+  border-left: 1px solid var(--rili-line-5, rgba(0, 20, 92, 0.08));
+}
+.rsv-sched :deep(.fc .fc-button:hover) {
+  color: var(--rili-primary, #0e62ff);
+  background: var(--rili-bg-fill, #f7f8fb);
+}
+.rsv-sched :deep(.fc .fc-button:focus),
+.rsv-sched :deep(.fc .fc-button:active) {
+  box-shadow: none;
+  color: var(--rili-primary, #0e62ff);
+  background: var(--rili-bg-fill, #f7f8fb);
+}
+.rsv-sched :deep(.fc .fc-today-button) {
+  border: 1px solid var(--rili-line-5, rgba(0, 20, 92, 0.08));
+  border-radius: 4px;
+}
+.rsv-sched :deep(.fc .fc-today-button:disabled) {
+  opacity: 1;
+  color: var(--rili-text-3, #999da8);
+  background: var(--rili-bg-fill, #f7f8fb);
+}
+
+/* 网格：去外框、细分割线，表头低对比居中 */
+.rsv-sched :deep(.fc .fc-scrollgrid) {
+  border: 0;
+}
+.rsv-sched :deep(.fc .fc-col-header-cell) {
+  padding: 8px 0;
+  border-color: var(--rili-line-3, rgba(0, 20, 92, 0.06));
+  background: transparent;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--rili-text-2, #525564);
+}
+.rsv-sched :deep(.fc .fc-col-header-cell.fc-day-today) {
+  color: var(--rili-primary, #0e62ff);
+}
+.rsv-sched :deep(.fc .fc-col-header-cell-cushion) {
+  padding: 0;
+  color: inherit;
+  text-decoration: none;
+}
+.rsv-sched :deep(.fc .fc-daygrid-day) {
+  background: transparent;
+  transition: background-color 0.15s ease;
+}
+.rsv-sched :deep(.fc .fc-daygrid-day:hover) {
+  background: var(--rili-bg-cell-hover, #fbfcff);
+}
+.rsv-sched :deep(.fc .fc-daygrid-day.fc-day-today) {
+  background: var(--rili-today-tint, rgba(14, 98, 255, 0.035));
+}
+.rsv-sched :deep(.fc .fc-daygrid-day-top) {
+  flex-direction: row;
+  justify-content: flex-start;
+  padding: 4px 0 2px 6px;
+}
+.rsv-sched :deep(.fc .fc-daygrid-day-number) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 4px;
+  border-radius: 50%;
+  font-size: 13px;
+  color: var(--rili-text-1, #1f2233);
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+}
+.rsv-sched :deep(.fc .fc-day-other .fc-daygrid-day-number) {
+  color: var(--rili-text-4, #cbccd2);
+}
+.rsv-sched :deep(.fc .fc-daygrid-day.fc-day-today .fc-daygrid-day-number) {
+  color: var(--rili-on-primary, #fff);
+  background: var(--rili-primary, #0e62ff);
+  font-weight: 500;
+}
+
+/* 条目：浅底色块 + 左侧状态色条，圆角细字，与月视图流程条目一致 */
+.rsv-sched :deep(.fc .fc-daygrid-event) {
+  margin: 1px 4px;
+  padding: 1px 6px;
+  border-top: 0;
+  border-right: 0;
+  border-bottom: 0;
+  border-left-width: 3px;
+  border-left-style: solid;
+  border-radius: 3px;
+  font-size: 12px;
+  line-height: 18px;
+  cursor: pointer;
+  transition: filter 0.15s ease;
+}
+.rsv-sched :deep(.fc .fc-daygrid-event:hover) {
+  filter: brightness(0.97);
+}
+.rsv-sched :deep(.fc .fc-event-time) {
+  margin-right: 4px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
+.rsv-sched :deep(.fc .fc-event-title) {
+  font-weight: 400;
+}
+.rsv-sched :deep(.fc .fc-daygrid-more-link) {
+  padding: 0 4px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--rili-primary-hover, #3683ff);
+}
+.rsv-sched :deep(.fc .fc-popover) {
+  border-color: var(--rili-line-5, rgba(0, 20, 92, 0.08));
+  border-radius: 8px;
+  box-shadow: var(--rili-shadow-menu, 0 4px 30px rgba(0, 20, 92, 0.16));
 }
 </style>
