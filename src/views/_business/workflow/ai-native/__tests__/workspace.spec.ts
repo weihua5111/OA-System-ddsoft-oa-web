@@ -69,50 +69,51 @@ function findButton(w: VueWrapper, text: string) {
 }
 
 describe('WorkflowAiWorkspace：欢迎区 / 快捷任务 / 兜底入口', () => {
+  const openSpy = vi.fn();
+  const originalOpen = window.open;
+
   beforeEach(() => {
     mocks.invokeAction.mockReset();
     mocks.confirmActionHitl.mockReset();
     mocks.push.mockClear();
+    openSpy.mockReset();
+    // 20261229-chenweihua：经典入口改为 window.open 新窗口打开，测试桩替换浏览器原生 open
+    window.open = openSpy as unknown as typeof window.open;
   });
   afterEach(() => {
     wrapper?.unmount();
     wrapper = null;
+    window.open = originalOpen;
   });
 
-  it('首屏展示欢迎语、快捷任务、输入框与传统视图入口', () => {
+  it('首屏展示欢迎语、快捷任务、输入框与全部流程页面入口', () => {
     const w = mountWorkspace();
     expect(w.text()).toContain('你好，我可以帮你办理流程');
     expect(w.findAll('.wfaw-quick-btn').length).toBe(6);
     expect(w.find('.wfaw-input').exists()).toBe(true);
     expect(w.find('.wfaw-sidebar').exists()).toBe(true);
     expect(w.find('.wfaw-context').exists()).toBe(true);
-    expect(findButton(w, '传统视图')).toBeTruthy();
     expect(findButton(w, '全部流程页面')).toBeTruthy();
   });
 
-  it('点击「传统视图」跳转经典默认入口；全部流程页面列出既有经典路由', async () => {
+  it('全部流程页面列出既有经典路由，点击菜单项在新窗口无导航打开，不覆盖当前窗口', async () => {
     const w = mountWorkspace();
-    await findButton(w, '传统视图')!.trigger('click');
-    expect(mocks.push).toHaveBeenCalledWith('/workflow/workflow/task');
-
     await findButton(w, '全部流程页面')!.trigger('click');
     const items = w.findAll('.wfaw-pages-item');
     expect(items.length).toBeGreaterThanOrEqual(6);
     const labels = items.map(item => item.text());
     expect(labels.some(text => text.includes('待办任务'))).toBe(true);
-    expect(labels.some(text => text.includes('AI 流程编排'))).toBe(true);
     await items[0].trigger('click');
-    expect(mocks.push).toHaveBeenLastCalledWith('/workflow/workflow/task');
+    expect(openSpy).toHaveBeenCalledWith(`${window.location.origin}/workflow/workflow/task?_full=1`, '_blank');
+    expect(mocks.push).not.toHaveBeenCalled();
   });
 
-  it('AI 入口关闭时显示降级面板，不发起任何 Action 调用', async () => {
+  it('侧栏经典页面入口在新窗口无导航打开，不覆盖当前窗口', async () => {
     const w = mountWorkspace();
-    const toggle = w.findAll('button').find(btn => btn.text().includes('AI 入口：已开启'))!;
-    await toggle.trigger('click');
-    expect(w.find('.wfaw-ai-off').exists()).toBe(true);
-    expect(w.find('.wfaw-quick-btn').exists()).toBe(false);
-    expect(w.findAll('button').some(btn => btn.text().includes('AI 入口：已关闭'))).toBe(true);
-    expect(mocks.invokeAction).not.toHaveBeenCalled();
+    const link = w.findAll('.wfaw-link-btn').find(btn => btn.text() === '待办任务')!;
+    await link.trigger('click');
+    expect(openSpy).toHaveBeenCalledWith(`${window.location.origin}/workflow/workflow/task?_full=1`, '_blank');
+    expect(mocks.push).not.toHaveBeenCalled();
   });
 });
 

@@ -15,7 +15,7 @@ import { createWorkflowAgentRuntime } from '../agent/runtime';
 import type { WorkflowApprovalActionPayload, WorkflowBlockAction } from '../blocks/types';
 import WorkflowBlockRenderer from '../blocks/WorkflowBlockRenderer.vue';
 import { listCapabilities } from '../capabilities/registry';
-import { WORKFLOW_DEFAULT_CLASSIC_ROUTE } from '../semantic/objects';
+import { WORKFLOW_DEFAULT_CLASSIC_ROUTE, normalizeClassicRoute } from '../semantic/objects';
 import { type CommandItem, WORKFLOW_QUICK_TASKS, buildWorkflowCommandItems } from './commandItems';
 import WorkspaceContextPanel from './WorkspaceContextPanel.vue';
 import WorkspacePalette from './WorkspacePalette.vue';
@@ -213,8 +213,17 @@ function onAsk(payload: { blockId: string; prompt: string }): void {
 }
 
 /* ---------------- 兜底 / AI 开关 / 面板 ---------------- */
+/**
+ * 20261229-chenweihua：经典页面入口改为在新浏览器窗口打开并带上 _full=1（无导航全屏模式），
+ * 不覆盖当前工作台页面；window.open 只传两个参数，避免浏览器按弹窗策略拦截。
+ */
 function goClassic(routePath?: string): void {
-  goRoute(routePath || WORKFLOW_DEFAULT_CLASSIC_ROUTE);
+  const target = normalizeClassicRoute(routePath || WORKFLOW_DEFAULT_CLASSIC_ROUTE);
+  const hashIndex = target.indexOf('#');
+  const base = hashIndex >= 0 ? target.slice(0, hashIndex) : target;
+  const hash = hashIndex >= 0 ? target.slice(hashIndex) : '';
+  const url = `${window.location.origin}${base}${base.includes('?') ? '&' : '?'}_full=1${hash}`;
+  window.open(url, '_blank');
 }
 
 function toggleAi(): void {
@@ -285,10 +294,8 @@ onBeforeUnmount(() => {
 <template>
   <div class="wfaw-root" :class="{ 'ctx-closed': !narrow && !contextDesktopOpen }" data-testid="workflow-ai-workspace">
     <WorkspaceTopbar
-      :ai-enabled="aiEnabled"
       @classic="goClassic"
       @open-palette="openPalette"
-      @toggle-ai="toggleAi"
       @toggle-sidebar="toggleSidebar"
       @toggle-context="toggleContext"
     />

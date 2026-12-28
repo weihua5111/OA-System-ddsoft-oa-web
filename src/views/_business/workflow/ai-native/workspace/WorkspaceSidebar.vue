@@ -71,9 +71,6 @@ function onClassic(route: string): void {
         <button type="button" class="wfaw-link-btn" @click="onClassic(WORKFLOW_CLASSIC_ROUTES.definition)">
           流程定义
         </button>
-        <button type="button" class="wfaw-link-btn" @click="onClassic(WORKFLOW_CLASSIC_ROUTES.aiWorkflow)">
-          AI 流程编排
-        </button>
       </div>
       <p class="wfaw-side-note">经典页面原样保留，工作台不可用时仍可完整办理。</p>
     </div>
