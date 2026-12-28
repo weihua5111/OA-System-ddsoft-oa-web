@@ -11,8 +11,10 @@
  * 约束：菜单路径必须与路由表里的 /workflow/workflow/starts/* 一一对应；
  *      只放全局菜单里可见的 5 个页面，台账/编辑器等带参数或隐藏页不放。
  */
-import { computed, defineAsyncComponent, ref } from 'vue';
+import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { fetchApprovalCounts } from '@/service/api/workflow';
+import { useAuthStore } from '@/store/modules/auth';
 import SidebarCollapseToggle from '@/components/common/sidebar-collapse-toggle.vue';
 
 // 20261228-chenweihua：/workflow/workflow/starts/* 在 layout.base 之外独立访问，
@@ -33,9 +35,56 @@ interface NavItem {
 
 const route = useRoute();
 const router = useRouter();
+const authStore = useAuthStore();
 
 /** 20261228-chenweihua：左侧栏整体收起/展开（默认展开，仅当前页内存态） */
 const sideCollapsed = ref(false);
+
+/**
+ * 20261229-chenweihua：左侧菜单「待办工作」「我的申请」角标数量。
+ * 与审批页 tab 角标同源（/workflow/task/counts），待办取 todoCount、我的申请取 myApplyCount。
+ */
+const navCounts = ref({ todoCount: 0, myApplyCount: 0 });
+
+/** 拉取菜单角标数量；必须带当前 userId，否则后端按 null 过滤返回全 0 */
+async function loadNavCounts(): Promise<void> {
+  const userId = String(authStore.userInfo?.user?.userId ?? '');
+  try {
+    const wrapper = await fetchApprovalCounts(userId || undefined);
+    if (wrapper?.error) return;
+    const data = wrapper?.data;
+    if (!data) return;
+    navCounts.value = { todoCount: data.todoCount, myApplyCount: data.myApplyCount };
+  } catch {
+    // 角标属辅助信息，请求失败保持上一次结果，不打断页面
+  }
+}
+
+/** 20261229-chenweihua：角标文本，超过 99 收敛为 99+（与审批页 badgeText 同规则） */
+function badgeText(n: number): string {
+  return n > 99 ? '99+' : String(n);
+}
+
+/** 菜单路径对应的角标数量，无角标的菜单返回 0 */
+function countOf(path: string): number {
+  if (path === '/workflow/workflow/starts/approval') return navCounts.value.todoCount;
+  if (path === '/workflow/workflow/starts/mine') return navCounts.value.myApplyCount;
+  return 0;
+}
+
+onMounted(() => {
+  loadNavCounts();
+});
+
+// 20261229-chenweihua：进入待办/我的申请时重拉一次，办理后返回列表角标可及时刷新
+watch(
+  () => route.path,
+  path => {
+    if (path === '/workflow/workflow/starts/approval' || path === '/workflow/workflow/starts/mine') {
+      loadNavCounts();
+    }
+  }
+);
 
 const navItems: NavItem[] = [
   // 20261229-chenweihua：流程 AI 原生工作台改走外壳子路由，点击后与下方菜单一致在右侧内容区打开，不再跳出外壳
@@ -123,6 +172,10 @@ const icons: Record<string, string> = {
             <path :d="icons[it.icon]" />
           </svg>
           <span class="nav-label">{{ it.label }}</span>
+          <!-- 20261229-chenweihua：待办工作 / 我的申请的红底白字角标，与审批页 tab 角标同款 -->
+          <span v-if="countOf(it.path) > 0" class="nav-badge" :class="{ 'is-many': countOf(it.path) > 99 }">
+            {{ badgeText(countOf(it.path)) }}
+          </span>
         </button>
       </nav>
 
@@ -278,6 +331,29 @@ const icons: Record<string, string> = {
   width: 16px;
   height: 16px;
   flex: 0 0 auto;
+}
+/* 20261229-chenweihua：菜单角标，与审批页 .tab-badge 同款红底白字胶囊，靠右显示 */
+.nav-badge {
+  margin-left: auto;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #ef4444;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 600;
+  border-radius: 8px;
+  line-height: 16px;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+/* 数量 > 99（显示为 99+）时压小一档，规则与审批页 .tab-badge.is-many 一致 */
+.nav-badge.is-many {
+  padding: 0 3px;
+  font-size: 9px;
 }
 .nav-label {
   flex: 1;
