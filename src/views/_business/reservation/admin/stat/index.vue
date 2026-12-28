@@ -162,57 +162,58 @@ onMounted(load);
 <template>
   <div class="rsv-page st">
     <RsvPageHead
+      class="st__head"
       title="统计报表"
       icon="chart"
       subtitle="按部门汇总所选区间的预约量、完成率与爽约率，支持按业务形态筛选并导出 Excel"
     >
+      <!-- 20261228-chenweihua：统计区间筛选条并入页头 actions 行，与标题和导出按钮同行 -->
       <template #actions>
-        <NButton size="small" secondary type="primary" @click="exportExcel">
-          <template #icon>
-            <RsvIcon name="download" :size="15" />
-          </template>
-          {{ t('action', 'export_excel') }}
-        </NButton>
+        <div class="st__actions">
+          <div class="rsv-toolbar st__toolbar">
+            <span class="st__filter-label">统计区间</span>
+            <NDatePicker
+              class="st__date"
+              :formatted-value="dateFrom || null"
+              type="date"
+              size="small"
+              value-format="yyyy-MM-dd"
+              placeholder="开始日期"
+              @update:formatted-value="(v: string | null) => (dateFrom = v ?? '')"
+            />
+            <span class="rsv-muted">至</span>
+            <NDatePicker
+              class="st__date"
+              :formatted-value="dateTo || null"
+              type="date"
+              size="small"
+              value-format="yyyy-MM-dd"
+              placeholder="结束日期"
+              @update:formatted-value="(v: string | null) => (dateTo = v ?? '')"
+            />
+            <NSelect
+              class="st__biz"
+              :value="bizForm"
+              :options="BIZ_OPTIONS"
+              size="small"
+              @update:value="(v: string) => (bizForm = v)"
+            />
+            <NButton type="primary" size="small" :loading="loading" @click="load">
+              <template #icon>
+                <RsvIcon name="search" :size="14" />
+              </template>
+              {{ t('action', 'query') }}
+            </NButton>
+          </div>
+          <NButton size="small" secondary type="primary" @click="exportExcel">
+            <template #icon>
+              <RsvIcon name="download" :size="15" />
+            </template>
+            {{ t('action', 'export_excel') }}
+          </NButton>
+        </div>
       </template>
     </RsvPageHead>
-
-    <section class="rsv-panel st__filter-panel">
-      <div class="rsv-toolbar">
-        <span class="st__filter-label">统计区间</span>
-        <NDatePicker
-          class="st__date"
-          :formatted-value="dateFrom || null"
-          type="date"
-          size="small"
-          value-format="yyyy-MM-dd"
-          placeholder="开始日期"
-          @update:formatted-value="(v: string | null) => (dateFrom = v ?? '')"
-        />
-        <span class="rsv-muted">至</span>
-        <NDatePicker
-          class="st__date"
-          :formatted-value="dateTo || null"
-          type="date"
-          size="small"
-          value-format="yyyy-MM-dd"
-          placeholder="结束日期"
-          @update:formatted-value="(v: string | null) => (dateTo = v ?? '')"
-        />
-        <NSelect
-          class="st__biz"
-          :value="bizForm"
-          :options="BIZ_OPTIONS"
-          size="small"
-          @update:value="(v: string) => (bizForm = v)"
-        />
-        <NButton type="primary" size="small" :loading="loading" @click="load">
-          <template #icon>
-            <RsvIcon name="search" :size="14" />
-          </template>
-          {{ t('action', 'query') }}
-        </NButton>
-      </div>
-    </section>
 
     <div class="rsv-grid--stats">
       <RsvStat
@@ -305,8 +306,33 @@ onMounted(load);
 </template>
 
 <style scoped>
-.st__filter-panel {
-  padding: 12px 16px;
+/* 20261228-chenweihua：标题区不参与平分，右侧操作区拿到足够宽度承载筛选条 */
+.st__head :deep(.rsv-head__main) {
+  flex: 0 0 auto;
+}
+.st__head :deep(.rsv-head__actions) {
+  flex: 1 1 720px;
+  min-width: 0;
+}
+.st__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  min-width: 0;
+}
+.st__toolbar {
+  flex-wrap: nowrap;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.st__toolbar::-webkit-scrollbar {
+  display: none;
+}
+.st__date {
+  flex: 0 0 auto;
 }
 .st__filter-label {
   font-size: 12.5px;
@@ -316,6 +342,7 @@ onMounted(load);
   width: 142px;
 }
 .st__biz {
+  flex: 0 0 auto;
   width: 148px;
 }
 .st__charts {
