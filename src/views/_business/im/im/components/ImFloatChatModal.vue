@@ -163,11 +163,17 @@ onBeforeUnmount(() => {
     <div class="im-float-card" role="dialog" aria-modal="true">
       <div class="im-modal-body">
         <!--
-          20261228-chenweihua：AI 能力统一收进右侧面板【AI助理】页签；
-          modal-active 同步浮层显隐，每次打开浮层右侧面板恢复默认【AI助理】页签。
+          20261228-chenweihua：浮层内启用会话列表首位虚拟「AI 助手」入口，点击后主聊天区域整块显示 AI；
+          modal-active 同步浮层显隐，打开浮层时默认直达 AI 助手视图。
           chatList 传空数组：组件内声明了该 prop（仅父组件兼容用），真实数据走共享 Store。
         -->
-        <WecomChat class="im-modal-chat" :chat-list="[]" :modal-active="props.show" @close="closeModal" />
+        <WecomChat
+          class="im-modal-chat"
+          :chat-list="[]"
+          :show-ai-entry="true"
+          :modal-active="props.show"
+          @close="closeModal"
+        />
 
         <!--
           20261204-chenweihua：原先是整块遮罩 + 转圈，首开必须等会话/历史全部拉完才能用，
