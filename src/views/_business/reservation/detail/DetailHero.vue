@@ -33,19 +33,24 @@ const resLabel = computed(() => RESOURCE_TYPE_LABEL[props.service.resourceType] 
       <span class="hero__tile" aria-hidden="true">
         <RsvIcon :name="icon" :size="30" />
       </span>
+      <!-- 20261228-chenweihua：服务信息改为两行，第一行标签+标题，第二行简介+提示 -->
       <div class="hero__text">
-        <div class="hero__badges">
-          <span class="rsv-chip rsv-chip--primary">{{ meta.label }}</span>
-          <span class="rsv-chip">
-            <RsvIcon name="layers" :size="12" />
-            {{ scene }}
-          </span>
-          <span class="rsv-chip">{{ slotLabel }}</span>
-          <span class="rsv-chip">{{ resLabel }}</span>
+        <div class="hero__row">
+          <div class="hero__badges">
+            <span class="rsv-chip rsv-chip--primary">{{ meta.label }}</span>
+            <span class="rsv-chip">
+              <RsvIcon name="layers" :size="12" />
+              {{ scene }}
+            </span>
+            <span class="rsv-chip">{{ slotLabel }}</span>
+            <span class="rsv-chip">{{ resLabel }}</span>
+          </div>
+          <h1 class="hero__title">{{ service.name }}</h1>
         </div>
-        <h1 class="hero__title">{{ service.name }}</h1>
-        <p class="hero__desc">{{ service.description || service.summary || '暂无服务说明' }}</p>
-        <p v-if="slotHint" class="hero__hint">{{ slotHint }}</p>
+        <div class="hero__row">
+          <p class="hero__desc">{{ service.description || service.summary || '暂无服务说明' }}</p>
+          <p v-if="slotHint" class="hero__hint">{{ slotHint }}</p>
+        </div>
       </div>
     </div>
     <div class="hero__cta">
@@ -111,13 +116,22 @@ const resLabel = computed(() => RESOURCE_TYPE_LABEL[props.service.resourceType] 
   background: var(--tile-soft);
 }
 .hero__text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.hero__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
   min-width: 0;
 }
 .hero__badges {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-bottom: 6px;
 }
 .hero__title {
   margin: 0;
@@ -127,13 +141,13 @@ const resLabel = computed(() => RESOURCE_TYPE_LABEL[props.service.resourceType] 
   color: var(--pv-text);
 }
 .hero__desc {
-  margin: 6px 0 0;
+  margin: 0;
   font-size: 13px;
   line-height: 1.65;
   color: var(--pv-text-2);
 }
 .hero__hint {
-  margin: 4px 0 0;
+  margin: 0;
   font-size: 12px;
   color: var(--pv-muted);
 }
