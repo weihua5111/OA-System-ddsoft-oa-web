@@ -14,7 +14,7 @@ import AdminCrud from '../../components/AdminCrud.vue';
 const columns: DataTableColumns<Record<string, unknown>> = [
   { title: 'name', key: 'name', width: 180 },
   { title: 'bizForm', key: 'bizForm', width: 100 },
-  { title: 'slotMode', key: 'slotMode', width: 100 },
+  { title: 'slotMode', key: 'slotMode', width: 200 },
   { title: 'summary', key: 'summary' }
 ];
 
