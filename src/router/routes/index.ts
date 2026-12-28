@@ -3708,6 +3708,13 @@ const customRoutes: ManualRoute[] = [
     redirect: '/workflow/workflow/starts/start',
     meta: { title: '流程管理', i18nKey: 'route.workflow', constant: true, hideInMenu: true, keepAlive: false },
     children: [
+      // 20261229-chenweihua：外壳内智能工作台入口，与下方菜单一致在右侧内容区渲染（复用同一视图 key，不新增页面）
+      {
+        name: 'workflow-starts_workspace',
+        path: 'workspace',
+        component: 'view.workflow-ai-workspace',
+        meta: { title: '智能工作台', hideInMenu: true, keepAlive: true }
+      },
       {
         name: 'workflow-starts_start',
         path: 'start',

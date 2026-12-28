@@ -38,8 +38,8 @@ const router = useRouter();
 const sideCollapsed = ref(false);
 
 const navItems: NavItem[] = [
-  // 20261228-chenweihua：流程 AI 原生工作台入口（新增路由 /workflow/workflow/workspace；既有业务页面与路由原样保留）
-  { path: '/workflow/workflow/workspace', label: '智能工作台', icon: 'spark' },
+  // 20261229-chenweihua：流程 AI 原生工作台改走外壳子路由，点击后与下方菜单一致在右侧内容区打开，不再跳出外壳
+  { path: '/workflow/workflow/starts/workspace', label: '智能工作台', icon: 'spark' },
   // 20261117-chenweihua：按需求固定菜单顺序（待办工作 → 新建业务 → 外部申请 → 我的申请 →
   // 办事中心 → 表单设计 → 业务分类 → 业务监控 → 业务报表 → 业务定义）
   { path: '/workflow/workflow/starts/approval', label: '待办工作', icon: 'check' },
