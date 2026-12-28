@@ -441,21 +441,6 @@ export const NOTICE_API = {
   NOTICE_DELETE: '/system/notice'
 };
 
-// 社区
-export const COMMUNITY_API = {
-  // 微博
-  MICROBLOG_LIST: '/community/microblog/list',
-  MICROBLOG_DETAIL: '/community/microblog',
-  MICROBLOG_SAVE: '/community/microblog',
-  MICROBLOG_DELETE: '/community/microblog',
-
-  // 作品集
-  COLLECTED_WORKS_LIST: '/community/collected-works/list',
-  COLLECTED_WORKS_DETAIL: '/community/collected-works',
-  COLLECTED_WORKS_SAVE: '/community/collected-works',
-  COLLECTED_WORKS_DELETE: '/community/collected-works'
-};
-
 // 问卷
 export const QUESTIONNAIRE_API = {
   QUESTIONNAIRE_LIST: '/community/questionnaire/list',

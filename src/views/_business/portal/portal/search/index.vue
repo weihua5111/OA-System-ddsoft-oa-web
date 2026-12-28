@@ -64,7 +64,6 @@ const safeForms = computed(() => result.value?.forms?.filter(Boolean) ?? []);
 const safeNotes = computed(() => result.value?.notes?.filter(Boolean) ?? []);
 const safeContracts = computed(() => result.value?.contracts?.filter(Boolean) ?? []);
 const safeNotices = computed(() => result.value?.notices?.filter(Boolean) ?? []);
-const safeCommunities = computed(() => result.value?.communities?.filter(Boolean) ?? []);
 const safeObjectives = computed(() => result.value?.objectives?.filter(Boolean) ?? []);
 const safeSchedules = computed(() => result.value?.schedules?.filter(Boolean) ?? []);
 const safeOthers = computed(() => result.value?.others?.filter(Boolean) ?? []);
@@ -87,7 +86,6 @@ const hasMore = computed(() => {
     ['notes', safeNotes.value.length],
     ['contracts', safeContracts.value.length],
     ['notices', safeNotices.value.length],
-    ['communities', safeCommunities.value.length],
     ['objectives', safeObjectives.value.length],
     ['schedules', safeSchedules.value.length]
   ];
@@ -208,7 +206,6 @@ const RESULT_FIELDS = [
   'notes',
   'contracts',
   'notices',
-  'communities',
   'objectives',
   'schedules',
   'others'
@@ -890,41 +887,6 @@ const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
               <div class="result-item-content">
                 <div class="result-item-title">{{ item.title }}</div>
                 <div class="result-item-desc">{{ item.noticeType }} · {{ item.createBy }} · {{ item.createTime }}</div>
-              </div>
-              <button class="result-item-action" @click.stop="handleAddFavorite(item.title)">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                  <path
-                    d="M19 21L12 16L5 21V5C5 3.89543 5.89543 3 7 3H17C18.1046 3 19 3.89543 19 5V21Z"
-                    stroke="currentColor"
-                    stroke-width="1.5"
-                  />
-                </svg>
-              </button>
-            </div>
-          </div>
-
-          <!-- 社区 -->
-          <div v-if="safeCommunities.length" class="result-group">
-            <div class="result-group-header">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                <path
-                  d="M12 2C6.477 2 2 6.477 2 12C2 14.2091 2.713 16.2443 3.927 17.889L2 22L6.111 20.073C7.756 21.287 9.791 22 12 22C17.523 22 22 17.523 22 12C22 6.477 17.523 2 12 2Z"
-                  stroke="currentColor"
-                  stroke-width="1.5"
-                />
-              </svg>
-              社区
-              <span class="group-count">{{ safeCommunities.length }}</span>
-            </div>
-            <div
-              v-for="item in safeCommunities"
-              :key="item.id"
-              class="result-item"
-              @click="openResult('community', item)"
-            >
-              <div class="result-item-content">
-                <div class="result-item-title">{{ item.title }}</div>
-                <div class="result-item-desc">{{ item.module }} · {{ item.userName }} · 浏览 {{ item.viewCount }}</div>
               </div>
               <button class="result-item-action" @click.stop="handleAddFavorite(item.title)">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none">

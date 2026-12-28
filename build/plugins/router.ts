@@ -22,7 +22,7 @@ export function setupElegantRouter() {
       blank: 'src/layouts/blank-layout/index.vue'
     },
     // 20260327-陈伟华-排除 design/views 目录，设计器使用独立的 customRoutes 机制
-    pageExcludePatterns: ['**/components/**', '**/design/**', '**/design-entry/**'],
+    pageExcludePatterns: ['**/components/**', '**/design/**', '**/design-entry/**', '**/__r5-shots/**'],
     log: false,
     customRoutes: {
       /**
@@ -56,17 +56,6 @@ export function setupElegantRouter() {
         'business_special',
         'community_contract',
         'community_index',
-        'community_notes',
-        'community_notes_index',
-        'community_vote',
-        'community_vote_create',
-        'community_vote_data',
-        'community_vote_detail',
-        'community_vote_edit',
-        'community_vote_participation',
-        'community_vote_preview',
-        'community_weibo',
-        'community_weibo_index',
         'design',
         'design-editor',
         'design-editor-project',

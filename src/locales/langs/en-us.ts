@@ -588,10 +588,6 @@ const local: App.I18n.Schema = {
     community_contract_detail: 'Contract Detail',
     community_contract_add: 'Add Contract',
     community_contract_edit: 'Edit Contract',
-    community_weibo: 'Weibo',
-    community_weibo_index: 'Weibo List',
-    community_notes: 'Notes',
-    community_notes_index: 'Notes List',
     // Project
     // Grid Design
     grid_design: 'Grid Design',
@@ -698,7 +694,6 @@ const local: App.I18n.Schema = {
     studio: 'Studio',
     studio_editor: 'Studio Editor',
     'form-market': 'Form Market',
-    'form-template': 'Form Template',
     'file-library': 'File Library',
     'file-library_file-library': 'File Library',
     'file-library_file-library_detail': 'File Detail',
@@ -714,7 +709,6 @@ const local: App.I18n.Schema = {
     'menu-admin_home': 'Menu Management',
     'menu-admin_group-app-center2': 'App Center',
     'form-market_form-market': 'Form Market',
-    'form-template_form-template': 'Form Template',
     // 20260901-补齐 avue 路由的英文文案，避免英文下面包屑显示原始 key
     'avue-config': 'Avue Config',
     'avue-config-list': 'Config List',

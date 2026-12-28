@@ -22,8 +22,7 @@ export const SEARCH_TYPE = {
   FORM: 'form',
   NOTE: 'note',
   CONTRACT: 'contract',
-  NOTICE: 'notice',
-  COMMUNITY: 'community'
+  NOTICE: 'notice'
 } as const;
 
 export const SEARCH_TYPE_OPTIONS = [
@@ -40,8 +39,7 @@ export const SEARCH_TYPE_OPTIONS = [
   { value: 'form', label: '表单' },
   { value: 'note', label: '笔记' },
   { value: 'contract', label: '合同' },
-  { value: 'notice', label: '公告' },
-  { value: 'community', label: '社区' }
+  { value: 'notice', label: '公告' }
 ] as const;
 
 /**
@@ -182,16 +180,6 @@ export interface NoticeSearchItem {
   createTime: string;
 }
 
-export interface CommunitySearchItem {
-  id: number;
-  title: string;
-  content: string;
-  module: string;
-  userName: string;
-  viewCount: number;
-  createTime: string;
-}
-
 export interface ObjectiveSearchItem extends SearchItemSource {
   id: number;
   title: string;
@@ -242,7 +230,6 @@ export interface SearchResult {
   notes: NoteSearchItem[];
   contracts: ContractSearchItem[];
   notices: NoticeSearchItem[];
-  communities: CommunitySearchItem[];
   objectives: ObjectiveSearchItem[];
   schedules: ScheduleSearchItem[];
   others: OtherSearchItem[];

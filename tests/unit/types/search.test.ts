@@ -34,7 +34,6 @@ describe('search.ts 类型定义测试', () => {
       expect(SEARCH_TYPE.NOTE).toBe('note');
       expect(SEARCH_TYPE.CONTRACT).toBe('contract');
       expect(SEARCH_TYPE.NOTICE).toBe('notice');
-      expect(SEARCH_TYPE.COMMUNITY).toBe('community');
     });
 
     it('应该使用as const断言', () => {
@@ -52,20 +51,19 @@ describe('search.ts 类型定义测试', () => {
         FORM: 'form',
         NOTE: 'note',
         CONTRACT: 'contract',
-        NOTICE: 'notice',
-        COMMUNITY: 'community'
+        NOTICE: 'notice'
       });
     });
   });
 
   describe('SEARCH_TYPE_OPTIONS 搜索类型选项', () => {
-    it('应该包含全部 15 个选项', () => {
-      expect(SEARCH_TYPE_OPTIONS).toHaveLength(15);
+    it('应该包含全部 14 个选项', () => {
+      expect(SEARCH_TYPE_OPTIONS).toHaveLength(14);
       expect(SEARCH_TYPE_OPTIONS[0]).toEqual({ value: 'all', label: '全部' });
       expect(SEARCH_TYPE_OPTIONS[1]).toEqual({ value: 'workflow', label: '流程' });
       expect(SEARCH_TYPE_OPTIONS[2]).toEqual({ value: 'document', label: '文档' });
       expect(SEARCH_TYPE_OPTIONS.map(o => o.value)).toContain('task');
-      expect(SEARCH_TYPE_OPTIONS.map(o => o.value)).toContain('community');
+      expect(SEARCH_TYPE_OPTIONS.map(o => o.value)).toContain('notice');
     });
   });
 

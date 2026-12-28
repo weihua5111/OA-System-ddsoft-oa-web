@@ -38,17 +38,6 @@ declare module "@elegant-router/types" {
     "business_special": "/business/special";
     "community_contract": "/community/contract";
     "community_index": "/community/index";
-    "community_notes": "/community/notes";
-    "community_notes_index": "/community/notes/index";
-    "community_vote": "/community/vote";
-    "community_vote_create": "/community/vote/create";
-    "community_vote_data": "/community/vote/data";
-    "community_vote_detail": "/community/vote/detail";
-    "community_vote_edit": "/community/vote/edit";
-    "community_vote_participation": "/community/vote/participation";
-    "community_vote_preview": "/community/vote/preview";
-    "community_weibo": "/community/weibo";
-    "community_weibo_index": "/community/weibo/index";
     "design": "/design";
     "design-editor": "/design-editor";
     "design-editor-project": "/design-editor-project";
@@ -380,12 +369,7 @@ declare module "@elegant-router/types" {
     "community": "/community";
     "community_community": "/community/community";
     "community_community_article": "/community/community/article";
-    "community_community_collectedworks": "/community/community/collectedworks";
     "community_community_contract": "/community/community/contract";
-    "community_community_microblog": "/community/community/microblog";
-    "community_community_notes": "/community/community/notes";
-    "community_community_vote": "/community/community/vote";
-    "community_community_weibo": "/community/community/weibo";
     "contract": "/contract";
     "contract_contract": "/contract/contract";
     "contract_contract_dashboard": "/contract/contract/dashboard";
@@ -591,10 +575,6 @@ declare module "@elegant-router/types" {
     "filemanager_filemanager": "/filemanager/filemanager";
     "form-market": "/form-market";
     "form-market_form-market": "/form-market/form-market";
-    "form-template": "/form-template";
-    "form-template_form-template": "/form-template/form-template";
-    "formcreate": "/formcreate";
-    "formcreate_data": "/formcreate/data";
     "formdesign": "/formdesign";
     "help-docs": "/help-docs";
     "icon": "/icon";
@@ -615,8 +595,6 @@ declare module "@elegant-router/types" {
     "menu-admin": "/menu-admin";
     "menu-admin_group-app-center2": "/menu-admin/group-app-center2";
     "menu-admin_home": "/menu-admin/home";
-    "module": "/module";
-    "module_module": "/module/module";
     "monitor": "/monitor";
     "monitor_flowengine-monitor": "/monitor/flowengine-monitor";
     "monitor_monitor": "/monitor/monitor";
@@ -905,17 +883,6 @@ declare module "@elegant-router/types" {
     | "business_special"
     | "community_contract"
     | "community_index"
-    | "community_notes"
-    | "community_notes_index"
-    | "community_vote"
-    | "community_vote_create"
-    | "community_vote_data"
-    | "community_vote_detail"
-    | "community_vote_edit"
-    | "community_vote_participation"
-    | "community_vote_preview"
-    | "community_weibo"
-    | "community_weibo_index"
     | "design"
     | "design-editor"
     | "design-editor-project"
@@ -1199,8 +1166,6 @@ declare module "@elegant-router/types" {
     | "file"
     | "filemanager"
     | "form-market"
-    | "form-template"
-    | "formcreate"
     | "formdesign"
     | "help-docs"
     | "icon"
@@ -1210,7 +1175,6 @@ declare module "@elegant-router/types" {
     | "info"
     | "login"
     | "menu-admin"
-    | "module"
     | "monitor"
     | "notice"
     | "notification"
@@ -1327,7 +1291,6 @@ declare module "@elegant-router/types" {
    */
   export type LastLevelRouteKey = Extract<
     RouteKey,
-    | "formcreate_data"
     | "403"
     | "404"
     | "500"
@@ -1368,13 +1331,8 @@ declare module "@elegant-router/types" {
     | "calendar"
     | "carousel_carousel"
     | "community_community_article"
-    | "community_community_collectedworks"
     | "community_community_contract"
     | "community_community"
-    | "community_community_microblog"
-    | "community_community_notes"
-    | "community_community_vote"
-    | "community_community_weibo"
     | "contract_contract_dashboard"
     | "contract_contract_detail"
     | "contract_contract"
@@ -1388,7 +1346,6 @@ declare module "@elegant-router/types" {
     | "file_file_selector"
     | "filemanager_filemanager"
     | "form-market_form-market"
-    | "form-template_form-template"
     | "icon-generator"
     | "icon"
     | "im_contacts"
@@ -1397,7 +1354,6 @@ declare module "@elegant-router/types" {
     | "im_monitor"
     | "im_pcim"
     | "im_settings"
-    | "module_module"
     | "monitor_flowengine-monitor"
     | "notice_options"
     | "notification_notification"
@@ -1846,17 +1802,6 @@ declare module "@elegant-router/types" {
     | "business_special"
     | "community_contract"
     | "community_index"
-    | "community_notes"
-    | "community_notes_index"
-    | "community_vote"
-    | "community_vote_create"
-    | "community_vote_data"
-    | "community_vote_detail"
-    | "community_vote_edit"
-    | "community_vote_participation"
-    | "community_vote_preview"
-    | "community_weibo"
-    | "community_weibo_index"
     | "design"
     | "design-editor"
     | "design-editor-project"

@@ -11,14 +11,7 @@ const router = useRouter();
 
 const modules = [
   // 20261126-chenweihua：问答社区入口随旧问答前端下线移除，问答统一走 /answer（后端菜单驱动）
-  {
-    key: 'vote',
-    title: '投票中心',
-    desc: '发起投票，收集意见',
-    icon: 'icon-park-outline:ballot',
-    color: '#52c41a',
-    path: '/community/vote'
-  },
+  // 20261228-chenweihua：投票中心入口随投票前端下线移除
   {
     key: 'questionnaire',
     title: '问卷调查',

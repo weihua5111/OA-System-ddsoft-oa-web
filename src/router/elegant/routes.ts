@@ -957,57 +957,12 @@ export const generatedRoutes = [
             }
           },
           {
-            name: 'community_community_collectedworks',
-            path: '/community/community/collectedworks',
-            component: 'view.community_community_collectedworks',
-            meta: {
-              title: 'community_community_collectedworks',
-              i18nKey: 'route.community_community_collectedworks'
-            }
-          },
-          {
             name: 'community_community_contract',
             path: '/community/community/contract',
             component: 'view.community_community_contract',
             meta: {
               title: 'community_community_contract',
               i18nKey: 'route.community_community_contract'
-            }
-          },
-          {
-            name: 'community_community_microblog',
-            path: '/community/community/microblog',
-            component: 'view.community_community_microblog',
-            meta: {
-              title: 'community_community_microblog',
-              i18nKey: 'route.community_community_microblog'
-            }
-          },
-          {
-            name: 'community_community_notes',
-            path: '/community/community/notes',
-            component: 'view.community_community_notes',
-            meta: {
-              title: 'community_community_notes',
-              i18nKey: 'route.community_community_notes'
-            }
-          },
-          {
-            name: 'community_community_vote',
-            path: '/community/community/vote',
-            component: 'view.community_community_vote',
-            meta: {
-              title: 'community_community_vote',
-              i18nKey: 'route.community_community_vote'
-            }
-          },
-          {
-            name: 'community_community_weibo',
-            path: '/community/community/weibo',
-            component: 'view.community_community_weibo',
-            meta: {
-              title: 'community_community_weibo',
-              i18nKey: 'route.community_community_weibo'
             }
           }
         ]
@@ -2929,46 +2884,6 @@ export const generatedRoutes = [
     ]
   },
   {
-    name: 'form-template',
-    path: '/form-template',
-    component: 'layout.base',
-    meta: {
-      title: 'form-template',
-      i18nKey: 'route.form-template'
-    },
-    children: [
-      {
-        name: 'form-template_form-template',
-        path: '/form-template/form-template',
-        component: 'view.form-template_form-template',
-        meta: {
-          title: 'form-template_form-template',
-          i18nKey: 'route.form-template_form-template'
-        }
-      }
-    ]
-  },
-  {
-    name: 'formcreate',
-    path: '/formcreate',
-    component: 'layout.base',
-    meta: {
-      title: 'formcreate',
-      i18nKey: 'route.formcreate'
-    },
-    children: [
-      {
-        name: 'formcreate_data',
-        path: '/formcreate/data',
-        component: 'view.formcreate_data',
-        meta: {
-          title: 'formcreate_data',
-          i18nKey: 'route.formcreate_data'
-        }
-      }
-    ]
-  },
-  {
     name: 'formdesign',
     path: '/formdesign',
     component: 'layout.base$view.formdesign',
@@ -3164,26 +3079,6 @@ export const generatedRoutes = [
         meta: {
           title: 'menu-admin_home',
           i18nKey: 'route.menu-admin_home'
-        }
-      }
-    ]
-  },
-  {
-    name: 'module',
-    path: '/module',
-    component: 'layout.base',
-    meta: {
-      title: 'module',
-      i18nKey: 'route.module'
-    },
-    children: [
-      {
-        name: 'module_module',
-        path: '/module/module',
-        component: 'view.module_module',
-        meta: {
-          title: 'module_module',
-          i18nKey: 'route.module_module'
         }
       }
     ]
@@ -5526,4 +5421,4 @@ export const generatedRoutes = [
       order: 5
     }
   }
-] as unknown as GeneratedRoute[];
+];

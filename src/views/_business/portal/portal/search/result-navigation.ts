@@ -30,10 +30,7 @@ const ROUTES = {
   fileList: '/filemanager/filemanager',
   userList: '/svc/user',
   formMarketList: '/form-market/form-market',
-  noticeList: '/info/system/notice',
-  // 20261126-chenweihua：后端 community 搜索分支的旧问答表已删（T11），现仅搜 community_weibo，
-  // 列表兜底改指微博页；原问答列表页已随旧问答前端下线
-  communityList: '/community/weibo'
+  noticeList: '/info/system/notice'
 } as const;
 
 interface ResultRow {
@@ -141,7 +138,6 @@ const RESOLVERS: Record<string, (row: ResultRow) => string | null> = {
   user: () => ROUTES.userList,
   form: () => ROUTES.formMarketList,
   notice: () => ROUTES.noticeList,
-  community: () => ROUTES.communityList,
   note: () => null
 };
 

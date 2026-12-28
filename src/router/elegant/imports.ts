@@ -15,7 +15,6 @@ export const layouts: Record<RouteLayout, RouteComponent | (() => Promise<RouteC
 };
 
 export const views: Record<LastLevelRouteKey, RouteComponent | (() => Promise<RouteComponent>)> = {
-  formcreate_data: () => import("@/views/FormCreate/data/index.vue"),
   403: () => import("@/views/_builtin/403/index.vue"),
   404: () => import("@/views/_builtin/404/index.vue"),
   500: () => import("@/views/_builtin/500/index.vue"),
@@ -56,13 +55,8 @@ export const views: Record<LastLevelRouteKey, RouteComponent | (() => Promise<Ro
   calendar: () => import("@/views/_business/calendar/index.vue"),
   carousel_carousel: () => import("@/views/_business/carousel/carousel/index.vue"),
   community_community_article: () => import("@/views/_business/community/community/article/index.vue"),
-  community_community_collectedworks: () => import("@/views/_business/community/community/collectedWorks/index.vue"),
   community_community_contract: () => import("@/views/_business/community/community/contract/index.vue"),
   community_community: () => import("@/views/_business/community/community/index.vue"),
-  community_community_microblog: () => import("@/views/_business/community/community/microblog/index.vue"),
-  community_community_notes: () => import("@/views/_business/community/community/notes/index.vue"),
-  community_community_vote: () => import("@/views/_business/community/community/vote/index.vue"),
-  community_community_weibo: () => import("@/views/_business/community/community/weibo/index.vue"),
   contract_contract_dashboard: () => import("@/views/_business/contract/contract/dashboard/index.vue"),
   contract_contract_detail: () => import("@/views/_business/contract/contract/detail/index.vue"),
   contract_contract: () => import("@/views/_business/contract/contract/index.vue"),
@@ -76,7 +70,6 @@ export const views: Record<LastLevelRouteKey, RouteComponent | (() => Promise<Ro
   file_file_selector: () => import("@/views/_business/file/file/selector/index.vue"),
   filemanager_filemanager: () => import("@/views/_business/filemanager/filemanager/index.vue"),
   "form-market_form-market": () => import("@/views/_business/form-market/form-market/index.vue"),
-  "form-template_form-template": () => import("@/views/_business/form-template/form-template/index.vue"),
   "icon-generator": () => import("@/views/_business/icon-generator/index.vue"),
   icon: () => import("@/views/_business/icon/index.vue"),
   im_contacts: () => import("@/views/_business/im/contacts/index.vue"),
@@ -85,7 +78,6 @@ export const views: Record<LastLevelRouteKey, RouteComponent | (() => Promise<Ro
   im_monitor: () => import("@/views/_business/im/monitor/index.vue"),
   im_pcim: () => import("@/views/_business/im/pcim/index.vue"),
   im_settings: () => import("@/views/_business/im/settings/index.vue"),
-  module_module: () => import("@/views/_business/module/module/index.vue"),
   "monitor_flowengine-monitor": () => import("@/views/_business/monitor/flowengine-monitor/index.vue"),
   notice_options: () => import("@/views/_business/notice/options/index.vue"),
   notification_notification: () => import("@/views/_business/notification/notification/index.vue"),

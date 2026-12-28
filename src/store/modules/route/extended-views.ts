@@ -232,19 +232,11 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   systemRole_auth_user: () => import('@/views/_business/role/role/index.vue'),
 
   // 20260424-Fix: Backend returns component names that don't match elegant-router naming convention.
-  // The elegant-router uses underscore-separated names like "community_community_vote" for nested paths,
-  // but the backend returns flattened names like "community_vote_create", "community_index", etc.
+  // The elegant-router uses underscore-separated names like "community_community_article" for nested paths,
+  // but the backend returns flattened names like "community_index", etc.
   // Adding aliases here so dynamic routes from backend can resolve to the correct view files.
 
   // Community module aliases
-  // community_vote sub-pages
-  community_vote_create: () => import('@/views/_business/community/community/vote/create.vue'),
-  community_vote_edit: () => import('@/views/_business/community/community/vote/create.vue'),
-  community_vote_detail: () => import('@/views/_business/community/community/vote/detail.vue'),
-  community_vote_preview: () => import('@/views/_business/community/community/vote/preview.vue'),
-  community_vote_voteData: () => import('@/views/_business/community/community/vote/voteData.vue'),
-  community_vote_participationList: () => import('@/views/_business/community/community/vote/participationList.vue'),
-  community_vote_index: () => import('@/views/_business/community/community/vote/index.vue'),
   community_index: () => import('@/views/_business/community/community/index.vue'),
 
   // Demo module aliases
@@ -276,8 +268,6 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   community_community_contract_index: () => import('@/views/_business/community/community/contract/index.vue'),
   community_community_contract_detail: () => import('@/views/_business/community/community/contract/index.vue'),
   community_community_contract_add: () => import('@/views/_business/community/community/contract/index.vue'),
-  community_community_weibo_index: () => import('@/views/_business/community/community/weibo/index.vue'),
-  community_community_notes_index: () => import('@/views/_business/community/community/notes/index.vue'),
 
   // Workflow module (wrong naming in dynamicConstantRoutes)
   workflow_task_index: () => import('@/views/_business/workflow/workflow/task/index.vue'),
