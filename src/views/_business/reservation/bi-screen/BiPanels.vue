@@ -102,11 +102,12 @@ const { t } = usePortalText();
   gap: 16px;
   align-content: start;
 }
+/* 20261228-chenweihua：面板样式统一走主题令牌，去掉高饱和渐变，跟随系统明暗主题 */
 .bi__cell {
   background: var(--bi-panel);
   border: 1px solid var(--bi-border);
-  border-radius: 12px;
-  padding: 16px 18px;
+  border-radius: var(--pv-radius);
+  padding: 14px 16px;
   overflow: hidden;
   min-height: 200px;
 }
@@ -127,24 +128,23 @@ const { t } = usePortalText();
   align-items: baseline;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 .bi__cell-head h2 {
   margin: 0;
-  font-size: 13px;
-  letter-spacing: 0.24em;
-  color: var(--bi-muted);
+  font-size: 14px;
   font-weight: 600;
+  color: var(--bi-text);
 }
 .bi__cell-head span {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--bi-muted);
 }
 .bi__trend {
   display: flex;
   align-items: flex-end;
   gap: 8px;
-  height: 210px;
+  height: 200px;
 }
 .bi__trend-col {
   flex: 1;
@@ -163,8 +163,8 @@ const { t } = usePortalText();
 }
 .bi__trend-bar {
   width: 100%;
-  max-width: 38px;
-  background: linear-gradient(180deg, var(--pv-info), var(--pv-primary));
+  max-width: 34px;
+  background: var(--pv-primary);
   border-radius: 4px 4px 0 0;
   min-height: 4px;
   transition: height 0.3s ease;
@@ -193,16 +193,16 @@ const { t } = usePortalText();
 }
 .bi__form-bar {
   flex: 1;
-  height: 9px;
+  height: 8px;
   border-radius: 999px;
-  background: rgb(148 163 184 / 0.16);
+  background: var(--bi-track);
   overflow: hidden;
 }
 .bi__form-bar i {
   display: block;
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, var(--pv-info), var(--pv-primary));
+  background: var(--pv-primary);
 }
 .bi__form-val {
   width: 78px;
@@ -215,19 +215,22 @@ const { t } = usePortalText();
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 9px 0;
-  border-bottom: 1px solid rgb(148 163 184 / 0.08);
+  padding: 8px 0;
+  border-bottom: 1px solid var(--bi-divider);
+}
+.bi__rank:last-of-type {
+  border-bottom: 0;
 }
 .bi__rank-idx {
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 7px;
+  border-radius: 6px;
   font-size: 12px;
   color: var(--bi-muted);
-  background: rgb(148 163 184 / 0.12);
+  background: var(--bi-track);
   font-variant-numeric: tabular-nums;
 }
 .bi__rank-name {
@@ -240,16 +243,16 @@ const { t } = usePortalText();
 }
 .bi__rank-bar {
   flex: 1;
-  height: 8px;
-  background: rgb(148 163 184 / 0.16);
-  border-radius: 4px;
+  height: 6px;
+  background: var(--bi-track);
+  border-radius: 999px;
   overflow: hidden;
 }
 .bi__rank-bar i {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, var(--pv-info), var(--pv-primary));
-  border-radius: 4px;
+  background: var(--pv-primary);
+  border-radius: 999px;
 }
 .bi__rank-val {
   width: 56px;
@@ -268,11 +271,11 @@ const { t } = usePortalText();
   font-size: 13px;
 }
 .bi__alert.is-warn {
-  background: rgb(var(--warning-color) / 0.14);
+  background: rgb(var(--warning-color) / 0.12);
   color: var(--pv-warning);
 }
 .bi__alert.is-error {
-  background: rgb(var(--error-color) / 0.14);
+  background: rgb(var(--error-color) / 0.12);
   color: var(--pv-error);
 }
 .bi__alert-dot {
@@ -295,7 +298,7 @@ const { t } = usePortalText();
   white-space: nowrap;
 }
 .bi__blank {
-  color: rgb(100 116 139 / 0.8);
+  color: var(--bi-muted);
   padding: 20px 0;
 }
 .bi__blank-text {

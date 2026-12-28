@@ -110,11 +110,8 @@ onUnmounted(() => {
   <div class="bi">
     <header class="bi__head">
       <div class="bi__brand">
-        <span class="bi__logo"><RsvIcon name="chart" :size="24" /></span>
-        <div>
-          <span class="bi__eyebrow">RESERVATION BI</span>
-          <span class="bi__title">{{ panel?.title ?? 'RESERVATION' }}</span>
-        </div>
+        <span class="bi__logo"><RsvIcon name="chart" :size="22" /></span>
+        <span class="bi__title">{{ panel?.title ?? '预约运营驾驶舱' }}</span>
       </div>
       <div class="bi__head-right">
         <NTag v-if="offline" type="error" size="small" :bordered="false" class="bi__offline">
@@ -152,23 +149,21 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-/* 大屏深色既定特例：用 rgb 深底 + --pv-* 语义变量，无硬编码 hex */
+/* 20261228-chenweihua：取消深色大屏特例，改用 --pv-* 主题令牌，自动跟随系统亮/暗主题 */
 .bi {
-  --bi-panel: rgb(17 26 44 / 0.9);
-  --bi-border: rgb(148 163 184 / 0.18);
-  --bi-text: rgb(226 232 240);
-  --bi-muted: rgb(148 163 184 / 0.78);
+  --bi-panel: var(--pv-surface);
+  --bi-border: var(--pv-border-soft);
+  --bi-text: var(--pv-text);
+  --bi-muted: var(--pv-muted);
+  --bi-track: var(--pv-fill);
+  --bi-divider: var(--pv-border-soft);
   min-height: calc(100vh - 104px);
-  background: radial-gradient(circle at 15% 0%, rgb(14 165 233 / 0.14), transparent 42%), rgb(9 16 30);
-  background-image:
-    linear-gradient(rgb(56 189 248 / 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(56 189 248 / 0.04) 1px, transparent 1px);
-  background-size: 32px 32px;
+  background: var(--pv-layout);
   color: var(--bi-text);
-  padding: 22px 28px;
+  padding: 18px 20px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
   border-radius: var(--pv-radius);
 }
 .bi__head {
@@ -177,86 +172,55 @@ onUnmounted(() => {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--bi-border);
+  padding: 0 2px;
 }
 .bi__brand {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 .bi__logo {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--pv-radius);
   color: var(--pv-primary);
-  background: rgb(var(--primary-color) / 0.16);
-}
-.bi__eyebrow {
-  display: block;
-  font-size: 10px;
-  letter-spacing: 0.24em;
-  color: var(--bi-muted);
+  background: var(--pv-primary-soft);
 }
 .bi__title {
-  display: block;
-  font-size: 24px;
+  font-size: 18px;
   font-weight: 700;
-  letter-spacing: 0.18em;
   color: var(--bi-text);
 }
 .bi__head-right {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 .bi__offline {
   font-size: 12px;
 }
 .bi__clock {
-  font-size: 18px;
-  font-weight: 600;
-  color: var(--bi-text);
+  font-size: 13px;
+  color: var(--bi-muted);
   font-variant-numeric: tabular-nums;
 }
 .bi__kpis {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
 }
 .bi__kpi {
   background: var(--bi-panel);
   border: 1px solid var(--bi-border);
-  border-radius: 12px;
-  padding: 16px 18px;
+  border-radius: var(--pv-radius);
+  padding: 14px 16px;
   display: flex;
   flex-direction: column;
   gap: 6px;
-  position: relative;
-  overflow: hidden;
-}
-.bi__kpi::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 3px;
-  background: var(--pv-primary);
-  opacity: 0.8;
-}
-.bi__kpi.is-info::before {
-  background: var(--pv-info);
-}
-.bi__kpi.is-success::before {
-  background: var(--pv-success);
-}
-.bi__kpi.is-warning::before {
-  background: var(--pv-warning);
 }
 .bi__kpi-top {
   display: flex;
@@ -268,44 +232,43 @@ onUnmounted(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
   color: var(--pv-primary);
-  background: rgb(var(--primary-color) / 0.14);
+  background: var(--pv-primary-soft);
 }
 .bi__kpi.is-info .bi__kpi-ico {
   color: var(--pv-info);
-  background: rgb(var(--info-color) / 0.14);
+  background: rgb(var(--info-color) / 0.12);
 }
 .bi__kpi.is-success .bi__kpi-ico {
   color: var(--pv-success);
-  background: rgb(var(--success-color) / 0.14);
+  background: rgb(var(--success-color) / 0.12);
 }
 .bi__kpi.is-warning .bi__kpi-ico {
   color: var(--pv-warning);
-  background: rgb(var(--warning-color) / 0.14);
+  background: rgb(var(--warning-color) / 0.12);
 }
 .bi__kpi-val {
-  font-size: 40px;
+  font-size: 28px;
   font-weight: 700;
-  line-height: 1.1;
+  line-height: 1.2;
   font-variant-numeric: tabular-nums;
-  color: rgb(248 250 252);
+  color: var(--bi-text);
 }
 .bi__kpi-val small {
-  font-size: 15px;
+  font-size: 13px;
   color: var(--bi-muted);
-  margin-left: 4px;
+  margin-left: 3px;
   font-weight: 400;
 }
 .bi__kpi-label {
-  font-size: 13px;
+  font-size: 12.5px;
   color: var(--bi-muted);
-  letter-spacing: 0.08em;
 }
 .bi__kpi-trend {
-  font-size: 13px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 .bi__kpi-trend.is-up {
@@ -316,14 +279,13 @@ onUnmounted(() => {
 }
 @media (max-width: 640px) {
   .bi {
-    padding: 14px;
+    padding: 12px;
   }
   .bi__title {
-    font-size: 19px;
-    letter-spacing: 0.1em;
+    font-size: 16px;
   }
   .bi__kpi-val {
-    font-size: 32px;
+    font-size: 24px;
   }
 }
 </style>
