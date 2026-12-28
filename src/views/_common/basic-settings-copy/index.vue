@@ -301,4 +301,35 @@ function onMenuClick(item) {
 .sidebar::-webkit-scrollbar-thumb:hover {
   background: #86868b;
 }
+
+/*
+ * 暗色主题适配（20261228-chenweihua）
+ * 亮色字面量保留，只追加 html.dark 覆盖，浅色主题零回归：
+ * 1) 顶栏/侧边栏的 #f7f7fa 底 + #e5e5ea 描边在暗色下是一整片亮底，而标题/菜单文字走 --text-1（浅色），
+ *    暗色下直接看不见文字；改用比内容区（--container-bg-color）略亮的 --fill-2 做窗口壳层，描边走 --line-color；
+ * 2) 菜单 hover #ececf1、选中态混白浅底、framed-view 描边、滚动条滑块同理改为令牌/主题色透明度写法；
+ * 3) 内嵌监控页里只有「系统性能监控」（performance/index.vue）仍有亮色字面量，已在那个文件内补暗色覆盖。
+ */
+html.dark .window-header,
+html.dark .sidebar {
+  background: var(--fill-2);
+  border-color: var(--line-color);
+}
+html.dark .menu-list li:hover {
+  background: var(--fill-3);
+}
+html.dark .menu-list li.active {
+  background: rgb(var(--primary-color, 22 93 255) / 18%);
+}
+html.dark .framed-view {
+  border-color: var(--line-color);
+}
+html.dark .content-area::-webkit-scrollbar-thumb,
+html.dark .sidebar::-webkit-scrollbar-thumb {
+  background: var(--fill-3);
+}
+html.dark .content-area::-webkit-scrollbar-thumb:hover,
+html.dark .sidebar::-webkit-scrollbar-thumb:hover {
+  background: var(--text-4);
+}
 </style>

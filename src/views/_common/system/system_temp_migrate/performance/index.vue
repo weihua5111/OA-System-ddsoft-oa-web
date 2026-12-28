@@ -497,4 +497,37 @@ onUnmounted(stopTimer);
 .footnote {
   margin-top: 14px;
 }
+
+/*
+ * 暗色主题适配（20261228-chenweihua）
+ * 本页作为「基础设置副本」的默认内嵌监控页，亮色字面量保留，只在 html.dark 下覆盖：
+ * 1) #1f2329 / #4e5969 是近黑/深灰字，暗色 NCard 底上几乎不可读，改走 --text-1 / --text-2；
+ * 2) #86909c 次要文字统一改走 --text-3；
+ * 3) rgba(0,0,0,.06) 进度条轨道在暗色下看不见，改走 --fill-3；
+ * 4) #165dff 链接在暗色下对比度偏低，改走主题色。
+ */
+html.dark .runtime-monitor .kv-grid b {
+  color: var(--text-1);
+}
+html.dark .runtime-monitor .kv-grid .danger b {
+  color: #ff7875;
+}
+html.dark .runtime-monitor .kv-grid span,
+html.dark .runtime-monitor .subtitle,
+html.dark .runtime-monitor .refresh-note,
+html.dark .runtime-monitor .pool-name,
+html.dark .runtime-monitor .spark-note,
+html.dark .runtime-monitor .tip,
+html.dark .runtime-monitor .footnote {
+  color: var(--text-3);
+}
+html.dark .runtime-monitor .usage-text {
+  color: var(--text-2);
+}
+html.dark .runtime-monitor .usage-bar {
+  background: var(--fill-3);
+}
+html.dark .runtime-monitor .link-btn {
+  color: rgb(var(--primary-color));
+}
 </style>

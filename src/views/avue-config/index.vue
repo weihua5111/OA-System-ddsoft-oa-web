@@ -3459,4 +3459,56 @@ html.dark .panel-body-preview :deep(.el-table td.el-table__cell) {
 html.dark .panel-body-preview :deep(.el-table__row--striped td.el-table__cell) {
   background-color: var(--el-fill-color-light);
 }
+
+/*
+ * 20261228-chenweihua：暗色补齐（第二轮）
+ * 预览区里的 avue 弹窗（新增/编辑/查看）样式来自 @smallwei/avue 的 index.css，仍有写死的亮色：
+ * 1) .avue-dialog 标题 rgba(0,0,0,.85) 黑字、header 分隔线 #f0f0f0、footer 整条 #fff 白底；
+ * 2) .avue--detail 查看态整块 #fafafa / #fff 底、禁用输入框白底深灰字、表单标签深灰字；
+ * 3) .avue-upload--list 上传框 #fbfdff 底 + #c0ccda 虚线。
+ * 亮色不动，这里只在 html.dark 下改走 EP 暗色语义变量。
+ * 注意：avue 弹窗默认 append-to-body=true（挂在 body 下，不在 .panel-body-preview 内），
+ * 所以这里必须用 :global 完整选择器（:global(html.dark ...)），带 :deep() 的写法匹配不到。
+ */
+:global(html.dark .avue-dialog .el-dialog__header),
+:global(html.dark .avue-dialog .el-drawer__header) {
+  border-bottom-color: var(--el-border-color-lighter);
+  color: var(--el-text-color-primary);
+}
+:global(html.dark .avue-dialog .el-dialog__title) {
+  color: var(--el-text-color-primary);
+}
+:global(html.dark .avue-dialog__footer) {
+  background-color: var(--el-bg-color-overlay);
+  border-top-color: var(--el-border-color-lighter);
+}
+:global(html.dark .avue--detail .el-form-item),
+:global(html.dark .avue--detail .el-form-item__label),
+:global(html.dark .avue--detail .el-form-item__content),
+:global(html.dark .avue--detail__column .el-form-item) {
+  background: transparent;
+}
+:global(html.dark .avue--detail .el-form-item__label) {
+  color: var(--el-text-color-secondary);
+}
+:global(html.dark .avue--detail .el-form-item__content) {
+  border-left-color: var(--el-border-color-lighter);
+}
+:global(html.dark .avue--detail .el-input.is-disabled .el-input__wrapper),
+:global(html.dark .avue--detail .el-input.is-disabled .el-input__inner),
+:global(html.dark .avue--detail .el-textarea.is-disabled .el-textarea__inner),
+:global(html.dark .avue--detail .el-range-editor.is-disabled),
+:global(html.dark .avue--detail .el-range-editor.is-disabled input) {
+  background-color: transparent;
+  color: var(--el-text-color-regular);
+}
+:global(html.dark .avue--detail .el-checkbox__input.is-disabled + span.el-checkbox__label),
+:global(html.dark .avue--detail .el-radio__input.is-disabled + span.el-radio__label),
+:global(html.dark .avue--detail .el-select__wrapper.is-disabled .el-select__selected-item) {
+  color: var(--el-text-color-regular);
+}
+:global(html.dark .avue-upload--list .el-upload) {
+  background-color: transparent;
+  border-color: var(--el-border-color);
+}
 </style>
