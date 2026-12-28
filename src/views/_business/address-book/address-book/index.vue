@@ -1012,4 +1012,38 @@ onMounted(() => {
 .detail-actions {
   padding: 20px 0;
 }
+
+/*
+ * 暗色主题适配（20261228-chenweihua）
+ * 亮色字面量保留，只追加 html.dark 覆盖，浅色主题零回归：
+ * 1) 卡片 hover 的 #f0f4f8 在暗色下是一整块亮底，改成与暗色卡片协调的 --fill-3；
+ * 2) 姓名 / 详情标题的 #34365f 是深藏青，暗色底上几乎不可读，改走 --text-1；
+ * 3) 选择器沿用原有层级（.user-card-body / .user-list-table 等），保证权重高于原规则。
+ */
+html.dark .user-card {
+  &:hover {
+    background: var(--fill-3);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  }
+
+  .user-card-body .user-name {
+    color: var(--text-1);
+  }
+}
+
+html.dark .user-list-table .user-list-item {
+  &:hover {
+    background: var(--fill-3);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  }
+
+  .user-list-info .user-list-name {
+    color: var(--text-1);
+  }
+}
+
+html.dark .detail-header .detail-name,
+html.dark .detail-section .detail-section-title {
+  color: var(--text-1);
+}
 </style>

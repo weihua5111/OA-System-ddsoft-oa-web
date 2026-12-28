@@ -824,4 +824,9 @@ watch(
     }
   }
 }
+
+/* 暗色主题适配（20261228-chenweihua）：分组标题的 #34365f 是深藏青，暗色底上不可读，改走 --text-1 */
+html.dark .form-section-title {
+  color: var(--text-1);
+}
 </style>
