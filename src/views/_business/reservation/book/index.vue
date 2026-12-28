@@ -271,10 +271,19 @@ function goAgain() {
     <RsvPageHead
       title="预约下单"
       :subtitle="serviceId ? `服务编号 ${serviceId}` : '请选择要预约的服务后开始下单'"
-      eyebrow="预约向导"
       icon="calplus"
     >
+      <!-- 20261228-chenweihua：无 serviceId 时把服务选择器放到页头操作区，与页头同一行 -->
       <template #actions>
+        <NSelect
+          v-if="!serviceId"
+          class="book-head__select"
+          :options="serviceOptions"
+          :loading="loadingServices"
+          filterable
+          placeholder="请选择要预约的服务"
+          @update:value="pickService"
+        />
         <NButton secondary @click="goPlaza">
           <template #icon>
             <RsvIcon name="grid" :size="15" />
@@ -283,26 +292,6 @@ function goAgain() {
         </NButton>
       </template>
     </RsvPageHead>
-
-    <!-- 无 serviceId：服务选择器 -->
-    <section v-if="!serviceId" class="rsv-panel svc-pick">
-      <div class="rsv-panel__head">
-        <span class="rsv-panel__title">
-          <RsvIcon name="search" :size="16" />
-          选择预约服务
-        </span>
-      </div>
-      <div class="rsv-panel__body">
-        <NSelect
-          :options="serviceOptions"
-          :loading="loadingServices"
-          filterable
-          placeholder="请选择要预约的服务"
-          @update:value="pickService"
-        />
-        <p class="svc-pick__hint">选择服务后将自动带入预约向导；也可以返回服务广场按场景浏览全部服务。</p>
-      </div>
-    </section>
 
     <!-- 提交成功结果态 -->
     <BookResult
@@ -395,36 +384,10 @@ function goAgain() {
 </template>
 
 <style scoped>
-/* 20261228-chenweihua：选择服务面板标题、下拉、提示改为同一行展示 */
-.svc-pick {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 16px;
-  padding: 12px 18px;
-}
-.svc-pick .rsv-panel__head {
-  flex: none;
-  padding: 0;
-  border-bottom: none;
-}
-.svc-pick .rsv-panel__body {
-  display: flex;
-  flex: 1;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  min-width: 0;
-  padding: 0;
-}
-.svc-pick :deep(.n-select) {
+/* 20261228-chenweihua：页头内的服务选择器宽度固定，窄屏自适应 */
+.book-head__select {
   width: 320px;
   max-width: 100%;
-}
-.svc-pick__hint {
-  margin: 0;
-  font-size: 12px;
-  color: var(--pv-muted);
 }
 .step-hint {
   font-size: 12px;
