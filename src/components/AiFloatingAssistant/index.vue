@@ -59,6 +59,9 @@ const isAuditPath = computed(() => route.path === '/audit' || route.path.startsW
 // 20261228-R4：AI 原生工作台（/audit/workspace）自带对话区与 Copilot 入口，
 // 全局悬浮球在该路由隐藏，避免右下角遮挡 composer 发送区/底部提示；其他 audit 页面逻辑不变。
 const hideOnAuditWorkspace = computed(() => route.path === '/audit/workspace');
+// 20261228-chenweihua：/wecom 独立消息页自带完整 IM 与右侧 AI 助理面板，
+// 不再展示全局悬浮球，避免与页面内操作入口重复/遮挡。
+const hideOnWecomPage = computed(() => route.path === '/wecom' || route.path.startsWith('/wecom/'));
 // 20261227-chenweihua：IM 未读数合并展示在悬浮球右上角，原 IM 独立悬浮球不再渲染
 const unreadCount = computed(() => systemDesignStore.imBadgeSum || systemDesignStore.totalUnread || 0);
 /* E-VIS-004：审计旧表格页避让策略（仅 /audit 生效，不影响非审计页面）。
@@ -135,6 +138,7 @@ const showFloating = computed(
     !hideOnAiPage.value &&
     !hideOnLoginPage.value &&
     !hideOnAuditWorkspace.value &&
+    !hideOnWecomPage.value &&
     !hideOnAuditNarrow.value &&
     !auditOverlayOpen.value &&
     !providerPanelOpen.value &&
@@ -275,7 +279,12 @@ onMounted(() => {
   isNarrowAudit.value = auditMq.matches;
   auditMq.addEventListener('change', onAuditMediaChange);
   auditObserver = new MutationObserver(scheduleAuditRefresh);
-  auditObserver.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
+  auditObserver.observe(document.body, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['class', 'style']
+  });
   window.addEventListener('scroll', scheduleAuditRefresh, true);
   window.addEventListener('resize', scheduleAuditRefresh);
   refreshAuditAvoidance();
