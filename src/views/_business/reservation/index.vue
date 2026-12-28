@@ -17,7 +17,7 @@ import { usePortalConfig, usePortalText } from '@/hooks/reservation';
 import ServiceCard from './components/ServiceCard.vue';
 import RsvEmpty from './components/RsvEmpty.vue';
 import RsvIcon from './components/RsvIcon.vue';
-import { BIZ_FORM_LIST, bizMeta, sceneLabel } from './shared/meta';
+import { BIZ_FORM_LIST, sceneLabel } from './shared/meta';
 
 const router = useRouter();
 const { t } = usePortalText();
@@ -29,13 +29,7 @@ const services = ref<Api.Reservation.ServiceCatalogItem[]>([]);
 const loading = ref(true);
 const loadFailed = ref(false);
 
-const portalMeta = computed(() => bizMeta(bizForm.value));
-
 const heroTitle = computed(() => config.value?.heroTitle || siteName.value || '预约服务');
-const heroSubtitle = computed(
-  () => config.value?.heroSubtitle || config.value?.siteSubtitle || '在线选时段、提交申请、实时查看办理进度'
-);
-const noticeText = computed(() => config.value?.noticeText || '');
 
 /** 快捷入口：优先门户配置，缺省回落到我的预约 / 报名 / 帮助 */
 const quickEntries = computed(() => {
@@ -140,46 +134,39 @@ function clearFilter() {
     <!-- 门户主视觉 -->
     <section class="plaza-hero">
       <div class="plaza-hero__content">
-        <span class="plaza-hero__eyebrow">
-          <RsvIcon name="calplus" :size="14" />
-          {{ siteName }} · {{ portalMeta.label }}
-        </span>
         <h1 class="plaza-hero__title">{{ heroTitle }}</h1>
-        <p class="plaza-hero__sub">{{ heroSubtitle }}</p>
 
-        <p v-if="noticeText" class="plaza-hero__notice">
-          <RsvIcon name="megaphone" :size="15" />
-          <span>{{ noticeText }}</span>
-        </p>
+        <!-- 20261228-chenweihua：快捷入口与统计移到标题右侧展示 -->
+        <div class="plaza-hero__side">
+          <div class="plaza-hero__actions">
+            <button
+              v-for="entry in quickEntries"
+              :key="entry.route + entry.title"
+              type="button"
+              class="plaza-hero__quick"
+              @click="goQuick(entry.route)"
+            >
+              <RsvIcon :name="quickIcon(entry.icon)" :size="15" />
+              {{ entry.title }}
+            </button>
+          </div>
 
-        <div class="plaza-hero__actions">
-          <button
-            v-for="entry in quickEntries"
-            :key="entry.route + entry.title"
-            type="button"
-            class="plaza-hero__quick"
-            @click="goQuick(entry.route)"
-          >
-            <RsvIcon :name="quickIcon(entry.icon)" :size="15" />
-            {{ entry.title }}
-          </button>
-        </div>
-
-        <div class="plaza-hero__stats">
-          <span>
-            <strong>{{ services.length }}</strong>
-            项在架服务
-          </span>
-          <i aria-hidden="true" />
-          <span>
-            <strong>{{ sceneTabs.length }}</strong>
-            个业务场景
-          </span>
-          <i aria-hidden="true" />
-          <span>
-            <strong>{{ BIZ_FORM_LIST.length }}</strong>
-            种业务形态
-          </span>
+          <div class="plaza-hero__stats">
+            <span>
+              <strong>{{ services.length }}</strong>
+              项在架服务
+            </span>
+            <i aria-hidden="true" />
+            <span>
+              <strong>{{ sceneTabs.length }}</strong>
+              个业务场景
+            </span>
+            <i aria-hidden="true" />
+            <span>
+              <strong>{{ BIZ_FORM_LIST.length }}</strong>
+              种业务形态
+            </span>
+          </div>
         </div>
       </div>
       <div class="plaza-hero__decoy" aria-hidden="true">
@@ -309,24 +296,14 @@ function clearFilter() {
   bottom: -150px;
   right: 32%;
 }
+/* 20261228-chenweihua：标题居左、快捷入口与统计并排到标题右侧 */
 .plaza-hero__content {
   position: relative;
   z-index: 1;
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-  max-width: 760px;
-}
-.plaza-hero__eyebrow {
-  display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 3px 10px;
-  border-radius: 999px;
-  font-size: 12px;
-  background: rgb(255 255 255 / 0.16);
-  backdrop-filter: blur(4px);
+  justify-content: space-between;
+  gap: 20px;
 }
 .plaza-hero__title {
   margin: 0;
@@ -335,33 +312,18 @@ function clearFilter() {
   line-height: 1.3;
   letter-spacing: 0.01em;
 }
-.plaza-hero__sub {
-  margin: 0;
-  font-size: 13.5px;
-  line-height: 1.6;
-  color: rgb(255 255 255 / 0.86);
-}
-.plaza-hero__notice {
+.plaza-hero__side {
   display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin: 2px 0 0;
-  padding: 8px 12px;
-  border-radius: var(--pv-radius);
-  font-size: 12.5px;
-  line-height: 1.5;
-  color: rgb(255 255 255 / 0.92);
-  background: rgb(255 255 255 / 0.12);
-}
-.plaza-hero__notice svg {
   flex: none;
-  margin-top: 2px;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
 }
 .plaza-hero__actions {
   display: flex;
   flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 8px;
-  margin-top: 4px;
 }
 .plaza-hero__quick {
   display: inline-flex;
@@ -386,8 +348,8 @@ function clearFilter() {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 14px;
-  margin-top: 6px;
   font-size: 12px;
   color: rgb(255 255 255 / 0.82);
 }
@@ -473,6 +435,18 @@ function clearFilter() {
 @media (max-width: 720px) {
   .plaza-hero {
     padding: 20px 18px;
+  }
+  .plaza-hero__content {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .plaza-hero__side {
+    align-items: flex-start;
+  }
+  .plaza-hero__actions,
+  .plaza-hero__stats {
+    justify-content: flex-start;
   }
   .plaza-hero__title {
     font-size: 21px;
