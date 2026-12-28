@@ -417,8 +417,10 @@ html.dark .rsv-av {
   border: 1px solid var(--av-border);
   border-radius: 8px;
   color: var(--av-text);
-  padding: 9px 12px;
   font-size: 14px;
+  /* 20261228-chenweihua：去掉外层额外 padding，固定高度与「开始核验」按钮一致 */
+  box-sizing: border-box;
+  height: 34px;
 }
 .rsv-av__verify-btn {
   flex: none;
