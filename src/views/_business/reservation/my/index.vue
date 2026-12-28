@@ -226,7 +226,7 @@ onMounted(load);
     </section>
 
     <section class="rsv-panel rsv-my__filter">
-      <!-- 20261228-chenweihua：搜索按钮与页签同一行，靠右展示 -->
+      <!-- 20261228-chenweihua：状态筛选与页签同一行靠右，搜索按钮保持最右 -->
       <div class="rsv-my__top">
         <NTabs :value="activeTab" type="line" @update:value="switchTab">
           <!-- 20261228-chenweihua：naive-ui 只渲染 NTabPane 的 #tab 插槽，仅写 :tab 属性时真实页面页签文字空白 -->
@@ -236,6 +236,20 @@ onMounted(load);
             </template>
           </NTabPane>
         </NTabs>
+
+        <div class="rsv-my__chips">
+          <button
+            v-for="f in FILTERS"
+            :key="f.key"
+            type="button"
+            class="filter-chip"
+            :class="{ active: statusFilter === f.key }"
+            @click="statusFilter = f.key"
+          >
+            {{ f.label }}
+            <em>{{ counts[f.key] }}</em>
+          </button>
+        </div>
 
         <!-- 20261228-chenweihua：搜索收拢为图标按钮，悬浮或点击展开 -->
         <div
@@ -262,20 +276,6 @@ onMounted(load);
             <RsvIcon name="search" :size="15" />
           </button>
         </div>
-      </div>
-
-      <div class="rsv-my__chips">
-        <button
-          v-for="f in FILTERS"
-          :key="f.key"
-          type="button"
-          class="filter-chip"
-          :class="{ active: statusFilter === f.key }"
-          @click="statusFilter = f.key"
-        >
-          {{ f.label }}
-          <em>{{ counts[f.key] }}</em>
-        </button>
       </div>
     </section>
 
@@ -332,8 +332,8 @@ onMounted(load);
 }
 .rsv-my__top {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
 }
 .rsv-my__top :deep(.n-tabs) {
@@ -386,8 +386,10 @@ onMounted(load);
 }
 .rsv-my__chips {
   display: flex;
+  flex: none;
   flex-wrap: wrap;
   align-items: center;
+  margin-left: auto;
   gap: 8px;
 }
 .filter-chip {
