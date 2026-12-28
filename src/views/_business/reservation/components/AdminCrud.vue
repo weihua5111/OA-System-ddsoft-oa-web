@@ -511,7 +511,7 @@ onMounted(load);
   flex: 0 0 auto;
 }
 .crud__table {
-  padding: 4px 8px 8px;
+  padding: 0;
 }
 .crud__empty {
   padding: 8px 16px 20px;
