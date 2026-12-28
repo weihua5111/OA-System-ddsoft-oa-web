@@ -333,7 +333,7 @@ function onSearchBlur() {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 14px 16px;
+  padding: 4px 8px;
 }
 .plaza-filter__chips {
   display: flex;
