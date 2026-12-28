@@ -2102,6 +2102,86 @@ onUnmounted(() => {
 }
 
 /*
+ * 暗色主题适配（20261228-chenweihua）
+ * 原则：上面亮色字面量一律保留，只追加 html.dark 覆盖，浅色主题零视觉回归。
+ * 1) 页头、Hero 渐变、统计卡、公告列表、状态/标签浅底在暗色下都是刺眼亮块，
+ *    统一换成与主题令牌（--container-bg-color / --fill-* / --line-color / --mix-base）
+ *    协调的暗色取值；主题色浅底用 color-mix 与 --mix-base 混合，暗色下自然变成深色微光。
+ * 2) 分割线、进度条轨道、箭头等浅灰在暗色下发亮，统一改走令牌色。
+ * 3) 分类/服务/支持/办件统计的图标底色来自模板内联样式（浅色字面量），
+ *    暗色下用 currentColor（仍是内联设置的主题色）混 18% 透明做底色，不改模板数据。
+ */
+html.dark .customer-portal::-webkit-scrollbar-thumb {
+  background: var(--fill-3);
+}
+html.dark .cp-header {
+  background: rgba(44, 44, 46, 0.92);
+}
+html.dark .cp-header.scrolled {
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+html.dark .cp-nav-item:hover,
+html.dark .cp-nav-item.active,
+html.dark .cp-header-icon-btn:hover,
+html.dark .cp-avatar,
+html.dark .cp-quick-btn:hover,
+html.dark .cp-notice-type,
+html.dark .cp-tag-在线办理 {
+  background: color-mix(in srgb, rgb(var(--primary-color)) 16%, var(--mix-base));
+}
+html.dark .cp-hero {
+  background:
+    radial-gradient(900px 420px at 85% -10%, rgba(79, 124, 255, 0.2), transparent 60%),
+    radial-gradient(700px 380px at -10% 20%, rgba(139, 92, 246, 0.16), transparent 60%),
+    linear-gradient(180deg, #1c1c1e 0%, #161618 100%);
+}
+html.dark .cp-hero-stat {
+  background: rgba(44, 44, 46, 0.75);
+}
+html.dark .cp-hero-stat:hover {
+  background: rgb(var(--container-bg-color));
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+}
+html.dark .cp-hero-card {
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+html.dark .cp-hero-card-more,
+html.dark .cp-category-arrow,
+html.dark .cp-affair-arrow,
+html.dark .cp-support-arrow,
+html.dark .cp-process-arrow,
+html.dark .cp-empty svg {
+  color: var(--text-4);
+}
+html.dark .cp-notice-item {
+  border-bottom-color: var(--divider-soft);
+}
+html.dark .cp-notice-item:hover {
+  background: var(--hover-bg-color);
+}
+html.dark .cp-category-icon,
+html.dark .cp-service-icon,
+html.dark .cp-support-icon,
+html.dark .cp-affair-stat-icon {
+  background: color-mix(in srgb, currentColor 18%, transparent) !important;
+}
+html.dark .cp-tag-材料申报,
+html.dark .cp-status-processing {
+  background: color-mix(in srgb, #f59e0b 16%, var(--mix-base));
+}
+html.dark .cp-tag-实时查询,
+html.dark .cp-status-finished {
+  background: color-mix(in srgb, #10b981 16%, var(--mix-base));
+}
+html.dark .cp-tag-在线学习,
+html.dark .cp-status-approved {
+  background: color-mix(in srgb, #06b6d4 16%, var(--mix-base));
+}
+html.dark .cp-affair-progress-track {
+  background: var(--fill-3);
+}
+
+/*
  * 响应式适配（主流浏览器 + 常见分辨率）
 */
 @media (max-width: 1080px) {
