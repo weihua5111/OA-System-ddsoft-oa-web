@@ -133,40 +133,38 @@ function clearFilter() {
   <div class="rsv-page rsv-plaza">
     <!-- 门户主视觉 -->
     <section class="plaza-hero">
+      <!-- 20261228-chenweihua：标题、快捷入口、统计同一行展示 -->
       <div class="plaza-hero__content">
         <h1 class="plaza-hero__title">{{ heroTitle }}</h1>
 
-        <!-- 20261228-chenweihua：快捷入口与统计移到标题右侧展示 -->
-        <div class="plaza-hero__side">
-          <div class="plaza-hero__actions">
-            <button
-              v-for="entry in quickEntries"
-              :key="entry.route + entry.title"
-              type="button"
-              class="plaza-hero__quick"
-              @click="goQuick(entry.route)"
-            >
-              <RsvIcon :name="quickIcon(entry.icon)" :size="15" />
-              {{ entry.title }}
-            </button>
-          </div>
+        <div class="plaza-hero__actions">
+          <button
+            v-for="entry in quickEntries"
+            :key="entry.route + entry.title"
+            type="button"
+            class="plaza-hero__quick"
+            @click="goQuick(entry.route)"
+          >
+            <RsvIcon :name="quickIcon(entry.icon)" :size="15" />
+            {{ entry.title }}
+          </button>
+        </div>
 
-          <div class="plaza-hero__stats">
-            <span>
-              <strong>{{ services.length }}</strong>
-              项在架服务
-            </span>
-            <i aria-hidden="true" />
-            <span>
-              <strong>{{ sceneTabs.length }}</strong>
-              个业务场景
-            </span>
-            <i aria-hidden="true" />
-            <span>
-              <strong>{{ BIZ_FORM_LIST.length }}</strong>
-              种业务形态
-            </span>
-          </div>
+        <div class="plaza-hero__stats">
+          <span>
+            <strong>{{ services.length }}</strong>
+            项在架服务
+          </span>
+          <i aria-hidden="true" />
+          <span>
+            <strong>{{ sceneTabs.length }}</strong>
+            个业务场景
+          </span>
+          <i aria-hidden="true" />
+          <span>
+            <strong>{{ BIZ_FORM_LIST.length }}</strong>
+            种业务形态
+          </span>
         </div>
       </div>
       <div class="plaza-hero__decoy" aria-hidden="true">
@@ -192,10 +190,6 @@ function clearFilter() {
           {{ c.name }}
           <em>{{ c.count }}</em>
         </button>
-        <span class="plaza-filter__count">
-          共 {{ filtered.length }} 项
-          <button v-if="hasFilter" type="button" class="plaza-filter__clear" @click="clearFilter">清空筛选</button>
-        </span>
       </div>
 
       <!-- 20261228-chenweihua：搜索与刷新收窄后放到场景分类同一行右侧 -->
@@ -297,14 +291,13 @@ function clearFilter() {
   bottom: -150px;
   right: 32%;
 }
-/* 20261228-chenweihua：标题居左、快捷入口与统计并排到标题右侧 */
+/* 20261228-chenweihua：标题、快捷入口与统计同处一行，统计靠右对齐 */
 .plaza-hero__content {
   position: relative;
   z-index: 1;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 20px;
+  gap: 16px;
 }
 .plaza-hero__title {
   margin: 0;
@@ -313,17 +306,10 @@ function clearFilter() {
   line-height: 1.3;
   letter-spacing: 0.01em;
 }
-.plaza-hero__side {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 10px;
-}
 .plaza-hero__actions {
   display: flex;
+  flex: none;
   flex-wrap: wrap;
-  justify-content: flex-end;
   gap: 8px;
 }
 .plaza-hero__quick {
@@ -347,10 +333,11 @@ function clearFilter() {
 }
 .plaza-hero__stats {
   display: flex;
+  flex: none;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
-  gap: 14px;
+  gap: 12px;
+  margin-left: auto;
   font-size: 12px;
   color: rgb(255 255 255 / 0.82);
 }
@@ -423,20 +410,6 @@ function clearFilter() {
   color: var(--pv-on-primary);
   background: var(--pv-primary);
 }
-.plaza-filter__count {
-  margin-left: auto;
-  font-size: 12px;
-  color: var(--pv-muted);
-}
-.plaza-filter__clear {
-  margin-left: 8px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--pv-primary);
-  font-size: 12px;
-  cursor: pointer;
-}
 .plaza-sk {
   display: flex;
   flex-direction: column;
@@ -452,12 +425,8 @@ function clearFilter() {
     align-items: flex-start;
     gap: 12px;
   }
-  .plaza-hero__side {
-    align-items: flex-start;
-  }
-  .plaza-hero__actions,
   .plaza-hero__stats {
-    justify-content: flex-start;
+    margin-left: 0;
   }
   .plaza-hero__title {
     font-size: 21px;
@@ -475,9 +444,6 @@ function clearFilter() {
   .plaza-filter__search {
     flex: 1 1 160px;
     width: auto;
-  }
-  .plaza-filter__count {
-    margin-left: 0;
   }
 }
 </style>
