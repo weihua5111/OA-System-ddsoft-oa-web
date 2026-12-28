@@ -176,27 +176,6 @@ function clearFilter() {
 
     <!-- 筛选工具条 -->
     <section class="rsv-panel plaza-filter">
-      <div class="rsv-toolbar">
-        <NInput
-          :value="keyword"
-          clearable
-          size="large"
-          class="rsv-toolbar__grow plaza-filter__search"
-          placeholder="搜索服务名称、简介或场景，例如：会议室、报修、体检"
-          @update:value="(v: string) => (keyword = v)"
-        >
-          <template #prefix>
-            <RsvIcon name="search" :size="16" />
-          </template>
-        </NInput>
-        <NButton secondary :loading="loading" @click="load">
-          <template #icon>
-            <RsvIcon name="refresh" :size="15" />
-          </template>
-          刷新
-        </NButton>
-      </div>
-
       <div class="plaza-filter__chips">
         <button type="button" class="scene-chip" :class="{ active: !sceneId }" @click="sceneId = ''">
           全部
@@ -217,6 +196,28 @@ function clearFilter() {
           共 {{ filtered.length }} 项
           <button v-if="hasFilter" type="button" class="plaza-filter__clear" @click="clearFilter">清空筛选</button>
         </span>
+      </div>
+
+      <!-- 20261228-chenweihua：搜索与刷新收窄后放到场景分类同一行右侧 -->
+      <div class="rsv-toolbar plaza-filter__toolbar">
+        <NInput
+          :value="keyword"
+          clearable
+          size="large"
+          class="plaza-filter__search"
+          placeholder="搜索服务名称、简介或场景，例如：会议室、报修、体检"
+          @update:value="(v: string) => (keyword = v)"
+        >
+          <template #prefix>
+            <RsvIcon name="search" :size="16" />
+          </template>
+        </NInput>
+        <NButton secondary :loading="loading" @click="load">
+          <template #icon>
+            <RsvIcon name="refresh" :size="15" />
+          </template>
+          刷新
+        </NButton>
       </div>
     </section>
 
@@ -372,17 +373,27 @@ function clearFilter() {
   transform: rotate(-8deg);
   pointer-events: none;
 }
+/* 20261228-chenweihua：场景分类与搜索工具条同一行，分类居左、工具条居右 */
 .plaza-filter {
   display: flex;
-  flex-direction: column;
+  align-items: center;
   gap: 12px;
   padding: 14px 16px;
 }
 .plaza-filter__chips {
   display: flex;
+  flex: 1 1 auto;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  min-width: 0;
+}
+.plaza-filter__toolbar {
+  flex: none;
+  flex-wrap: nowrap;
+}
+.plaza-filter__search {
+  width: 240px;
 }
 .scene-chip {
   display: inline-flex;
@@ -453,6 +464,17 @@ function clearFilter() {
   }
   .plaza-hero__decoy {
     display: none;
+  }
+  .plaza-filter {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .plaza-filter__toolbar {
+    flex-wrap: wrap;
+  }
+  .plaza-filter__search {
+    flex: 1 1 160px;
+    width: auto;
   }
   .plaza-filter__count {
     margin-left: 0;
