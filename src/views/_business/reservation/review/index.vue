@@ -309,10 +309,11 @@ function goOrder() {
 </template>
 
 <style scoped>
-/* 20261228-chenweihua：评价页放宽至 960px，上下文信息条单行展示 */
+/* 20261228-chenweihua：评价页铺满内容区，去除左右留白 */
 .rsv-review {
-  max-width: 960px;
-  margin: 0 auto;
+  width: 100%;
+  max-width: none;
+  margin: 0;
 }
 .rsv-review__ctx {
   display: flex;
