@@ -345,7 +345,7 @@ onMounted(load);
   white-space: nowrap;
 }
 .fc__table {
-  padding: 6px 10px 10px;
+  padding: 0;
 }
 .fc__state {
   padding: 8px 16px 16px;
