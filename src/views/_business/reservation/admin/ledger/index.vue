@@ -398,6 +398,7 @@ onMounted(load);
 
       <NDataTable
         v-if="filteredRows.length"
+        class="lg__table"
         :columns="cols"
         :data="filteredRows"
         :loading="loading"
@@ -452,6 +453,11 @@ onMounted(load);
 <style scoped>
 .lg__panel {
   overflow: hidden;
+}
+/* 20261228-chenweihua：台账表格左右留白 12px，避免贴紧面板边缘 */
+.lg__table {
+  padding-left: 12px;
+  padding-right: 12px;
 }
 .lg__num {
   font-size: 12px;
