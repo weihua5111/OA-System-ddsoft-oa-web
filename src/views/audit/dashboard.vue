@@ -252,59 +252,59 @@ const topRiskColumns = [
 
     <NSpin :show="loading && !data">
       <div v-if="data" class="dash">
+        <!-- 20261228-chenweihua：KPI 行移出左右分栏，单独占满一行 -->
+        <section class="kpi-row">
+          <div class="kpi kpi-link" @click="goRisk()">
+            <div class="kpi-label">风险总数</div>
+            <div class="kpi-value">{{ data.riskTotal }}</div>
+            <div class="kpi-sub">
+              关键风险 {{ data.keyRiskTotal }} · 重大
+              <b class="c-critical">{{ data.criticalRiskCount }}</b>
+              · 较大
+              <b class="c-high">{{ data.highRiskCount }}</b>
+            </div>
+          </div>
+          <div class="kpi kpi-link" @click="router.push('/audit/risk/list')">
+            <div class="kpi-label">风险评估</div>
+            <div class="kpi-value">{{ data.assessCount }}</div>
+            <div class="kpi-sub">生效 {{ data.activeRiskCount }} · 草稿 {{ data.draftRiskCount }}</div>
+          </div>
+          <div class="kpi kpi-link" @click="router.push('/audit/control/list')">
+            <div class="kpi-label">控制总数</div>
+            <div class="kpi-value">{{ data.controlTotal }}</div>
+            <div class="kpi-sub">关键控制 {{ data.keyControlTotal }} · 已测试 {{ data.controlTested }}</div>
+          </div>
+          <div class="kpi kpi-link" @click="router.push('/audit/control/list?untested=1')">
+            <div class="kpi-label">控制测试率</div>
+            <div class="kpi-value">
+              {{ data.controlTestRate }}
+              <small>%</small>
+            </div>
+            <div class="kpi-sub">已测试 / 生效控制</div>
+          </div>
+          <div class="kpi kpi-link" @click="router.push('/audit/control/list?effect=EFFECTIVE')">
+            <div class="kpi-label">控制有效率</div>
+            <div class="kpi-value">
+              {{ data.controlEffectiveRate }}
+              <small>%</small>
+            </div>
+            <div class="kpi-sub">运行有效 {{ data.controlEffective }} 项</div>
+          </div>
+          <div class="kpi kpi-link" @click="data.latestRcmId && router.push(`/audit/rcm/${data.latestRcmId}`)">
+            <div class="kpi-label">RCM 风险覆盖率</div>
+            <div class="kpi-value">
+              {{ data.coverageRate }}
+              <small>%</small>
+            </div>
+            <div class="kpi-sub">
+              关键风险覆盖 {{ data.keyCoverageRate }}%
+              <template v-if="data.latestRcmName">· {{ data.latestRcmYear }} V{{ data.latestRcmVersion }}</template>
+            </div>
+          </div>
+        </section>
+
         <div class="top-layout">
           <div class="main-col">
-            <!-- KPI 行 -->
-            <section class="kpi-row">
-              <div class="kpi kpi-link" @click="goRisk()">
-                <div class="kpi-label">风险总数</div>
-                <div class="kpi-value">{{ data.riskTotal }}</div>
-                <div class="kpi-sub">
-                  关键风险 {{ data.keyRiskTotal }} · 重大
-                  <b class="c-critical">{{ data.criticalRiskCount }}</b>
-                  · 较大
-                  <b class="c-high">{{ data.highRiskCount }}</b>
-                </div>
-              </div>
-              <div class="kpi kpi-link" @click="router.push('/audit/risk/list')">
-                <div class="kpi-label">风险评估</div>
-                <div class="kpi-value">{{ data.assessCount }}</div>
-                <div class="kpi-sub">生效 {{ data.activeRiskCount }} · 草稿 {{ data.draftRiskCount }}</div>
-              </div>
-              <div class="kpi kpi-link" @click="router.push('/audit/control/list')">
-                <div class="kpi-label">控制总数</div>
-                <div class="kpi-value">{{ data.controlTotal }}</div>
-                <div class="kpi-sub">关键控制 {{ data.keyControlTotal }} · 已测试 {{ data.controlTested }}</div>
-              </div>
-              <div class="kpi kpi-link" @click="router.push('/audit/control/list?untested=1')">
-                <div class="kpi-label">控制测试率</div>
-                <div class="kpi-value">
-                  {{ data.controlTestRate }}
-                  <small>%</small>
-                </div>
-                <div class="kpi-sub">已测试 / 生效控制</div>
-              </div>
-              <div class="kpi kpi-link" @click="router.push('/audit/control/list?effect=EFFECTIVE')">
-                <div class="kpi-label">控制有效率</div>
-                <div class="kpi-value">
-                  {{ data.controlEffectiveRate }}
-                  <small>%</small>
-                </div>
-                <div class="kpi-sub">运行有效 {{ data.controlEffective }} 项</div>
-              </div>
-              <div class="kpi kpi-link" @click="data.latestRcmId && router.push(`/audit/rcm/${data.latestRcmId}`)">
-                <div class="kpi-label">RCM 风险覆盖率</div>
-                <div class="kpi-value">
-                  {{ data.coverageRate }}
-                  <small>%</small>
-                </div>
-                <div class="kpi-sub">
-                  关键风险覆盖 {{ data.keyCoverageRate }}%
-                  <template v-if="data.latestRcmName">· {{ data.latestRcmYear }} V{{ data.latestRcmVersion }}</template>
-                </div>
-              </div>
-            </section>
-
             <!-- 分布 + 热力图 -->
             <section class="grid-3">
               <div class="panel">
