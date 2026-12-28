@@ -59,11 +59,17 @@ withDefaults(
   color: var(--pv-primary);
   background: var(--pv-primary-soft);
 }
+/* 20261228-chenweihua：眉标、标题、副标题同一行展示，不再分三行 */
 .rsv-head__text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
   min-width: 0;
 }
 .rsv-head__eyebrow {
-  display: block;
+  display: inline-flex;
+  align-items: center;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -78,7 +84,7 @@ withDefaults(
   color: var(--pv-text);
 }
 .rsv-head__sub {
-  margin: 2px 0 0;
+  margin: 0;
   font-size: 12.5px;
   color: var(--pv-muted);
 }
