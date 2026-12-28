@@ -353,7 +353,7 @@ export const zhCN: AuditMessages = {
     allToolsSearch: '搜索全部 AI 页面、分组或路径',
     allToolsEmpty: '没有匹配的 AI 页面',
     allToolsLegacy: '旧地址 → AI 原生入口（44 项）',
-    allToolsMore: '更多低频 AI 页面',
+    allToolsMore: '更多低频页面',
     commandTrigger: '搜索对象、能力、AI 页面…',
     commandTriggerAria: '打开命令面板（Ctrl+K / Cmd+K）',
     roleLabel: '角色视角',
