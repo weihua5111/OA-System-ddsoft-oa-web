@@ -31,17 +31,6 @@ const loadFailed = ref(false);
 
 const heroTitle = computed(() => config.value?.heroTitle || siteName.value || '预约服务');
 
-/** 快捷入口：优先门户配置，缺省回落到我的预约 / 报名 / 帮助 */
-const quickEntries = computed(() => {
-  const list = config.value?.quickEntries ?? [];
-  if (list.length) return list;
-  return [
-    { title: '我的预约', icon: 'list', route: '/reservation/my' },
-    { title: '活动报名', icon: 'ticket', route: '/reservation/registration' },
-    { title: '帮助中心', icon: 'book', route: '/reservation/knowledge' }
-  ];
-});
-
 /** 场景分类：从返回的服务按 sceneId 去重聚合（后端不单独给分类接口），名称缺失时用内置中文名兜底 */
 const sceneTabs = computed(() => {
   const map = new Map<string, { id: string; name: string; count: number }>();
@@ -105,24 +94,6 @@ function goBook(id: string) {
   router.push({ path: '/reservation/book', query: { serviceId: id } });
 }
 
-function goQuick(route: string) {
-  if (!route) return;
-  router.push(route).catch(() => undefined);
-}
-
-/** 门户快捷入口图标名 → RSV_ICONS 中的可用名称 */
-function quickIcon(name: string): string {
-  const alias: Record<string, string> = {
-    calendar: 'calplus',
-    list: 'list',
-    plus: 'plus',
-    ticket: 'ticket',
-    book: 'book',
-    user: 'user'
-  };
-  return alias[name] ?? name ?? 'grid';
-}
-
 function clearFilter() {
   keyword.value = '';
   sceneId.value = '';
@@ -161,22 +132,9 @@ function onSearchBlur() {
   <div class="rsv-page rsv-plaza">
     <!-- 门户主视觉 -->
     <section class="plaza-hero">
-      <!-- 20261228-chenweihua：标题、快捷入口、统计同一行展示 -->
+      <!-- 20261228-chenweihua：标题、统计同一行展示 -->
       <div class="plaza-hero__content">
         <h1 class="plaza-hero__title">{{ heroTitle }}</h1>
-
-        <div class="plaza-hero__actions">
-          <button
-            v-for="entry in quickEntries"
-            :key="entry.route + entry.title"
-            type="button"
-            class="plaza-hero__quick"
-            @click="goQuick(entry.route)"
-          >
-            <RsvIcon :name="quickIcon(entry.icon)" :size="15" />
-            {{ entry.title }}
-          </button>
-        </div>
 
         <div class="plaza-hero__stats">
           <span>
@@ -340,31 +298,6 @@ function onSearchBlur() {
   font-weight: 700;
   line-height: 1.3;
   letter-spacing: 0.01em;
-}
-.plaza-hero__actions {
-  display: flex;
-  flex: none;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.plaza-hero__quick {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 14px;
-  border: 1px solid rgb(255 255 255 / 0.28);
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.14);
-  color: var(--pv-on-primary);
-  font-size: 12.5px;
-  cursor: pointer;
-  transition:
-    background 0.16s ease,
-    transform 0.16s ease;
-}
-.plaza-hero__quick:hover {
-  background: rgb(255 255 255 / 0.26);
-  transform: translateY(-1px);
 }
 .plaza-hero__stats {
   display: flex;
