@@ -377,6 +377,8 @@ defineExpose({
 }
 :deep(.vue-flow__pane) {
   cursor: grab;
+  /* 20261228-chenweihua：工作流画布底层固定白色背景 */
+  background-color: #ffffff;
 }
 :deep(.vue-flow__pane.dragging) {
   cursor: grabbing;
