@@ -28,10 +28,15 @@ import type {
   ImAiTodoResult
 } from '@/types/api/im-ai-native';
 import {
+  type ImAiTakeoverLevel,
   addImAiReminder,
   clearImAiReminders,
+  disableImAiL4,
+  enableImAiL4,
   imAiReminders,
   imAiTakeover,
+  isImAiL4Active,
+  listImAiL4Sessions,
   removeImAiReminder
 } from '../composables/useImAiTakeover';
 import ImAiWorkspacePanel from './ImAiWorkspacePanel.vue';
@@ -79,31 +84,81 @@ const AGENT_PRESETS = [
 ] as const;
 type AgentPresetKey = (typeof AGENT_PRESETS)[number]['key'];
 
+/** 错误/失败提示文案（接管校验、草稿或智能体失败时展示） */
+const errorMessage = ref('');
+
 /** 20261227-chenweihua：AI 接管等级选项与风险提示（由本人启动并确认，可随时停止） */
 const TAKEOVER_LEVELS = [
   { label: 'L1 辅助（摘要/草稿，不代办）', value: 'L1' },
   { label: 'L2 建议代办（提醒+确认发送）', value: 'L2' },
-  { label: 'L3 受控托管（自动识别@我/待办）', value: 'L3' }
+  { label: 'L3 受控托管（自动识别@我/待办）', value: 'L3' },
+  { label: 'L4 全代理（自动回复发送，仅当前会话）', value: 'L4' }
 ];
+
+const im = useWecomIm();
+
+/** 20261228-chenweihua：当前会话是否已绑定 L4 全代理 */
+const currentL4Active = computed(() => isImAiL4Active(props.sessionId, props.sessionType));
+/** 当前会话实际生效的接管等级：L4 优先于全局 L1-L3 选择 */
+const activeTakeoverLevel = computed<ImAiTakeoverLevel>(() => (currentL4Active.value ? 'L4' : imAiTakeover.level));
+/** 当前会话是否处于接管中（L4 会话级；L1-L3 仍为全局开关） */
+const takeoverActive = computed(() => currentL4Active.value || (imAiTakeover.enabled && imAiTakeover.level !== 'L4'));
+/** 其他会话的 L4 接管数量，用于提示用户为何暂不能切换其他等级 */
+const otherL4Count = computed(() => {
+  const all = listImAiL4Sessions();
+  return currentL4Active.value ? all.length - 1 : all.length;
+});
+/** 选择框在 L4 会话激活时固定展示 L4，避免全局等级变化掩盖当前会话实际状态 */
+const takeoverLevelModel = computed<ImAiTakeoverLevel>({
+  get: () => (currentL4Active.value ? 'L4' : imAiTakeover.level),
+  set: value => {
+    imAiTakeover.level = value;
+  }
+});
+
 const takeoverRisk = computed(() => {
-  if (imAiTakeover.level === 'L3') {
+  const level = activeTakeoverLevel.value;
+  if (level === 'L4') {
+    return 'AI 将以本人身份全权代理当前单聊/群聊：自动生成并发送回复、识别并落库待办，仅接管当前会话，可随时停止';
+  }
+  if (level === 'L3') {
     return 'AI 将自动识别@我/待办并写入本机提醒，仍不会自动对外发送消息；请确认会话数据合规，可随时停止';
   }
-  if (imAiTakeover.level === 'L2') {
+  if (level === 'L2') {
     return 'AI 会将@我/待办记录为本机提醒，并允许你一键确认发送草稿；请勿在含敏感信息的会话滥用';
   }
   return 'AI 仅提供摘要与草稿回填，不执行发送与提醒写入';
 });
 
-const im = useWecomIm();
-
-/** 启动 AI 接管：只在用户确认风险提示后调用 */
+/** 启动 AI 接管：只在用户确认风险提示后调用；L4 只绑定当前单聊/群聊 */
 function startTakeover() {
+  errorMessage.value = '';
+  if (!props.sessionId) {
+    errorMessage.value = '请先选择会话后再启动 AI 接管';
+    return;
+  }
+  const level = takeoverLevelModel.value;
+  if (level === 'L4') {
+    // L4 与全局 L1-L3 不同时生效：启动全代理时关闭全局接管，只接管当前会话
+    imAiTakeover.enabled = false;
+    imAiTakeover.level = 'L4';
+    enableImAiL4(props.sessionId, props.sessionType, sessionNameOf(props.sessionId));
+    return;
+  }
+  if (listImAiL4Sessions().length) {
+    errorMessage.value = '已有会话处于 L4 全代理，请先在该会话停止后再启用其他接管等级';
+    return;
+  }
   imAiTakeover.enabled = true;
 }
 
-/** 停止 AI 接管：立即恢复纯辅助模式，已有本地提醒保留由用户自行清理 */
+/** 停止 AI 接管：L4 只解除当前会话，其他会话的 L4 继续生效；L1-L3 关闭全局开关 */
 function stopTakeover() {
+  cancelDelayedSend();
+  if (currentL4Active.value) {
+    disableImAiL4(props.sessionId, props.sessionType);
+    return;
+  }
   imAiTakeover.enabled = false;
 }
 
@@ -118,12 +173,11 @@ const busy = ref(false);
 const activeAction = ref<ActionKind | null>(null);
 /** 当前执行中的快捷指令 key，用于高亮对应指令按钮 */
 const activePreset = ref<AgentPresetKey | ''>('');
-const errorMessage = ref('');
 const lines = ref<LineItem[]>([]);
 const draftHint = ref('');
 const agentRequest = ref('');
 const draftNotice = ref('');
-/** 当前待发送的 AI 草稿（仅草稿生成/智能体成功时写入，发送需 L2/L3 + 人工确认） */
+/** 当前待发送的 AI 草稿（仅草稿生成/智能体成功时写入，发送需 L2-L4 + 人工确认） */
 const pendingDraft = ref('');
 const governance = ref<ImAiGovernanceResult | null>(null);
 let requestSeq = 0;
@@ -163,13 +217,13 @@ watch(
 );
 
 /**
- * 20261227-chenweihua：L2/L3 接管下，监听会话列表里服务端下发的 @我 未读数，
+ * 20261227-chenweihua：L2-L4 接管下，监听会话列表里服务端下发的 @我 未读数，
  * 有人@我时自动记入本机提醒清单（同会话同文案去重），不自动发送任何消息。
  */
 watch(
   () => (im.chatList?.value || []).map((chat: any) => `${chat.id}:${chat.mentionUnread || 0}`).join('|'),
   () => {
-    if (!imAiTakeover.enabled || imAiTakeover.level === 'L1') return;
+    if (!takeoverActive.value || activeTakeoverLevel.value === 'L1') return;
     (im.chatList?.value || []).forEach((chat: any) => {
       if (Number(chat.mentionUnread || 0) > 0) {
         const name = chat.name || String(chat.id);
@@ -315,8 +369,8 @@ async function runAgent() {
   } else if (res.handoff || res.degraded) {
     draftNotice.value = '智能体已转人工，传统聊天可继续办理';
   }
-  // 20261227-chenweihua：L2/L3 接管下把智能体识别出的待办候选记入本机提醒，供后续跟进
-  if (imAiTakeover.enabled && imAiTakeover.level !== 'L1' && Array.isArray(res.todos)) {
+  // 20261227-chenweihua：L2-L4 接管下把智能体识别出的待办候选记入本机提醒，供后续跟进
+  if (takeoverActive.value && activeTakeoverLevel.value !== 'L1' && Array.isArray(res.todos)) {
     const name = sessionNameOf(props.sessionId);
     res.todos.slice(0, 5).forEach(todo => {
       const text = typeof todo === 'string' ? todo : String((todo as any)?.text || '');
@@ -520,22 +574,23 @@ function clearResult() {
         </div>
       </section>
 
-      <!-- 区块二：AI 接管——由本人选择等级并确认风险提示后启动，可随时停止 -->
+      <!-- 区块二：AI 接管——由本人选择等级并确认风险提示后启动，可随时停止；L4 只接管当前单聊/群聊 -->
       <section class="ai-section ai-takeover-row">
         <div class="ai-section-head">
           <span class="ai-section-title">AI 接管</span>
-          <span v-if="imAiTakeover.enabled" class="ai-takeover-badge">已启动 · {{ imAiTakeover.level }}</span>
+          <span v-if="takeoverActive" class="ai-takeover-badge">已启动 · {{ activeTakeoverLevel }}</span>
+          <span v-else-if="otherL4Count > 0" class="ai-takeover-badge">L4 接管中 · {{ otherL4Count }}</span>
         </div>
         <div class="ai-field-row">
           <NSelect
-            v-model:value="imAiTakeover.level"
+            v-model:value="takeoverLevelModel"
             size="small"
             class="ai-takeover-level"
             :options="TAKEOVER_LEVELS"
             :consistent-menu-width="false"
-            :disabled="imAiTakeover.enabled"
+            :disabled="takeoverActive"
           />
-          <NPopconfirm v-if="!imAiTakeover.enabled" @positive-click="startTakeover">
+          <NPopconfirm v-if="!takeoverActive" @positive-click="startTakeover">
             <template #trigger>
               <NButton size="small" tertiary type="primary">启动接管</NButton>
             </template>
@@ -543,12 +598,15 @@ function clearResult() {
           </NPopconfirm>
           <NButton v-else size="small" tertiary type="error" @click="stopTakeover">停止接管</NButton>
         </div>
-        <div v-if="imAiTakeover.enabled" class="ai-bar-notice warn">风险提示：{{ takeoverRisk }}</div>
+        <div v-if="takeoverActive" class="ai-bar-notice warn">风险提示：{{ takeoverRisk }}</div>
+        <div v-else-if="otherL4Count > 0" class="ai-bar-notice">
+          其他会话正在 L4 全代理；仅在该会话内停止后，才可切换其他接管等级
+        </div>
       </section>
 
-      <!-- 区块三：L2/L3 接管下的本机 AI 提醒（@我 / 智能体待办候选），可单条移除或全部清除 -->
+      <!-- 区块三：L2-L4 接管下的本机 AI 提醒（@我 / 智能体待办候选），可单条移除或全部清除 -->
       <section
-        v-if="imAiTakeover.enabled && imAiTakeover.level !== 'L1' && imAiReminders.length"
+        v-if="takeoverActive && activeTakeoverLevel !== 'L1' && imAiReminders.length"
         class="ai-section ai-reminder-row"
       >
         <div class="ai-section-head">
@@ -630,9 +688,9 @@ function clearResult() {
 
       <!-- AI 结果区 -->
       <section v-if="lines.length" class="ai-bar-result">
-        <!-- 20261227-chenweihua：结果区右上角操作（蓝色清空；L2/L3 接管且存在草稿时显示确认发送/延迟发送） -->
+        <!-- 20261227-chenweihua：结果区右上角操作（蓝色清空；L2-L4 接管且存在草稿时显示确认发送/延迟发送） -->
         <div class="ai-bar-result-head">
-          <template v-if="pendingDraft && imAiTakeover.enabled && imAiTakeover.level !== 'L1'">
+          <template v-if="pendingDraft && takeoverActive && activeTakeoverLevel !== 'L1'">
             <!-- 20261227-chenweihua：延迟发送（5 秒可取消窗口），倒计时结束前可随时取消 -->
             <NButton
               v-if="delayedSendSeconds > 0"

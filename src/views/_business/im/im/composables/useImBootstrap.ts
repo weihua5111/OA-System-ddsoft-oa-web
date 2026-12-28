@@ -16,6 +16,7 @@ import {
   removeConnectionListener
 } from '@/views/_business/im/im/composables/useImWebSocket';
 import { startImUnreadBadge, stopImUnreadBadge } from '@/views/_business/im/im/utils/im-browser-notification';
+import { startImAiAutopilot, stopImAiAutopilot } from '@/views/_business/im/im/composables/useImAiAutopilot';
 
 let bootstrapped = false;
 let bootstrapping: Promise<void> | null = null;
@@ -82,6 +83,9 @@ export async function bootstrapImRuntime(): Promise<void> {
     // 先选举；Follower 的 connect 会被守卫跳过，Leader 切换时 onBecomeLeader 再建连
     ensureImTabLeadership();
 
+    // 20261228-chenweihua：启动 L4 全代理后台引擎（先建立基线再建实时连接，避免把历史消息当新消息回复）
+    startImAiAutopilot();
+
     try {
       await connect();
     } catch (e) {
@@ -103,6 +107,7 @@ export async function bootstrapImRuntime(): Promise<void> {
 export function resetImBootstrap() {
   removeConnectionListener(onWsStateChange);
   stopImUnreadBadge();
+  stopImAiAutopilot();
   bootstrapped = false;
   bootstrapping = null;
 }

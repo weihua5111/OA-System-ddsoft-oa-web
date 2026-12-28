@@ -2069,26 +2069,48 @@ export const useSystemDesignStore = defineStore('systemDesign', {
       }
     },
 
-    async sendMessageAction(params: {
-      content: string;
-      contentType?: string;
-      file?: File;
-      msgId?: string;
-      replyInfo?: any;
-      /** 视频/语音时长（秒） */
-      duration?: number;
-      /** 20261106-新增：被@的用户 ID 列表（仅群聊有效，后端会过滤非群成员） */
-      atUserIds?: string[];
-      /** @所有人（仅群主/管理员可用） */
-      atAll?: boolean;
-    }) {
+    async sendMessageAction(
+      params: {
+        content: string;
+        contentType?: string;
+        file?: File;
+        msgId?: string;
+        replyInfo?: any;
+        /** 视频/语音时长（秒） */
+        duration?: number;
+        /** 20261106-新增：被@的用户 ID 列表（仅群聊有效，后端会过滤非群成员） */
+        atUserIds?: string[];
+        /** @所有人（仅群主/管理员可用） */
+        atAll?: boolean;
+      },
+      options?: {
+        /** 20261228-chenweihua：L4 全代理后台代发指定目标会话的 session_id；不传则使用当前选中会话 */
+        sessionId?: string;
+        /** 20261228-chenweihua：后台代发的会话类型（friend/group），避免依赖当前选中的 selectMsgType */
+        sessionType?: 'friend' | 'group';
+      }
+    ) {
+      // 20261228-chenweihua：提升到 try 外，供 finally 之外的 catch 分支定位本地占位消息
+      let localMsgId = '';
       try {
+        // 20261228-chenweihua：支持指定目标会话发送（L4 自动回复不要求用户停留在该会话）
+        const targetSessionId = String(options?.sessionId || this.selectMsgIndex || '');
         // 确保有目标用户和会话类型
-        if (!this.selectMsgIndex) {
+        if (!targetSessionId) {
           throw new Error('请先选择会话');
         }
-        // 在这个会话里发消息说明用户已经在参与对话 → 解除「被动展示」
-        this.passiveReadSessionId = null;
+        // 仅在当前会话主动发消息时解除「被动展示」；后台代发不影响用户当前浏览状态
+        if (!options?.sessionId) {
+          this.passiveReadSessionId = null;
+        }
+
+        // 20261228-chenweihua：按目标 session_id 定位会话，异步过程里会话列表可能刷新，统一通过函数实时查找
+        const resolveTargetSession = () =>
+          findSessionByAnyId(this.messageList, targetSessionId) ||
+          this.messageList.find(
+            (s: any) => getMessageSessionId(s) === targetSessionId || String(s.id) === targetSessionId
+          );
+        const targetSessionAtStart = resolveTargetSession();
 
         // 获取当前用户信息（统一走 resolveCurrentUser，store 为准、sso_user 兜底）
         const current = resolveCurrentUser();
@@ -2098,7 +2120,7 @@ export const useSystemDesignStore = defineStore('systemDesign', {
         const now = Date.now();
 
         // 先添加消息到会话（所有类型的消息都需要）
-        const localMsgId = `local_${now}`;
+        localMsgId = `local_${now}`;
         const placeholderMsg: any = {
           msgId: localMsgId,
           clientMsgId: localMsgId,
@@ -2106,18 +2128,13 @@ export const useSystemDesignStore = defineStore('systemDesign', {
           fromName: currentUserName,
           fromAvatar: currentUserAvatar,
           mine: true,
-          toUserId:
-            getSessionTargetId(
-              this.messageList.find(
-                (s: any) => getMessageSessionId(s) === this.selectMsgIndex || s.id === this.selectMsgIndex
-              )
-            ) || this.selectMsgIndex,
-          toName: this.messageList.find((s: any) => s.id === this.selectMsgIndex)?.name || '',
+          toUserId: getSessionTargetId(targetSessionAtStart) || targetSessionId,
+          toName: targetSessionAtStart?.name || '',
           content: params.content || '',
           contentType: params.contentType || 'TEXT',
           timestamp: now,
           createTime: now,
-          sessionId: this.selectMsgIndex,
+          sessionId: getMessageSessionId(targetSessionAtStart) || targetSessionId,
           status: 'sending',
           replyInfo: params.replyInfo,
           // 20261106-新增：本地占位就带上提及语义，气泡立刻高亮，不用等后端回包
@@ -2182,9 +2199,7 @@ export const useSystemDesignStore = defineStore('systemDesign', {
             }
           } catch (e: any) {
             // 上传失败：把占位消息标记为失败
-            const failSession = this.messageList.find(
-              (s: any) => getMessageSessionId(s) === this.selectMsgIndex || s.id === this.selectMsgIndex
-            );
+            const failSession = resolveTargetSession();
             if (failSession && Array.isArray(failSession.message)) {
               const failMsg = failSession.message.find((m: any) => m.msgId === localMsgId);
               if (failMsg) {
@@ -2222,16 +2237,15 @@ export const useSystemDesignStore = defineStore('systemDesign', {
           }
         }
 
+        // 20261228-chenweihua：后台代发的目标会话可能在异步上传期间发生变化，发送前重新解析一次
+        const sendTargetSession = resolveTargetSession() || targetSessionAtStart;
         const res = await sendMsg({
           content: sendContent,
           contentType: params.contentType || 'TEXT',
-          // 发送接口仍需要目标用户/群 ID；当前 selectMsgIndex 是 session_id，不能直接当 toUserId 发送。
-          toUserId: getSessionTargetId(
-            this.messageList.find(
-              (s: any) => getMessageSessionId(s) === this.selectMsgIndex || s.id === this.selectMsgIndex
-            )
-          ),
-          type: this.selectMsgType || 'friend',
+          // 发送接口需要目标用户/群 ID（session_id 不能直接当 toUserId 发送）。
+          toUserId: getSessionTargetId(sendTargetSession) || targetSessionId,
+          // 20261228-chenweihua：正常发送仍保持原 selectMsgType 口径；后台代发由调用方明确指定 friend/group
+          type: options?.sessionType || this.selectMsgType || sendTargetSession?.type || 'friend',
           msgId: localMsgId,
           replyInfo: params.replyInfo,
           // 20260901-修复：把上传结果一并回传给 sendMsg
@@ -2249,9 +2263,7 @@ export const useSystemDesignStore = defineStore('systemDesign', {
         // 成功时 res 是 MessageDTO 对象，失败时 request 抛异常
         if (messageDTO && typeof messageDTO === 'object') {
           // 更新消息状态
-          const currentSession = this.messageList.find(
-            (s: any) => getMessageSessionId(s) === this.selectMsgIndex || s.id === this.selectMsgIndex
-          );
+          const currentSession = resolveTargetSession();
           if (currentSession && currentSession.message) {
             const msgObj = currentSession.message.find((m: any) => m.msgId === localMsgId);
             if (msgObj) {
@@ -2303,9 +2315,7 @@ export const useSystemDesignStore = defineStore('systemDesign', {
           }
 
           // 更新会话的最后消息信息
-          const targetSession = this.messageList.find(
-            (s: any) => getMessageSessionId(s) === this.selectMsgIndex || s.id === this.selectMsgIndex
-          );
+          const targetSession = resolveTargetSession();
           if (targetSession) {
             const ct = String(params.contentType || 'TEXT').toUpperCase();
             const preview =
@@ -2334,11 +2344,11 @@ export const useSystemDesignStore = defineStore('systemDesign', {
       } catch (e: any) {
         console.error('发送消息失败', e);
         // 上传失败时更新消息状态
-        const currentSession = this.messageList.find(
-          (s: any) => getMessageSessionId(s) === this.selectMsgIndex || String(s.id) === String(this.selectMsgIndex)
-        );
+        const currentSession = resolveTargetSession();
         if (currentSession && currentSession.message) {
-          const msgObj = currentSession.message.find((m: any) => m.msgId?.startsWith('local_'));
+          const msgObj =
+            currentSession.message.find((m: any) => m.msgId === localMsgId) ||
+            currentSession.message.find((m: any) => m.msgId?.startsWith('local_'));
           if (msgObj) {
             msgObj.status = 'error';
             msgObj.fileStatus = 'error';
