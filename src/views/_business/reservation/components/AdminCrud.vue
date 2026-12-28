@@ -380,11 +380,12 @@ onMounted(load);
       </div>
     </section>
 
-    <NDrawer :show="showDrawer" :width="440" @update:show="(v: boolean) => (showDrawer = v)">
+    <NDrawer :show="showDrawer" :width="'min(680px, 92vw)'" @update:show="(v: boolean) => (showDrawer = v)">
       <NDrawerContent :title="drawerTitle" closable>
-        <NForm ref="formRef" :model="model" label-placement="top" size="small">
+        <!-- 20261228-chenweihua：表单抽屉三列网格布局，textarea 独占一行 -->
+        <NForm ref="formRef" class="crud__form" :model="model" label-placement="top" size="small">
           <template v-for="f in fields" :key="f.key">
-            <NFormItem :label="zh(f.label)" :path="f.key">
+            <NFormItem :class="{ 'crud__field--full': f.type === 'textarea' }" :label="zh(f.label)" :path="f.key">
               <NSwitch
                 v-if="f.type === 'switch'"
                 :value="model[f.key]"
@@ -535,5 +536,22 @@ onMounted(load);
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+}
+/* 20261228-chenweihua：表单字段一行三列，间距紧凑；textarea 跨整行 */
+.crud__form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 10px;
+  align-items: start;
+}
+.crud__form :deep(.n-form-item) {
+  margin: 0;
+  min-width: 0;
+}
+.crud__form :deep(.crud__field--full) {
+  grid-column: 1 / -1;
+}
+.crud__form :deep(.n-form-item-blank) {
+  min-width: 0;
 }
 </style>
