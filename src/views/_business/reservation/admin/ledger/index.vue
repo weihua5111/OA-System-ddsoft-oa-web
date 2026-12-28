@@ -62,6 +62,8 @@ const keyword = ref('');
 const statusFilter = ref('');
 const dateFrom = ref('');
 const dateTo = ref('');
+/** 折叠筛选区是否展开，默认收起（见 docs/20261108-可折叠搜索筛选条实现指南.md） */
+const filtersOpen = ref(false);
 const reopenTarget = ref<Api.Reservation.Order | null>(null);
 const reopenReason = ref('');
 const reopening = ref(false);
@@ -88,6 +90,8 @@ const EXTRA_COLS: Record<
 };
 const pageCount = computed(() => Math.max(1, Math.ceil(total.value / pageSize)));
 const hasFilter = computed(() => Boolean(keyword.value.trim() || statusFilter.value || dateFrom.value || dateTo.value));
+/** 收起态下是否仍有生效的折叠条件（日期），用于给展开按钮画提示点 */
+const filtersActive = computed(() => Boolean(dateFrom.value || dateTo.value));
 const filteredRows = computed(() => {
   const kw = keyword.value.trim().toLowerCase();
   if (!kw) return rows.value;
@@ -324,52 +328,69 @@ onMounted(load);
     </div>
 
     <section class="rsv-panel lg__panel">
-      <div class="rsv-panel__head">
+      <div class="rsv-panel__head lg__head">
         <NTabs type="line" size="small" :value="active" @update:value="switchForm">
           <NTabPane v-for="f in bizForms" :key="f" :name="f" :tab="BIZ_LABELS[f]">
             <template #tab>{{ BIZ_LABELS[f] }}</template>
           </NTabPane>
         </NTabs>
-        <span class="rsv-muted lg__num lg__total">共 {{ total }} 条</span>
+        <!-- 20261228-chenweihua：搜索筛选条与页签同一行，按可折叠筛选条指南默认收起低频繁日期条件 -->
+        <div class="lg__head-right">
+          <div class="lg__searchbar">
+            <NInput
+              class="lg__keyword"
+              :value="keyword"
+              clearable
+              placeholder="搜索单号、服务、申请人或受约人"
+              @update:value="(v: string) => (keyword = v)"
+            >
+              <template #prefix>
+                <RsvIcon name="search" :size="14" />
+              </template>
+            </NInput>
+            <button
+              type="button"
+              class="lg__toggle"
+              :class="{ 'is-open': filtersOpen, 'is-active': !filtersOpen && filtersActive }"
+              :aria-expanded="filtersOpen"
+              :aria-label="filtersOpen ? '收起筛选' : '展开筛选'"
+              :title="filtersOpen ? '收起筛选' : '展开筛选'"
+              @click="filtersOpen = !filtersOpen"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 5h18l-7 8v6l-4 2v-8z" />
+              </svg>
+              <svg class="lg__toggle-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M6 9l6 6 6-6" />
+              </svg>
+            </button>
+            <template v-if="filtersOpen">
+              <NDatePicker
+                class="lg__date"
+                :formatted-value="dateFrom || null"
+                type="date"
+                value-format="yyyy-MM-dd"
+                placeholder="开始日期"
+                @update:formatted-value="(v: string | null) => onDate('from', v)"
+              />
+              <span class="rsv-muted lg__sep">至</span>
+              <NDatePicker
+                class="lg__date"
+                :formatted-value="dateTo || null"
+                type="date"
+                value-format="yyyy-MM-dd"
+                placeholder="结束日期"
+                @update:formatted-value="(v: string | null) => onDate('to', v)"
+              />
+              <span class="rsv-muted lg__num">筛选出 {{ filteredRows.length }} 条</span>
+              <NButton v-if="hasFilter" text type="primary" size="small" @click="clearFilters">清空筛选</NButton>
+            </template>
+          </div>
+          <span class="rsv-muted lg__num lg__total">共 {{ total }} 条</span>
+        </div>
       </div>
 
       <div class="rsv-panel__body lg__filters">
-        <div class="rsv-toolbar">
-          <NInput
-            class="lg__search rsv-toolbar__grow"
-            :value="keyword"
-            size="small"
-            clearable
-            placeholder="搜索单号、服务、申请人或受约人"
-            @update:value="(v: string) => (keyword = v)"
-          >
-            <template #prefix>
-              <RsvIcon name="search" :size="14" />
-            </template>
-          </NInput>
-          <NDatePicker
-            class="lg__date"
-            :formatted-value="dateFrom || null"
-            type="date"
-            size="small"
-            value-format="yyyy-MM-dd"
-            placeholder="开始日期"
-            @update:formatted-value="(v: string | null) => onDate('from', v)"
-          />
-          <span class="rsv-muted">至</span>
-          <NDatePicker
-            class="lg__date"
-            :formatted-value="dateTo || null"
-            type="date"
-            size="small"
-            value-format="yyyy-MM-dd"
-            placeholder="结束日期"
-            @update:formatted-value="(v: string | null) => onDate('to', v)"
-          />
-          <span class="rsv-muted lg__num lg__filtered">筛选出 {{ filteredRows.length }} 条</span>
-          <NButton v-if="hasFilter" text type="primary" size="small" @click="clearFilters">清空筛选</NButton>
-        </div>
-
         <div class="rsv-toolbar">
           <span class="rsv-faint">状态分布</span>
           <button
@@ -470,11 +491,90 @@ onMounted(load);
   gap: 10px;
   border-bottom: 1px solid var(--pv-border-soft);
 }
-.lg__search {
-  max-width: 360px;
+/* 20261228-chenweihua：页签与可折叠搜索筛选条同一行，整条不换行、窄屏横向滚动 */
+.lg__head {
+  align-items: center;
+  gap: 12px;
+}
+.lg__head :deep(.n-tabs) {
+  flex: 0 0 auto;
+}
+.lg__head :deep(.n-tab-pane) {
+  display: none;
+}
+.lg__head-right {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.lg__searchbar {
+  flex: 0 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.lg__searchbar::-webkit-scrollbar {
+  display: none;
+}
+.lg__keyword {
+  flex: 0 1 260px;
+  min-width: 150px;
 }
 .lg__date {
+  flex: 0 0 auto;
   width: 142px;
+}
+.lg__sep {
+  white-space: nowrap;
+}
+/* 展开/收起按钮与 34px 输入框同规格；hover 只变色不改底色，避免收起移位后底色残留 */
+.lg__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+  height: 34px;
+  padding: 0 8px;
+  color: var(--pv-text-2);
+  background: var(--pv-surface);
+  border: 1px solid var(--pv-border);
+  border-radius: 6px;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+.lg__toggle:hover {
+  color: var(--pv-primary);
+  border-color: rgb(var(--primary-color) / 0.35);
+}
+.lg__toggle:focus-visible {
+  outline: 1px solid var(--pv-primary);
+  outline-offset: -1px;
+}
+.lg__toggle.is-open {
+  color: var(--pv-primary);
+}
+.lg__toggle-arrow {
+  transition: transform 0.15s ease;
+}
+.lg__toggle.is-open .lg__toggle-arrow {
+  transform: rotate(180deg);
+}
+.lg__toggle.is-active::after {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--pv-primary);
 }
 .lg__chip {
   border: 0;
@@ -493,14 +593,15 @@ onMounted(load);
   border-bottom: 0;
   padding: 10px 18px;
 }
-@media (max-width: 640px) {
-  .lg__search {
-    max-width: none;
+@media (max-width: 900px) {
+  .lg__head {
+    flex-wrap: wrap;
+  }
+  .lg__head-right {
     flex-basis: 100%;
   }
-  .lg__date {
-    flex: 1 1 130px;
-    width: auto;
+  .lg__keyword {
+    flex: 1 1 160px;
   }
 }
 </style>
