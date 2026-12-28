@@ -110,6 +110,8 @@ function fmt(s: Api.Reservation.Slot) {
 .rsv-slotcal__time {
   font-size: 13px;
   font-variant-numeric: tabular-nums;
+  /* 20261228-chenweihua：时段文本不换行，保证卡片内一行显示完整时间 */
+  white-space: nowrap;
 }
 .rsv-slotcal__remain {
   font-size: 11px;
