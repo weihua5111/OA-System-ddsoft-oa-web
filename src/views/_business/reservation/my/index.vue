@@ -6,9 +6,9 @@
  * 口径：统计与状态筛选基于当前页 rows（客户端过滤），分页请求仍保持 fetchOrderPage 原口径（按 bizForm）。
  * 依赖：fetchOrderPage、usePortalText、StatusTag/RsvPageHead/RsvStat/RsvEmpty/RsvIcon、shared/meta
  */
-import { computed, onMounted, ref } from 'vue';
+import { computed, nextTick, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NButton, NInput, NSkeleton, NTabPane, NTabs } from 'naive-ui';
+import { NButton, NInput, NSkeleton, NTabPane, NTabs, type InputInst } from 'naive-ui';
 import { fetchOrderPage } from '@/service/api/reservation';
 import { usePortalText } from '@/hooks/reservation';
 import RsvPageHead from '../components/RsvPageHead.vue';
@@ -158,6 +158,34 @@ function clearFilter() {
   statusFilter.value = 'all';
 }
 
+// 20261228-chenweihua：搜索框默认收起为图标按钮，悬浮或点击展开（与服务广场一致）
+const searchOpen = ref(false);
+const searchFocused = ref(false);
+const searchInput = ref<InputInst | null>(null);
+
+/** 点击搜索按钮：展开并聚焦输入框 */
+function openSearch() {
+  searchOpen.value = true;
+  nextTick(() => searchInput.value?.focus());
+}
+
+/** 鼠标移出搜索区：无关键字且未聚焦时收起 */
+function onSearchLeave() {
+  if (!keyword.value && !searchFocused.value) searchOpen.value = false;
+}
+
+/** 输入框聚焦：保持展开 */
+function onSearchFocus() {
+  searchFocused.value = true;
+  searchOpen.value = true;
+}
+
+/** 输入框失焦：无关键字时收起 */
+function onSearchBlur() {
+  searchFocused.value = false;
+  if (!keyword.value) searchOpen.value = false;
+}
+
 function goPlaza() {
   router.push('/reservation');
 }
@@ -208,17 +236,31 @@ onMounted(load);
       </NTabs>
 
       <div class="rsv-my__tools">
-        <NInput
-          :value="keyword"
-          clearable
-          class="rsv-toolbar__grow"
-          placeholder="搜索服务名称、单号或申请人"
-          @update:value="(v: string) => (keyword = v)"
+        <!-- 20261228-chenweihua：搜索收拢为图标按钮，悬浮或点击展开 -->
+        <div
+          class="my-search"
+          :class="{ 'is-open': searchOpen }"
+          @mouseenter="searchOpen = true"
+          @mouseleave="onSearchLeave"
         >
-          <template #prefix>
+          <NInput
+            ref="searchInput"
+            :value="keyword"
+            clearable
+            class="my-search__input"
+            placeholder="搜索服务名称、单号或申请人"
+            @update:value="(v: string) => (keyword = v)"
+            @focus="onSearchFocus"
+            @blur="onSearchBlur"
+          >
+            <template #prefix>
+              <RsvIcon name="search" :size="15" />
+            </template>
+          </NInput>
+          <button type="button" class="my-search__trigger" aria-label="搜索预约" @click="openSearch">
             <RsvIcon name="search" :size="15" />
-          </template>
-        </NInput>
+          </button>
+        </div>
         <span class="rsv-my__count">筛选后 {{ filteredRows.length }} 条</span>
       </div>
 
@@ -293,6 +335,49 @@ onMounted(load);
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
+}
+/* 20261228-chenweihua：收起时仅显示搜索图标按钮，展开后显示输入框 */
+.my-search {
+  position: relative;
+  width: 36px;
+  height: 34px;
+  transition: width 0.2s ease;
+}
+.my-search.is-open {
+  width: 240px;
+}
+.my-search__input {
+  width: 100%;
+  transition: opacity 0.16s ease;
+}
+.my-search:not(.is-open) .my-search__input {
+  opacity: 0;
+  pointer-events: none;
+}
+.my-search__trigger {
+  position: absolute;
+  inset: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--pv-border);
+  border-radius: 6px;
+  background: var(--pv-surface);
+  color: var(--pv-text-2);
+  cursor: pointer;
+  transition:
+    opacity 0.16s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+.my-search__trigger:hover {
+  border-color: var(--pv-primary);
+  color: var(--pv-primary);
+}
+.my-search.is-open .my-search__trigger {
+  opacity: 0;
+  pointer-events: none;
 }
 .rsv-my__count {
   font-size: 12px;
