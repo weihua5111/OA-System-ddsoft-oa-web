@@ -186,7 +186,6 @@ onMounted(() => {
       :title="detail?.name || '服务详情'"
       :subtitle="detail?.summary || '查看服务开放规则、可约资源与时段'"
       :icon="detail ? heroIcon : 'info'"
-      eyebrow="服务详情"
     >
       <template #actions>
         <NButton secondary @click="goPlaza">

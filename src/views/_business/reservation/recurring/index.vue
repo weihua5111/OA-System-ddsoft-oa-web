@@ -229,7 +229,7 @@ onMounted(() => {
 
 <template>
   <div class="rsv-page rec">
-    <RsvPageHead title="周期预约" subtitle="按天或按周批量生成多期预约单" eyebrow="预约大厅" icon="repeat">
+    <RsvPageHead title="周期预约" subtitle="按天或按周批量生成多期预约单" icon="repeat">
       <template #actions>
         <NButton secondary @click="goPlaza">
           <template #icon>

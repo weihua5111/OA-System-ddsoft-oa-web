@@ -219,9 +219,9 @@ onMounted(() => {
 
 <template>
   <div class="rsv-page rsv-provider">
-    <RsvPageHead title="受约人工作台" subtitle="接单、拒单与任务日程一屏处理" icon="user" eyebrow="履约执行">
-      <template #actions>
-        <!-- 20261228-chenweihua：任务列表 / 日程日历分段切换，默认展示任务列表 -->
+    <RsvPageHead title="受约人工作台" subtitle="接单、拒单与任务日程一屏处理" icon="user">
+      <!-- 20261228-chenweihua：任务列表 / 日程日历分段切换放到页头中间，默认展示任务列表 -->
+      <template #center>
         <NRadioGroup
           :value="viewMode"
           size="small"
@@ -232,6 +232,8 @@ onMounted(() => {
           <NRadioButton value="tasks">任务列表</NRadioButton>
           <NRadioButton value="calendar">日程日历</NRadioButton>
         </NRadioGroup>
+      </template>
+      <template #actions>
         <NButton secondary :loading="loading" @click="refresh">
           <template #icon><RsvIcon name="refresh" :size="15" /></template>
           刷新
@@ -393,6 +395,17 @@ onMounted(() => {
 }
 .rsv-provider__seg {
   flex: none;
+}
+/* 20261228-chenweihua：分段器按钮文字垂直水平居中，修正默认行高造成的偏上 */
+.rsv-provider__seg :deep(.n-radio-button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.rsv-provider__seg :deep(.n-radio__label) {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
 }
 .rsv-provider__sched {
   margin-bottom: 14px;

@@ -196,7 +196,6 @@ onMounted(load);
 <template>
   <div class="rsv-page rsv-my">
     <RsvPageHead
-      eyebrow="预约中心"
       title="我的预约"
       subtitle="按业务形态查看预约单，支持状态与关键字快速筛选"
       icon="list"

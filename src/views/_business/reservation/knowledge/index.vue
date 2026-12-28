@@ -76,7 +76,7 @@ onMounted(async () => {
 
 <template>
   <div class="rsv-page rsv-kb">
-    <RsvPageHead title="知识库" subtitle="按故障分类检索处理指引，快速定位排查步骤" icon="book" eyebrow="履约执行">
+    <RsvPageHead title="知识库" subtitle="按故障分类检索处理指引，快速定位排查步骤" icon="book">
       <template #actions>
         <NButton secondary :loading="loading" @click="loadKb">
           <template #icon><RsvIcon name="refresh" :size="15" /></template>

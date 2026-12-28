@@ -163,7 +163,6 @@ function goOrder() {
 <template>
   <div class="rsv-page rsv-review">
     <RsvPageHead
-      eyebrow="服务评价"
       title="服务评价"
       :subtitle="orderId ? `正在评价订单 ${orderId}` : '选择一笔已完成的订单，分享您的服务体验'"
       icon="star"

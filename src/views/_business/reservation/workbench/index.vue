@@ -292,7 +292,7 @@ onMounted(() => {
 
 <template>
   <div class="rsv-page rsv-wb">
-    <RsvPageHead title="调度工作台" subtitle="待受理、待派单与 SLA 超时预警一屏处理" icon="desktop" eyebrow="履约执行">
+    <RsvPageHead title="调度工作台" subtitle="待受理、待派单与 SLA 超时预警一屏处理" icon="desktop">
       <template #actions>
         <NButton secondary :loading="loading" @click="refresh">
           <template #icon><RsvIcon name="refresh" :size="15" /></template>

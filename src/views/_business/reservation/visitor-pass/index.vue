@@ -98,7 +98,6 @@ function print() {
 <template>
   <div class="rsv-page rsv-vp">
     <RsvPageHead
-      eyebrow="访客接待"
       title="访客通行证"
       subtitle="出示动态二维码完成门禁核验，支持打印纸质访客证"
       icon="idcard"

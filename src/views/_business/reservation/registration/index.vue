@@ -134,7 +134,7 @@ onMounted(() => {
 
 <template>
   <div class="rsv-page reg">
-    <RsvPageHead title="活动报名" subtitle="浏览开放中的活动并管理我的报名电子票" eyebrow="预约大厅" icon="ticket">
+    <RsvPageHead title="活动报名" subtitle="浏览开放中的活动并管理我的报名电子票" icon="ticket">
       <template #actions>
         <NButton secondary @click="reloadAll">
           <template #icon>

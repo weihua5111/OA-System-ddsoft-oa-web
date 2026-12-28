@@ -99,7 +99,7 @@ onUnmounted(() => {
 
 <template>
   <div class="rsv-page rsv-grab">
-    <RsvPageHead title="抢单池" subtitle="未派单任务公开抢单，先到先得" icon="zap" eyebrow="履约执行">
+    <RsvPageHead title="抢单池" subtitle="未派单任务公开抢单，先到先得" icon="zap">
       <template #actions>
         <button type="button" class="rsv-grab__refresh" @click="load">
           <RsvIcon name="refresh" :size="15" />
