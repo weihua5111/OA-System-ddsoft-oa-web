@@ -307,18 +307,16 @@ onBeforeUnmount(clearTimer);
   align-items: center;
   justify-content: center;
 }
+/* 20261228-chenweihua：外部登录页左右铺满内容区 */
 .rsv-ext__shell {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 400px);
   gap: 20px;
   width: 100%;
-  max-width: 880px;
-  margin: 0 auto;
   align-items: stretch;
 }
 .rsv-ext__shell.is-orders {
   grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
-  max-width: 1040px;
   align-items: start;
 }
 .rsv-ext__hero {
@@ -522,7 +520,6 @@ onBeforeUnmount(clearTimer);
   .rsv-ext__shell,
   .rsv-ext__shell.is-orders {
     grid-template-columns: minmax(0, 1fr);
-    max-width: 520px;
     align-items: stretch;
   }
   .rsv-ext__hero,

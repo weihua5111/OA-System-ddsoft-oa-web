@@ -309,8 +309,10 @@ onMounted(() => {
 </template>
 
 <style scoped>
+/* 20261228-chenweihua：执行页铺满内容区宽度 */
 .rsv-exe {
-  max-width: 920px;
+  width: 100%;
+  max-width: none;
   padding-bottom: 8px;
 }
 .rsv-exe__head {

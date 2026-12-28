@@ -190,9 +190,10 @@ function print() {
 </template>
 
 <style scoped>
+/* 20261228-chenweihua：通行证页铺满内容区宽度 */
 .rsv-vp {
-  max-width: 1040px;
-  margin: 0 auto;
+  width: 100%;
+  max-width: none;
 }
 /* 20261228-chenweihua：通行证与订单选择并排，窄屏自动堆叠 */
 .rsv-vp__stage {
@@ -200,14 +201,11 @@ function print() {
   grid-template-columns: minmax(0, 400px) minmax(0, 1fr);
   gap: 20px;
   align-items: start;
-  justify-content: center;
   width: 100%;
-  max-width: 880px;
-  margin: 0 auto;
+  max-width: none;
 }
 .rsv-vp__stage.is-single {
-  grid-template-columns: minmax(0, 420px);
-  max-width: 420px;
+  grid-template-columns: minmax(0, 1fr);
 }
 .rsv-vp__pick {
   width: 100%;
@@ -352,8 +350,7 @@ function print() {
 @media (max-width: 820px) {
   .rsv-vp__stage,
   .rsv-vp__stage.is-single {
-    grid-template-columns: minmax(0, 420px);
-    justify-content: center;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media print {
