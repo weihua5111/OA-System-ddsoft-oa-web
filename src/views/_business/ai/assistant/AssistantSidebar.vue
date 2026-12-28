@@ -5,7 +5,6 @@
 import { computed, ref } from 'vue';
 import { NButton, NInput, NModal, NPopconfirm, NSelect, NSpace } from 'naive-ui';
 import type { AiChatAgent, AiConversation } from '@/types/api/ai';
-import AiTechIcon from '@/components/AiTechIcon/index.vue';
 import { fmtTime } from '../shared';
 
 const props = defineProps<{
@@ -37,10 +36,6 @@ const agentValue = computed({
   get: () => props.selectedAgentId || null,
   set: (value: string | null) => emit('select-agent', value || '')
 });
-
-function isImageAvatar(avatar?: string): boolean {
-  return avatar ? /^(https?:\/\/|data:image\/|\/)/.test(avatar) : false;
-}
 
 function convTitle(conv: AiConversation): string {
   return conv.title || '新对话';
@@ -106,11 +101,6 @@ function confirmRename(): void {
         size="small"
       />
       <div v-if="activeAgent" class="agent-card">
-        <div class="agent-avatar">
-          <img v-if="isImageAvatar(activeAgent.avatar)" :src="activeAgent.avatar" alt="avatar" />
-          <!-- 20261226-chenweihua：非图片头像使用最终选定的极光漩涡图标，与悬浮按钮保持同款视觉 -->
-          <AiTechIcon v-else class="agent-avatar__icon" :size="26" />
-        </div>
         <div class="agent-info">
           <div class="agent-name">{{ activeAgent.name }}</div>
           <div class="agent-desc">{{ activeAgent.description || '暂无描述' }}</div>
@@ -194,47 +184,6 @@ function confirmRename(): void {
   padding: 8px;
   border-radius: 8px;
   background: rgba(128, 128, 128, 0.08);
-}
-.agent-avatar {
-  width: 36px;
-  height: 36px;
-  flex: none;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  /* 20261226-chenweihua：头像背景继续提亮为柔和浅蓝渐变，与悬浮按钮保持统一；边框仍为浅蓝细线 */
-  background: radial-gradient(circle at 34% 28%, #8cc8ff 0%, #5f9cf2 40%, #3f72d4 74%, #2c56b2 100%);
-  border: 1px solid rgba(96, 186, 255, 0.38);
-  box-shadow: inset 0 0 8px rgba(84, 190, 255, 0.12);
-}
-.agent-avatar img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-/* 20261226-chenweihua：头像外框呼吸光晕，内部图标由 AiTechIcon 统一渲染 */
-.agent-avatar__icon {
-  width: 26px;
-  height: 26px;
-  animation: ai-avatar-breathe 3.6s ease-in-out infinite;
-}
-@keyframes ai-avatar-breathe {
-  0%,
-  100% {
-    filter: drop-shadow(0 0 4px rgba(99, 229, 255, 0.42));
-    transform: scale(1);
-  }
-  50% {
-    filter: drop-shadow(0 0 9px rgba(132, 214, 255, 0.82));
-    transform: scale(1.05);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .agent-avatar__icon {
-    animation: none;
-  }
 }
 .agent-info {
   min-width: 0;
