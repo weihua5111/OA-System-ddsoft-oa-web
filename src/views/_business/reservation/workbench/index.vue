@@ -426,6 +426,13 @@ onMounted(() => {
 </template>
 
 <style scoped>
+/* 20261228-chenweihua：工作台页签上下间距收紧 */
+.rsv-wb {
+  gap: 12px;
+}
+.rsv-wb__tabs {
+  margin: -4px 0;
+}
 .rsv-wb__kpis {
   margin: 0;
 }
