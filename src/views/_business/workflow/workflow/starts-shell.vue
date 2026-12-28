@@ -340,7 +340,9 @@ const icons: Record<string, string> = {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 0;
+  /* 20261229-chenweihua：补齐与 GlobalContent page-host 一致的 16px 四周留白，修复外壳内所有页面贴边无间距 */
+  padding: 16px;
+  box-sizing: border-box;
 }
 /*
   20261117-chenweihua：外部申请页（external/index.vue）自带 12px 内边距和
@@ -353,12 +355,5 @@ const icons: Record<string, string> = {
   height: 100%;
   min-height: 100%;
 }
-/* 20261228-chenweihua：侧栏收起后主内容左右贴边、无左右留白；展开态保持原样 */
-/* 20261228-chenweihua：侧栏收起后保留外壳默认四周边距，使左右间距与上下间距一致；仅内容区去掉额外左右内边距 */
-.wf-standalone--side-collapsed .wf-body {
-  margin-left: 0;
-  margin-right: 0;
-  padding-left: 0;
-  padding-right: 0;
-}
+/* 20261229-chenweihua：侧栏收起后同样保留内容区四周 16px 留白，与展开态一致 */
 </style>
