@@ -266,14 +266,65 @@ onMounted(load);
 
 <template>
   <div class="rsv-page crud">
-    <RsvPageHead :title="title" :subtitle="description" :icon="icon">
+    <!-- 20261228-chenweihua：搜索筛选工具条并入页头 actions 行，与标题、新增按钮同一行 -->
+    <RsvPageHead class="crud__head" :title="title" :subtitle="description" :icon="icon">
       <template #actions>
-        <NButton type="primary" @click="openCreate">
-          <template #icon>
-            <RsvIcon name="plus" :size="15" />
-          </template>
-          {{ t('action', 'add') }}
-        </NButton>
+        <div class="crud__head-row">
+          <div class="crud__toolbar rsv-toolbar">
+            <div class="crud__search">
+              <NInput
+                :value="keyword"
+                size="small"
+                clearable
+                placeholder="搜索名称、编码或备注"
+                @update:value="(v: string) => (keyword = v)"
+              >
+                <template #prefix>
+                  <RsvIcon name="search" :size="14" />
+                </template>
+              </NInput>
+            </div>
+            <div v-if="hasStatus" class="crud__filters">
+              <button type="button" class="crud__chip" :class="{ 'is-active': statusFilter === '' }" @click="setStatus('')">
+                全部
+              </button>
+              <button
+                type="button"
+                class="crud__chip"
+                :class="{ 'is-active': statusFilter === 'enabled' }"
+                @click="setStatus('enabled')"
+              >
+                启用
+              </button>
+              <button
+                type="button"
+                class="crud__chip"
+                :class="{ 'is-active': statusFilter === 'disabled' }"
+                @click="setStatus('disabled')"
+              >
+                停用
+              </button>
+            </div>
+            <span class="crud__count">
+              共 {{ total }} 条
+              <template v-if="hasFilter">· 筛选出 {{ filteredRows.length }} 条</template>
+            </span>
+            <div class="crud__actions">
+              <NButton secondary size="small" :loading="loading" @click="load">
+                <template #icon>
+                  <RsvIcon name="refresh" :size="15" />
+                </template>
+                {{ t('action', 'refresh') }}
+              </NButton>
+            </div>
+          </div>
+          <NButton class="crud__add" type="primary" @click="openCreate">
+            <template #icon>
+              <RsvIcon name="plus" :size="15" />
+            </template>
+            {{ t('action', 'add') }}
+          </NButton>
+        </div>
       </template>
     </RsvPageHead>
 
@@ -286,55 +337,6 @@ onMounted(load);
     </section>
 
     <section class="rsv-panel crud__panel">
-      <div class="crud__toolbar rsv-toolbar">
-        <div class="crud__search">
-          <NInput
-            :value="keyword"
-            size="small"
-            clearable
-            placeholder="搜索名称、编码或备注"
-            @update:value="(v: string) => (keyword = v)"
-          >
-            <template #prefix>
-              <RsvIcon name="search" :size="14" />
-            </template>
-          </NInput>
-        </div>
-        <div v-if="hasStatus" class="crud__filters">
-          <button type="button" class="crud__chip" :class="{ 'is-active': statusFilter === '' }" @click="setStatus('')">
-            全部
-          </button>
-          <button
-            type="button"
-            class="crud__chip"
-            :class="{ 'is-active': statusFilter === 'enabled' }"
-            @click="setStatus('enabled')"
-          >
-            启用
-          </button>
-          <button
-            type="button"
-            class="crud__chip"
-            :class="{ 'is-active': statusFilter === 'disabled' }"
-            @click="setStatus('disabled')"
-          >
-            停用
-          </button>
-        </div>
-        <span class="crud__count">
-          共 {{ total }} 条
-          <template v-if="hasFilter">· 筛选出 {{ filteredRows.length }} 条</template>
-        </span>
-        <div class="crud__actions">
-          <NButton secondary size="small" :loading="loading" @click="load">
-            <template #icon>
-              <RsvIcon name="refresh" :size="15" />
-            </template>
-            {{ t('action', 'refresh') }}
-          </NButton>
-        </div>
-      </div>
-
       <div v-if="filteredRows.length" class="crud__table">
         <NDataTable
           :columns="tableColumns"
@@ -432,19 +434,47 @@ onMounted(load);
 .crud__panel {
   overflow: hidden;
 }
+/* 20261228-chenweihua：标题区不参与平分，右侧操作区承载搜索筛选条 + 新增按钮 */
+.crud__head :deep(.rsv-head__main) {
+  flex: 0 0 auto;
+}
+.crud__head :deep(.rsv-head__actions) {
+  flex: 1 1 620px;
+  min-width: 0;
+}
+.crud__head-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  width: 100%;
+  justify-content: flex-end;
+}
 .crud__toolbar {
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--pv-border-soft);
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+  min-width: 0;
+  padding: 0;
+  border-bottom: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.crud__toolbar::-webkit-scrollbar {
+  display: none;
 }
 .crud__search {
   flex: 1 1 220px;
   min-width: 0;
   max-width: 360px;
 }
+.crud__add {
+  flex: 0 0 auto;
+}
 .crud__filters {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  flex: 0 0 auto;
   padding: 2px;
   border-radius: 999px;
   background: var(--pv-fill);
@@ -478,6 +508,7 @@ onMounted(load);
 .crud__actions {
   display: inline-flex;
   align-items: center;
+  flex: 0 0 auto;
 }
 .crud__table {
   padding: 4px 8px 8px;
