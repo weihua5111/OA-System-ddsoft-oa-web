@@ -392,7 +392,6 @@ declare namespace App {
     type Schema = {
       workflow: Record<string, any>; // both
       contract: Record<string, any>; // both
-      paneltable: Record<string, any>; // both
       appClassify: Record<string, any>; // both
       agenda: Record<string, any>; // both
       ai: Record<string, any>; // both
@@ -753,7 +752,6 @@ declare namespace App {
         contextMenu: Record<string, any>; // both
         menuAdmin: Record<string, any>; // both
         module: Record<string, any>; // both
-        paneltable: Record<string, any>; // both
         personalSetting?: Record<string, any>; // zh-only
         common: {
           remarkPlaceholder: string; // both

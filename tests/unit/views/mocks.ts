@@ -78,13 +78,6 @@ vi.mock('@/service/api/bi', () => ({
   fetchBiReportList: vi.fn()
 }));
 
-vi.mock('@/service/api/recruit', () => ({
-  fetchRecruitList: vi.fn(),
-  fetchRecruitDetail: vi.fn(),
-  fetchPostList: vi.fn(),
-  fetchResumeList: vi.fn()
-}));
-
 vi.mock('@/service/api/service', () => ({
   fetchServiceList: vi.fn(),
   fetchServiceDetail: vi.fn(),
@@ -112,11 +105,6 @@ vi.mock('@/service/api/monitor', () => ({
 vi.mock('@/service/api/personnel', () => ({
   fetchPersonnelList: vi.fn(),
   fetchPersonnelDetail: vi.fn()
-}));
-
-vi.mock('@/service/api/product', () => ({
-  fetchProductList: vi.fn(),
-  fetchProductDetail: vi.fn()
 }));
 
 // ==================== 路由 Mock ====================

@@ -35,18 +35,8 @@ describe('API 入口模块重导出验证', () => {
     expect(module).toBeDefined();
   });
 
-  it('应该能够导入 system-compare 模块', async () => {
-    const module = await import('@/service/api/system-compare');
-    expect(module).toBeDefined();
-  });
-
   it('应该能够导入 session 模块', async () => {
     const module = await import('@/service/api/session');
-    expect(module).toBeDefined();
-  });
-
-  it('应该能够导入 recruit 模块', async () => {
-    const module = await import('@/service/api/recruit');
     expect(module).toBeDefined();
   });
 

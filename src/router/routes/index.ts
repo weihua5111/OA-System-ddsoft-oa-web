@@ -3165,12 +3165,6 @@ const customRoutes: ManualRoute[] = [
     redirect: '/contract-hub/ledger',
     meta: { title: '合同计划', constant: true, hideInMenu: true }
   },
-  {
-    name: 'oa_oa_contract',
-    path: '/oa/oa/contract',
-    redirect: '/contract-hub/workbench',
-    meta: { title: '合同中心', constant: true, hideInMenu: true }
-  },
   // 旧独立外壳路径重定向到新版合同中心，保留路由名供既有代码按名跳转。
   {
     name: 'oa-contract-homes',
@@ -6183,7 +6177,6 @@ const CUSTOM_ROUTE_OVERRIDE_PREFIXES = [
   // 旧合同目录的生成版同时排除，避免老入口与新入口并存。
   'contract-hub',
   'contract_contract',
-  'oa_oa_contract',
   'studio',
   'okr',
   'database',
@@ -8151,168 +8144,8 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
     }
   },
 
-  // 网格设计器
-  {
-    name: 'grid_design',
-    path: '/project/grid-design',
-    component: 'view.project_project_grid-design',
-    meta: {
-      title: '网格设计器',
-      i18nKey: 'route.grid_design',
-      icon: 'i-ant-design/layout-outlined',
-      keepAlive: true,
-      // 20260421-临时绕过登录验证（仅开发/演示环境使用，上线前必须删除）
-      constant: true
-    }
-  },
-
   // OA合同管理模块（20261105-chenweihua：本块已整体移到 customRoutes 末尾，
   //   原因见那里面的注释。放在 dynamicConstantRoutes 里等于没注册，访问 /oa/contract/* 直接 404。）
-
-  // 商品管理模块
-  {
-    name: 'product',
-    path: '/product',
-    component: 'layout.base',
-    redirect: '/product/index',
-    meta: {
-      title: '商品管理',
-      i18nKey: 'route.product',
-      icon: 'i-ant-design-shopping-outlined',
-      order: 10,
-      constant: true
-    },
-    children: [
-      {
-        name: 'product_index',
-        path: 'index',
-        component: 'view.product_product_index',
-        meta: {
-          title: '产品管理',
-          i18nKey: 'route.product_index',
-          icon: 'i-ant-design-appstore-outlined',
-          keepAlive: true
-        }
-      }
-    ]
-  },
-
-  // 价格管理模块
-  {
-    name: 'price',
-    path: '/price',
-    component: 'layout.base',
-    redirect: '/price/index',
-    meta: {
-      title: '价格管理',
-      i18nKey: 'route.price',
-      icon: 'i-ant-design-dollar-outlined',
-      order: 10,
-      constant: true
-    },
-    children: [
-      {
-        name: 'price_index',
-        path: 'index',
-        component: 'view.price_price_index',
-        meta: {
-          title: '价格列表',
-          i18nKey: 'route.price_index',
-          icon: 'i-ant-design-file-text-outlined',
-          keepAlive: true
-        }
-      },
-      {
-        name: 'price_order',
-        path: 'order',
-        component: 'view.price_price_order',
-        meta: {
-          title: '订单管理',
-          i18nKey: 'route.price_order',
-          icon: 'i-ant-design-shopping-cart-outlined',
-          keepAlive: true
-        }
-      },
-      {
-        name: 'price_trading',
-        path: 'trading',
-        component: 'view.price_price_ProductsTrading',
-        meta: {
-          title: '交易记录',
-          i18nKey: 'route.price_trading',
-          icon: 'i-ant-design-account-book-outlined',
-          keepAlive: true
-        }
-      },
-      {
-        name: 'price_detail',
-        path: 'detail/:id',
-        component: 'view.price_price_detail',
-        props: true,
-        meta: {
-          title: '价格详情',
-          i18nKey: 'route.price_detail',
-          icon: 'i-ant-design-info-circle-outlined',
-          hideInMenu: true,
-          keepAlive: true
-        }
-      }
-    ]
-  },
-
-  // 招聘管理模块
-  {
-    name: 'recruit',
-    path: '/recruit',
-    component: 'layout.base',
-    redirect: '/recruit/index',
-    meta: {
-      title: '招聘管理',
-      i18nKey: 'route.recruit',
-      icon: 'i-carbon:user-multiple',
-      order: 8,
-      constant: true
-    },
-    children: [
-      {
-        name: 'recruit_index',
-        path: 'index',
-        component: 'view.recruit_index',
-        meta: {
-          title: '招聘信息',
-          i18nKey: 'route.recruit_index',
-          icon: 'carbon:list',
-          keepAlive: true
-        }
-      },
-      {
-        name: 'recruit_detail',
-        path: 'detail/:id',
-        component: 'view.recruit_detail',
-        props: true,
-        meta: {
-          title: '招聘详情',
-          i18nKey: 'route.recruit_detail',
-          icon: 'carbon:document',
-          hideInMenu: true,
-          keepAlive: true
-        }
-      },
-      {
-        name: 'recruit_apply',
-        path: 'apply/:id',
-        component: 'view.recruit_detail',
-        props: true,
-        meta: {
-          title: '投递简历',
-          i18nKey: 'route.recruit_apply',
-          icon: 'carbon:send',
-          hideInMenu: true,
-          keepAlive: true
-        }
-      }
-    ]
-  },
 
   // AddressBook 通讯录模块
   {
@@ -8349,16 +8182,6 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
           title: '监控面板',
           i18nKey: 'route.monitor_dashboard',
           icon: 'material-symbols:dashboard'
-        }
-      },
-      {
-        name: 'monitor_system_compare',
-        path: 'system-compare',
-        component: 'view.system-compare_index',
-        meta: {
-          title: '系统对比',
-          i18nKey: 'route.monitor_system_compare',
-          icon: 'material-symbols:compare'
         }
       },
       {
@@ -8437,19 +8260,6 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
       title: '主题配置',
       icon: 'i-ant-design-skin-outlined',
       order: 51,
-      constant: true
-    }
-  },
-
-  // 通知选项模块
-  {
-    name: 'notice_options',
-    path: '/notice/options',
-    component: 'layout.base$view.notice_options_index',
-    meta: {
-      title: '通知选项',
-      icon: 'i-ant-design-notification-outlined',
-      order: 52,
       constant: true
     }
   },

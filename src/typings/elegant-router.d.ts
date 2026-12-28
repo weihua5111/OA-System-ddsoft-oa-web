@@ -58,8 +58,6 @@ declare module "@elegant-router/types" {
     "design_user_template": "/design/user/template";
     "form-create": "/form-create";
     "form-create-designer": "/form-create-designer";
-    "grid": "/grid";
-    "grid_design": "/grid/design";
     "icon_management": "/icon/management";
     "info_article": "/info/article";
     "info_article_editor": "/info/article/editor";
@@ -79,8 +77,6 @@ declare module "@elegant-router/types" {
     "monitor_dashboard": "/monitor/dashboard";
     "monitor_flowengine": "/monitor/flowengine";
     "monitor_scheduler": "/monitor/scheduler";
-    "monitor_system": "/monitor/system";
-    "monitor_system_compare": "/monitor/system/compare";
     "monitor_thread": "/monitor/thread";
     "oa_contract": "/oa/contract";
     "oa_contract_add": "/oa/contract/add";
@@ -112,11 +108,6 @@ declare module "@elegant-router/types" {
     "platform_list": "/platform/list";
     "portal_carousel": "/portal/carousel";
     "portal_carousel_blank": "/portal/carousel/blank";
-    "price_detail": "/price/detail";
-    "price_index": "/price/index";
-    "price_order": "/price/order";
-    "price_trading": "/price/trading";
-    "product_index": "/product/index";
     "project-detail-v2": "/project-detail-v2";
     "project_bythenews": "/project/bythenews";
     "project_bythenewstwo": "/project/bythenewstwo";
@@ -160,9 +151,6 @@ declare module "@elegant-router/types" {
     "project_tasktime": "/project/tasktime";
     "project_wages": "/project/wages";
     "project_workspace": "/project/workspace";
-    "recruit_apply": "/recruit/apply";
-    "recruit_detail": "/recruit/detail";
-    "recruit_index": "/recruit/index";
     "route": "/route";
     "route_alias": "/route/alias";
     "route_alias_app": "/route/alias/app";
@@ -610,18 +598,11 @@ declare module "@elegant-router/types" {
     "monitor_monitor_m_websocket": "/monitor/monitor/m/websocket";
     "monitor_slow-log": "/monitor/slow-log";
     "monitor_slow-page": "/monitor/slow-page";
-    "notice": "/notice";
-    "notice_options": "/notice/options";
     "notification": "/notification";
     "notification_notification": "/notification/notification";
     "oa": "/oa";
     "oa_oa": "/oa/oa";
-    "oa_oa_contract": "/oa/oa/contract";
     "oa_oa_task": "/oa/oa/task";
-    "oa_oa_task_taskdetail": "/oa/oa/task/taskdetail";
-    "oa_oa_task_taskhistory": "/oa/oa/task/taskhistory";
-    "oa_oa_task_taskreport": "/oa/oa/task/taskreport";
-    "oa_oa_task_taskreportdetail": "/oa/oa/task/taskreportdetail";
     "okr": "/okr";
     "okr_change": "/okr/change";
     "okr_checkin": "/okr/checkin";
@@ -638,8 +619,6 @@ declare module "@elegant-router/types" {
     "onlineform": "/onlineform";
     "onlineform_onlineform": "/onlineform/onlineform";
     "onlineform_onlineform_page-config": "/onlineform/onlineform/page-config";
-    "paneltable": "/paneltable";
-    "paneltable_paneltable": "/paneltable/paneltable";
     "partner": "/partner";
     "partner_dashboard": "/partner/dashboard";
     "partner_dealer": "/partner/dealer";
@@ -692,22 +671,10 @@ declare module "@elegant-router/types" {
     "portal": "/portal";
     "portal_portal": "/portal/portal";
     "portal_portal_carousel": "/portal/portal/carousel";
-    "portal_portal_desktop": "/portal/portal/desktop";
-    "portal_portal_notes": "/portal/portal/notes";
-    "portal_portal_portal-home": "/portal/portal/portal-home";
     "portal_portal_search": "/portal/portal/search";
     "portal_rsvp": "/portal/rsvp/:portalKey";
-    "price": "/price";
-    "price_price": "/price/price";
-    "product": "/product";
-    "product_product": "/product/product";
-    "project": "/project";
-    "project_project": "/project/project";
-    "project_project_grid-design": "/project/project/grid-design";
     "question": "/question";
     "question_question": "/question/question";
-    "recruit": "/recruit";
-    "recruit_recruit": "/recruit/recruit";
     "reservation": "/reservation";
     "reservation_access-verify": "/reservation/access-verify";
     "reservation_admin": "/reservation/admin";
@@ -781,7 +748,6 @@ declare module "@elegant-router/types" {
     "system_system_temp_migrate_tenant": "/system/system/temp/migrate/tenant";
     "system_system_temp_migrate_tenant-package": "/system/system/temp/migrate/tenant-package";
     "system_system_temp_migrate_user": "/system/system/temp/migrate/user";
-    "system-compare": "/system-compare";
     "system-design": "/system-design";
     "teable": "/teable";
     "teable_teable": "/teable/teable";
@@ -903,8 +869,6 @@ declare module "@elegant-router/types" {
     | "design_user_template"
     | "form-create"
     | "form-create-designer"
-    | "grid"
-    | "grid_design"
     | "icon_management"
     | "info_article"
     | "info_article_editor"
@@ -924,8 +888,6 @@ declare module "@elegant-router/types" {
     | "monitor_dashboard"
     | "monitor_flowengine"
     | "monitor_scheduler"
-    | "monitor_system"
-    | "monitor_system_compare"
     | "monitor_thread"
     | "oa_contract"
     | "oa_contract_add"
@@ -957,11 +919,6 @@ declare module "@elegant-router/types" {
     | "platform_list"
     | "portal_carousel"
     | "portal_carousel_blank"
-    | "price_detail"
-    | "price_index"
-    | "price_order"
-    | "price_trading"
-    | "product_index"
     | "project-detail-v2"
     | "project_bythenews"
     | "project_bythenewstwo"
@@ -1005,9 +962,6 @@ declare module "@elegant-router/types" {
     | "project_tasktime"
     | "project_wages"
     | "project_workspace"
-    | "recruit_apply"
-    | "recruit_detail"
-    | "recruit_index"
     | "route"
     | "route_alias"
     | "route_alias_app"
@@ -1176,23 +1130,17 @@ declare module "@elegant-router/types" {
     | "login"
     | "menu-admin"
     | "monitor"
-    | "notice"
     | "notification"
     | "oa"
     | "okr"
     | "onlineform"
-    | "paneltable"
     | "partner"
     | "personal"
     | "personal-setting"
     | "personnelmanagement"
     | "pm"
     | "portal"
-    | "price"
-    | "product"
-    | "project"
     | "question"
-    | "recruit"
     | "reservation"
     | "rili-calendar"
     | "role"
@@ -1207,7 +1155,6 @@ declare module "@elegant-router/types" {
     | "svc-login-editor"
     | "svc-login-settings"
     | "system"
-    | "system-compare"
     | "system-design"
     | "teable"
     | "theme"
@@ -1238,7 +1185,6 @@ declare module "@elegant-router/types" {
     | "design-preview-id"
     | "form-create"
     | "form-create-designer"
-    | "grid"
     | "legacy-dangzheng"
     | "legacy-info-special-detail"
     | "legacy-twoinfo-special-detail"
@@ -1355,32 +1301,18 @@ declare module "@elegant-router/types" {
     | "im_pcim"
     | "im_settings"
     | "monitor_flowengine-monitor"
-    | "notice_options"
     | "notification_notification"
-    | "oa_oa_contract"
     | "oa_oa"
     | "oa_oa_task"
-    | "oa_oa_task_taskdetail"
-    | "oa_oa_task_taskhistory"
-    | "oa_oa_task_taskreport"
-    | "oa_oa_task_taskreportdetail"
     | "onlineform_onlineform"
     | "onlineform_onlineform_page-config"
-    | "paneltable_paneltable"
     | "personal_setting"
     | "personnelmanagement_contract"
     | "personnelmanagement"
     | "portal_portal_carousel"
-    | "portal_portal_desktop"
-    | "portal_portal_notes"
-    | "portal_portal_portal-home"
     | "portal_portal_search"
     | "portal_rsvp"
-    | "price_price"
-    | "product_product"
-    | "project_project_grid-design"
     | "question_question"
-    | "recruit_recruit"
     | "reservation_access-verify"
     | "reservation_admin_bi-panel"
     | "reservation_admin_catalog"
@@ -1425,7 +1357,6 @@ declare module "@elegant-router/types" {
     | "service-hall"
     | "service-items"
     | "session_session"
-    | "system-compare"
     | "system-design"
     | "teable_teable"
     | "theme"
@@ -1821,7 +1752,6 @@ declare module "@elegant-router/types" {
     | "design_user_template"
     | "form-create"
     | "form-create-designer"
-    | "grid_design"
     | "icon_management"
     | "info_article_editor_id"
     | "legacy-dangzheng"
@@ -1838,7 +1768,6 @@ declare module "@elegant-router/types" {
     | "monitor_dashboard"
     | "monitor_flowengine"
     | "monitor_scheduler"
-    | "monitor_system_compare"
     | "monitor_thread"
     | "oa_contract"
     | "oa_contract_add"
@@ -1866,11 +1795,6 @@ declare module "@elegant-router/types" {
     | "platform_edit"
     | "platform_list"
     | "portal_carousel_blank"
-    | "price_detail"
-    | "price_index"
-    | "price_order"
-    | "price_trading"
-    | "product_index"
     | "project-detail-v2"
     | "project_bythenews"
     | "project_bythenewstwo"
@@ -1914,9 +1838,6 @@ declare module "@elegant-router/types" {
     | "project_tasktime"
     | "project_wages"
     | "project_workspace"
-    | "recruit_apply"
-    | "recruit_detail"
-    | "recruit_index"
     | "route_alias_app_classify"
     | "route_alias_app_classify_detail"
     | "route_alias_file_library_detail"

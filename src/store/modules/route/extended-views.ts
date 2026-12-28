@@ -258,10 +258,6 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
 
   // OA Task module
   oa_task_index: () => import('@/views/_business/oa/oa/task/index.vue'),
-  oa_task_detail_index: () => import('@/views/_business/oa/oa/task/taskDetail/index.vue'),
-  oa_task_report_index: () => import('@/views/_business/oa/oa/task/taskReport/index.vue'),
-  oa_task_report_detail_index: () => import('@/views/_business/oa/oa/task/taskReportDetail/index.vue'),
-  oa_task_history_index: () => import('@/views/_business/oa/oa/task/taskHistory/index.vue'),
 
   // Community module
   community_community_contract_home: () => import('@/views/_business/community/community/contract/index.vue'),
@@ -349,16 +345,8 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   monitor_flowengine_monitor: () => import('@/views/_business/monitor/flowengine-monitor/index.vue'),
   icon_index: () => import('@/views/_business/icon/index.vue'),
   theme_index: () => import('@/views/_business/theme/index.vue'),
-  notice_options_index: () => import('@/views/_business/notice/options/index.vue'),
   tools_dictionary_index: () => import('@/views/_business/tools/tools/dictionary/index.vue'),
   tools_watermark_WatermarkExtractor: () => import('@/views/_business/tools/tools/watermark/WatermarkExtractor.vue'),
-  product_product_index: () => import('@/views/_business/product/product/index.vue'),
-  price_price_index: () => import('@/views/_business/price/price/index.vue'),
-  price_price_order: () => import('@/views/_business/price/price/order.vue'),
-  price_price_ProductsTrading: () => import('@/views/_business/price/price/ProductsTrading.vue'),
-  price_price_detail: () => import('@/views/_business/price/price/detail.vue'),
-  recruit_index: () => import('@/views/_business/recruit/recruit/index.vue'),
-  recruit_detail: () => import('@/views/_business/recruit/recruit/index.vue'),
   'address-book_index': () => import('@/views/_business/address-book/address-book/index.vue'),
   // Monitor module
   monitor_dashboard_index: () => import('@/views/_common/monitor/monitor_m/dashboard/index.vue'),
@@ -375,7 +363,6 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   monitor_websocket_index: () => import('@/views/_common/monitor/monitor_m/websocket/index.vue'),
   // 与 imports.ts 生成的 key 一致
   monitor_monitor_m_redis: () => import('@/views/_common/monitor/monitor_m/redis/index.vue'),
-  'system-compare_index': () => import('@/views/_business/system-compare/index.vue'),
 
   // OnlineForm module
   // 20260629-陈伟华-移除 onlineform_onlineform_edit（LuckySheet 协作编辑已下线）

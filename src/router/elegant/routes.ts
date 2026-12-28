@@ -3223,26 +3223,6 @@ export const generatedRoutes = [
     ]
   },
   {
-    name: 'notice',
-    path: '/notice',
-    component: 'layout.base',
-    meta: {
-      title: 'notice',
-      i18nKey: 'route.notice'
-    },
-    children: [
-      {
-        name: 'notice_options',
-        path: '/notice/options',
-        component: 'view.notice_options',
-        meta: {
-          title: 'notice_options',
-          i18nKey: 'route.notice_options'
-        }
-      }
-    ]
-  },
-  {
     name: 'notification',
     path: '/notification',
     component: 'layout.base',
@@ -3280,59 +3260,13 @@ export const generatedRoutes = [
         },
         children: [
           {
-            name: 'oa_oa_contract',
-            path: '/oa/oa/contract',
-            component: 'view.oa_oa_contract',
-            meta: {
-              title: 'oa_oa_contract',
-              i18nKey: 'route.oa_oa_contract'
-            }
-          },
-          {
             name: 'oa_oa_task',
             path: '/oa/oa/task',
+            component: 'view.oa_oa_task',
             meta: {
               title: 'oa_oa_task',
               i18nKey: 'route.oa_oa_task'
-            },
-            children: [
-              {
-                name: 'oa_oa_task_taskdetail',
-                path: '/oa/oa/task/taskdetail',
-                component: 'view.oa_oa_task_taskdetail',
-                meta: {
-                  title: 'oa_oa_task_taskdetail',
-                  i18nKey: 'route.oa_oa_task_taskdetail'
-                }
-              },
-              {
-                name: 'oa_oa_task_taskhistory',
-                path: '/oa/oa/task/taskhistory',
-                component: 'view.oa_oa_task_taskhistory',
-                meta: {
-                  title: 'oa_oa_task_taskhistory',
-                  i18nKey: 'route.oa_oa_task_taskhistory'
-                }
-              },
-              {
-                name: 'oa_oa_task_taskreport',
-                path: '/oa/oa/task/taskreport',
-                component: 'view.oa_oa_task_taskreport',
-                meta: {
-                  title: 'oa_oa_task_taskreport',
-                  i18nKey: 'route.oa_oa_task_taskreport'
-                }
-              },
-              {
-                name: 'oa_oa_task_taskreportdetail',
-                path: '/oa/oa/task/taskreportdetail',
-                component: 'view.oa_oa_task_taskreportdetail',
-                meta: {
-                  title: 'oa_oa_task_taskreportdetail',
-                  i18nKey: 'route.oa_oa_task_taskreportdetail'
-                }
-              }
-            ]
+            }
           }
         ]
       }
@@ -3484,26 +3418,6 @@ export const generatedRoutes = [
             }
           }
         ]
-      }
-    ]
-  },
-  {
-    name: 'paneltable',
-    path: '/paneltable',
-    component: 'layout.base',
-    meta: {
-      title: 'paneltable',
-      i18nKey: 'route.paneltable'
-    },
-    children: [
-      {
-        name: 'paneltable_paneltable',
-        path: '/paneltable/paneltable',
-        component: 'view.paneltable_paneltable',
-        meta: {
-          title: 'paneltable_paneltable',
-          i18nKey: 'route.paneltable_paneltable'
-        }
       }
     ]
   },
@@ -3995,33 +3909,6 @@ export const generatedRoutes = [
             }
           },
           {
-            name: 'portal_portal_desktop',
-            path: '/portal/portal/desktop',
-            component: 'view.portal_portal_desktop',
-            meta: {
-              title: 'portal_portal_desktop',
-              i18nKey: 'route.portal_portal_desktop'
-            }
-          },
-          {
-            name: 'portal_portal_notes',
-            path: '/portal/portal/notes',
-            component: 'view.portal_portal_notes',
-            meta: {
-              title: 'portal_portal_notes',
-              i18nKey: 'route.portal_portal_notes'
-            }
-          },
-          {
-            name: 'portal_portal_portal-home',
-            path: '/portal/portal/portal-home',
-            component: 'view.portal_portal_portal-home',
-            meta: {
-              title: 'portal_portal_portal-home',
-              i18nKey: 'route.portal_portal_portal-home'
-            }
-          },
-          {
             name: 'portal_portal_search',
             path: '/portal/portal/search',
             component: 'view.portal_portal_search',
@@ -4044,76 +3931,6 @@ export const generatedRoutes = [
     ]
   },
   {
-    name: 'price',
-    path: '/price',
-    component: 'layout.base',
-    meta: {
-      title: 'price',
-      i18nKey: 'route.price'
-    },
-    children: [
-      {
-        name: 'price_price',
-        path: '/price/price',
-        component: 'view.price_price',
-        meta: {
-          title: 'price_price',
-          i18nKey: 'route.price_price'
-        }
-      }
-    ]
-  },
-  {
-    name: 'product',
-    path: '/product',
-    component: 'layout.base',
-    meta: {
-      title: 'product',
-      i18nKey: 'route.product'
-    },
-    children: [
-      {
-        name: 'product_product',
-        path: '/product/product',
-        component: 'view.product_product',
-        meta: {
-          title: 'product_product',
-          i18nKey: 'route.product_product'
-        }
-      }
-    ]
-  },
-  {
-    name: 'project',
-    path: '/project',
-    component: 'layout.base',
-    meta: {
-      title: 'project',
-      i18nKey: 'route.project'
-    },
-    children: [
-      {
-        name: 'project_project',
-        path: '/project/project',
-        meta: {
-          title: 'project_project',
-          i18nKey: 'route.project_project'
-        },
-        children: [
-          {
-            name: 'project_project_grid-design',
-            path: '/project/project/grid-design',
-            component: 'view.project_project_grid-design',
-            meta: {
-              title: 'project_project_grid-design',
-              i18nKey: 'route.project_project_grid-design'
-            }
-          }
-        ]
-      }
-    ]
-  },
-  {
     name: 'question',
     path: '/question',
     component: 'layout.base',
@@ -4129,26 +3946,6 @@ export const generatedRoutes = [
         meta: {
           title: 'question_question',
           i18nKey: 'route.question_question'
-        }
-      }
-    ]
-  },
-  {
-    name: 'recruit',
-    path: '/recruit',
-    component: 'layout.base',
-    meta: {
-      title: 'recruit',
-      i18nKey: 'route.recruit'
-    },
-    children: [
-      {
-        name: 'recruit_recruit',
-        path: '/recruit/recruit',
-        component: 'view.recruit_recruit',
-        meta: {
-          title: 'recruit_recruit',
-          i18nKey: 'route.recruit_recruit'
         }
       }
     ]
@@ -4829,15 +4626,6 @@ export const generatedRoutes = [
         ]
       }
     ]
-  },
-  {
-    name: 'system-compare',
-    path: '/system-compare',
-    component: 'layout.base$view.system-compare',
-    meta: {
-      title: 'system-compare',
-      i18nKey: 'route.system-compare'
-    }
   },
   {
     name: 'system-design',
