@@ -197,7 +197,8 @@ onMounted(() => {
         <RsvStat label="已取消" :value="stats.cancelled" icon="close" tone="neutral" hint="已取消的报名" />
       </div>
 
-      <div class="reg-orders">
+      <!-- 20261228-chenweihua：未展开电子票时列表占满整行，与 reg-orders 同宽 -->
+      <div class="reg-orders" :class="{ 'has-ticket': activeTicket }">
         <div class="reg-list">
           <div v-if="ordersLoading && !rows.length" class="rsv-panel" aria-busy="true">
             <div class="rsv-panel__body reg-sk">
@@ -324,9 +325,12 @@ onMounted(() => {
 }
 .reg-orders {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   align-items: start;
+}
+.reg-orders.has-ticket {
+  grid-template-columns: minmax(0, 1fr) 320px;
 }
 .reg-list {
   display: flex;
@@ -439,7 +443,8 @@ onMounted(() => {
   color: var(--pv-muted);
 }
 @media (max-width: 960px) {
-  .reg-orders {
+  .reg-orders,
+  .reg-orders.has-ticket {
     grid-template-columns: minmax(0, 1fr);
   }
   .ticket-panel {
