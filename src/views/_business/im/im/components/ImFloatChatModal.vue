@@ -64,20 +64,6 @@ const initializing = ref(false);
  * 布局与尺寸照常计算，测量始终准确，也不会被 IntersectionObserver 误判为已读。
  */
 
-/**
- * 打开弹框时直达有未读消息的会话。
- * 判据与悬浮球角标完全一致（store.messageList 上的 badge 字段），
- * 保证「球上显示有未读」和「点开后进的是同一个会话」不会打架。
- * 已经选中同一个会话时不重复点（clickChat 会清未读、重拉历史，没必要再来一遍）。
- */
-async function selectUnreadSession() {
-  const target = (im.store.messageList || []).find((s: any) => Number(s.badge || 0) > 0);
-  if (!target) return;
-  const sessionId = String(target.sessionId || target.msgSessionId || target.chatSessionId || target.id || '');
-  if (!sessionId || String(im.store.selectMsgIndex ?? '') === sessionId) return;
-  await im.selectSession(sessionId, target.type === 'group' ? 'group' : 'friend');
-}
-
 /** 敏感词配置：与 /wecom 同一份全局过滤器，只在首次打开时装载一次 */
 async function loadSensitiveWords() {
   if (!authStore.isLogin) return;
@@ -91,10 +77,9 @@ async function loadSensitiveWords() {
 
 /**
  * 打开后的数据初始化（20261207-chenweihua：从 watch 内联改为独立函数，便于延后到首帧之后执行）。
- * 顺序不变：先直达未读会话（本地缓存秒出），再做首次全量初始化。
+ * 20261228-chenweihua：打开浮层默认直达 AI 助手，不再自动点开未读 IM 会话，避免把默认视图切走。
  */
 async function bootstrapOnOpen() {
-  selectUnreadSession().catch(e => console.warn('[ImFloatChatModal] 直达未读会话失败:', e));
   // 先占位再 await：初始化期间用户反复开关也不会触发第二次全量加载
   if (inited) return;
   inited = true;
@@ -105,10 +90,6 @@ async function bootstrapOnOpen() {
     console.warn('[ImFloatChatModal] IM 初始化失败:', e);
   } finally {
     initializing.value = false;
-  }
-  // 首次登录本地没有缓存时，列表到位后再选一次；已有选中的会话则不打断用户
-  if (!im.store.selectMsgIndex) {
-    selectUnreadSession().catch(e => console.warn('[ImFloatChatModal] 直达未读会话失败:', e));
   }
   // 敏感词只用于发送校验，后台加载即可，不占首屏等待
   loadSensitiveWords().catch(e => console.warn('[ImFloatChatModal] 敏感词配置加载失败:', e));
@@ -183,7 +164,7 @@ onBeforeUnmount(() => {
       <div class="im-modal-body">
         <!--
           20261227-chenweihua：浮层内启用会话列表首位虚拟「AI 助手」入口；
-          modal-active 同步浮层显隐，用于打开时优先未读 IM 会话、无未读时默认停 AI 助手。
+          20261228-chenweihua：modal-active 同步浮层显隐，打开浮层时默认直达 AI 助手。
           chatList 传空数组：组件内声明了该 prop（仅父组件兼容用），真实数据走共享 Store。
         -->
         <WecomChat

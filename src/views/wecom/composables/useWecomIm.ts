@@ -84,7 +84,9 @@ function lastMessagePreview(lastMsg: any): string {
 }
 
 function sessionNameOf(session: any): string {
-  return String(session.name || session.toUserName || session.username || '未知');
+  const name = String(session.name || session.toUserName || session.username || '未知');
+  // 20261228-chenweihua：后端系统助手账号默认名「助手」，IM 会话统一展示为「消息助手」，与虚拟 AI 助手区分
+  return name === '助手' ? '消息助手' : name;
 }
 
 function sessionAvatarOf(session: any, nameStr: string): string {
@@ -106,6 +108,13 @@ function sessionOnlineStatusOf(session: any): string | undefined {
   return session.userState ? 'online' : undefined;
 }
 
+/**
+ * 20261228-chenweihua：初始化加载态提升为模块级，
+ * 让 /wecom 外壳、浮层与 wecom-chat 各自调用 useWecomIm() 时共享同一份 loading，
+ * 避免首屏恢复上次会话的自动选中把默认 AI 助手视图切走。
+ */
+const loading = ref(false);
+
 export function useWecomIm() {
   // ═══════════════════════════════════════════════
   // 复用共享 Store（浮动 IM 同一个实例）
@@ -115,7 +124,6 @@ export function useWecomIm() {
   // ═══════════════════════════════════════════════
   // 响应式状态
   // ═══════════════════════════════════════════════
-  const loading = ref(false);
   const wsConnected = ref(false);
   const currentUser = ref<WecomCurrentUser>({
     id: '',

@@ -80,13 +80,14 @@ const route = useRoute();
 // 20261227-chenweihua：内控审计子系统（含匿名演示路径）的 AI 对话统一使用审计 Copilot 面板
 const isAuditRoute = computed(() => route.path === '/audit' || route.path.startsWith('/audit/'));
 // 20261227-chenweihua：是否选中虚拟「AI 助手」会话；面板首次打开后保持挂载（v-show），切换会话不丢对话上下文
-const aiEntryActive = ref(false);
+// 20261228-chenweihua：/wecom 独立页（未传 modalActive）启用 AI 入口时，进入即默认打开 AI 助手
+const aiEntryActive = ref(Boolean(props.showAiEntry && props.modalActive === undefined));
 const aiPanelMounted = ref(false);
 /** 虚拟「AI 助手」会话条目，固定置顶展示，不占用真实 IM 会话列表 */
 const aiEntryChat = computed<WecomChatItem>(() => ({
   id: AI_ENTRY_ID,
   type: 'single',
-  name: '消息助手',
+  name: 'AI助手',
   avatar: 'AI',
   avatarColor: 'rgb(var(--primary-color))',
   lastMessage: '问答、检索与当前页面操作',
@@ -105,31 +106,24 @@ watch(
   },
   { immediate: true }
 );
-/** 20261227-chenweihua：浮层打开时优先直达未读 IM 会话；没有未读且没有上次会话时默认停在 AI 助手 */
+/**
+ * 20261227-chenweihua：浮层打开时决定默认视图
+ * 20261228-chenweihua：打开 IM 浮层统一直达 AI 助手（IM 会话仍可在列表中点选）
+ */
 watch(
   () => props.modalActive,
   active => {
     if (!active || !props.showAiEntry) return;
-    // 20261227-chenweihua：/audit 入口较特殊，打开后直接呈现审计 Copilot（如图），IM 会话仍可随时点选
-    if (isAuditRoute.value) {
-      aiEntryActive.value = true;
-      return;
-    }
-    const hasUnread = (im.store.messageList || []).some((s: any) => Number(s.badge || 0) > 0);
-    if (hasUnread) {
-      aiEntryActive.value = false;
-      return;
-    }
-    if (!im.store.selectMsgIndex) aiEntryActive.value = true;
+    aiEntryActive.value = true;
   },
   { immediate: true }
 );
-/** 外部切到真实 IM 会话时退出 AI 助手视图（/audit 浮层打开期间保持审计 Copilot 为默认视图） */
+/** 外部切到真实 IM 会话时退出 AI 助手视图；初始化加载期间的自动恢复会话不打断默认 AI 视图 */
 watch(
   () => im.store.selectMsgIndex,
   value => {
     if (!value || !aiEntryActive.value) return;
-    if (isAuditRoute.value && props.modalActive) return;
+    if (im.loading.value) return;
     aiEntryActive.value = false;
   }
 );
@@ -197,10 +191,12 @@ const activeSessionData = computed(() => {
   // 通讯录里有真名时以真名为准，单聊头部/信息卡片才看得出聊的是谁。
   const profileName = profile?.realName || profile?.nickName || '';
   const rawName = session.name || session.toUserName || session.username || '';
+  const displayName = isGroupSession ? rawName : profileName || rawName;
 
   return {
     ...session,
-    name: isGroupSession ? rawName : profileName || rawName,
+    // 20261228-chenweihua：系统助手账号在头部同样统一展示为「消息助手」
+    name: displayName === '助手' ? '消息助手' : displayName,
     // 头像只认路径/URL（sys_user.avatar 是附件 ID，不是地址），空则渲染名首字
     toUserPhoto: session.toUserPhoto || session.userPhoto || profile?.avatar || '',
     // 合并 imUserProfileMap 详细资料（优先用 profile，兜底 session 原值）
