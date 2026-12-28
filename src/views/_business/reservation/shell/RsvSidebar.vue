@@ -202,12 +202,13 @@ function go(path: string): void {
   align-items: center;
   gap: 8px;
   height: 30px;
-  padding: 0 8px;
+  padding: 0 10px;
   border: 0;
   border-radius: var(--pv-radius-sm);
   background: transparent;
   color: var(--pv-muted);
-  font-size: 11px;
+  /* 20261228-chenweihua：分组标题字体与按钮尺寸对齐 TraditionalAuditSidebar 的一级菜单 .cat-head */
+  font-size: 12.5px;
   font-weight: 600;
   letter-spacing: 0.02em;
   cursor: pointer;
