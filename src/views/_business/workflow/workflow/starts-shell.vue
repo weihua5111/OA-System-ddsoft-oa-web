@@ -340,8 +340,8 @@ const icons: Record<string, string> = {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  /* 20261229-chenweihua：补齐与 GlobalContent page-host 一致的 16px 四周留白，修复外壳内所有页面贴边无间距 */
-  padding: 16px;
+  /* 20261229-chenweihua：仅顶部保留 16px 留白，左右与底部仍贴边不动 */
+  padding: 16px 0 0;
   box-sizing: border-box;
 }
 /*
