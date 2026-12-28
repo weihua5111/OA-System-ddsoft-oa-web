@@ -481,7 +481,8 @@ const topRiskColumns = [
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(320px, 1fr);
   gap: 16px;
-  align-items: start;
+  /* 20261228-chenweihua：左右两栏等高，左侧面板与右侧待办卡底部对齐 */
+  align-items: stretch;
 }
 .main-col {
   display: flex;
@@ -489,10 +490,20 @@ const topRiskColumns = [
   gap: 16px;
   min-width: 0;
 }
+/* 20261228-chenweihua：左栏内容撑满整行高度，与右栏行动收件箱等高 */
+.main-col > .grid-2 {
+  flex: 1 1 auto;
+}
 .side-col {
   min-width: 0;
   position: sticky;
   top: 12px;
+  display: flex;
+  flex-direction: column;
+}
+/* 20261228-chenweihua：行动收件箱随外层撑满，实现左右高度一致 */
+.side-col :deep(.inbox) {
+  flex: 1 1 auto;
 }
 .kpi-row {
   display: grid;
