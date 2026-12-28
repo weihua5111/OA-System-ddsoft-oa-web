@@ -309,7 +309,8 @@ const icons: Record<string, string> = {
   align-items: center;
   gap: 10px;
   min-height: 44px;
-  padding: 8px 12px;
+  /* 20261229-chenweihua：顶栏增加上下左右留白，避免收起按钮与面包屑贴边 */
+  padding: 12px 16px;
   background: var(--wf-shell-surface);
   border-bottom: 1px solid var(--wf-shell-border);
 }
