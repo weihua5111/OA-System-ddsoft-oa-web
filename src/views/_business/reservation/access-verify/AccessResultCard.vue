@@ -96,7 +96,7 @@ const emit = defineEmits<{
   gap: 8px 16px;
   padding: 12px 14px;
   border-radius: 10px;
-  background: rgb(15 23 42 / 0.6);
+  background: var(--av-order-bg, var(--pv-fill));
   border: 1px solid var(--av-border);
 }
 .rsv-av__order-row {

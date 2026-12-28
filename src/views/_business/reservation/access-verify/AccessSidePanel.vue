@@ -108,7 +108,7 @@ defineProps<{
   align-items: flex-start;
   gap: 8px;
   padding: 9px 0;
-  border-bottom: 1px solid rgb(148 163 184 / 0.1);
+  border-bottom: 1px solid var(--av-border);
 }
 .rsv-av__record-dot {
   width: 7px;

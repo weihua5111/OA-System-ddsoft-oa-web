@@ -223,20 +223,28 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-/* 大屏深色既定特例：背景用深色 rgb，强调色跟随 --pv-* 语义变量 */
+/* 20261228-chenweihua：跟随系统明暗主题，默认浅色，html.dark 下保持深色大屏效果 */
 .rsv-qs {
-  --qs-panel: rgb(17 26 44 / 0.92);
-  --qs-border: rgb(148 163 184 / 0.18);
-  --qs-text: rgb(226 232 240);
-  --qs-muted: rgb(148 163 184 / 0.72);
+  --qs-panel: var(--pv-surface);
+  --qs-border: var(--pv-border);
+  --qs-text: var(--pv-text);
+  --qs-muted: var(--pv-muted);
+  --qs-bg: radial-gradient(circle at 22% 0%, rgb(var(--primary-color) / 0.07), transparent 42%), var(--pv-surface);
   min-height: calc(100vh - 104px);
-  background: radial-gradient(circle at 22% 0%, rgb(14 165 233 / 0.14), transparent 42%), rgb(9 16 30);
+  background: var(--qs-bg);
   color: var(--qs-text);
   padding: 22px 28px;
   display: flex;
   flex-direction: column;
   gap: 18px;
   border-radius: var(--pv-radius);
+}
+html.dark .rsv-qs {
+  --qs-panel: rgb(17 26 44 / 0.92);
+  --qs-border: rgb(148 163 184 / 0.18);
+  --qs-text: rgb(226 232 240);
+  --qs-muted: rgb(148 163 184 / 0.72);
+  --qs-bg: radial-gradient(circle at 22% 0%, rgb(14 165 233 / 0.14), transparent 42%), rgb(9 16 30);
 }
 .rsv-qs__head {
   display: flex;
@@ -392,7 +400,7 @@ onUnmounted(() => {
   align-items: center;
   gap: 10px;
   padding: 8px 0;
-  border-bottom: 1px solid rgb(148 163 184 / 0.08);
+  border-bottom: 1px solid var(--qs-border);
 }
 .rsv-qs__idx {
   width: 24px;
@@ -424,7 +432,7 @@ onUnmounted(() => {
   text-decoration: line-through;
 }
 .rsv-qs__blank {
-  color: rgb(100 116 139 / 0.8);
+  color: var(--qs-muted);
   font-size: 20px;
   padding: 24px 0;
 }

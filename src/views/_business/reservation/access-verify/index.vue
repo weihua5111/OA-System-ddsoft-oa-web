@@ -245,15 +245,21 @@ onUnmounted(() => window.clearTimeout(resetTimer));
 </template>
 
 <style scoped>
-/* 核验终端深色既定特例：用 rgb 深底 + 语义变量，通过/拒绝整屏反馈 */
+/* 20261228-chenweihua：跟随系统明暗主题，默认浅色，html.dark 下保持核验终端深色效果 */
 .rsv-av {
-  --av-panel: rgb(17 26 44 / 0.92);
-  --av-border: rgb(148 163 184 / 0.2);
-  --av-text: rgb(226 232 240);
-  --av-muted: rgb(148 163 184 / 0.78);
+  --av-panel: var(--pv-surface);
+  --av-border: var(--pv-border);
+  --av-text: var(--pv-text);
+  --av-muted: var(--pv-muted);
+  --av-input-bg: var(--pv-fill);
+  --av-order-bg: var(--pv-fill);
+  --av-deny-text: var(--pv-error);
+  --av-bg: radial-gradient(circle at 50% 0%, rgb(var(--primary-color) / 0.07), transparent 48%), var(--pv-surface);
+  --av-bg-allow: radial-gradient(circle at 50% 0%, rgb(var(--success-color) / 0.14), transparent 52%), rgb(var(--success-color) / 0.05);
+  --av-bg-deny: radial-gradient(circle at 50% 0%, rgb(var(--error-color) / 0.12), transparent 52%), rgb(var(--error-color) / 0.04);
   min-height: calc(100vh - 112px);
   border-radius: var(--pv-radius);
-  background: radial-gradient(circle at 50% 0%, rgb(14 165 233 / 0.12), transparent 48%), rgb(9 16 30);
+  background: var(--av-bg);
   color: var(--av-text);
   padding: 22px 28px;
   display: flex;
@@ -261,11 +267,23 @@ onUnmounted(() => window.clearTimeout(resetTimer));
   gap: 18px;
   transition: background 0.3s;
 }
+html.dark .rsv-av {
+  --av-panel: rgb(17 26 44 / 0.92);
+  --av-border: rgb(148 163 184 / 0.2);
+  --av-text: rgb(226 232 240);
+  --av-muted: rgb(148 163 184 / 0.78);
+  --av-input-bg: rgb(15 23 42 / 0.85);
+  --av-order-bg: rgb(15 23 42 / 0.6);
+  --av-deny-text: rgb(254 202 202);
+  --av-bg: radial-gradient(circle at 50% 0%, rgb(14 165 233 / 0.12), transparent 48%), rgb(9 16 30);
+  --av-bg-allow: radial-gradient(circle at 50% 0%, rgb(74 222 128 / 0.2), transparent 52%), rgb(6 54 42);
+  --av-bg-deny: radial-gradient(circle at 50% 0%, rgb(248 113 113 / 0.2), transparent 52%), rgb(69 10 10);
+}
 .rsv-av.is-allow {
-  background: radial-gradient(circle at 50% 0%, rgb(74 222 128 / 0.2), transparent 52%), rgb(6 54 42);
+  background: var(--av-bg-allow);
 }
 .rsv-av.is-deny {
-  background: radial-gradient(circle at 50% 0%, rgb(248 113 113 / 0.2), transparent 52%), rgb(69 10 10);
+  background: var(--av-bg-deny);
 }
 .rsv-av__head {
   display: flex;
@@ -323,7 +341,7 @@ onUnmounted(() => window.clearTimeout(resetTimer));
   width: 120px;
 }
 .rsv-av__gate :deep(.n-input) {
-  background: rgb(15 23 42 / 0.8);
+  background: var(--av-input-bg);
   border: 1px solid var(--av-border);
   border-radius: 6px;
   color: var(--av-text);
@@ -363,7 +381,7 @@ onUnmounted(() => window.clearTimeout(resetTimer));
 .rsv-av__state--idle,
 .rsv-av__state--wait {
   font-size: 52px;
-  color: rgb(71 85 105);
+  color: var(--av-muted);
 }
 .rsv-av__state--allow {
   font-size: 118px;
@@ -372,7 +390,7 @@ onUnmounted(() => window.clearTimeout(resetTimer));
 }
 .rsv-av__state--deny {
   font-size: 24px;
-  color: rgb(254 202 202);
+  color: var(--av-deny-text);
 }
 .rsv-av__mark {
   font-size: 108px;
@@ -395,7 +413,7 @@ onUnmounted(() => window.clearTimeout(resetTimer));
 }
 .rsv-av__input :deep(.n-input),
 .rsv-av__input {
-  background: rgb(15 23 42 / 0.85);
+  background: var(--av-input-bg);
   border: 1px solid var(--av-border);
   border-radius: 8px;
   color: var(--av-text);
