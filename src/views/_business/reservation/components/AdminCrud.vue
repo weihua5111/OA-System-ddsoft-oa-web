@@ -380,10 +380,10 @@ onMounted(load);
       </div>
     </section>
 
-    <NDrawer :show="showDrawer" :width="'min(680px, 92vw)'" @update:show="(v: boolean) => (showDrawer = v)">
+    <NDrawer :show="showDrawer" :width="'min(760px, 94vw)'" @update:show="(v: boolean) => (showDrawer = v)">
       <NDrawerContent :title="drawerTitle" closable>
-        <!-- 20261228-chenweihua：表单抽屉三列网格布局，textarea 独占一行 -->
-        <NForm ref="formRef" class="crud__form" :model="model" label-placement="top" size="small">
+        <!-- 20261228-chenweihua：表单抽屉三列网格布局，键值左右排布，textarea 独占一行 -->
+        <NForm ref="formRef" class="crud__form" :model="model" label-placement="left" label-width="auto" size="small">
           <template v-for="f in fields" :key="f.key">
             <NFormItem :class="{ 'crud__field--full': f.type === 'textarea' }" :label="zh(f.label)" :path="f.key">
               <NSwitch
@@ -547,6 +547,11 @@ onMounted(load);
 .crud__form :deep(.n-form-item) {
   margin: 0;
   min-width: 0;
+  align-items: center;
+}
+.crud__form :deep(.n-form-item-label) {
+  padding-right: 8px;
+  white-space: nowrap;
 }
 .crud__form :deep(.crud__field--full) {
   grid-column: 1 / -1;
