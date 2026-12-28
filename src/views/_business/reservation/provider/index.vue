@@ -370,6 +370,11 @@ onMounted(() => {
 .rsv-provider__panel {
   overflow: hidden;
 }
+/* 20261228-chenweihua：服务商待办页签左右留白 12px */
+.rsv-provider__panel :deep(.n-tabs-nav-scroll-content) {
+  padding-left: 12px;
+  padding-right: 12px;
+}
 .rsv-provider__alert {
   margin-bottom: 12px;
 }
