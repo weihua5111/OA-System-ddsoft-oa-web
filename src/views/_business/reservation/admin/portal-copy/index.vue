@@ -337,9 +337,12 @@ onMounted(loadPage);
         </thead>
         <tbody>
           <tr v-for="k in keys" :key="k" class="pc__row" :class="{ 'is-dirty': itemDirty(activeGroup, k) }">
+            <!-- 20261228-chenweihua：td 保持 table-cell，内部内容用 flex 包裹，避免破坏表格列对齐 -->
             <td class="pc__name">
-              <span class="pc__key" :title="`文案键：${k}`">{{ KEY_LABELS[activeGroup]?.[k] ?? k }}</span>
-              <span v-if="itemDirty(activeGroup, k)" class="rsv-chip rsv-chip--warning pc__dirty-chip">未保存</span>
+              <div class="pc__name-wrap">
+                <span class="pc__key" :title="`文案键：${k}`">{{ KEY_LABELS[activeGroup]?.[k] ?? k }}</span>
+                <span v-if="itemDirty(activeGroup, k)" class="rsv-chip rsv-chip--warning pc__dirty-chip">未保存</span>
+              </div>
             </td>
             <template v-if="activeGroup === 'status'">
               <td>
@@ -352,20 +355,22 @@ onMounted(loadPage);
                 />
               </td>
               <td class="pc__color">
-                <NColorPicker
-                  class="pc__status-picker"
-                  size="small"
-                  :show-alpha="false"
-                  :value="statusColor(k)"
-                  @update:value="(v: string) => setStatusColor(k, v)"
-                />
-                <NInput
-                  class="pc__status-color"
-                  size="small"
-                  :value="statusColor(k)"
-                  placeholder="#64748b"
-                  @update:value="(v: string) => setStatusColor(k, v)"
-                />
+                <div class="pc__color-wrap">
+                  <NColorPicker
+                    class="pc__status-picker"
+                    size="small"
+                    :show-alpha="false"
+                    :value="statusColor(k)"
+                    @update:value="(v: string) => setStatusColor(k, v)"
+                  />
+                  <NInput
+                    class="pc__status-color"
+                    size="small"
+                    :value="statusColor(k)"
+                    placeholder="#64748b"
+                    @update:value="(v: string) => setStatusColor(k, v)"
+                  />
+                </div>
               </td>
             </template>
             <td v-else>
@@ -378,19 +383,21 @@ onMounted(loadPage);
               />
             </td>
             <td class="pc__ops">
-              <template v-if="itemDirty(activeGroup, k)">
-                <NButton
-                  size="tiny"
-                  secondary
-                  type="primary"
-                  :loading="savingItem(activeGroup, k)"
-                  @click="saveOne(activeGroup, k)"
-                >
-                  保存
-                </NButton>
-                <NButton size="tiny" quaternary @click="resetItem(activeGroup, k)">还原</NButton>
-              </template>
-              <span v-else class="rsv-faint pc__saved">已保存</span>
+              <div class="pc__ops-wrap">
+                <template v-if="itemDirty(activeGroup, k)">
+                  <NButton
+                    size="tiny"
+                    secondary
+                    type="primary"
+                    :loading="savingItem(activeGroup, k)"
+                    @click="saveOne(activeGroup, k)"
+                  >
+                    保存
+                  </NButton>
+                  <NButton size="tiny" quaternary @click="resetItem(activeGroup, k)">还原</NButton>
+                </template>
+                <span v-else class="rsv-faint pc__saved">已保存</span>
+              </div>
             </td>
           </tr>
         </tbody>
@@ -433,9 +440,20 @@ onMounted(loadPage);
 .pc__empty {
   padding: 8px 16px 16px;
 }
+/* 20261228-chenweihua：固定列宽布局，保证表头与各行单元格边界严格对齐 */
 .pc__table {
   width: 100%;
   border-collapse: collapse;
+  table-layout: fixed;
+}
+.pc__col-name {
+  width: 22%;
+}
+.pc__col-color {
+  width: 34%;
+}
+.pc__col-ops {
+  width: 22%;
 }
 .pc__table th {
   text-align: left;
@@ -454,24 +472,29 @@ onMounted(loadPage);
 .pc__row.is-dirty {
   background: color-mix(in srgb, var(--pv-warning) 6%, transparent);
 }
-.pc__name {
+.pc__name-wrap {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  min-width: 0;
 }
 .pc__key {
   font-size: 13px;
   color: var(--pv-text);
   font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .pc__dirty-chip {
   align-self: flex-start;
   font-size: 11px;
 }
-.pc__color {
+.pc__color-wrap {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
 }
 /* 20261228-chenweihua：NColorPicker 根节点拿不到 scoped 标记，普通类选择器不生效会把色条撑满整列压掉右侧 hex 输入 */
 .pc__color :deep(.pc__status-picker) {
@@ -482,7 +505,11 @@ onMounted(loadPage);
   flex: 1;
   min-width: 0;
 }
-.pc__ops {
+.pc__status-label,
+.pc__text-input {
+  width: 100%;
+}
+.pc__ops-wrap {
   display: flex;
   align-items: center;
   gap: 4px;
