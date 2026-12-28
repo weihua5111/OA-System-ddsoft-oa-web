@@ -28,7 +28,6 @@ import ForwardDialog from '@/views/_business/im/im/components/ForwardDialog.vue'
 import OfflineBanner from '@/views/_business/im/im/components/OfflineBanner.vue';
 import ImAiNativeBar from '@/views/_business/im/im/components/ImAiNativeBar.vue';
 import { useImNetworkStatus } from '@/views/_business/im/im/composables/useImNetworkStatus';
-import { imAiNativeBarVisible } from '@/views/_business/im/im/composables/useImAiNativeBar';
 import { resolveImAvatarUrl } from '@/views/_business/im/im/utils/media-url';
 import type { ChatItem } from '../data';
 // 20260809-新增：右侧浮动的聊天对象信息卡片（仿医联体医生主页样式）
@@ -100,10 +99,6 @@ watch(
     if (value) rightPanelTab.value = 'ai';
   }
 );
-// 20261228-chenweihua：输入框工具栏的 AI 按钮位于真实会话中，点击展开投影条时自动切到【AI助理】页签
-watch(imAiNativeBarVisible, visible => {
-  if (visible) rightPanelTab.value = 'ai';
-});
 
 /* ────────── 20261228-chenweihua：虚拟「AI 助手」入口状态 ────────── */
 // 是否选中虚拟「AI 助手」：选中后主聊天区域整块显示 AI 助手，右侧 aside 隐藏

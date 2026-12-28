@@ -26,12 +26,10 @@ import { useSystemDesignStore } from '@/store/modules/systemDesign';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import { extractList, isOk } from '@/utils/response';
 import CarbonIcon from '@/components/icon/CarbonIcon.vue';
-import AiTechIcon from '@/components/AiTechIcon/index.vue';
 import { useScreenCapture } from '../composables/useScreenCapture';
 import { useRecorder } from '../composables/useRecorder';
 import { useImTyping } from '../composables/useImTyping';
 import { useImGroupRole } from '../composables/useImGroupRole';
-import { imAiNativeBarVisible, toggleImAiNativeBar } from '../composables/useImAiNativeBar';
 import type { Message, MessageContentType } from '../types/im';
 import { stringifyImLocationPayload } from '../utils/message-normalize';
 import { sensitiveWordFilter } from '../utils/sensitive-word-filter';
@@ -1438,31 +1436,6 @@ watch(
     <!-- 工具栏 -->
     <div class="toolbar">
       <div class="toolbar-left">
-        <!-- 20261227-chenweihua：AI 投影入口按钮（表情按钮左侧），点击切换 AI 投影条显隐 -->
-        <NButton
-          quaternary
-          size="small"
-          class="ai-toggle-btn"
-          :class="{ 'is-active': imAiNativeBarVisible }"
-          :disabled="disabled"
-          :title="imAiNativeBarVisible ? '收起 AI 投影' : '展开 AI 投影'"
-          :aria-pressed="imAiNativeBarVisible"
-          @click="toggleImAiNativeBar"
-        >
-          <span class="ai-toggle-inner">
-            <!-- Siri 风格迷你光球：旋转能量弧环 + 极光漩涡内核 + 扩散脉冲 -->
-            <span class="ai-orb" aria-hidden="true">
-              <span class="ai-orb__pulse" />
-              <span class="ai-orb__ring" />
-              <span class="ai-orb__core">
-                <!-- 20261227-chenweihua：内核复用悬浮球同款极光漩涡图标（正反旋臂 + 粒子闪烁） -->
-                <AiTechIcon :size="16" />
-              </span>
-            </span>
-            <span class="ai-toggle-label">AI</span>
-          </span>
-        </NButton>
-
         <!-- 表情选择器 -->
         <NPopover v-model:show="emojiVisible" trigger="click" placement="top-start" :show-arrow="false" :padding="0">
           <template #trigger>
@@ -1847,143 +1820,6 @@ watch(
 
 .toolbar-left > :deep(.n-button:hover) {
   color: rgb(var(--primary-color));
-}
-
-/* 20261227-chenweihua：AI 投影入口按钮——表情按钮左侧的 Siri 风格迷你光球入口 */
-.toolbar-left :deep(.n-button.ai-toggle-btn) {
-  color: rgb(var(--primary-color));
-}
-
-.toolbar-left :deep(.n-button.ai-toggle-btn:hover) {
-  color: rgb(var(--primary-color));
-}
-
-/* 投影条展开时按钮高亮为蓝底白字，提示当前已展开、再点收起 */
-.toolbar-left :deep(.n-button.ai-toggle-btn.is-active) {
-  background: rgb(var(--primary-color));
-  color: #fff;
-}
-
-.toolbar-left :deep(.n-button.ai-toggle-btn.is-active:hover) {
-  background: rgb(var(--primary-color));
-  color: #fff;
-}
-
-/* 无会话/离线禁用时置灰并停止光球动效，避免误以为可点 */
-.toolbar-left :deep(.n-button.ai-toggle-btn:disabled) {
-  opacity: 0.45;
-}
-
-.toolbar-left :deep(.n-button.ai-toggle-btn:disabled) .ai-orb__ring,
-.toolbar-left :deep(.n-button.ai-toggle-btn:disabled) .ai-orb__pulse {
-  animation: none;
-}
-
-.ai-toggle-inner {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  line-height: 1;
-}
-
-.ai-toggle-label {
-  font-size: 12px;
-  font-weight: 600;
-}
-
-/* Siri 风格迷你光球（悬浮球 .floating-btn__ring 的简约小版）：20px 直径，适配工具栏高度 */
-.ai-orb {
-  position: relative;
-  display: inline-grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-}
-
-/* 旋转能量弧环：conic-gradient 经径向遮罩挖空中心，只保留外圈发光弧段 */
-.ai-orb__ring {
-  position: absolute;
-  inset: -1px;
-  border-radius: 50%;
-  background: conic-gradient(
-    from 0deg,
-    rgba(0, 229, 255, 0),
-    #00e5ff 16%,
-    #7b6bff 40%,
-    #00f0ff 64%,
-    #6d5efc 82%,
-    rgba(0, 229, 255, 0)
-  );
-  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 1.5px));
-  mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 1.5px));
-  filter: drop-shadow(0 0 4px rgba(0, 229, 255, 0.75));
-  animation: ai-orb-ring-spin 2.8s linear infinite;
-}
-
-/* 20261227-chenweihua：内核沿用悬浮球 .floating-btn__core 的蓝渐变圆底 + 同款极光漩涡图标，缩微至 16px 适配工具栏 */
-.ai-orb__core {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 16px;
-  height: 16px;
-  overflow: hidden;
-  border: 1px solid rgba(96, 186, 255, 0.42);
-  border-radius: 50%;
-  background: radial-gradient(circle at 34% 28%, #0085ff 0%, #33a1ff 70%);
-  box-shadow:
-    inset 0 0 4px rgba(84, 190, 255, 0.18),
-    0 0 5px rgba(64, 168, 255, 0.35);
-}
-
-/* 外圈扩散脉冲：与悬浮球 .floating-btn__pulse 同款，缩微到 20px 光球内 */
-.ai-orb__pulse {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  border: 1px solid rgba(96, 226, 255, 0.6);
-  border-radius: 50%;
-  animation: ai-orb-pulse 2.4s ease-out infinite;
-}
-
-/* 悬停时弧环加速、内核提亮，提供轻量交互反馈 */
-.toolbar-left :deep(.n-button.ai-toggle-btn:hover) .ai-orb__ring {
-  animation-duration: 1.2s;
-}
-
-.toolbar-left :deep(.n-button.ai-toggle-btn:hover) .ai-orb__core {
-  box-shadow:
-    inset 0 0 4px rgba(84, 190, 255, 0.18),
-    0 0 8px rgba(0, 229, 255, 0.85);
-}
-
-@keyframes ai-orb-ring-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes ai-orb-pulse {
-  0% {
-    opacity: 0.8;
-    transform: scale(0.9);
-  }
-  70%,
-  100% {
-    opacity: 0;
-    transform: scale(1.5);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ai-orb__ring,
-  .ai-orb__pulse {
-    animation: none;
-  }
-
-  .ai-orb__pulse {
-    opacity: 0;
-  }
 }
 
 .toolbar-right {

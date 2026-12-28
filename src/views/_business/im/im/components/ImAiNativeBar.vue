@@ -6,15 +6,6 @@
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { NButton, NInput, NPopconfirm, NSelect } from 'naive-ui';
-import { useWecomIm } from '@/views/wecom/composables/useWecomIm';
-import ImAiWorkspacePanel from './ImAiWorkspacePanel.vue';
-import {
-  addImAiReminder,
-  clearImAiReminders,
-  imAiReminders,
-  imAiTakeover,
-  removeImAiReminder
-} from '../composables/useImAiTakeover';
 import {
   checkImAiSensitive,
   createImAiDraft,
@@ -24,6 +15,7 @@ import {
   fetchImAiTodos,
   runImAiAgent
 } from '@/service/api/im-ai-native';
+import { useWecomIm } from '@/views/wecom/composables/useWecomIm';
 import type {
   ImAiAgentRunResult,
   ImAiContextResult,
@@ -35,6 +27,14 @@ import type {
   ImAiSummaryResult,
   ImAiTodoResult
 } from '@/types/api/im-ai-native';
+import {
+  addImAiReminder,
+  clearImAiReminders,
+  imAiReminders,
+  imAiTakeover,
+  removeImAiReminder
+} from '../composables/useImAiTakeover';
+import ImAiWorkspacePanel from './ImAiWorkspacePanel.vue';
 
 type ActionKind = 'summary' | 'todos' | 'context' | 'draft' | 'agent';
 
@@ -266,8 +266,7 @@ async function applyDraft(res: ImAiDraftResult) {
 function showAgentResult(res: ImAiAgentRunResult): LineItem[] {
   const items: LineItem[] = [];
   const model = res.model || {};
-  const label = res.degraded ? '智能体 · 降级'
-    : res.modelLive ? '智能体 · 实时模型' : '智能体 · 转人工';
+  const label = res.degraded ? '智能体 · 降级' : res.modelLive ? '智能体 · 实时模型' : '智能体 · 转人工';
   items.push({
     label,
     text: `${String(model.model || 'unknown')} · 工具调用 ${res.toolCalls} 次 · 置信度 ${res.confidence}`
@@ -484,151 +483,184 @@ function clearResult() {
     <div v-if="!entryEnabled" class="ai-bar-notice">
       AI 入口已关闭（{{ governance?.stage || 'G0' }} 门控），传统聊天可继续办理
     </div>
-    <div v-else class="ai-bar-row">
-      <span class="ai-bar-label">AI 投影 · {{ governance?.stage || 'G1' }}</span>
-      <NButton size="tiny" quaternary :disabled="!canRun" @click="run('summary')">
-        {{ activeAction === 'summary' ? '读取中…' : '会话摘要' }}
-      </NButton>
-      <NButton size="tiny" quaternary :disabled="!canRun" @click="run('todos')">
-        {{ activeAction === 'todos' ? '读取中…' : '待办候选' }}
-      </NButton>
-      <NButton size="tiny" quaternary :disabled="!canRun" @click="run('context')">
-        {{ activeAction === 'context' ? '读取中…' : '会话上下文' }}
-      </NButton>
-      <NInput
-        v-model:value="draftHint"
-        size="tiny"
-        class="ai-draft-hint"
-        placeholder="回复要点（可选）"
-        :disabled="!canDraft"
-        @keyup.enter="run('draft')"
-      />
-      <NButton size="tiny" tertiary :disabled="!canDraft" @click="run('draft')">
-        {{ activeAction === 'draft' ? '生成中…' : '生成草稿' }}
-      </NButton>
-      <NButton v-if="errorMessage || lines.length" size="tiny" quaternary @click="handoff">人工接手</NButton>
-    </div>
-    <!-- 20261227-chenweihua：AI 接管——由本人选择等级并确认风险提示后启动，可随时停止 -->
-    <div v-if="entryEnabled" class="ai-bar-row ai-takeover-row">
-      <span class="ai-bar-label">AI 接管</span>
-      <NSelect
-        v-model:value="imAiTakeover.level"
-        size="tiny"
-        class="ai-takeover-level"
-        :options="TAKEOVER_LEVELS"
-        :consistent-menu-width="false"
-        :disabled="imAiTakeover.enabled"
-      />
-      <NPopconfirm v-if="!imAiTakeover.enabled" @positive-click="startTakeover">
-        <template #trigger>
-          <NButton size="tiny" tertiary type="primary">启动接管</NButton>
-        </template>
-        风险提示：{{ takeoverRisk }}。确认由本人启动 AI 接管？
-      </NPopconfirm>
-      <NButton v-else size="tiny" tertiary type="error" @click="stopTakeover">停止接管</NButton>
-      <span v-if="imAiTakeover.enabled" class="ai-takeover-badge">已启动 · {{ imAiTakeover.level }}</span>
-    </div>
-    <div v-if="entryEnabled && imAiTakeover.enabled" class="ai-bar-notice warn">
-      风险提示：{{ takeoverRisk }}
-    </div>
-    <!-- 20261227-chenweihua：L2/L3 接管下的本机 AI 提醒（@我 / 智能体待办候选），可单条移除或全部清除 -->
-    <div
-      v-if="entryEnabled && imAiTakeover.enabled && imAiTakeover.level !== 'L1' && imAiReminders.length"
-      class="ai-bar-row ai-reminder-row"
-    >
-      <span class="ai-bar-label">AI 提醒 · {{ imAiReminders.length }}</span>
-      <span v-for="item in imAiReminders.slice(0, 3)" :key="item.id" class="ai-reminder-item">
-        <span class="ai-reminder-text" :title="`${item.sessionName}：${item.text}`">{{ item.text }}</span>
-        <button type="button" class="ai-reminder-remove" title="移除提醒" @click="removeImAiReminder(item.id)">
-          ×
-        </button>
-      </span>
-      <NButton size="tiny" quaternary @click="clearImAiReminders">全部清除</NButton>
-    </div>
-    <div v-if="entryEnabled" class="ai-bar-row agent-row">
-      <span class="ai-bar-label">自主智能体</span>
-      <NInput
-        v-model:value="agentRequest"
-        size="tiny"
-        class="ai-agent-request"
-        placeholder="告诉智能体要做什么（如：总结并起草回复）"
-        :disabled="!canRun"
-        @keyup.enter="run('agent')"
-      />
-      <NButton size="tiny" tertiary type="primary" :disabled="!canRun" @click="run('agent')">
-        {{ activeAction === 'agent' && !activePreset ? '智能体规划中…' : '智能体办理' }}
-      </NButton>
-    </div>
-    <!-- 20261227-chenweihua：大模型快捷指令，点击即执行，覆盖总结/待办/多语气回复/翻译/风险/诉求等场景 -->
-    <div v-if="entryEnabled" class="ai-bar-row ai-preset-row">
-      <span class="ai-bar-label">快捷指令</span>
-      <NButton
-        v-for="preset in AGENT_PRESETS"
-        :key="preset.key"
-        size="tiny"
-        quaternary
-        class="ai-preset-btn"
-        :class="{ 'is-active': activePreset === preset.key }"
-        :disabled="!canRun"
-        :title="preset.prompt"
-        @click="runAgentPreset(preset)"
-      >
-        {{ activePreset === preset.key ? '处理中…' : preset.label }}
-      </NButton>
-    </div>
-    <!-- 20261227-chenweihua：AI 工作台入口（未读与我未回复 / 待办落库转日程 / 推荐回复 / 规则与摘要 / FAQ 管理 / 审计） -->
-    <div v-if="entryEnabled" class="ai-bar-row ai-workspace-row">
-      <span class="ai-bar-label">AI 工作台</span>
-      <NButton size="tiny" tertiary type="primary" @click="openWorkspace('unread')">未读与我未回复</NButton>
-      <NButton size="tiny" quaternary @click="openWorkspace('todos')">待办落库/转日程</NButton>
-      <NButton size="tiny" quaternary @click="openWorkspace('recommend')">推荐回复</NButton>
-      <NButton size="tiny" quaternary @click="openWorkspace('rules')">规则与摘要</NButton>
-      <NButton size="tiny" quaternary @click="openWorkspace('faq')">FAQ 管理</NButton>
-      <NButton size="tiny" quaternary @click="openWorkspace('audit')">AI 审计</NButton>
-    </div>
-    <div v-if="errorMessage" class="ai-bar-notice warn">
-      {{ errorMessage }}
-      <NButton size="tiny" quaternary @click="handoff">携带上下文转人工</NButton>
-    </div>
-    <div v-else-if="draftNotice" class="ai-bar-notice">{{ draftNotice }}</div>
-    <div v-if="lines.length" class="ai-bar-result">
-      <!-- 20261227-chenweihua：结果区右上角操作（蓝色清空；L2/L3 接管且存在草稿时显示确认发送/延迟发送） -->
-      <div class="ai-bar-result-head">
-        <template v-if="pendingDraft && imAiTakeover.enabled && imAiTakeover.level !== 'L1'">
-          <!-- 20261227-chenweihua：延迟发送（5 秒可取消窗口），倒计时结束前可随时取消 -->
-          <NButton
-            v-if="delayedSendSeconds > 0"
-            size="tiny"
-            quaternary
-            class="ai-result-send"
-            @click="cancelDelayedSend"
-          >
-            取消延迟发送({{ delayedSendSeconds }}s)
+    <!-- 20261228-chenweihua：右侧面板窄栏排版——按功能分区块，每块标题 + 等宽按钮网格 / 整行输入框，避免控件乱序换行 -->
+    <template v-else>
+      <!-- 区块一：AI 投影（摘要 / 待办 / 上下文 / 起草） -->
+      <section class="ai-section">
+        <div class="ai-section-head">
+          <span class="ai-section-title">AI 投影</span>
+          <span class="ai-stage-badge">{{ governance?.stage || 'G1' }}</span>
+        </div>
+        <div class="ai-btn-grid ai-btn-grid--three">
+          <NButton size="small" quaternary :disabled="!canRun" @click="run('summary')">
+            {{ activeAction === 'summary' ? '读取中…' : '会话摘要' }}
           </NButton>
-          <NButton
-            v-else
-            size="tiny"
-            quaternary
-            class="ai-result-send"
-            :disabled="!canRun"
-            @click="startDelayedSend"
-          >
-            延迟5秒发送
+          <NButton size="small" quaternary :disabled="!canRun" @click="run('todos')">
+            {{ activeAction === 'todos' ? '读取中…' : '待办候选' }}
           </NButton>
-          <NPopconfirm @positive-click="sendDraft">
+          <NButton size="small" quaternary :disabled="!canRun" @click="run('context')">
+            {{ activeAction === 'context' ? '读取中…' : '会话上下文' }}
+          </NButton>
+        </div>
+        <div class="ai-field-row">
+          <NInput
+            v-model:value="draftHint"
+            size="small"
+            class="ai-draft-hint"
+            placeholder="回复要点（可选）"
+            :disabled="!canDraft"
+            @keyup.enter="run('draft')"
+          />
+          <NButton size="small" tertiary type="primary" :disabled="!canDraft" @click="run('draft')">
+            {{ activeAction === 'draft' ? '生成中…' : '生成草稿' }}
+          </NButton>
+        </div>
+        <div v-if="errorMessage || lines.length" class="ai-inline-actions">
+          <NButton size="tiny" quaternary @click="handoff">人工接手</NButton>
+        </div>
+      </section>
+
+      <!-- 区块二：AI 接管——由本人选择等级并确认风险提示后启动，可随时停止 -->
+      <section class="ai-section ai-takeover-row">
+        <div class="ai-section-head">
+          <span class="ai-section-title">AI 接管</span>
+          <span v-if="imAiTakeover.enabled" class="ai-takeover-badge">已启动 · {{ imAiTakeover.level }}</span>
+        </div>
+        <div class="ai-field-row">
+          <NSelect
+            v-model:value="imAiTakeover.level"
+            size="small"
+            class="ai-takeover-level"
+            :options="TAKEOVER_LEVELS"
+            :consistent-menu-width="false"
+            :disabled="imAiTakeover.enabled"
+          />
+          <NPopconfirm v-if="!imAiTakeover.enabled" @positive-click="startTakeover">
             <template #trigger>
-              <NButton size="tiny" quaternary class="ai-result-send" :disabled="!canRun">发送草稿</NButton>
+              <NButton size="small" tertiary type="primary">启动接管</NButton>
             </template>
-            确认把草稿发送到当前会话？
+            风险提示：{{ takeoverRisk }}。确认由本人启动 AI 接管？
           </NPopconfirm>
-        </template>
-        <NButton size="tiny" quaternary class="ai-result-clear" @click="clearResult">清空</NButton>
+          <NButton v-else size="small" tertiary type="error" @click="stopTakeover">停止接管</NButton>
+        </div>
+        <div v-if="imAiTakeover.enabled" class="ai-bar-notice warn">风险提示：{{ takeoverRisk }}</div>
+      </section>
+
+      <!-- 区块三：L2/L3 接管下的本机 AI 提醒（@我 / 智能体待办候选），可单条移除或全部清除 -->
+      <section
+        v-if="imAiTakeover.enabled && imAiTakeover.level !== 'L1' && imAiReminders.length"
+        class="ai-section ai-reminder-row"
+      >
+        <div class="ai-section-head">
+          <span class="ai-section-title">AI 提醒 · {{ imAiReminders.length }}</span>
+          <NButton size="tiny" quaternary @click="clearImAiReminders">全部清除</NButton>
+        </div>
+        <div class="ai-reminder-list">
+          <span v-for="item in imAiReminders.slice(0, 3)" :key="item.id" class="ai-reminder-item">
+            <span class="ai-reminder-text" :title="`${item.sessionName}：${item.text}`">{{ item.text }}</span>
+            <button type="button" class="ai-reminder-remove" title="移除提醒" @click="removeImAiReminder(item.id)">
+              ×
+            </button>
+          </span>
+        </div>
+      </section>
+
+      <!-- 区块四：自主智能体 -->
+      <section class="ai-section agent-row">
+        <div class="ai-section-head">
+          <span class="ai-section-title">自主智能体</span>
+        </div>
+        <div class="ai-field-row">
+          <NInput
+            v-model:value="agentRequest"
+            size="small"
+            class="ai-agent-request"
+            placeholder="告诉智能体要做什么"
+            :disabled="!canRun"
+            @keyup.enter="run('agent')"
+          />
+          <NButton size="small" tertiary type="primary" :disabled="!canRun" @click="run('agent')">
+            {{ activeAction === 'agent' && !activePreset ? '规划中…' : '智能体办理' }}
+          </NButton>
+        </div>
+      </section>
+
+      <!-- 区块五：大模型快捷指令，点击即执行，覆盖总结/待办/多语气回复/翻译/风险/诉求等场景 -->
+      <section class="ai-section ai-preset-row">
+        <div class="ai-section-head">
+          <span class="ai-section-title">快捷指令</span>
+        </div>
+        <div class="ai-btn-grid">
+          <NButton
+            v-for="preset in AGENT_PRESETS"
+            :key="preset.key"
+            size="small"
+            quaternary
+            class="ai-preset-btn"
+            :class="{ 'is-active': activePreset === preset.key }"
+            :disabled="!canRun"
+            :title="preset.prompt"
+            @click="runAgentPreset(preset)"
+          >
+            {{ activePreset === preset.key ? '处理中…' : preset.label }}
+          </NButton>
+        </div>
+      </section>
+
+      <!-- 区块六：AI 工作台入口（未读与我未回复 / 待办落库转日程 / 推荐回复 / 规则与摘要 / FAQ 管理 / 审计） -->
+      <section class="ai-section ai-workspace-row">
+        <div class="ai-section-head">
+          <span class="ai-section-title">AI 工作台</span>
+        </div>
+        <div class="ai-btn-grid">
+          <NButton size="small" tertiary type="primary" @click="openWorkspace('unread')">未读与我未回复</NButton>
+          <NButton size="small" quaternary @click="openWorkspace('todos')">待办落库/转日程</NButton>
+          <NButton size="small" quaternary @click="openWorkspace('recommend')">推荐回复</NButton>
+          <NButton size="small" quaternary @click="openWorkspace('rules')">规则与摘要</NButton>
+          <NButton size="small" quaternary @click="openWorkspace('faq')">FAQ 管理</NButton>
+          <NButton size="small" quaternary @click="openWorkspace('audit')">AI 审计</NButton>
+        </div>
+      </section>
+
+      <div v-if="errorMessage" class="ai-bar-notice warn">
+        {{ errorMessage }}
+        <NButton size="tiny" quaternary @click="handoff">携带上下文转人工</NButton>
       </div>
-      <div v-for="(line, index) in lines" :key="`${line.label}-${index}`" class="ai-bar-line">
-        <span class="ai-bar-line-label">{{ line.label }}</span>
-        <span class="ai-bar-line-text">{{ line.text }}</span>
-      </div>
-    </div>
+      <div v-else-if="draftNotice" class="ai-bar-notice">{{ draftNotice }}</div>
+
+      <!-- AI 结果区 -->
+      <section v-if="lines.length" class="ai-bar-result">
+        <!-- 20261227-chenweihua：结果区右上角操作（蓝色清空；L2/L3 接管且存在草稿时显示确认发送/延迟发送） -->
+        <div class="ai-bar-result-head">
+          <template v-if="pendingDraft && imAiTakeover.enabled && imAiTakeover.level !== 'L1'">
+            <!-- 20261227-chenweihua：延迟发送（5 秒可取消窗口），倒计时结束前可随时取消 -->
+            <NButton
+              v-if="delayedSendSeconds > 0"
+              size="tiny"
+              quaternary
+              class="ai-result-send"
+              @click="cancelDelayedSend"
+            >
+              取消延迟发送({{ delayedSendSeconds }}s)
+            </NButton>
+            <NButton v-else size="tiny" quaternary class="ai-result-send" :disabled="!canRun" @click="startDelayedSend">
+              延迟5秒发送
+            </NButton>
+            <NPopconfirm @positive-click="sendDraft">
+              <template #trigger>
+                <NButton size="tiny" quaternary class="ai-result-send" :disabled="!canRun">发送草稿</NButton>
+              </template>
+              确认把草稿发送到当前会话？
+            </NPopconfirm>
+          </template>
+          <NButton size="tiny" quaternary class="ai-result-clear" @click="clearResult">清空</NButton>
+        </div>
+        <div v-for="(line, index) in lines" :key="`${line.label}-${index}`" class="ai-bar-line">
+          <span class="ai-bar-line-label">{{ line.label }}</span>
+          <span class="ai-bar-line-text">{{ line.text }}</span>
+        </div>
+      </section>
+    </template>
     <!-- 20261227-chenweihua：AI 工作台弹窗（内部数据按需加载，草稿回填走 onWorkspaceDraft，不自动发送） -->
     <ImAiWorkspacePanel
       v-model:show="workspaceVisible"
@@ -643,64 +675,118 @@ function clearResult() {
 </template>
 
 <style scoped>
+/* 20261228-chenweihua：右侧 AI 助理面板专用排版——竖向分块、统一间距与按钮栅格，适配 360px 窄栏 */
 .im-ai-native-bar {
-  flex-shrink: 0;
-  border-top: 1px solid var(--line-color);
-  background: rgb(var(--container-bg-color));
-  padding: 6px 10px;
-}
-.ai-bar-row {
   display: flex;
-  align-items: center;
-  gap: 4px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 10px;
 }
-/* 20261227-chenweihua：行与行之间增加间距并用虚线分隔，避免多行 AI 功能挤在一起 */
-.ai-bar-row + .ai-bar-row {
-  margin-top: 8px;
-  padding-top: 8px;
+/* 每个功能区块独立成块，用虚线与上下区块分隔，视觉层次清晰 */
+.ai-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ai-section + .ai-section {
+  padding-top: 12px;
   border-top: 1px dashed var(--line-color);
 }
-.ai-bar-label {
+.ai-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 20px;
+}
+.ai-section-title {
   font-size: 12px;
-  color: var(--text-3);
-  margin-right: 2px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--text-2);
 }
-.ai-draft-hint {
-  width: 160px;
-  min-width: 100px;
-  flex: 0 1 160px;
-}
-.ai-agent-request {
-  width: 260px;
-  min-width: 140px;
-  flex: 0 1 260px;
-}
-/* 当前正在执行的快捷指令高亮主题色 */
-.ai-preset-btn.is-active {
-  color: rgb(var(--primary-color));
-  background: var(--fill-2);
-}
-/* 20261227-chenweihua：AI 接管等级选择与状态提示 */
-/* 20261227-chenweihua：加宽至 290px 并允许下拉菜单按内容自适应宽度，保证 L3 等长文案完整显示 */
-.ai-takeover-level {
-  width: 290px;
-  max-width: 100%;
-}
+/* 阶段徽标（G1 等），弱化展示不抢标题 */
+.ai-stage-badge,
 .ai-takeover-badge {
+  flex-shrink: 0;
   font-size: 11px;
-  padding: 1px 6px;
-  border-radius: 8px;
+  line-height: 18px;
+  padding: 0 7px;
+  border-radius: 999px;
   color: rgb(var(--primary-color));
   background: rgb(var(--primary-color) / 10%);
 }
-/* 20261227-chenweihua：本机 AI 提醒条目（单行省略，过多给 title 查看全文） */
+/* 等宽按钮网格：默认两列，三个投影按钮用三列，保证按钮宽度一致不参差 */
+.ai-btn-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.ai-btn-grid--three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.ai-btn-grid :deep(.n-button) {
+  width: 100%;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--line-color);
+  border-radius: 8px;
+  background: var(--fill-2);
+  font-size: 12px;
+}
+.ai-btn-grid :deep(.n-button:hover) {
+  border-color: rgb(var(--primary-color) / 45%);
+  color: rgb(var(--primary-color));
+}
+/* 主操作按钮（智能体/工作台/投影主入口）用主题蓝描边浅底区分层级 */
+.ai-btn-grid :deep(.n-button.n-button--primary-type) {
+  border-color: rgb(var(--primary-color) / 45%);
+  color: rgb(var(--primary-color));
+  background: rgb(var(--primary-color) / 8%);
+}
+/* 当前正在执行的快捷指令高亮主题色 */
+.ai-btn-grid :deep(.n-button.is-active) {
+  border-color: rgb(var(--primary-color) / 45%);
+  color: rgb(var(--primary-color));
+  background: rgb(var(--primary-color) / 10%);
+}
+/* 输入 + 操作按钮同一行，输入框自适应剩余宽度，按钮不压缩 */
+.ai-field-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ai-field-row :deep(.n-input),
+.ai-field-row :deep(.n-select) {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+}
+.ai-field-row :deep(.n-button) {
+  flex-shrink: 0;
+}
+.ai-draft-hint,
+.ai-agent-request,
+.ai-takeover-level {
+  width: auto;
+  min-width: 0;
+}
+.ai-inline-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+/* 本机 AI 提醒条目（单行省略，hover title 查看全文） */
+.ai-reminder-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
 .ai-reminder-item {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  max-width: 220px;
-  padding: 1px 4px 1px 6px;
+  max-width: 100%;
+  padding: 2px 4px 2px 8px;
   border-radius: 6px;
   font-size: 11px;
   color: var(--text-2);
@@ -712,39 +798,44 @@ function clearResult() {
   white-space: nowrap;
 }
 .ai-reminder-remove {
+  flex-shrink: 0;
   border: none;
   background: transparent;
   color: var(--text-3);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1;
-  padding: 0 2px;
+  padding: 0 3px;
   cursor: pointer;
 }
 .ai-reminder-remove:hover {
   color: rgb(var(--primary-color));
 }
 .ai-bar-notice {
-  font-size: 11px;
+  font-size: 12px;
+  line-height: 1.5;
   color: var(--text-3);
-  padding: 4px 2px 0;
+  padding: 0 2px;
 }
 .ai-bar-notice.warn {
   color: #d46b08;
 }
+/* AI 结果区：卡片化展示，长文本允许换行，避免窄栏截断 */
 .ai-bar-result {
-  max-height: 120px;
+  max-height: 240px;
   overflow-y: auto;
-  margin-top: 8px;
-  padding: 6px 8px;
-  border-radius: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--line-color);
+  border-radius: 8px;
   background: var(--fill-2);
 }
 /* 20261227-chenweihua：结果区头部操作固定在右上角 */
 .ai-bar-result-head {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 4px;
-  margin-bottom: 2px;
+  margin-bottom: 6px;
 }
 .ai-result-clear,
 .ai-result-send {
@@ -756,19 +847,23 @@ function clearResult() {
 }
 .ai-bar-line {
   display: flex;
-  gap: 8px;
+  flex-direction: column;
+  gap: 2px;
   font-size: 12px;
-  line-height: 1.5;
+  line-height: 1.6;
   color: var(--text-1);
 }
+.ai-bar-line + .ai-bar-line {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line-color);
+}
 .ai-bar-line-label {
-  flex-shrink: 0;
+  font-size: 11px;
   color: var(--text-3);
 }
 .ai-bar-line-text {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 </style>
