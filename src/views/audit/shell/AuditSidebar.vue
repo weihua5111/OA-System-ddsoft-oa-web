@@ -7,11 +7,11 @@
 import { computed, nextTick, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { NSelect } from 'naive-ui';
-import { AUDIT_ICONS, AUDIT_PRIMARY_ENTRIES, type AuditPrimaryEntry } from '../nav';
+import { AUDIT_ICONS, AUDIT_NAV_ALL, AUDIT_PRIMARY_ENTRIES, type AuditPrimaryEntry } from '../nav';
 import { useAuditI18n, useAuditRole } from '../locales';
 import { openCommandPalette } from '../workspace/command-bus';
 import { openAllTools } from '../workspace/tools-bus';
-import { isTraditionalPath, traditionalTargetForCurrentRoute } from '../traditional/fallback';
+import { isTraditionalPath, traditionalPathForAiPath } from '../traditional/fallback';
 import { auditSideCollapsed } from './sidebar-bus';
 
 const route = useRoute();
@@ -132,8 +132,8 @@ function openTools(): void {
 const isTraditionalRoute = computed(() => isTraditionalPath(route.path));
 
 function goTraditionalFallback(): void {
-  const target = traditionalTargetForCurrentRoute(route.path);
-  // 已在传统路径（含目录页）时不重复导航
+  // 20261228-chenweihua：固定进入传统菜单第一个菜单项（内控工作台），不再落到目录页或停留当前页
+  const target = traditionalPathForAiPath(`/audit/${AUDIT_NAV_ALL[0].path}`);
   if (route.path === target) return;
   router.push(target).catch(() => undefined);
 }
