@@ -50,7 +50,6 @@ const ASIDE_HEIGHT_KEY = 'ai-native:aside:height';
 const ASIDE_FLOAT_KEY = 'ai-native:aside:float';
 const ASIDE_POS_KEY = 'ai-native:aside:pos';
 const MIN_ASIDE_WIDTH = 280;
-const MAX_ASIDE_WIDTH = 640;
 const DEFAULT_ASIDE_WIDTH = 340;
 const MIN_ASIDE_HEIGHT = 220;
 
@@ -76,8 +75,9 @@ function persistKey(key: string, value: string): void {
   }
 }
 
+/** 20261230-chenweihua：侧栏宽度只保底最小宽度，不限制最大宽度，可任意左右拉宽 */
 function clampAsideWidth(value: number): number {
-  return Math.min(MAX_ASIDE_WIDTH, Math.max(MIN_ASIDE_WIDTH, Math.round(value)));
+  return Math.max(MIN_ASIDE_WIDTH, Math.round(value));
 }
 
 function readAsideWidth(): number {
@@ -328,7 +328,6 @@ function onResizeMove(event: PointerEvent): void {
     asideWidth.value = clampAsideWidth(origin.width - dx);
     return;
   }
-  const viewportW = typeof window === 'undefined' ? 1280 : window.innerWidth;
   const minGap = 8;
   let width = origin.width;
   let height = origin.height;
@@ -345,9 +344,8 @@ function onResizeMove(event: PointerEvent): void {
       width = clampAsideWidth(right - left);
     }
   } else if (origin.dir.includes('r')) {
+    // 20261230-chenweihua：向右拖拽不再按视口宽度限制上限，可任意拉宽
     width = clampAsideWidth(origin.width + dx);
-    // 右边界不超出视口，宽度不足最小值时保持最小值
-    width = Math.min(width, Math.max(MIN_ASIDE_WIDTH, viewportW - minGap - left));
   }
   // 垂直方向：拖上边/左上/右上时底边固定，拖下边/左下/右下时顶边固定
   if (origin.dir.includes('t')) {
