@@ -211,8 +211,15 @@ const icons: Record<string, string> = {
   outline: 2px solid var(--ec-primary);
   outline-offset: 1px;
 }
+/* 2026-12-29 chenweihua：AI 按钮整体略缩小，与顶栏其他图标按钮更协调 */
 .ec-ai-btn {
+  width: 28px;
+  height: 28px;
   color: var(--ec-primary);
+}
+.ec-ai-btn svg {
+  width: 16px;
+  height: 16px;
 }
 /* 2026-12-29 chenweihua：AI 按钮外圈改为与悬浮助手同款的极光发光旋转弧 */
 .ec-ai-ring {
