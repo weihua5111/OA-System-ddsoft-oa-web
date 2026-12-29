@@ -212,16 +212,31 @@ const icons: Record<string, string> = {
   outline-offset: 1px;
 }
 /* 2026-12-29 chenweihua：AI 按钮整体略缩小，与顶栏其他图标按钮更协调 */
+/* 2026-12-29 chenweihua：AI 按钮加主题淡色底与光晕，提升在顶栏中的可见度（颜色统一取主题变量） */
 .ec-ai-btn {
   width: 25px;
   height: 25px;
+  border-radius: 50%;
   color: var(--ec-primary);
+  background: color-mix(in srgb, var(--ec-primary) 12%, transparent);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--ec-primary) 32%, transparent),
+    0 0 10px color-mix(in srgb, var(--ec-primary) 38%, transparent);
+  transition:
+    background 0.15s,
+    box-shadow 0.15s;
+}
+.ec-ai-btn:hover {
+  background: color-mix(in srgb, var(--ec-primary) 20%, transparent);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--ec-primary) 55%, transparent),
+    0 0 14px color-mix(in srgb, var(--ec-primary) 55%, transparent);
 }
 .ec-ai-btn svg {
   width: 16px;
   height: 16px;
 }
-/* 2026-12-29 chenweihua：AI 按钮外圈改为与悬浮助手同款的极光发光旋转弧 */
+/* 2026-12-29 chenweihua：AI 按钮外圈旋转弧改为主题变量取色，去掉硬编码色值与彩色光晕（编码规范 §5.2/§5.3） */
 .ec-ai-ring {
   position: absolute;
   inset: -3px;
@@ -229,17 +244,14 @@ const icons: Record<string, string> = {
   pointer-events: none;
   background: conic-gradient(
     from 0deg,
-    rgba(0, 229, 255, 0),
-    #00e5ff 16%,
-    #7b6bff 40%,
-    #00f0ff 64%,
-    #6d5efc 82%,
-    rgba(0, 229, 255, 0)
+    transparent,
+    rgb(var(--primary-color) / 0.85) 42%,
+    transparent 78%
   );
-  /* 径向遮罩挖空中心，只保留外圈发光弧段 */
-  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
-  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
-  filter: drop-shadow(0 0 6px rgba(0, 229, 255, 0.68));
+  /* 径向遮罩挖空中心，只保留外圈弧段；遮罩色用主题文本色保证 alpha=1 */
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), rgb(var(--base-text-color)) calc(100% - 3px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 4px), rgb(var(--base-text-color)) calc(100% - 3px));
+  filter: drop-shadow(0 0 6px rgb(var(--primary-color) / 0.75));
   animation: ec-ai-spin 3.6s linear infinite;
 }
 .ec-ai-btn:hover .ec-ai-ring {
