@@ -27,6 +27,11 @@ const emit = defineEmits<{ (e: 'close'): void }>();
  */
 const props = defineProps<{
   embedded?: boolean;
+  /**
+   * 20261229-chenweihua：发送前拦截回调（嵌入 AI 侧栏时由模块页传入）——
+   * 返回 true 表示内容已被外部处理（如命中模块语义意图），不再发起通用对话流。
+   */
+  beforeSend?: (content: string) => boolean | Promise<boolean>;
 }>();
 
 defineOptions({ name: 'AiAssistantPanel' });
@@ -187,6 +192,8 @@ async function onSend(payload: { content: string; images: string[] }): Promise<v
   pendingAction.value = null;
   const text = payload.content || (payload.images.length ? '请查看我上传的图片并回答' : '');
   if (!text.trim()) return;
+  // 20261229-chenweihua：模块页唯一输入框优先匹配语义意图，命中后直接返回不进入对话
+  if (props.beforeSend && (await props.beforeSend(text.trim()))) return;
   try {
     const embedToken = await ensureEmbedToken();
     const body: Record<string, unknown> = {

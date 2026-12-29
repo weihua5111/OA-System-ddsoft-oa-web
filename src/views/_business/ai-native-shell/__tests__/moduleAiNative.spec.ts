@@ -257,9 +257,9 @@ describe('ModuleAiNativeEntry 抽屉交互闭环', () => {
     expect(wrapper.text()).toContain('制度汇编.pdf');
     expect(wrapper.text()).toContain('返回条数');
 
-    await wrapper.find('input[type="checkbox"]').setValue(false);
-    await flushPromises();
-    expect(wrapper.find('.mae-off').exists()).toBe(true);
+    // 20261229-chenweihua：工具区可收起到侧栏顶部，收起后工具内容隐藏
+    await wrapper.find('.mae-tools-toggle').trigger('click');
+    expect(wrapper.find('.mae-tools-body').isVisible()).toBe(false);
     wrapper.unmount();
   });
 

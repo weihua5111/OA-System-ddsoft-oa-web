@@ -42,8 +42,8 @@ defineProps<{
   overlay?: boolean;
 }>();
 
-const STORAGE_PREFIX = 'ai-native:entry:';
 const HANDOFF_STORAGE_PREFIX = 'ai-native:handoff:';
+const ASIDE_TOOLS_KEY = 'ai-native:aside:tools';
 const ASIDE_COLLAPSED_KEY = 'ai-native:aside:collapsed';
 const ASIDE_WIDTH_KEY = 'ai-native:aside:width';
 const ASIDE_HEIGHT_KEY = 'ai-native:aside:height';
@@ -146,21 +146,21 @@ function writeAsideCollapsed(value: boolean): void {
   }
 }
 
-function readEnabled(moduleId: string): boolean {
+/** 读取模块工具区（快捷指令与结果）是否收起；默认展开 */
+function readToolsCollapsed(): boolean {
   try {
-    if (typeof localStorage === 'undefined') return true;
-    const saved = localStorage.getItem(STORAGE_PREFIX + moduleId);
-    return saved === null ? true : saved === '1';
+    if (typeof localStorage === 'undefined') return false;
+    return localStorage.getItem(ASIDE_TOOLS_KEY) === '1';
   } catch {
-    return true;
+    return false;
   }
 }
 
-function writeEnabled(moduleId: string, value: boolean): void {
+function writeToolsCollapsed(value: boolean): void {
   try {
-    if (typeof localStorage !== 'undefined') localStorage.setItem(STORAGE_PREFIX + moduleId, value ? '1' : '0');
+    if (typeof localStorage !== 'undefined') localStorage.setItem(ASIDE_TOOLS_KEY, value ? '1' : '0');
   } catch {
-    // 存储不可用时只保留内存态开关，不影响经典页面
+    // 存储不可用时仅保留内存态折叠状态
   }
 }
 
@@ -176,7 +176,8 @@ const panelFloating = ref(readFloatFlag());
 const floatPos = ref(readFloatPos() ?? defaultFloatPos(asideWidth.value));
 /** 侧栏根元素引用：悬浮态拖上下边/角时读取真实渲染高度作为起始高度 */
 const asideEl = ref<HTMLElement | null>(null);
-const enabled = ref(true);
+/** 模块工具区折叠状态：可收起到侧栏顶部，仅保留标题条 */
+const toolsCollapsed = ref(readToolsCollapsed());
 const queryText = ref('');
 const selectedIntentId = ref('');
 const notice = ref('');
@@ -259,11 +260,9 @@ const receiptTone = computed(() => {
 
 watch(
   () => config.value?.moduleId,
-  moduleId => {
-    enabled.value = moduleId ? readEnabled(moduleId) : true;
+  () => {
     clearIntentState(true);
   },
-  // 20261228-FE-ADMIN-MODULES 修复：布局常驻挂载，首次进入/刷新时也要读取模块开关持久化值
   { immediate: true }
 );
 
@@ -505,19 +504,31 @@ async function runIntent(intent: ModuleIntent, args: Record<string, unknown>): P
   }
 }
 
-function ask(): void {
-  const text = queryText.value.trim();
+/**
+ * 20261229-chenweihua：唯一输入框双用途——模块页优先匹配已登记语义意图并在本地执行，
+ * 返回 true 表示已处理（不再走通用 AI 对话）；未命中返回 false 交给对话继续发送。
+ */
+function interceptAssistantSend(text: string): boolean {
+  const current = moduleConfig.value;
+  const content = text.trim();
+  if (!current || !content) return false;
+  const matched = resolveModuleIntent(content, current.intents);
+  if (!matched) return false;
+  queryText.value = content;
   localError.value = '';
-  if (!text) {
-    notice.value = '请输入业务问题，或直接点击上方意图。';
-    return;
-  }
-  const matched = resolveModuleIntent(text, availableIntents.value);
-  if (!matched) {
-    notice.value = '未匹配到已登记的语义意图，请从上方选择或回到经典页面办理。';
-    return;
+  // 命中意图时确保工具区展开，表单 / 回执 / 待确认结果可见
+  if (toolsCollapsed.value) {
+    toolsCollapsed.value = false;
+    writeToolsCollapsed(false);
   }
   selectIntent(matched, true);
+  return true;
+}
+
+/** 折叠 / 展开模块工具区，并持久化状态 */
+function toggleTools(): void {
+  toolsCollapsed.value = !toolsCollapsed.value;
+  writeToolsCollapsed(toolsCollapsed.value);
 }
 
 async function onShellAction(payload: {
@@ -638,12 +649,6 @@ function goClassic(reason = '人工接手'): void {
   if (target) router.push({ path: target, query }).catch(() => undefined);
 }
 
-/** 20261228-chenweihua：跳转模块 AI 原生工作台（仅配置了 workspaceRoute 的模块显示入口，如流程模块）。 */
-function goWorkspace(): void {
-  const target = config.value?.workspaceRoute;
-  if (target) router.push(target).catch(() => undefined);
-}
-
 function onHandoff(context: HandoffContext): void {
   const reason = context.reason || '人工接手';
   notice.value = `已转人工接手：${reason}`;
@@ -658,11 +663,6 @@ function onFallback(routePath: string): void {
   if (target) router.push({ path: target, query }).catch(() => undefined);
 }
 
-function onToggle(value: boolean): void {
-  enabled.value = value;
-  if (config.value) writeEnabled(config.value.moduleId, value);
-  if (!value) clearIntentState();
-}
 </script>
 
 <template>
@@ -761,131 +761,122 @@ function onToggle(value: boolean): void {
         </NButton>
       </div>
     </div>
-    <!-- 20261229-chenweihua：融合侧栏——模块页上方是模块工具与快捷指令，下方在同一个滚动容器内嵌通用 AI 对话；非模块页仅通用对话 -->
-    <div
-      class="mae-aside-scroll"
-      :class="{ 'mae-aside-scroll--split': isModulePage && enabled, 'mae-aside-scroll--solo': !isModulePage }"
-    >
-      <div v-if="isModulePage" class="mae-body">
-          <div class="mae-head">
-            <div class="mae-switch">
-              <span>AI 入口</span>
-              <NSwitch :value="enabled" size="small" @update:value="onToggle" />
-              <NTag size="small" :type="enabled ? 'success' : 'default'" :bordered="false">
-                {{ enabled ? '已开启' : '已关闭' }}
-              </NTag>
-            </div>
-            <NButton v-if="config.workspaceRoute" size="small" type="primary" @click="goWorkspace">智能工作台</NButton>
-            <NButton size="small" @click="goClassic('打开经典页面')">打开经典页面</NButton>
+    <!-- 20261229-chenweihua：融合侧栏——模块页顶部是可在标题条处收起的快捷指令与工具区，下方唯一输入框既做语义意图匹配也做通用 AI 对话；非模块页仅通用对话 -->
+    <div class="mae-aside-scroll" :class="{ 'mae-aside-scroll--module': isModulePage }">
+      <div class="mae-assistant-fill">
+      <div v-if="isModulePage" class="mae-tools" :class="{ 'mae-tools--collapsed': toolsCollapsed }">
+        <button type="button" class="mae-tools-toggle" :aria-expanded="!toolsCollapsed" @click="toggleTools">
+          <span class="mae-tools-title">快捷指令与工具</span>
+          <svg
+            class="mae-tools-arrow"
+            viewBox="0 0 16 16"
+            width="12"
+            height="12"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M4 6.5 8 10.5 12 6.5" />
+          </svg>
+        </button>
+
+        <div v-show="!toolsCollapsed" class="mae-tools-body">
+          <StudioAiTaskCards
+            v-if="config.moduleId === 'studio'"
+            :project-id="studioProjectId"
+            :page-id="studioPageId"
+            :ai-available="true"
+            @fallback="onFallback"
+          />
+
+          <div class="mae-chips">
+            <button
+              v-for="intent in availableIntents"
+              :key="intent.id"
+              type="button"
+              class="mae-chip"
+              :class="{ 'mae-chip-active': selectedIntentId === intent.id }"
+              :aria-pressed="selectedIntentId === intent.id"
+              @click="selectIntent(intent, true)"
+            >
+              <span>{{ intent.label }}</span>
+              <span v-if="intent.riskLevel >= 2" class="mae-chip-risk">L{{ intent.riskLevel }}</span>
+            </button>
           </div>
 
-          <p v-if="!enabled" class="mae-off" role="status">AI 入口已关闭，经典页面可完整办理全部业务。</p>
+          <p v-if="notice" class="mae-notice" role="status">{{ notice }}</p>
+          <p v-if="localError" class="mae-error" role="alert">{{ localError }}</p>
 
-          <template v-else>
-            <StudioAiTaskCards
-              v-if="config.moduleId === 'studio'"
-              :project-id="studioProjectId"
-              :page-id="studioPageId"
-              :ai-available="enabled"
+          <div v-if="selectedIntent?.handoffOnly" class="mae-handoff">
+            <strong>{{ selectedIntent.label }}</strong>
+            <p>{{ selectedIntent.handoffReason || '该操作需在经典页面办理。' }}</p>
+            <NButton size="small" type="primary" @click="goClassic('复杂写意图回经典页面')">去经典页面办理</NButton>
+          </div>
+
+          <template v-else-if="selectedIntent">
+            <div class="mae-intent-head">
+              <div>
+                <strong>{{ selectedIntent.label }}</strong>
+                <span class="mae-action-code">{{ selectedIntent.action }}</span>
+              </div>
+              <NButton size="tiny" quaternary @click="clearIntentState()">重置</NButton>
+            </div>
+
+            <div v-if="receipt" class="mae-receipt" :class="`mae-receipt-${receiptTone}`" role="status">
+              <span>{{ receipt.message }}</span>
+              <div class="mae-receipt-actions">
+                <NButton v-if="receipt.status === 'FAILED' && lastArgs" size="tiny" @click="retry">重试</NButton>
+                <NButton v-if="receipt.status === 'FAILED'" size="tiny" @click="goClassic('接口失败回退')">
+                  打开经典页面
+                </NButton>
+              </div>
+            </div>
+
+            <div v-if="pending" class="mae-pending" role="alertdialog" aria-label="待确认操作">
+              <div class="mae-pending-head">
+                <strong>需要人工确认</strong>
+                <span>
+                  确认单 {{ pending.hitlId }}
+                  <template v-if="pending.risk">· 风险 {{ pending.risk }}</template>
+                </span>
+              </div>
+              <p v-if="pending.confirmCard?.displayName" class="mae-pending-line">
+                {{ pending.confirmCard.displayName }}
+              </p>
+              <p v-if="pending.confirmCard?.businessDefinition" class="mae-pending-line">
+                {{ pending.confirmCard.businessDefinition }}
+              </p>
+              <pre v-if="pendingParameters" class="mae-pending-params">{{ pendingParameters }}</pre>
+              <p v-if="pending.dualReviewRequired" class="mae-pending-warn">
+                高风险操作需双人复核：批准后进入待二级复核状态，不会立即写入业务数据。
+              </p>
+              <div class="mae-pending-actions">
+                <NButton size="small" :disabled="executing" @click="onReject">拒绝</NButton>
+                <NButton size="small" type="primary" :loading="executing" @click="onApprove">批准执行</NButton>
+              </div>
+            </div>
+
+            <AiNativeShell
+              v-if="schemaForShell"
+              :schema="schemaForShell"
+              :ai-available="true"
+              :policy-decisions="policyDecisions"
+              @action="onShellAction"
+              @handoff="onHandoff"
               @fallback="onFallback"
             />
-
-            <div class="mae-chips">
-              <button
-                v-for="intent in availableIntents"
-                :key="intent.id"
-                type="button"
-                class="mae-chip"
-                :class="{ 'mae-chip-active': selectedIntentId === intent.id }"
-                :aria-pressed="selectedIntentId === intent.id"
-                @click="selectIntent(intent, true)"
-              >
-                <span>{{ intent.label }}</span>
-                <span v-if="intent.riskLevel >= 2" class="mae-chip-risk">L{{ intent.riskLevel }}</span>
-              </button>
-            </div>
-
-            <div class="mae-ask">
-              <NInput
-                v-model:value="queryText"
-                size="small"
-                :placeholder="`输入业务问题，例如：${config.intents[0]?.utterance || '查询数据'}`"
-                @keyup.enter="ask"
-              />
-              <NButton size="small" type="primary" :loading="executing" @click="ask">语义查询</NButton>
-            </div>
-
-            <p v-if="notice" class="mae-notice" role="status">{{ notice }}</p>
-            <p v-if="localError" class="mae-error" role="alert">{{ localError }}</p>
-
-            <div v-if="selectedIntent?.handoffOnly" class="mae-handoff">
-              <strong>{{ selectedIntent.label }}</strong>
-              <p>{{ selectedIntent.handoffReason || '该操作需在经典页面办理。' }}</p>
-              <NButton size="small" type="primary" @click="goClassic('复杂写意图回经典页面')">去经典页面办理</NButton>
-            </div>
-
-            <template v-else-if="selectedIntent">
-              <div class="mae-intent-head">
-                <div>
-                  <strong>{{ selectedIntent.label }}</strong>
-                  <span class="mae-action-code">{{ selectedIntent.action }}</span>
-                </div>
-                <NButton size="tiny" quaternary @click="clearIntentState()">重置</NButton>
-              </div>
-
-              <div v-if="receipt" class="mae-receipt" :class="`mae-receipt-${receiptTone}`" role="status">
-                <span>{{ receipt.message }}</span>
-                <div class="mae-receipt-actions">
-                  <NButton v-if="receipt.status === 'FAILED' && lastArgs" size="tiny" @click="retry">重试</NButton>
-                  <NButton v-if="receipt.status === 'FAILED'" size="tiny" @click="goClassic('接口失败回退')">
-                    打开经典页面
-                  </NButton>
-                </div>
-              </div>
-
-              <div v-if="pending" class="mae-pending" role="alertdialog" aria-label="待确认操作">
-                <div class="mae-pending-head">
-                  <strong>需要人工确认</strong>
-                  <span>
-                    确认单 {{ pending.hitlId }}
-                    <template v-if="pending.risk">· 风险 {{ pending.risk }}</template>
-                  </span>
-                </div>
-                <p v-if="pending.confirmCard?.displayName" class="mae-pending-line">
-                  {{ pending.confirmCard.displayName }}
-                </p>
-                <p v-if="pending.confirmCard?.businessDefinition" class="mae-pending-line">
-                  {{ pending.confirmCard.businessDefinition }}
-                </p>
-                <pre v-if="pendingParameters" class="mae-pending-params">{{ pendingParameters }}</pre>
-                <p v-if="pending.dualReviewRequired" class="mae-pending-warn">
-                  高风险操作需双人复核：批准后进入待二级复核状态，不会立即写入业务数据。
-                </p>
-                <div class="mae-pending-actions">
-                  <NButton size="small" :disabled="executing" @click="onReject">拒绝</NButton>
-                  <NButton size="small" type="primary" :loading="executing" @click="onApprove">批准执行</NButton>
-                </div>
-              </div>
-
-              <AiNativeShell
-                v-if="schemaForShell"
-                :schema="schemaForShell"
-                :ai-available="enabled"
-                :policy-decisions="policyDecisions"
-                @action="onShellAction"
-                @handoff="onHandoff"
-                @fallback="onFallback"
-              />
-            </template>
           </template>
+        </div>
 
-          <div class="mae-foot">
-            <span>只读摘要由 AI 投影，完整办理请回到经典页面；写操作以网关确认与幂等闸门为准。</span>
-            <NButton size="tiny" quaternary @click="goClassic('人工接手')">人工接手</NButton>
-          </div>
+        <div class="mae-foot">
+          <span>只读摘要由 AI 投影，完整办理请回到经典页面；写操作以网关确认与幂等闸门为准。</span>
+          <NButton size="tiny" quaternary @click="goClassic('人工接手')">人工接手</NButton>
+        </div>
       </div>
-      <div v-if="!isModulePage || enabled" class="mae-assistant-fill">
-        <AiAssistantPanel embedded />
+        <AiAssistantPanel embedded :before-send="interceptAssistantSend" />
       </div>
     </div>
   </aside>
@@ -1099,12 +1090,15 @@ function onToggle(value: boolean): void {
   gap: 4px;
 }
 .mae-aside-scroll {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  gap: 10px;
   min-height: 0;
   padding: 12px;
-  overflow-y: auto;
+  overflow: hidden;
 }
-/* 非模块页面：通用页面助手撑满侧栏主体，内部自行滚动 */
+/* 通用页面助手：撑满剩余高度，内部自行滚动 */
 .mae-assistant-fill {
   display: flex;
   flex: 1 1 auto;
@@ -1113,26 +1107,11 @@ function onToggle(value: boolean): void {
   min-height: 0;
   overflow: hidden;
 }
-/* 20261229-chenweihua：融合布局——同一个侧栏滚动容器内，模块工具在上、通用 AI 对话在下 */
-.mae-aside-scroll--solo,
-.mae-aside-scroll--split {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-.mae-aside-scroll--split {
-  gap: 10px;
-}
-/* 融合模式下模块工具区最多占 56% 高度，超出自身滚动，保证下方对话区始终可用 */
-.mae-aside-scroll--split .mae-body {
-  flex: 0 1 auto;
-  min-height: 0;
-  max-height: 56%;
-  overflow-y: auto;
-}
-/* 融合模式下对话区独立成卡片，与上方模块工具区区分层次 */
-.mae-aside-scroll--split .mae-assistant-fill {
+/* 模块页面：对话区独立成卡片，至少保留 220px 高度；工具区与对话同卡片排列 */
+.mae-aside-scroll--module .mae-assistant-fill {
+  gap: 8px;
   min-height: 220px;
+  padding: 8px;
   border: 1px solid rgb(var(--base-text-color) / 0.07);
   border-radius: 10px;
 }
@@ -1196,35 +1175,62 @@ function onToggle(value: boolean): void {
 :global(.dark) .mae-collapsed:hover {
   box-shadow: -6px 8px 26px rgb(0 0 0 / 0.68);
 }
-.mae-body {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+/* 模块卡片内保证对话区至少保留 180px，工具区超出时先收缩并自身滚动 */
+.mae-aside-scroll--module .mae-assistant-fill > :deep(.ai-assistant-panel) {
+  min-height: 180px;
 }
-/* AI 入口开关区做成轻卡片，和下方意图/查询区拉开层次 */
-.mae-head {
+/* 模块工具区：快捷指令与执行结果收纳在对话顶部，高度不足时自身滚动 */
+.mae-tools {
   display: flex;
-  flex-wrap: wrap;
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  overflow: hidden;
+}
+/* 折叠标题条：点击可在顶部收起 / 展开整个工具区 */
+.mae-tools-toggle {
+  display: flex;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 10px 12px;
-  background: rgb(var(--base-text-color) / 0.022);
-  border: 1px solid rgb(var(--base-text-color) / 0.06);
-  border-radius: 10px;
-}
-.mae-switch {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12.5px;
-  font-weight: 500;
+  width: 100%;
+  padding: 7px 10px;
   color: var(--mae-ink);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  background: rgb(var(--base-text-color) / 0.035);
+  border: 1px solid rgb(var(--base-text-color) / 0.07);
+  border-radius: 8px;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease;
 }
-.mae-off {
-  margin: 0;
-  font-size: 12.5px;
-  color: var(--mae-muted);
+.mae-tools-toggle:hover {
+  background: rgb(var(--primary-color) / 0.08);
+  border-color: rgb(var(--primary-color) / 0.32);
+}
+.mae-tools-toggle:focus-visible {
+  outline: 2px solid rgb(var(--primary-color) / 0.5);
+  outline-offset: 1px;
+}
+.mae-tools-arrow {
+  flex: 0 0 auto;
+  opacity: 0.65;
+  transition: transform 0.18s ease;
+}
+.mae-tools--collapsed .mae-tools-arrow {
+  transform: rotate(-90deg);
+}
+.mae-tools-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  overflow-y: auto;
 }
 .mae-chips {
   display: flex;
@@ -1267,15 +1273,6 @@ function onToggle(value: boolean): void {
   background: var(--mae-warn-soft);
   color: var(--mae-warn);
   font-size: 10px;
-}
-.mae-ask {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.mae-ask :deep(.n-input) {
-  flex: 1;
-  min-width: 0;
 }
 .mae-notice {
   margin: 0;

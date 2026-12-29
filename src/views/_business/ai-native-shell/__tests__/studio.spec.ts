@@ -500,18 +500,17 @@ describe('ModuleAiNativeEntry 在 Studio 路由接入任务卡与回退', () => 
     wrapper.unmount();
   });
 
-  it('关闭 AI 入口后任务卡隐藏，经典编辑器回退入口仍可用', async () => {
+  it('工具区可收起到顶部，人工接手仍可回退经典编辑器', async () => {
     const { default: Entry } = await import('../ModuleAiNativeEntry.vue');
     const wrapper = mount(Entry, { global: { stubs } });
     requestOpenModuleAiEntry();
     await nextTick();
     await flushPromises();
-    await wrapper.find('input[type="checkbox"]').setValue(false);
-    await flushPromises();
-    expect(wrapper.find('.st-root').exists()).toBe(false);
-    expect(wrapper.find('.mae-off').text()).toContain('经典页面可完整办理全部业务');
-    const classicButton = wrapper.findAll('button').find(button => button.text() === '打开经典页面');
-    await classicButton!.trigger('click');
+    expect(wrapper.find('.st-root').exists()).toBe(true);
+    await wrapper.find('.mae-tools-toggle').trigger('click');
+    expect(wrapper.find('.st-root').isVisible()).toBe(false);
+    const handoffButton = wrapper.findAll('button').find(button => button.text() === '人工接手');
+    await handoffButton!.trigger('click');
     await flushPromises();
     expect(mocks.push).toHaveBeenCalledWith(expect.objectContaining({ path: '/studio/editor/77' }));
     wrapper.unmount();
