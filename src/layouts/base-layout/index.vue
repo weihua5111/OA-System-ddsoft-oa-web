@@ -318,7 +318,7 @@ watch(isFullscreenContent, fullscreen => {
       <div v-if="isPopupWindow" class="h-full min-h-0 flex-1 overflow-y-auto">
         <GlobalContent :show-padding="true" />
         <!-- 20261229-chenweihua：弹窗模式无布局列，模块 AI 侧栏以浮层贴右展示 -->
-        <ModuleAiNativeEntry v-if="!isWecomPage" floating />
+        <ModuleAiNativeEntry v-if="!isWecomPage" overlay />
       </div>
 
       <!--
@@ -332,7 +332,7 @@ watch(isFullscreenContent, fullscreen => {
         <!-- 主题抽屉：原本由 BlankLayout 自带，独立访问页迁到本布局后要保住同样的能力（见 fullscreenClass） -->
         <ThemeDrawer v-if="isStandalonePage" />
         <!-- 20261229-chenweihua：独立全屏页无布局列，模块 AI 侧栏以浮层贴右展示 -->
-        <ModuleAiNativeEntry v-if="!isWecomPage" floating />
+        <ModuleAiNativeEntry v-if="!isWecomPage" overlay />
       </div>
 
       <!--

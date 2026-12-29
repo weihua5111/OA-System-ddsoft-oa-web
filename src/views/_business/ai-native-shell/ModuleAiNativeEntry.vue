@@ -27,16 +27,74 @@ defineOptions({ name: 'ModuleAiNativeEntry' });
 /**
  * 20261229-chenweihua：模块 AI 面板改为页面常驻右侧栏（对齐 IM 右侧 aside）。
  * - 默认作为 flex 兄弟列跟随页面布局（base-layout、信息门户 / OKR / 流程外壳等 flex 行容器）；
- * - floating 用于弹窗 / 独立全屏分支：无布局列可占，改为 fixed 贴右侧显示；
- * - 收起后仅保留贴右的窄条入口，点击可重新展开，状态写入 localStorage。
+ * - overlay 用于弹窗 / 独立全屏分支：无布局列可占，改为 fixed 贴右侧显示；
+ * - 左边框支持拖拽调宽；标题栏支持切换「悬浮 / 停靠」，悬浮态可拖动面板位置；
+ * - 收起后仅保留右侧悬浮标签入口，点击可重新展开，宽度/悬浮/位置/收起状态均写入 localStorage。
  */
 defineProps<{
-  floating?: boolean;
+  overlay?: boolean;
 }>();
 
 const STORAGE_PREFIX = 'ai-native:entry:';
 const HANDOFF_STORAGE_PREFIX = 'ai-native:handoff:';
 const ASIDE_COLLAPSED_KEY = 'ai-native:aside:collapsed';
+const ASIDE_WIDTH_KEY = 'ai-native:aside:width';
+const ASIDE_FLOAT_KEY = 'ai-native:aside:float';
+const ASIDE_POS_KEY = 'ai-native:aside:pos';
+const MIN_ASIDE_WIDTH = 280;
+const MAX_ASIDE_WIDTH = 640;
+const DEFAULT_ASIDE_WIDTH = 340;
+
+/** 统一写 localStorage，存储不可用时静默降级为内存态 */
+function persistKey(key: string, value: string): void {
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.setItem(key, value);
+  } catch {
+    // 存储不可用时忽略
+  }
+}
+
+function clampAsideWidth(value: number): number {
+  return Math.min(MAX_ASIDE_WIDTH, Math.max(MIN_ASIDE_WIDTH, Math.round(value)));
+}
+
+function readAsideWidth(): number {
+  try {
+    if (typeof localStorage === 'undefined') return DEFAULT_ASIDE_WIDTH;
+    const saved = Number(localStorage.getItem(ASIDE_WIDTH_KEY));
+    return Number.isFinite(saved) && saved > 0 ? clampAsideWidth(saved) : DEFAULT_ASIDE_WIDTH;
+  } catch {
+    return DEFAULT_ASIDE_WIDTH;
+  }
+}
+
+function readFloatFlag(): boolean {
+  try {
+    if (typeof localStorage === 'undefined') return false;
+    return localStorage.getItem(ASIDE_FLOAT_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+/** 悬浮态默认位置：视口右侧偏上，避免遮挡页面主操作区 */
+function defaultFloatPos(width: number): { x: number; y: number } {
+  if (typeof window === 'undefined') return { x: 24, y: 24 };
+  return { x: Math.max(16, window.innerWidth - width - 32), y: 88 };
+}
+
+function readFloatPos(): { x: number; y: number } | null {
+  try {
+    if (typeof localStorage === 'undefined') return null;
+    const raw = localStorage.getItem(ASIDE_POS_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { x?: unknown; y?: unknown };
+    if (typeof parsed?.x !== 'number' || typeof parsed?.y !== 'number') return null;
+    return { x: parsed.x, y: parsed.y };
+  } catch {
+    return null;
+  }
+}
 
 function readAsideCollapsed(): boolean {
   try {
@@ -78,6 +136,10 @@ const router = useRouter();
 const { executing, pending, receipt, execute, approvePending, rejectPending, reset } = useActionExecutor();
 
 const collapsed = ref(readAsideCollapsed());
+// 侧栏宽度（拖拽左边框调整）、悬浮态开关与悬浮位置
+const asideWidth = ref(readAsideWidth());
+const panelFloating = ref(readFloatFlag());
+const floatPos = ref(readFloatPos() ?? defaultFloatPos(asideWidth.value));
 const enabled = ref(true);
 const queryText = ref('');
 const selectedIntentId = ref('');
@@ -161,6 +223,97 @@ function collapseAside(): void {
 
 function expandAside(): void {
   setAsideCollapsed(false);
+}
+
+/** 20261229-chenweihua：侧栏尺寸与定位样式——停靠态占 flex 列，悬浮态用 left/top 固定定位 */
+const asideStyle = computed<Record<string, string>>(() => {
+  const width = `${asideWidth.value}px`;
+  if (panelFloating.value) {
+    return { width, left: `${floatPos.value.x}px`, top: `${floatPos.value.y}px` };
+  }
+  return { width, flexBasis: width };
+});
+
+/** 左边框拖拽调宽：向左拖变宽、向右拖变窄，结束后持久化宽度 */
+let resizeOrigin: { x: number; width: number } | null = null;
+
+function onResizeMove(event: PointerEvent): void {
+  if (!resizeOrigin) return;
+  asideWidth.value = clampAsideWidth(resizeOrigin.width + (resizeOrigin.x - event.clientX));
+}
+
+function stopResize(): void {
+  if (!resizeOrigin) return;
+  resizeOrigin = null;
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('pointermove', onResizeMove);
+    window.removeEventListener('pointerup', stopResize);
+    window.removeEventListener('pointercancel', stopResize);
+  }
+  persistKey(ASIDE_WIDTH_KEY, String(asideWidth.value));
+}
+
+function startResize(event: PointerEvent): void {
+  if (event.button !== 0 || typeof window === 'undefined') return;
+  resizeOrigin = { x: event.clientX, width: asideWidth.value };
+  window.addEventListener('pointermove', onResizeMove);
+  window.addEventListener('pointerup', stopResize);
+  window.addEventListener('pointercancel', stopResize);
+}
+
+/** 悬浮态拖动标题栏移动面板，限制在视口内避免拖出屏幕 */
+let dragOrigin: { x: number; y: number; left: number; top: number } | null = null;
+
+function viewportMaxX(): number {
+  return typeof window === 'undefined' ? 8 : Math.max(8, window.innerWidth - 96);
+}
+
+function viewportMaxY(): number {
+  return typeof window === 'undefined' ? 8 : Math.max(8, window.innerHeight - 48);
+}
+
+function onDragMove(event: PointerEvent): void {
+  if (!dragOrigin) return;
+  floatPos.value = {
+    x: Math.min(viewportMaxX(), Math.max(8, dragOrigin.left + event.clientX - dragOrigin.x)),
+    y: Math.min(viewportMaxY(), Math.max(8, dragOrigin.top + event.clientY - dragOrigin.y))
+  };
+}
+
+function stopDrag(): void {
+  if (!dragOrigin) return;
+  dragOrigin = null;
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('pointermove', onDragMove);
+    window.removeEventListener('pointerup', stopDrag);
+    window.removeEventListener('pointercancel', stopDrag);
+  }
+  persistKey(ASIDE_POS_KEY, JSON.stringify(floatPos.value));
+}
+
+function onHeaderPointerDown(event: PointerEvent): void {
+  if (!panelFloating.value || event.button !== 0 || typeof window === 'undefined') return;
+  const target = event.target as HTMLElement | null;
+  // 标题栏里的按钮/输入框等交互控件不触发拖动
+  if (target?.closest('button, input, textarea, a')) return;
+  dragOrigin = { x: event.clientX, y: event.clientY, left: floatPos.value.x, top: floatPos.value.y };
+  window.addEventListener('pointermove', onDragMove);
+  window.addEventListener('pointerup', stopDrag);
+  window.addEventListener('pointercancel', stopDrag);
+}
+
+/** 悬浮 / 停靠切换：进入悬浮时保证面板完整落在视口内 */
+function toggleFloating(): void {
+  const next = !panelFloating.value;
+  if (next) {
+    floatPos.value = {
+      x: Math.min(viewportMaxX(), Math.max(8, floatPos.value.x)),
+      y: Math.min(viewportMaxY(), Math.max(8, floatPos.value.y))
+    };
+    persistKey(ASIDE_POS_KEY, JSON.stringify(floatPos.value));
+  }
+  panelFloating.value = next;
+  persistKey(ASIDE_FLOAT_KEY, next ? '1' : '0');
 }
 
 function clearIntentState(clearQuery = false): void {
@@ -371,12 +524,84 @@ function onToggle(value: boolean): void {
   <aside
     v-if="config && !collapsed"
     class="mae-root mae-aside"
-    :class="{ 'mae-aside--floating': floating }"
+    :class="{ 'mae-aside--overlay': overlay, 'mae-aside--float': panelFloating }"
+    :style="asideStyle"
     :aria-label="`${config.title} AI 助手`"
   >
-    <div class="mae-aside-head">
-      <span class="mae-aside-title">{{ config.title }} · AI 助手</span>
-      <NButton size="tiny" quaternary title="收起 AI 侧栏" @click="collapseAside">收起</NButton>
+    <!-- 左边框拖拽手柄：按住左右拖动调整侧栏宽度 -->
+    <div
+      class="mae-resize"
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="拖动调整 AI 侧栏宽度"
+      @pointerdown.stop.prevent="startResize"
+    />
+    <div class="mae-aside-head" @pointerdown="onHeaderPointerDown">
+      <div class="mae-aside-brand">
+        <span class="mae-aside-badge" aria-hidden="true">AI</span>
+        <span class="mae-aside-title">{{ config.title }} · AI 助手</span>
+      </div>
+      <div class="mae-aside-actions">
+        <!-- 文字 + 图标按钮：悬浮于页面中可拖动 / 停靠回右侧栏 -->
+        <NButton
+          size="tiny"
+          secondary
+          :title="panelFloating ? '停靠回页面右侧' : '悬浮到页面中，可拖动移动'"
+          @click="toggleFloating"
+        >
+          <template #icon>
+            <svg
+              v-if="panelFloating"
+              viewBox="0 0 16 16"
+              width="12"
+              height="12"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="2" y="2.5" width="12" height="11" rx="2" />
+              <path d="M6 2.5v11" />
+            </svg>
+            <svg
+              v-else
+              viewBox="0 0 16 16"
+              width="12"
+              height="12"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="2" y="2.5" width="12" height="11" rx="2" />
+              <rect x="7.5" y="7.5" width="4.5" height="4" rx="1" fill="currentColor" stroke="none" />
+            </svg>
+          </template>
+          {{ panelFloating ? '停靠' : '悬浮' }}
+        </NButton>
+        <NButton size="tiny" quaternary title="收起 AI 侧栏" @click="collapseAside">
+          <template #icon>
+            <svg
+              viewBox="0 0 16 16"
+              width="12"
+              height="12"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M6 3.5 10.5 8 6 12.5" />
+            </svg>
+          </template>
+          收起
+        </NButton>
+      </div>
     </div>
     <div class="mae-aside-scroll">
       <div class="mae-body">
@@ -525,8 +750,9 @@ function onToggle(value: boolean): void {
   --mae-warn-soft: var(--danger-soft);
   --mae-ok: var(--success-color, #18a058);
 }
-/* 右侧常驻侧栏：flex 行布局内占一列，与页面主体并排 */
+/* 20261229-chenweihua：右侧常驻侧栏——明暗主题统一走主题变量，柔化边框与头部层次 */
 .mae-aside {
+  position: relative;
   display: flex;
   flex: 0 0 340px;
   flex-direction: column;
@@ -538,16 +764,67 @@ function onToggle(value: boolean): void {
   box-sizing: border-box;
   color: var(--mae-ink);
   background: rgb(var(--container-bg-color));
-  border-left: 1px solid var(--mae-line);
+  border-left: 1px solid rgb(var(--base-text-color) / 0.08);
+}
+/* 左边框拖拽调宽手柄：hover / 拖拽时高亮竖线反馈 */
+.mae-resize {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  width: 6px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.mae-resize::after {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 2px;
+  content: '';
+  background: rgb(var(--primary-color));
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+.mae-resize:hover::after,
+.mae-resize:active::after {
+  opacity: 0.45;
 }
 /* 无布局列可占的分支（弹窗 / 独立全屏页）：固定贴右显示 */
-.mae-aside--floating {
+.mae-aside--overlay {
   position: fixed;
   top: 0;
   right: 0;
   bottom: 0;
   z-index: 900;
   box-shadow: -4px 0 18px rgb(0 0 0 / 0.1);
+}
+/* 悬浮态：脱离布局列，固定定位在用户拖动的位置，圆角卡片 + 投影 */
+.mae-aside--float {
+  position: fixed;
+  right: auto;
+  bottom: auto;
+  z-index: 1200;
+  height: auto;
+  max-height: calc(100vh - 24px);
+  border: 1px solid rgb(var(--base-text-color) / 0.1);
+  border-radius: 12px;
+  box-shadow:
+    0 12px 32px rgb(0 0 0 / 0.16),
+    0 2px 8px rgb(0 0 0 / 0.08);
+}
+.mae-aside--float .mae-aside-head {
+  cursor: move;
+  user-select: none;
+}
+/* 暗色主题下加深悬浮面板描边与投影 */
+:global(.dark) .mae-aside--float {
+  border-color: rgb(var(--base-text-color) / 0.16);
+  box-shadow:
+    0 12px 32px rgb(0 0 0 / 0.55),
+    0 2px 8px rgb(0 0 0 / 0.35);
 }
 .mae-aside-head {
   display: flex;
@@ -556,8 +833,30 @@ function onToggle(value: boolean): void {
   justify-content: space-between;
   gap: 8px;
   padding: 10px 12px;
-  background: rgb(var(--base-text-color) / 0.025);
-  border-bottom: 1px solid var(--mae-line);
+  background: rgb(var(--base-text-color) / 0.028);
+  border-bottom: 1px solid rgb(var(--base-text-color) / 0.07);
+}
+.mae-aside-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+/* AI 徽标：主题主色渐变胶囊，明暗主题下都清晰 */
+.mae-aside-badge {
+  display: inline-flex;
+  flex: 0 0 22px;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  background: linear-gradient(135deg, rgb(var(--primary-color)), rgb(var(--primary-color) / 0.72));
+  border-radius: 7px;
+  box-shadow: 0 2px 6px rgb(var(--primary-color) / 0.3);
 }
 .mae-aside-title {
   min-width: 0;
@@ -566,6 +865,12 @@ function onToggle(value: boolean): void {
   font-weight: 600;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+.mae-aside-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
 }
 .mae-aside-scroll {
   flex: 1;
@@ -633,30 +938,29 @@ function onToggle(value: boolean): void {
 :global(.dark) .mae-collapsed:hover {
   box-shadow: -6px 8px 26px rgb(0 0 0 / 0.68);
 }
-@media (max-width: 1200px) {
-  .mae-aside {
-    flex-basis: 300px;
-    width: 300px;
-  }
-}
 .mae-body {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
 }
+/* AI 入口开关区做成轻卡片，和下方意图/查询区拉开层次 */
 .mae-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--mae-line);
+  gap: 8px;
+  padding: 10px 12px;
+  background: rgb(var(--base-text-color) / 0.022);
+  border: 1px solid rgb(var(--base-text-color) / 0.06);
+  border-radius: 10px;
 }
 .mae-switch {
   display: flex;
   align-items: center;
   gap: 8px;
   font-size: 12.5px;
+  font-weight: 500;
   color: var(--mae-ink);
 }
 .mae-off {
@@ -673,21 +977,31 @@ function onToggle(value: boolean): void {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 4px 10px;
-  border: 1px solid var(--mae-line);
-  border-radius: 14px;
-  background: var(--mae-surface);
+  padding: 5px 11px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: rgb(var(--base-text-color) / 0.045);
   color: var(--mae-ink);
   font-size: 12px;
+  line-height: 1.4;
   cursor: pointer;
   transition:
-    border-color 0.15s ease,
-    color 0.15s ease;
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease,
+    box-shadow 0.16s ease;
 }
-.mae-chip:hover,
-.mae-chip-active {
-  border-color: var(--mae-accent);
+.mae-chip:hover {
+  background: rgb(var(--primary-color) / 0.08);
+  border-color: rgb(var(--primary-color) / 0.32);
   color: var(--mae-accent);
+}
+.mae-chip-active {
+  background: rgb(var(--primary-color) / 0.12);
+  border-color: rgb(var(--primary-color) / 0.45);
+  color: var(--mae-accent);
+  font-weight: 500;
+  box-shadow: 0 2px 8px rgb(var(--primary-color) / 0.16);
 }
 .mae-chip-risk {
   padding: 0 4px;
@@ -700,6 +1014,10 @@ function onToggle(value: boolean): void {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+.mae-ask :deep(.n-input) {
+  flex: 1;
+  min-width: 0;
 }
 .mae-notice {
   margin: 0;
@@ -731,9 +1049,9 @@ function onToggle(value: boolean): void {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 12px;
-  border: 1px solid var(--mae-line);
-  border-radius: 6px;
+  padding: 12px 14px;
+  border: 1px solid rgb(var(--base-text-color) / 0.08);
+  border-radius: 10px;
   background: var(--mae-surface);
 }
 .mae-handoff p {
@@ -747,9 +1065,9 @@ function onToggle(value: boolean): void {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 8px 10px;
-  border-radius: 5px;
+  padding: 10px 12px;
   border: 1px solid var(--mae-line);
+  border-radius: 8px;
   font-size: 12px;
   line-height: 1.5;
 }
@@ -813,8 +1131,8 @@ function onToggle(value: boolean): void {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding-top: 8px;
-  border-top: 1px solid var(--mae-line);
+  padding-top: 10px;
+  border-top: 1px solid rgb(var(--base-text-color) / 0.07);
   color: var(--mae-muted);
   font-size: 11.5px;
   line-height: 1.5;

@@ -9290,9 +9290,9 @@ button.studio-dropdown__item {
   display: none !important;
 }
 
-/* 20261229-chenweihua：模块 AI 侧栏（展开态）在 Studio 编辑器内固定贴右悬浮，不参与编辑器列布局；
-   收起态悬浮标签本身即 fixed 定位，无需覆盖 */
-.studio-app > .mae-aside {
+/* 20261229-chenweihua：模块 AI 侧栏（停靠态）在 Studio 编辑器内固定贴右悬浮，不参与编辑器列布局；
+   悬浮态（mae-aside--float）与收起态悬浮标签本身即 fixed 定位，无需覆盖 */
+.studio-app > .mae-aside:not(.mae-aside--float) {
   position: fixed;
   top: 0;
   right: 0;
