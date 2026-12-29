@@ -230,6 +230,8 @@ const availableIntents = computed(() => config.value?.intents ?? []);
 const selectedIntent = computed<ModuleIntent | null>(
   () => availableIntents.value.find(intent => intent.id === selectedIntentId.value) ?? null
 );
+/** 20261230-chenweihua：选中工具且工具区展开时，工具区占满整张卡片高度并隐藏对话区 */
+const toolFullHeight = computed(() => isModulePage.value && Boolean(selectedIntent.value) && !toolsCollapsed.value);
 const schemaForShell = computed(() => resultSchema.value ?? intentSchema.value);
 const policyDecisions = computed<Record<string, PolicyDecision>>(() => {
   const intent = selectedIntent.value;
@@ -765,7 +767,7 @@ function onFallback(routePath: string): void {
     </div>
     <!-- 20261229-chenweihua：融合侧栏——模块页顶部是可在标题条处收起的快捷指令与工具区，下方唯一输入框既做语义意图匹配也做通用 AI 对话；非模块页仅通用对话 -->
     <div class="mae-aside-scroll" :class="{ 'mae-aside-scroll--module': isModulePage }">
-      <div class="mae-assistant-fill">
+      <div class="mae-assistant-fill" :class="{ 'mae-assistant-fill--tool': toolFullHeight }">
       <div v-if="isModulePage" class="mae-tools" :class="{ 'mae-tools--collapsed': toolsCollapsed }">
         <button type="button" class="mae-tools-toggle" :aria-expanded="!toolsCollapsed" @click="toggleTools">
           <span class="mae-tools-title">快捷指令与工具</span>
@@ -873,7 +875,13 @@ function onFallback(routePath: string): void {
           </template>
         </div>
       </div>
-        <AiAssistantPanel embedded :header-slot-id="assistantHeaderSlotId" :before-send="interceptAssistantSend" />
+        <!-- 20261230-chenweihua：选中快捷工具时工具区占满整张卡片高度，AI 对话区仅隐藏保留对话状态 -->
+        <AiAssistantPanel
+          v-show="!toolFullHeight"
+          embedded
+          :header-slot-id="assistantHeaderSlotId"
+          :before-send="interceptAssistantSend"
+        />
       </div>
     </div>
   </aside>
@@ -1119,6 +1127,11 @@ function onFallback(routePath: string): void {
   padding: 8px;
   border: 1px solid rgb(var(--base-text-color) / 0.07);
   border-radius: 10px;
+}
+/* 20261230-chenweihua：选中工具时工具区占满整张卡片高度（与 .mae-assistant-fill 同高），内容在工具区内部滚动 */
+.mae-assistant-fill--tool > .mae-tools {
+  flex: 1 1 auto;
+  min-height: 0;
 }
 /* 收起态悬浮标签：贴右垂直居中，白/黑主题均用主题变量取色，配卡片投影 */
 .mae-collapsed {

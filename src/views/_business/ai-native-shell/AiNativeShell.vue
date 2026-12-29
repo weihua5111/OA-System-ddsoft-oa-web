@@ -5,7 +5,6 @@ import {
   type PolicyDecision,
   type RenderNode,
   buildRenderPlan,
-  projectDualTrack,
   resolveHandoff,
   validateShellSchema
 } from './contract';
@@ -32,7 +31,6 @@ const emit = defineEmits<{
 
 const validation = computed(() => validateShellSchema(props.schema));
 const plan = computed(() => buildRenderPlan(props.schema, props.policyDecisions));
-const projection = computed(() => projectDualTrack(props.schema));
 const formValues = ref<Record<string, unknown>>({});
 const pendingConfirm = ref<RenderNode | null>(null);
 
@@ -94,11 +92,7 @@ function isContainer(component: string) {
   <div class="ans-root">
     <header class="ans-bar">
       <div class="ans-bar-title">AI 原生工作台</div>
-      <div class="ans-bar-meta">
-        <span class="ans-tag" :class="degraded ? 'ans-tag-warn' : ''">{{ degraded ? '已降级' : 'AI 可用' }}</span>
-        <span class="ans-sig">双轨投影 · {{ projection.actionCount }} 个动作</span>
-        <button type="button" class="ans-btn ans-btn-quiet" @click="goClassic">返回传统工作台</button>
-      </div>
+      <button type="button" class="ans-btn ans-btn-quiet" @click="goClassic">返回传统工作台</button>
     </header>
 
     <!-- 固定视口提示：降级与错误信息不随页面滚动消失 -->
@@ -223,26 +217,6 @@ function isContainer(component: string) {
 .ans-bar-title {
   font-size: 14px;
   font-weight: 600;
-}
-.ans-bar-meta {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.ans-tag {
-  padding: 1px 7px;
-  border: 1px solid var(--ans-line);
-  border-radius: 4px;
-  color: var(--ans-muted);
-  font-size: 12px;
-}
-.ans-tag-warn {
-  color: var(--ans-warn);
-  border-color: var(--ans-warn);
-}
-.ans-sig {
-  color: var(--ans-muted);
-  font-size: 12px;
 }
 .ans-alert,
 .ans-confirm {
