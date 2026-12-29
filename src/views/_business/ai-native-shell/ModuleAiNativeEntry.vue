@@ -1301,6 +1301,11 @@ function onFallback(routePath: string): void {
 .mae-assistant-fill :deep(.ai-composer > .n-input .n-input-wrapper) {
   height: 100%;
 }
+/* 20261230-chenweihua：侧栏内输入框加高，默认保留约 4 行可视输入空间 */
+.mae-assistant-fill :deep(.ai-composer .n-input__textarea-el),
+.mae-assistant-fill :deep(.ai-composer .n-input__textarea-mirror) {
+  min-height: 96px !important;
+}
 .mae-assistant-fill :deep(.ai-composer .n-input) {
   --n-padding-right: 70px !important;
 }
