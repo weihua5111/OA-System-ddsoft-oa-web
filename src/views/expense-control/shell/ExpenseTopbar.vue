@@ -213,8 +213,8 @@ const icons: Record<string, string> = {
 }
 /* 2026-12-29 chenweihua：AI 按钮整体略缩小，与顶栏其他图标按钮更协调 */
 .ec-ai-btn {
-  width: 28px;
-  height: 28px;
+  width: 25px;
+  height: 25px;
   color: var(--ec-primary);
 }
 .ec-ai-btn svg {
