@@ -176,6 +176,8 @@ const panelFloating = ref(readFloatFlag());
 const floatPos = ref(readFloatPos() ?? defaultFloatPos(asideWidth.value));
 /** 侧栏根元素引用：悬浮态拖上下边/角时读取真实渲染高度作为起始高度 */
 const asideEl = ref<HTMLElement | null>(null);
+/** 标题栏中间插槽唯一 ID：内嵌对话面板把智能体选择与新对话传送到这里 */
+const assistantHeaderSlotId = `mae-aside-slot-${Math.random().toString(36).slice(2, 8)}`;
 /** 模块工具区折叠状态：可收起到侧栏顶部，仅保留标题条 */
 const toolsCollapsed = ref(readToolsCollapsed());
 const queryText = ref('');
@@ -699,6 +701,8 @@ function onFallback(routePath: string): void {
         <span class="mae-aside-badge" aria-hidden="true">AI</span>
         <span class="mae-aside-title">{{ panelTitle }}</span>
       </div>
+      <!-- 20261229-chenweihua：标题栏中间位置，承载内嵌对话面板传送来的智能体选择与新对话 -->
+      <div :id="assistantHeaderSlotId" class="mae-aside-slot" />
       <div class="mae-aside-actions">
         <!-- 文字 + 图标按钮：悬浮于页面中可拖动 / 停靠回右侧栏 -->
         <NButton
@@ -870,13 +874,8 @@ function onFallback(routePath: string): void {
             />
           </template>
         </div>
-
-        <div class="mae-foot">
-          <span>只读摘要由 AI 投影，完整办理请回到经典页面；写操作以网关确认与幂等闸门为准。</span>
-          <NButton size="tiny" quaternary @click="goClassic('人工接手')">人工接手</NButton>
-        </div>
       </div>
-        <AiAssistantPanel embedded :before-send="interceptAssistantSend" />
+        <AiAssistantPanel embedded :header-slot-id="assistantHeaderSlotId" :before-send="interceptAssistantSend" />
       </div>
     </div>
   </aside>
@@ -1082,6 +1081,14 @@ function onFallback(routePath: string): void {
   font-weight: 600;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+/* 标题栏中间插槽：自适应剩余宽度，内嵌对话面板的智能体选择与新对话居中排列 */
+.mae-aside-slot {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
 }
 .mae-aside-actions {
   display: flex;
@@ -1380,17 +1387,6 @@ function onFallback(routePath: string): void {
   margin: 0;
   color: var(--mae-warn);
   font-size: 12px;
-}
-.mae-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding-top: 10px;
-  border-top: 1px solid rgb(var(--base-text-color) / 0.07);
-  color: var(--mae-muted);
-  font-size: 11.5px;
-  line-height: 1.5;
 }
 @media (prefers-reduced-motion: reduce) {
   .mae-collapsed,

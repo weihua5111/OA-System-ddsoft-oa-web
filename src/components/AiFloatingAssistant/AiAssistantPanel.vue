@@ -32,6 +32,8 @@ const props = defineProps<{
    * 返回 true 表示内容已被外部处理（如命中模块语义意图），不再发起通用对话流。
    */
   beforeSend?: (content: string) => boolean | Promise<boolean>;
+  /** 20261229-chenweihua：嵌入侧栏时标题栏中间插槽的 DOM ID，用于传送智能体选择与新对话 */
+  headerSlotId?: string;
 }>();
 
 defineOptions({ name: 'AiAssistantPanel' });
@@ -292,30 +294,36 @@ async function onApprovalAction(payload: { item: StreamChatItem; action: 'APPROV
           <div class="floating-sub">问答、检索与当前页面操作</div>
         </div>
       </div>
-      <div class="floating-actions">
-        <NSelect
-          v-if="agents.length"
-          v-model:value="agentId"
-          class="agent-select"
-          :options="agentOptions"
-          size="tiny"
-          :bordered="false"
-          placeholder="自动选择"
-          :disabled="streaming"
-          :consistent-menu-width="false"
-          @update:value="onAgentChange"
-        />
-        <button
-          v-if="moduleEntryConfig && !props.embedded"
-          type="button"
-          class="head-btn"
-          :title="`${moduleEntryConfig.title} AI 工具`"
-          @click="requestOpenModuleAiEntry"
-        >
-          AI 工具
-        </button>
-        <button type="button" class="head-btn" :disabled="streaming" @click="reset">新对话</button>
-      </div>
+      <!-- 20261229-chenweihua：嵌入侧栏时把智能体选择与新对话传送到外层侧栏标题栏中间 -->
+      <Teleport
+        :to="props.headerSlotId ? `#${props.headerSlotId}` : 'body'"
+        :disabled="!props.embedded || !props.headerSlotId"
+      >
+        <div class="floating-actions" :class="{ 'floating-actions--embedded': props.embedded }">
+          <NSelect
+            v-if="agents.length"
+            v-model:value="agentId"
+            class="agent-select"
+            :options="agentOptions"
+            size="tiny"
+            :bordered="false"
+            placeholder="自动选择"
+            :disabled="streaming"
+            :consistent-menu-width="false"
+            @update:value="onAgentChange"
+          />
+          <button
+            v-if="moduleEntryConfig && !props.embedded"
+            type="button"
+            class="head-btn"
+            :title="`${moduleEntryConfig.title} AI 工具`"
+            @click="requestOpenModuleAiEntry"
+          >
+            AI 工具
+          </button>
+          <button type="button" class="head-btn" :disabled="streaming" @click="reset">新对话</button>
+        </div>
+      </Teleport>
     </div>
     <div class="floating-body">
       <div v-if="needModelConfig" class="model-config-tip" role="alert">
@@ -380,10 +388,17 @@ async function onApprovalAction(payload: { item: StreamChatItem; action: 'APPROV
   background: rgb(var(--base-text-color, 31 41 55) / 0.025);
   border-bottom: 1px solid rgb(var(--base-text-color, 31 41 55) / 0.08);
 }
-/* 20261229-chenweihua：嵌入 AI 侧栏时隐藏品牌区，操作按钮靠右紧凑排列 */
+/* 20261229-chenweihua：嵌入 AI 侧栏时隐藏自身标题栏，智能体选择与新对话已传送到外层侧栏标题栏中间 */
 .floating-head--embedded {
-  justify-content: flex-end;
-  padding: 8px 12px;
+  display: none;
+}
+.floating-actions--embedded {
+  min-width: 0;
+}
+/* 侧栏标题栏空间有限，智能体下拉可弹性收缩，避免挤压标题与操作按钮 */
+.floating-actions--embedded .agent-select {
+  flex: 0 1 116px;
+  min-width: 68px;
 }
 .floating-brand {
   display: flex;
