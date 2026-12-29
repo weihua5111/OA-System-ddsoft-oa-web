@@ -21,6 +21,8 @@ const { messages, tNav, tGroup, tCategory } = useAuditI18n();
 const keyword = ref('');
 /** 大类折叠状态；搜索时强制展开以呈现过滤结果 */
 const collapsedCats = ref<Set<string>>(new Set());
+/** 20261229-chenweihua：子级分组折叠状态（键为「大类 key/分组名」），默认展开；搜索时同样强制展开 */
+const collapsedGroups = ref<Set<string>>(new Set());
 
 interface TraditionalGroup {
   group: string;
@@ -89,6 +91,20 @@ function toggleCat(key: string): void {
   if (next.has(key)) next.delete(key);
   else next.add(key);
   collapsedCats.value = next;
+}
+
+/** 20261229-chenweihua：子级分组是否折叠 */
+function isGroupCollapsed(key: string): boolean {
+  if (keyword.value.trim()) return false;
+  return collapsedGroups.value.has(key);
+}
+
+/** 20261229-chenweihua：切换子级分组折叠/展开 */
+function toggleGroup(key: string): void {
+  const next = new Set(collapsedGroups.value);
+  if (next.has(key)) next.delete(key);
+  else next.add(key);
+  collapsedGroups.value = next;
 }
 
 /** 原 AI 相对 path（如 risk/list）→ 显式传统兜底路径 /audit/traditional/risk/list */
@@ -195,8 +211,35 @@ function goDirectory(): void {
               data-testid="traditional-menu-group"
               :data-group="group.group"
             >
-              <h4 v-if="group.group !== cat.title" class="group-title">{{ tGroup(group.group) }}</h4>
-              <ul class="nav-items">
+              <!-- 20261229-chenweihua：子级分组标题可折叠，交互与预约子系统侧栏分组一致 -->
+              <button
+                v-if="group.group !== cat.title"
+                type="button"
+                class="group-title"
+                :aria-expanded="!isGroupCollapsed(`${cat.key}/${group.group}`)"
+                @click="toggleGroup(`${cat.key}/${group.group}`)"
+              >
+                <span class="group-title__text">{{ tGroup(group.group) }}</span>
+                <svg
+                  class="group-title__caret"
+                  :class="{ open: !isGroupCollapsed(`${cat.key}/${group.group}`) }"
+                  viewBox="0 0 24 24"
+                  width="12"
+                  height="12"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </button>
+              <ul
+                v-show="group.group === cat.title || !isGroupCollapsed(`${cat.key}/${group.group}`)"
+                class="nav-items"
+              >
                 <li v-for="item in group.items" :key="`${item.group}/${item.path}`">
                   <a
                     :href="targetFor(item)"
@@ -381,13 +424,45 @@ function goDirectory(): void {
 .nav-group {
   margin-top: 2px;
 }
+/* 20261229-chenweihua：子级分组标题改为可折叠按钮，样式与预约侧栏分组一致 */
 .group-title {
-  margin: 7px 10px 3px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  margin: 4px 0 2px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: var(--pv-radius-sm);
+  background: transparent;
   font-size: 11px;
   font-weight: 600;
   color: var(--pv-muted);
   letter-spacing: 0.02em;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+.group-title:hover {
+  background: var(--pv-fill);
+  color: var(--pv-text-2);
+}
+.group-title__text {
+  min-width: 0;
+  overflow: hidden;
   white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.group-title__caret {
+  flex: 0 0 auto;
+  color: var(--pv-muted);
+  transition: transform 0.18s ease;
+}
+.group-title__caret.open {
+  transform: rotate(180deg);
 }
 .nav-items {
   margin: 0;
