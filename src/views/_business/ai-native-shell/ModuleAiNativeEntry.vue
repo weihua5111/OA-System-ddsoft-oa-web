@@ -1270,6 +1270,10 @@ function onFallback(routePath: string): void {
 .mae-tools-body > :deep(*) {
   flex: 0 0 auto;
 }
+/* 20261230-chenweihua：Schema 工作台面板在内容不足时撑满工具区到底部，超出时仍由工具区滚动 */
+.mae-tools-body > :deep(.ans-root) {
+  flex: 1 0 auto;
+}
 .mae-chips {
   display: flex;
   flex-wrap: wrap;
