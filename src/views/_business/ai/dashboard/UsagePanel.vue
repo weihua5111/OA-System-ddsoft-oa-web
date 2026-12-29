@@ -24,8 +24,24 @@ import { useAuth } from '@/hooks/business/auth';
 import type { AiUsage, AiUsageDateRow, AiUsageFailure, AiUsageRow } from '@/types/api/ai';
 import { AI_PERMS } from '../perms';
 import { errText, formatCost, formatNumber, timestampToDateStr } from '../shared';
+import { isUsageTab } from './assistantBridge';
 
 defineOptions({ name: 'AiUsagePanel' });
+
+const TAB_LABELS: Record<string, string> = {
+  date: '按日期',
+  model: '按模型',
+  agent: '按智能体',
+  dept: '按部门',
+  user: '按用户',
+  failures: '失败分类'
+};
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+interface PanelResult {
+  ok: boolean;
+  message: string;
+}
 
 const message = useMessage();
 const { hasAuth } = useAuth();
@@ -33,6 +49,8 @@ const loading = ref(false);
 const exporting = ref(false);
 const range = ref<[number, number] | null>(null);
 const data = ref<AiUsage | null>(null);
+// 20261230-chenweihua：受控页签，供页面助手切换统计维度
+const activeTab = ref('date');
 
 const nameColumns: DataTableColumns<AiUsageRow> = [
   { title: '名称', key: 'name', ellipsis: { tooltip: true } },
@@ -80,28 +98,84 @@ function query(): { from?: string; to?: string } {
   };
 }
 
-async function load(): Promise<void> {
+async function load(): Promise<boolean> {
   loading.value = true;
   try {
     data.value = await fetchUsage(query());
+    return true;
   } catch (e) {
     message.error(errText(e));
+    return false;
   } finally {
     loading.value = false;
   }
 }
 
-async function onExport(): Promise<void> {
+async function exportCsv(): Promise<PanelResult> {
+  // 20261230-chenweihua：导出按钮与 AI 动作共用同一权限校验，避免绕过页面权限
+  if (!hasAuth(AI_PERMS.overviewList.code)) {
+    return { ok: false, message: '当前账号无运营概览权限，无法导出用量统计' };
+  }
   exporting.value = true;
   try {
     await downloadUsage(query());
     message.success('用量统计 CSV 已开始下载');
+    return { ok: true, message: '用量统计 CSV 已开始下载' };
   } catch (e) {
-    message.error(errText(e));
+    const text = errText(e);
+    message.error(text);
+    return { ok: false, message: text };
   } finally {
     exporting.value = false;
   }
 }
+
+async function onExport(): Promise<void> {
+  await exportCsv();
+}
+
+/** 20261230-chenweihua：解析单个日期字符串为时间戳，非法返回 null */
+function parseDay(value: string, endOfDay: boolean): number | null {
+  if (!DATE_RE.test(value)) return null;
+  const ts = new Date(`${value}T${endOfDay ? '23:59:59' : '00:00:00'}`).getTime();
+  return Number.isNaN(ts) ? null : ts;
+}
+
+/** 20261230-chenweihua：AI 动作按日期范围查询；from/to 同时留空表示清空日期筛选 */
+async function applyDateRange(from?: string, to?: string): Promise<PanelResult> {
+  const f = (from || '').trim();
+  const t = (to || '').trim();
+  if (!f && !t) {
+    range.value = null;
+    const ok = await load();
+    return { ok, message: ok ? '已清空日期筛选并刷新用量统计' : '刷新用量统计失败' };
+  }
+  if (!f || !t) {
+    return { ok: false, message: '请同时提供开始日期 from 与结束日期 to（格式 YYYY-MM-DD）' };
+  }
+  const start = parseDay(f, false);
+  const end = parseDay(t, true);
+  if (start === null || end === null) {
+    return { ok: false, message: '日期格式应为 YYYY-MM-DD' };
+  }
+  if (start > end) {
+    return { ok: false, message: '开始日期不能晚于结束日期' };
+  }
+  range.value = [start, end];
+  const ok = await load();
+  return { ok, message: ok ? `已按 ${f} 至 ${t} 查询用量统计` : '查询用量统计失败' };
+}
+
+/** 20261230-chenweihua：AI 动作切换统计维度页签 */
+function switchTab(tab: string): PanelResult {
+  if (!isUsageTab(tab)) {
+    return { ok: false, message: 'tab 仅支持 date / model / agent / dept / user / failures' };
+  }
+  activeTab.value = tab;
+  return { ok: true, message: `已切换到「${TAB_LABELS[tab]}」统计维度` };
+}
+
+defineExpose({ data, range, activeTab, loading, load, applyDateRange, switchTab, exportCsv });
 
 onMounted(load);
 </script>
@@ -153,7 +227,7 @@ onMounted(load);
       </NGi>
     </NGrid>
 
-    <NTabs type="line" animated>
+    <NTabs v-model:value="activeTab" type="line" animated>
       <NTabPane name="date" tab="按日期">
         <NDataTable
           :columns="dateColumns"

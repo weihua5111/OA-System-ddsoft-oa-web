@@ -94,6 +94,9 @@ function barStyle(share: number): { width: string } {
 function openKpi(cell: KpiCell): void {
   if (cell.path && cell.allowed) router.push(cell.path);
 }
+
+// 20261230-chenweihua：暴露治理总览状态与刷新方法，供 /ai/dashboard 页面助手组装上下文与执行刷新
+defineExpose({ loading, kpis, riskBuckets, domainRows, deptRows, warnings, kpiCells, reload });
 </script>
 
 <template>

@@ -19,7 +19,7 @@ import type { AiChatAgent, AiConversation, AiMessage } from '@/types/api/ai';
 import { errText } from '../shared';
 import { AI_CHAT_SKILLS, AI_CHAT_TEMPLATES } from '../chat-options';
 import type { AiChatModelOption } from '../chat-options';
-import { useAiPageBridge } from '../embed/pageBridge';
+import { collectAiPageContext, getAiPageAction, listAiPageActions, useAiPageBridge } from '../embed/pageBridge';
 import { useApprovalActions } from '../composables/useApprovalActions';
 import { useAiStream } from '../composables/useAiStream';
 import type { StreamChatItem } from '../composables/useAiStream';
@@ -48,6 +48,17 @@ const selectedAgentId = ref('');
 const activeConversationId = ref('');
 const loadingMessages = ref(false);
 const panelRef = ref<InstanceType<typeof AiChatPanel> | null>(null);
+
+/** 20261230-chenweihua：页面助手返回的穿透操作待确认项，确认后才执行 */
+interface PendingPageAction {
+  code: string;
+  name: string;
+  description: string;
+  args: Record<string, unknown>;
+  confirmText: string;
+}
+const ACTION_RE = /\[\[PAGE_ACTION\]\]([\s\S]*?)\[\[\/PAGE_ACTION\]\]/g;
+const pendingAction = ref<PendingPageAction | null>(null);
 
 const activeAgent = computed(() => agents.value.find(a => a.id === selectedAgentId.value) || null);
 const welcomeText = computed(
@@ -139,6 +150,7 @@ async function onSelectConversation(conv: AiConversation): Promise<void> {
 function onNewConversation(): void {
   if (streaming.value) stop();
   activeConversationId.value = '';
+  pendingAction.value = null;
   reset();
 }
 
@@ -148,7 +160,93 @@ function onAgentChange(): void {
     return;
   }
   activeConversationId.value = '';
+  pendingAction.value = null;
   reset();
+}
+
+/** 20261230-chenweihua：在对话流中插入本地提示消息（动作确认结果/失败原因） */
+function pushLocal(text: string): void {
+  items.value.push({
+    key: `local_${Date.now()}_${items.value.length}`,
+    role: 'assistant',
+    local: true,
+    content: text,
+    reasoning: '',
+    tools: [],
+    approval: null,
+    status: 'done',
+    error: ''
+  });
+}
+
+/** 20261230-chenweihua：组装当前页面上下文，供内嵌/独立智能助手理解页面内容 */
+function buildPageContext(): Record<string, unknown> {
+  const routeMeta = route.meta as Record<string, unknown>;
+  return {
+    routePath: route.path,
+    routeName: typeof route.name === 'string' ? route.name : '',
+    title: typeof routeMeta.title === 'string' ? routeMeta.title : document.title,
+    ...collectAiPageContext()
+  };
+}
+
+/** 20261230-chenweihua：解析回复末尾的页面动作标记，剥离标记并生成待确认动作 */
+function handleActionMarkers(item: StreamChatItem): void {
+  if (item.status !== 'done' || !item.content.includes('[[PAGE_ACTION]]')) return;
+  const matches = [...item.content.matchAll(ACTION_RE)];
+  item.content = item.content.replace(ACTION_RE, '').trim();
+  if (!matches.length) return;
+  let parsed: unknown = null;
+  try {
+    parsed = JSON.parse((matches[0][1] || '').trim());
+  } catch {
+    pushLocal('⚠️ 助手返回的页面动作格式无效，已忽略');
+    return;
+  }
+  const payload = parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : null;
+  const code = typeof payload?.action === 'string' ? payload.action : '';
+  const argsRaw = payload?.args;
+  const args = argsRaw && typeof argsRaw === 'object' ? (argsRaw as Record<string, unknown>) : {};
+  if (!code) {
+    pushLocal('⚠️ 助手返回的页面动作缺少 action 编码，已忽略');
+    return;
+  }
+  const def = getAiPageAction(code);
+  if (!def) {
+    pushLocal(`当前页面不支持动作「${code}」，未执行。你可以直接告诉助手换一种方式。`);
+    return;
+  }
+  pendingAction.value = {
+    code: def.code,
+    name: def.name,
+    description: def.description,
+    args,
+    confirmText: def.confirmText || `确认执行「${def.name}」？`
+  };
+}
+
+/** 20261230-chenweihua：确认执行页面动作，动作内再次校验权限与页面状态 */
+async function confirmAction(): Promise<void> {
+  const pending = pendingAction.value;
+  if (!pending) return;
+  pendingAction.value = null;
+  const def = getAiPageAction(pending.code);
+  if (!def) {
+    pushLocal(`动作「${pending.name}」已失效或当前页面已更换，未执行`);
+    return;
+  }
+  try {
+    const result = await def.run(pending.args);
+    pushLocal(`已执行「${def.name}」${result ? `：${String(result)}` : ''}`);
+  } catch (e) {
+    pushLocal(`执行「${def.name}」失败：${errText(e)}`);
+  }
+}
+
+function cancelAction(): void {
+  const pending = pendingAction.value;
+  pendingAction.value = null;
+  if (pending) pushLocal(`已取消「${pending.name}」`);
 }
 
 async function doSend(
@@ -163,10 +261,15 @@ async function doSend(
   }
   const text = content || (images.length ? '请查看我上传的图片并回答' : '');
   if (!text) return;
+  pendingAction.value = null;
   const body: Record<string, unknown> = {
     agentId: selectedAgentId.value,
-    content: text
+    content: text,
+    // 20261230-chenweihua：携带当前页面上下文与已注册动作，使智能助手能理解页面并穿透操作
+    pageContext: buildPageContext()
   };
+  const pageActions = listAiPageActions();
+  if (pageActions.length) body.pageActions = pageActions;
   if (activeConversationId.value) body.conversationId = activeConversationId.value;
   if (images.length) body.images = images;
   // 原智能工作台的技能与模型选择：合并到智能助手后随请求透传给后端
@@ -184,7 +287,9 @@ async function doSend(
       }
     },
     onFinished: item => {
-      if (item && item.status === 'done') loadConversations();
+      if (!item) return;
+      handleActionMarkers(item);
+      if (item.status === 'done') loadConversations();
     }
   });
 }
@@ -304,7 +409,8 @@ async function onAgentSelected(value: string): Promise<void> {
 
 useAiPageBridge({
   context: () => ({
-    page: '智能助手',
+    // 内嵌在 AI 工作台时标明所属页面，独立访问 /ai/assistant 时保持原页面名
+    page: route.path === '/ai/dashboard' ? 'AI 工作台 · 智能对话' : '智能助手',
     agent: activeAgent.value?.name || '',
     conversationId: activeConversationId.value,
     conversationCount: conversations.value.length,
@@ -415,6 +521,23 @@ onMounted(async () => {
             </div>
           </div>
           <div v-if="loadingMessages" class="chat-loading">正在加载历史消息…</div>
+          <!-- 20261230-chenweihua：页面动作需人工确认后才执行，执行结果回写为本地助手消息 -->
+          <div v-if="pendingAction" class="page-action-card">
+            <div class="pa-head">
+              <span class="pa-title">页面动作确认</span>
+              <span class="pa-badge">需确认</span>
+            </div>
+            <div class="pa-name">{{ pendingAction.name }}</div>
+            <div class="pa-desc">{{ pendingAction.description }}</div>
+            <pre v-if="Object.keys(pendingAction.args).length" class="pa-args">{{
+              JSON.stringify(pendingAction.args, null, 2)
+            }}</pre>
+            <div class="pa-tip">{{ pendingAction.confirmText }}</div>
+            <div class="pa-actions">
+              <NButton size="tiny" @click="cancelAction">取消</NButton>
+              <NButton size="tiny" type="primary" @click="confirmAction">确认执行</NButton>
+            </div>
+          </div>
           <div class="chat-panel-wrap">
             <AiChatPanel
               ref="panelRef"
@@ -519,6 +642,60 @@ onMounted(async () => {
   flex: 1;
   min-height: 0;
   overflow: hidden;
+}
+/* 20261230-chenweihua：页面动作确认卡片，紧凑展示动作名称、参数与确认提示 */
+.page-action-card {
+  flex: 0 0 auto;
+  margin: 8px 16px 0;
+  padding: 10px 12px;
+  font-size: 12px;
+  background: rgba(64, 128, 255, 0.06);
+  border: 1px solid rgba(64, 128, 255, 0.22);
+  border-radius: 8px;
+}
+.pa-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.pa-title {
+  font-weight: 600;
+}
+.pa-badge {
+  padding: 1px 6px;
+  font-size: 10px;
+  color: rgb(var(--primary-color, 47 124 246));
+  background: rgba(64, 128, 255, 0.12);
+  border-radius: 999px;
+}
+.pa-name {
+  font-size: 13px;
+  font-weight: 600;
+}
+.pa-desc {
+  margin-top: 2px;
+  line-height: 1.6;
+  opacity: 0.8;
+}
+.pa-args {
+  max-height: 120px;
+  padding: 6px 8px;
+  margin: 6px 0 0;
+  overflow: auto;
+  font-size: 11px;
+  background: rgba(0, 0, 0, 0.04);
+  border-radius: 6px;
+}
+.pa-tip {
+  margin-top: 6px;
+  opacity: 0.7;
+}
+.pa-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 8px;
 }
 @media (max-width: 900px) {
   .assistant-body {

@@ -256,29 +256,41 @@ async function load(): Promise<void> {
   }
 }
 
-async function draftFromHot(question: string): Promise<void> {
-  if (!canDraftWorkflow.value) return;
+/** 20261230-chenweihua：返回执行结果，供页面助手动作判断成功/失败并回传原因 */
+async function draftFromHot(question: string): Promise<{ ok: boolean; message: string }> {
+  if (!canDraftWorkflow.value) return { ok: false, message: '当前账号无工作流新增权限，无法生成草稿' };
+  if (crystallizingQuestion.value) return { ok: false, message: '正在一键固化工作流，请稍后再试' };
   creatingQuestion.value = question;
   try {
     const wf = await createWorkflowFromHot({ question });
     message.success('工作流草稿已生成，请编辑后发布');
     router.push({ path: '/ai/workflow', query: { id: wf.id } });
+    return { ok: true, message: `已生成工作流草稿（ID ${wf.id}）并打开工作流编辑页` };
   } catch (e) {
-    message.error(errText(e));
+    const text = errText(e);
+    message.error(text);
+    return { ok: false, message: text };
   } finally {
     creatingQuestion.value = '';
   }
 }
 
-async function crystallizeFromHot(question: string): Promise<void> {
-  if (!canDraftWorkflow.value || !canCrystallize.value) return;
+/** 20261230-chenweihua：返回执行结果，供页面助手动作判断成功/失败并回传原因 */
+async function crystallizeFromHot(question: string): Promise<{ ok: boolean; message: string }> {
+  if (!canDraftWorkflow.value || !canCrystallize.value) {
+    return { ok: false, message: '当前账号无工作流新增/发布权限，无法一键固化' };
+  }
+  if (creatingQuestion.value) return { ok: false, message: '正在生成工作流草稿，请稍后再试' };
   crystallizingQuestion.value = question;
   try {
     const wf = await crystallizeWorkflowFromHot({ question });
     message.success('已一键固化并发布直达工作流');
     router.push({ path: '/ai/workflow', query: { id: wf.id } });
+    return { ok: true, message: `已一键固化并发布直达工作流（ID ${wf.id}），并打开工作流编辑页` };
   } catch (e) {
-    message.error(errText(e));
+    const text = errText(e);
+    message.error(text);
+    return { ok: false, message: text };
   } finally {
     crystallizingQuestion.value = '';
   }
@@ -294,6 +306,36 @@ watch(
     if (value !== 'chat' && !loaded.value && !loading.value) load();
   }
 );
+
+// 20261230-chenweihua：暴露页面状态与操作给 /ai/dashboard，供页面助手组装上下文与执行动作
+defineExpose({
+  load,
+  draftFromHot,
+  crystallizeFromHot,
+  loading,
+  loaded,
+  isAdminView,
+  canAssistant,
+  canPersonal,
+  canDraftWorkflow,
+  canCrystallize,
+  summary,
+  trendSeries,
+  trendRuns,
+  trendFailed,
+  modelDist,
+  agentDist,
+  hotTop,
+  pendingApprovals,
+  failedRuns,
+  recentRuns,
+  personalUsage,
+  personalPending,
+  personalPendingCount,
+  personalRecent,
+  agents,
+  personalQuickLinks
+});
 </script>
 
 <template>
