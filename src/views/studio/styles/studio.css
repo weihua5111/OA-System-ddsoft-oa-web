@@ -9289,3 +9289,22 @@ button.studio-dropdown__item {
 .studio-node.disabled .es-drager-rotate {
   display: none !important;
 }
+
+/* 20261229-chenweihua：模块 AI 侧栏在 Studio 编辑器内固定贴右悬浮，不参与编辑器列布局 */
+.studio-app > .mae-root {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 900;
+  height: auto;
+}
+.studio-app > .mae-collapsed {
+  position: fixed;
+  top: 50%;
+  right: 0;
+  bottom: auto;
+  z-index: 900;
+  height: auto;
+  transform: translateY(-50%);
+}

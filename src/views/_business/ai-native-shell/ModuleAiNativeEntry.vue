@@ -24,8 +24,36 @@ import StudioAiTaskCards from './studio/StudioAiTaskCards.vue';
 
 defineOptions({ name: 'ModuleAiNativeEntry' });
 
+/**
+ * 20261229-chenweihua：模块 AI 面板改为页面常驻右侧栏（对齐 IM 右侧 aside）。
+ * - 默认作为 flex 兄弟列跟随页面布局（base-layout、信息门户 / OKR / 流程外壳等 flex 行容器）；
+ * - floating 用于弹窗 / 独立全屏分支：无布局列可占，改为 fixed 贴右侧显示；
+ * - 收起后仅保留贴右的窄条入口，点击可重新展开，状态写入 localStorage。
+ */
+defineProps<{
+  floating?: boolean;
+}>();
+
 const STORAGE_PREFIX = 'ai-native:entry:';
 const HANDOFF_STORAGE_PREFIX = 'ai-native:handoff:';
+const ASIDE_COLLAPSED_KEY = 'ai-native:aside:collapsed';
+
+function readAsideCollapsed(): boolean {
+  try {
+    if (typeof localStorage === 'undefined') return false;
+    return localStorage.getItem(ASIDE_COLLAPSED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeAsideCollapsed(value: boolean): void {
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.setItem(ASIDE_COLLAPSED_KEY, value ? '1' : '0');
+  } catch {
+    // 存储不可用时仅保留内存态收起状态
+  }
+}
 
 function readEnabled(moduleId: string): boolean {
   try {
@@ -49,7 +77,7 @@ const route = useRoute();
 const router = useRouter();
 const { executing, pending, receipt, execute, approvePending, rejectPending, reset } = useActionExecutor();
 
-const open = ref(false);
+const collapsed = ref(readAsideCollapsed());
 const enabled = ref(true);
 const queryText = ref('');
 const selectedIntentId = ref('');
@@ -110,17 +138,30 @@ watch(
   () => config.value?.moduleId,
   moduleId => {
     enabled.value = moduleId ? readEnabled(moduleId) : true;
-    open.value = false;
     clearIntentState(true);
   },
   // 20261228-FE-ADMIN-MODULES 修复：布局常驻挂载，首次进入/刷新时也要读取模块开关持久化值
   { immediate: true }
 );
 
-// 20261229-chenweihua：响应悬浮球 AI 面板内「AI 工具」按钮的打开请求
+// 20261229-chenweihua：响应悬浮球 AI 面板内「AI 工具」按钮的定位请求——收起态时展开侧栏
 watch(moduleAiEntryOpenSeq, () => {
-  if (config.value) open.value = true;
+  if (config.value && collapsed.value) setAsideCollapsed(false);
 });
+
+/** 切换侧栏展开/收起并持久化，收起后避免占满右侧列影响页面主体 */
+function setAsideCollapsed(value: boolean): void {
+  collapsed.value = value;
+  writeAsideCollapsed(value);
+}
+
+function collapseAside(): void {
+  setAsideCollapsed(true);
+}
+
+function expandAside(): void {
+  setAsideCollapsed(false);
+}
 
 function clearIntentState(clearQuery = false): void {
   selectedIntentId.value = '';
@@ -295,14 +336,12 @@ function resolveTargetPath(target: string): string {
 function goClassic(reason = '人工接手'): void {
   const target = resolveTargetPath(config.value?.classicRoute || '');
   const query = carryHandoffContext(reason);
-  open.value = false;
   if (target) router.push({ path: target, query }).catch(() => undefined);
 }
 
 /** 20261228-chenweihua：跳转模块 AI 原生工作台（仅配置了 workspaceRoute 的模块显示入口，如流程模块）。 */
 function goWorkspace(): void {
   const target = config.value?.workspaceRoute;
-  open.value = false;
   if (target) router.push(target).catch(() => undefined);
 }
 
@@ -311,13 +350,11 @@ function onHandoff(context: HandoffContext): void {
   notice.value = `已转人工接手：${reason}`;
   const target = resolveTargetPath(context.classicRoute || config.value?.classicRoute || '');
   const query = carryHandoffContext(reason);
-  open.value = false;
   if (target) router.push({ path: target, query }).catch(() => undefined);
 }
 
 function onFallback(routePath: string): void {
   const query = carryHandoffContext('回退经典页面');
-  open.value = false;
   const target = resolveTargetPath(routePath);
   if (target) router.push({ path: target, query }).catch(() => undefined);
 }
@@ -330,11 +367,19 @@ function onToggle(value: boolean): void {
 </script>
 
 <template>
-  <div v-if="config" class="mae-root">
-    <!-- 20261229-chenweihua：移除独立悬浮球，抽屉改由悬浮球面板内的「AI 工具」入口打开 -->
-    <NDrawer v-model:show="open" :width="520" placement="right" display-directive="show" class="max-w-95%">
-      <NDrawerContent :title="`${config.title} · AI 助手`" :native-scrollbar="false" closable>
-        <div class="mae-body">
+  <!-- 20261229-chenweihua：页面常驻右侧 AI 侧栏（对齐 IM 右侧面板观感），按当前路由展示对应模块的 AI 能力 -->
+  <aside
+    v-if="config && !collapsed"
+    class="mae-root mae-aside"
+    :class="{ 'mae-aside--floating': floating }"
+    :aria-label="`${config.title} AI 助手`"
+  >
+    <div class="mae-aside-head">
+      <span class="mae-aside-title">{{ config.title }} · AI 助手</span>
+      <NButton size="tiny" quaternary title="收起 AI 侧栏" @click="collapseAside">收起</NButton>
+    </div>
+    <div class="mae-aside-scroll">
+      <div class="mae-body">
           <div class="mae-head">
             <div class="mae-switch">
               <span>AI 入口</span>
@@ -452,9 +497,21 @@ function onToggle(value: boolean): void {
             <NButton size="tiny" quaternary @click="goClassic('人工接手')">人工接手</NButton>
           </div>
         </div>
-      </NDrawerContent>
-    </NDrawer>
-  </div>
+      </div>
+  </aside>
+  <!-- 收起态：贴右窄条入口，点击重新展开当前页面的 AI 侧栏 -->
+  <button
+    v-else-if="config"
+    type="button"
+    class="mae-root mae-collapsed"
+    :class="{ 'mae-collapsed--floating': floating }"
+    :title="`展开 ${config.title} AI 助手`"
+    :aria-label="`展开 ${config.title} AI 助手`"
+    @click="expandAside"
+  >
+    <span class="mae-collapsed-mark">AI</span>
+    <span class="mae-collapsed-text">AI 助手</span>
+  </button>
 </template>
 
 <style scoped>
@@ -467,6 +524,105 @@ function onToggle(value: boolean): void {
   --mae-warn: var(--danger-text);
   --mae-warn-soft: var(--danger-soft);
   --mae-ok: var(--success-color, #18a058);
+}
+/* 右侧常驻侧栏：flex 行布局内占一列，与页面主体并排 */
+.mae-aside {
+  display: flex;
+  flex: 0 0 340px;
+  flex-direction: column;
+  align-self: stretch;
+  width: 340px;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+  color: var(--mae-ink);
+  background: rgb(var(--container-bg-color));
+  border-left: 1px solid var(--mae-line);
+}
+/* 无布局列可占的分支（弹窗 / 独立全屏页）：固定贴右显示 */
+.mae-aside--floating {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 900;
+  box-shadow: -4px 0 18px rgb(0 0 0 / 0.1);
+}
+.mae-aside-head {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  background: rgb(var(--base-text-color) / 0.025);
+  border-bottom: 1px solid var(--mae-line);
+}
+.mae-aside-title {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.mae-aside-scroll {
+  flex: 1;
+  min-height: 0;
+  padding: 12px;
+  overflow-y: auto;
+}
+/* 收起态窄条入口 */
+.mae-collapsed {
+  display: flex;
+  flex: 0 0 32px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  gap: 6px;
+  width: 32px;
+  padding: 12px 0;
+  color: var(--mae-accent);
+  cursor: pointer;
+  background: rgb(var(--container-bg-color));
+  border: 0;
+  border-left: 1px solid var(--mae-line);
+}
+.mae-collapsed:hover {
+  background: rgb(var(--primary-color) / 0.08);
+}
+.mae-collapsed-mark {
+  font-size: 12px;
+  font-weight: 700;
+}
+.mae-collapsed-text {
+  font-size: 12px;
+  line-height: 1.2;
+  letter-spacing: 2px;
+  writing-mode: vertical-rl;
+}
+.mae-collapsed--floating {
+  position: fixed;
+  top: 50%;
+  right: 0;
+  bottom: auto;
+  z-index: 900;
+  align-self: auto;
+  height: auto;
+  padding: 10px 0;
+  border: 1px solid var(--mae-line);
+  border-right: 0;
+  border-radius: 8px 0 0 8px;
+  box-shadow: -2px 0 10px rgb(0 0 0 / 0.08);
+  transform: translateY(-50%);
+}
+@media (max-width: 1200px) {
+  .mae-aside {
+    flex-basis: 300px;
+    width: 300px;
+  }
 }
 .mae-body {
   display: flex;
@@ -649,7 +805,7 @@ function onToggle(value: boolean): void {
   line-height: 1.5;
 }
 @media (prefers-reduced-motion: reduce) {
-  .mae-fab,
+  .mae-collapsed,
   .mae-chip {
     transition: none;
   }

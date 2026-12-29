@@ -81,6 +81,9 @@ const isPopupWindow = computed(() => {
  */
 const isStandalonePage = computed(() => route.meta.standalone === true);
 
+// 20261229-chenweihua：/wecom 页面自带右侧「AI助理」面板，不再重复挂载全局模块 AI 侧栏
+const isWecomPage = computed(() => route.path === '/wecom');
+
 /**
  * 【20260816-通用双模式布局】统一全屏判断（四层规则，优先级从高到低）：
  * 1. _full=1（仅整页首次 load 时） → 强制全屏（菜单「新浏览器窗口」打开时自动附加，同窗口 SPA popstate 后退属 history 残留，忽略）
@@ -314,6 +317,8 @@ watch(isFullscreenContent, fullscreen => {
       <!-- 流程详情页（workflow-form-detail）：隐藏所有导航框架，仅渲染页面内容 -->
       <div v-if="isPopupWindow" class="h-full min-h-0 flex-1 overflow-y-auto">
         <GlobalContent :show-padding="true" />
+        <!-- 20261229-chenweihua：弹窗模式无布局列，模块 AI 侧栏以浮层贴右展示 -->
+        <ModuleAiNativeEntry v-if="!isWecomPage" floating />
       </div>
 
       <!--
@@ -326,54 +331,61 @@ watch(isFullscreenContent, fullscreen => {
         <GlobalContent :show-padding="fullscreenShowPadding" :class="fullscreenContentClass" />
         <!-- 主题抽屉：原本由 BlankLayout 自带，独立访问页迁到本布局后要保住同样的能力（见 fullscreenClass） -->
         <ThemeDrawer v-if="isStandalonePage" />
+        <!-- 20261229-chenweihua：独立全屏页无布局列，模块 AI 侧栏以浮层贴右展示 -->
+        <ModuleAiNativeEntry v-if="!isWecomPage" floating />
       </div>
 
-      <!-- 正常 Tab 内导航：完整导航框架 -->
-      <AdminLayout
-        v-else
-        :sider-collapse="appStore.siderCollapse"
-        :mode="layoutMode"
-        :scroll-el-id="LAYOUT_SCROLL_EL_ID"
-        :scroll-mode="themeStore.layout.scrollMode"
-        :is-mobile="appStore.isMobile"
-        :full-content="appStore.fullContent"
-        :fixed-top="themeStore.fixedHeaderAndTab"
-        :header-height="themeStore.header.height"
-        :tab-visible="themeStore.tab.visible"
-        :tab-height="themeStore.tab.height"
-        :content-class="frameContentClass"
-        :sider-visible="siderVisible"
-        :sider-width="siderWidth"
-        :sider-collapsed-width="siderCollapsedWidth"
-        :footer-visible="themeStore.footer.visible"
-        :footer-height="themeStore.footer.height"
-        :fixed-footer="themeStore.footer.fixed"
-        :right-footer="themeStore.footer.right"
-        @update:sider-collapse="(v: boolean) => (appStore.siderCollapse = v)"
-      >
-        <template #header>
-          <GlobalHeader v-bind="headerProps" />
-        </template>
-        <template #tab>
-          <GlobalTab />
-        </template>
-        <template #sider>
-          <GlobalSider />
-        </template>
-        <GlobalMenu />
-        <GlobalContent />
-        <template #footer>
-          <GlobalFooter />
-        </template>
-        <ThemeDrawer />
-      </AdminLayout>
+      <!--
+        20261229-chenweihua：正常 Tab 内导航改为「框架 + 模块 AI 侧栏」横向并排，
+        模块 AI 侧栏作为页面常驻右侧 aside 参与布局，不遮挡页面主体（未命中模块路由时不渲染任何节点）。
+      -->
+      <div v-else class="flex h-full min-h-0">
+        <AdminLayout
+          class="flex-1 min-w-0"
+          :sider-collapse="appStore.siderCollapse"
+          :mode="layoutMode"
+          :scroll-el-id="LAYOUT_SCROLL_EL_ID"
+          :scroll-mode="themeStore.layout.scrollMode"
+          :is-mobile="appStore.isMobile"
+          :full-content="appStore.fullContent"
+          :fixed-top="themeStore.fixedHeaderAndTab"
+          :header-height="themeStore.header.height"
+          :tab-visible="themeStore.tab.visible"
+          :tab-height="themeStore.tab.height"
+          :content-class="frameContentClass"
+          :sider-visible="siderVisible"
+          :sider-width="siderWidth"
+          :sider-collapsed-width="siderCollapsedWidth"
+          :footer-visible="themeStore.footer.visible"
+          :footer-height="themeStore.footer.height"
+          :fixed-footer="themeStore.footer.fixed"
+          :right-footer="themeStore.footer.right"
+          @update:sider-collapse="(v: boolean) => (appStore.siderCollapse = v)"
+        >
+          <template #header>
+            <GlobalHeader v-bind="headerProps" />
+          </template>
+          <template #tab>
+            <GlobalTab />
+          </template>
+          <template #sider>
+            <GlobalSider />
+          </template>
+          <GlobalMenu />
+          <GlobalContent />
+          <template #footer>
+            <GlobalFooter />
+          </template>
+          <ThemeDrawer />
+        </AdminLayout>
+        <!-- 20261229-chenweihua：业务模块 AI 原生侧栏，按当前路由展示对应模块的 AI 面板；/wecom 自带右侧 AI 助理面板，跳过避免重复 -->
+        <ModuleAiNativeEntry v-if="!isWecomPage" />
+      </div>
 
       <!-- 悬浮组件全局渲染器：按已保存配置在所有生效页面上实时渲染悬浮球（含全屏/弹窗模式） -->
       <FloatWidgetRenderer />
       <!-- 20260818-右键菜单全局渲染器：按已保存配置在所有生效页面上实时渲染右键菜单按钮 -->
       <ContextMenuRenderer />
-      <!-- 20261226-chenweihua：业务模块 AI 原生入口，仅命中六个模块路由时渲染悬浮入口 -->
-      <ModuleAiNativeEntry />
     </div>
   </NConfigProvider>
 </template>

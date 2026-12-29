@@ -57,8 +57,9 @@ let tokenCache = '';
 let tokenExpireAt = 0;
 let localSeq = 0;
 
-// 20261229-chenweihua：当前路由属于已登记业务模块时，在悬浮球面板内提供模块 AI 工具入口
-const moduleEntryConfig = computed(() => findModuleConfigByRoute(route.path));
+// 20261229-chenweihua：当前路由属于已登记业务模块时，在悬浮球面板内提供模块 AI 工具入口；
+// /wecom 页面自带右侧「AI助理」面板、未挂载全局模块侧栏，这里同步隐藏避免按钮失效
+const moduleEntryConfig = computed(() => (route.path === '/wecom' ? null : findModuleConfigByRoute(route.path)));
 const agentOptions = computed(() => agents.value.map(a => ({ label: a.name, value: a.id })));
 const currentAgent = computed(() => agents.value.find(a => a.id === agentId.value) || null);
 const emptyText = computed(() => {
