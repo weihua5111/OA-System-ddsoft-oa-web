@@ -6,6 +6,7 @@
  * 约束：体验层零业务规则；写操作必须经网关确认与幂等闸门；关闭 AI 时经典页面 100% 可用。
  */
 import { computed, defineAsyncComponent, ref, watch } from 'vue';
+import { NDropdown } from 'naive-ui';
 import { useRoute, useRouter } from 'vue-router';
 import AiNativeShell from './AiNativeShell.vue';
 import type { HandoffContext, PolicyDecision, RenderNode } from './contract';
@@ -92,10 +93,11 @@ function readAsideWidth(): number {
 
 function readFloatFlag(): boolean {
   try {
-    if (typeof localStorage === 'undefined') return false;
-    return localStorage.getItem(ASIDE_FLOAT_KEY) === '1';
+    if (typeof localStorage === 'undefined') return true;
+    // 20261230-chenweihua：默认悬浮展示，仅当用户显式选择抽屉（持久化值 '0'）时使用抽屉态
+    return localStorage.getItem(ASIDE_FLOAT_KEY) !== '0';
   } catch {
-    return false;
+    return true;
   }
 }
 
@@ -306,7 +308,13 @@ function expandAside(): void {
   setAsideCollapsed(false);
 }
 
-/** 20261229-chenweihua：侧栏尺寸与定位样式——停靠态占 flex 列，悬浮态用 left/top 固定定位并支持显式高度 */
+/** 20261230-chenweihua：展示模式下拉选项：悬浮 / 抽屉 */
+const ASIDE_MODE_OPTIONS = [
+  { label: '悬浮', key: 'float' },
+  { label: '抽屉', key: 'drawer' }
+];
+
+/** 20261230-chenweihua：侧栏尺寸与定位样式——抽屉态固定贴右只设宽度，悬浮态用 left/top 固定定位并支持显式高度 */
 const asideStyle = computed<Record<string, string>>(() => {
   const width = `${asideWidth.value}px`;
   if (panelFloating.value) {
@@ -314,7 +322,7 @@ const asideStyle = computed<Record<string, string>>(() => {
     if (floatHeight.value) style.height = `${floatHeight.value}px`;
     return style;
   }
-  return { width, flexBasis: width };
+  return { width };
 });
 
 /** 拖拽起点快照：记录起始指针、宽高与左上位置，按拖动方向增量计算新几何 */
@@ -461,9 +469,10 @@ function onHeaderPointerDown(event: PointerEvent): void {
   window.addEventListener('pointercancel', stopDrag);
 }
 
-/** 悬浮 / 停靠切换：进入悬浮时保证面板完整落在视口内 */
-function toggleFloating(): void {
-  const next = !panelFloating.value;
+/** 20261230-chenweihua：悬浮 / 抽屉切换：进入悬浮时保证面板完整落在视口内 */
+function setAsideMode(mode: string): void {
+  const next = mode === 'float';
+  if (next === panelFloating.value) return;
   if (next) {
     floatPos.value = {
       x: Math.min(viewportMaxX(), Math.max(8, floatPos.value.x)),
@@ -691,7 +700,11 @@ function onFallback(routePath: string): void {
     v-if="config && !collapsed"
     ref="asideEl"
     class="mae-root mae-aside"
-    :class="{ 'mae-aside--overlay': overlay, 'mae-aside--float': panelFloating }"
+    :class="{
+      'mae-aside--overlay': overlay,
+      'mae-aside--drawer': !panelFloating,
+      'mae-aside--float': panelFloating
+    }"
     :style="asideStyle"
     :aria-label="panelTitle"
   >
@@ -722,19 +735,56 @@ function onFallback(routePath: string): void {
       <!-- 20261229-chenweihua：标题栏中间位置，承载内嵌对话面板传送来的智能体选择与新对话 -->
       <div :id="assistantHeaderSlotId" class="mae-aside-slot" />
       <div class="mae-aside-actions">
-        <!-- 文字 + 图标按钮：悬浮于页面中可拖动 / 停靠回右侧栏 -->
-        <NButton
-          size="tiny"
-          secondary
-          :title="panelFloating ? '停靠回页面右侧' : '悬浮到页面中，可拖动移动'"
-          @click="toggleFloating"
+        <!-- 20261230-chenweihua：展示模式下拉选择——默认悬浮，可切换为贴右抽屉（不占页面宽度） -->
+        <NDropdown
+          trigger="click"
+          :options="ASIDE_MODE_OPTIONS"
+          :value="panelFloating ? 'float' : 'drawer'"
+          @select="setAsideMode"
         >
-          <template #icon>
+          <NButton
+            size="tiny"
+            secondary
+            :title="panelFloating ? '当前为悬浮，可选择抽屉贴右显示' : '当前为抽屉，可选择悬浮'"
+          >
+            <template #icon>
+              <svg
+                v-if="panelFloating"
+                viewBox="0 0 16 16"
+                width="12"
+                height="12"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <rect x="2" y="2.5" width="12" height="11" rx="2" />
+                <rect x="7.5" y="7.5" width="4.5" height="4" rx="1" fill="currentColor" stroke="none" />
+              </svg>
+              <svg
+                v-else
+                viewBox="0 0 16 16"
+                width="12"
+                height="12"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <rect x="2" y="2.5" width="12" height="11" rx="2" />
+                <path d="M6 2.5v11" />
+              </svg>
+            </template>
+            <span>{{ panelFloating ? '悬浮' : '抽屉' }}</span>
             <svg
-              v-if="panelFloating"
-              viewBox="0 0 16 16"
-              width="12"
-              height="12"
+              class="mae-mode-caret"
+              viewBox="0 0 12 12"
+              width="10"
+              height="10"
               fill="none"
               stroke="currentColor"
               stroke-width="1.4"
@@ -742,27 +792,10 @@ function onFallback(routePath: string): void {
               stroke-linejoin="round"
               aria-hidden="true"
             >
-              <rect x="2" y="2.5" width="12" height="11" rx="2" />
-              <path d="M6 2.5v11" />
+              <path d="M2.5 4.5 6 8l3.5-3.5" />
             </svg>
-            <svg
-              v-else
-              viewBox="0 0 16 16"
-              width="12"
-              height="12"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.4"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <rect x="2" y="2.5" width="12" height="11" rx="2" />
-              <rect x="7.5" y="7.5" width="4.5" height="4" rx="1" fill="currentColor" stroke="none" />
-            </svg>
-          </template>
-          {{ panelFloating ? '停靠' : '悬浮' }}
-        </NButton>
+          </NButton>
+        </NDropdown>
         <NButton size="tiny" quaternary title="收起 AI 侧栏" @click="collapseAside">
           <template #icon>
             <svg
@@ -981,6 +1014,15 @@ function onFallback(routePath: string): void {
 .mae-resize:active::after {
   opacity: 0.45;
 }
+/* 20261230-chenweihua：抽屉态悬于页面右侧贴边显示，不占用页面布局宽度 */
+.mae-aside--drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 900;
+  box-shadow: -4px 0 18px rgb(0 0 0 / 0.1);
+}
 /* 20261229-chenweihua：悬浮态八向拖拽手柄——四边 + 四角，透明覆盖在面板边缘，按方向显示对应光标 */
 .mae-handle {
   position: absolute;
@@ -1068,6 +1110,12 @@ function onFallback(routePath: string): void {
 .mae-aside--float .mae-aside-head {
   cursor: move;
   user-select: none;
+}
+/* 20261230-chenweihua：模式按钮尾部下拉指示箭头 */
+.mae-mode-caret {
+  flex: 0 0 auto;
+  margin-left: 2px;
+  opacity: 0.65;
 }
 /* 暗色主题下加深悬浮面板描边与投影 */
 :global(.dark) .mae-aside--float {
