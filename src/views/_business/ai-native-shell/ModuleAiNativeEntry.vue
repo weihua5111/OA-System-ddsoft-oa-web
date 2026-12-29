@@ -5,12 +5,13 @@
  * 白名单 Schema 投影与 Action Gateway 执行闭环（待确认单批准/拒绝、失败重试、人工接手回经典页）。
  * 约束：体验层零业务规则；写操作必须经网关确认与幂等闸门；关闭 AI 时经典页面 100% 可用。
  */
-import { computed, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import AiNativeShell from './AiNativeShell.vue';
 import type { HandoffContext, PolicyDecision, RenderNode } from './contract';
 import { useActionExecutor } from './useActionExecutor';
 import {
+  type ModuleAiNativeConfig,
   type ModuleIntent,
   buildIntentSchema,
   buildResultSchema,
@@ -22,14 +23,20 @@ import { moduleAiEntryOpenSeq } from './entryBridge';
 import { resolveStudioFallbackRoute } from './modules/studio';
 import StudioAiTaskCards from './studio/StudioAiTaskCards.vue';
 
+// 20261229-chenweihua：通用页面助手仅在非模块页面展开时按需加载，避免拖累模块页首屏与单测加载链
+const AiAssistantPanel = defineAsyncComponent(
+  () => import('@/components/AiFloatingAssistant/AiAssistantPanel.vue')
+);
+
 defineOptions({ name: 'ModuleAiNativeEntry' });
 
 /**
  * 20261229-chenweihua：模块 AI 面板改为页面常驻右侧栏（对齐 IM 右侧 aside）。
  * - 默认作为 flex 兄弟列跟随页面布局（base-layout、信息门户 / OKR / 流程外壳等 flex 行容器）；
  * - overlay 用于弹窗 / 独立全屏分支：无布局列可占，改为 fixed 贴右侧显示；
- * - 左边框支持拖拽调宽；标题栏支持切换「悬浮 / 停靠」，悬浮态可拖动面板位置；
- * - 收起后仅保留右侧悬浮标签入口，点击可重新展开，宽度/悬浮/位置/收起状态均写入 localStorage。
+ * - 停靠态拖左边框调宽；标题栏支持切换「悬浮 / 停靠」，悬浮态可拖标题栏移动、拖四边与四角改变宽高；
+ * - 收起后仅保留右侧悬浮标签入口，点击可重新展开，宽度/高度/悬浮/位置/收起状态均写入 localStorage；
+ * - 20261229-chenweihua：除登录/错误页外所有页面都展示入口——未登记模块配置的页面回退为通用页面助手对话。
  */
 defineProps<{
   overlay?: boolean;
@@ -39,11 +46,26 @@ const STORAGE_PREFIX = 'ai-native:entry:';
 const HANDOFF_STORAGE_PREFIX = 'ai-native:handoff:';
 const ASIDE_COLLAPSED_KEY = 'ai-native:aside:collapsed';
 const ASIDE_WIDTH_KEY = 'ai-native:aside:width';
+const ASIDE_HEIGHT_KEY = 'ai-native:aside:height';
 const ASIDE_FLOAT_KEY = 'ai-native:aside:float';
 const ASIDE_POS_KEY = 'ai-native:aside:pos';
 const MIN_ASIDE_WIDTH = 280;
 const MAX_ASIDE_WIDTH = 640;
 const DEFAULT_ASIDE_WIDTH = 340;
+const MIN_ASIDE_HEIGHT = 220;
+
+/** 登录、注册与错误页等独立页面不挂载 AI 悬浮入口 */
+const HIDDEN_ROUTE_PREFIXES = ['/login', '/register', '/auth', '/403', '/404', '/500', '/exception'];
+
+/** 悬浮态八向拖拽手柄：上 / 右 / 下 / 左四边 + 四个角 */
+type ResizeDir = 't' | 'r' | 'b' | 'l' | 'tl' | 'tr' | 'bl' | 'br';
+const FLOAT_HANDLES: readonly ResizeDir[] = ['t', 'r', 'b', 'l', 'tl', 'tr', 'bl', 'br'];
+
+/** 判断当前路由是否属于登录 / 错误页，这类页面不展示 AI 入口 */
+function isHiddenAssistantRoute(path: string): boolean {
+  const clean = (path || '').split(/[?#]/)[0].replace(/\/+$/, '') || '/';
+  return HIDDEN_ROUTE_PREFIXES.some(prefix => clean === prefix || clean.startsWith(`${prefix}/`));
+}
 
 /** 统一写 localStorage，存储不可用时静默降级为内存态 */
 function persistKey(key: string, value: string): void {
@@ -96,6 +118,17 @@ function readFloatPos(): { x: number; y: number } | null {
   }
 }
 
+/** 读取悬浮态高度；未设置过返回 null（由内容自适应高度） */
+function readAsideHeight(): number | null {
+  try {
+    if (typeof localStorage === 'undefined') return null;
+    const saved = Number(localStorage.getItem(ASIDE_HEIGHT_KEY));
+    return Number.isFinite(saved) && saved > 0 ? Math.max(MIN_ASIDE_HEIGHT, Math.round(saved)) : null;
+  } catch {
+    return null;
+  }
+}
+
 function readAsideCollapsed(): boolean {
   try {
     if (typeof localStorage === 'undefined') return false;
@@ -136,10 +169,13 @@ const router = useRouter();
 const { executing, pending, receipt, execute, approvePending, rejectPending, reset } = useActionExecutor();
 
 const collapsed = ref(readAsideCollapsed());
-// 侧栏宽度（拖拽左边框调整）、悬浮态开关与悬浮位置
+// 侧栏宽度（拖拽边框/角调整）、悬浮态高度、悬浮态开关与悬浮位置
 const asideWidth = ref(readAsideWidth());
+const floatHeight = ref<number | null>(readAsideHeight());
 const panelFloating = ref(readFloatFlag());
 const floatPos = ref(readFloatPos() ?? defaultFloatPos(asideWidth.value));
+/** 侧栏根元素引用：悬浮态拖上下边/角时读取真实渲染高度作为起始高度 */
+const asideEl = ref<HTMLElement | null>(null);
 const enabled = ref(true);
 const queryText = ref('');
 const selectedIntentId = ref('');
@@ -149,7 +185,32 @@ const intentSchema = ref<Record<string, unknown> | null>(null);
 const resultSchema = ref<Record<string, unknown> | null>(null);
 const lastArgs = ref<Record<string, unknown> | null>(null);
 
-const config = computed(() => findModuleConfigByRoute(route.path));
+/** 命中已登记业务模块配置时为模块页面，否则为通用页面助手 */
+const moduleConfig = computed(() => findModuleConfigByRoute(route.path));
+const isModulePage = computed(() => Boolean(moduleConfig.value));
+const isHiddenRoute = computed(() => isHiddenAssistantRoute(route.path));
+/**
+ * 20261229-chenweihua：登录 / 错误页返回 null 不渲染；
+ * 其余页面必定有配置——命中模块用模块配置，未命中回退通用页面助手（标题 AI 助手）。
+ */
+const config = computed<ModuleAiNativeConfig | null>(() => {
+  if (isHiddenRoute.value) return null;
+  if (moduleConfig.value) return moduleConfig.value;
+  return {
+    moduleId: 'global-assistant',
+    uiSchemaId: 'global-assistant',
+    featureId: 'global-assistant',
+    title: 'AI 助手',
+    classicRoute: '',
+    classicComponent: '',
+    routePrefixes: [],
+    intents: []
+  };
+});
+/** 侧栏标题：模块页为「模块名 · AI 助手」，通用页面助手直接显示「AI 助手」 */
+const panelTitle = computed(() => (moduleConfig.value ? `${moduleConfig.value.title} · AI 助手` : 'AI 助手'));
+/** 收起态悬浮标签的提示文案 */
+const expandLabel = computed(() => (moduleConfig.value ? `展开 ${moduleConfig.value.title} AI 助手` : '展开 AI 助手'));
 /** 20261227-chenweihua：Studio 回退路由带 :projectId 占位，从当前路由参数/查询取真实项目 ID。 */
 const studioProjectId = computed(() => {
   const params = (route as { params?: Record<string, unknown> }).params;
@@ -225,21 +286,83 @@ function expandAside(): void {
   setAsideCollapsed(false);
 }
 
-/** 20261229-chenweihua：侧栏尺寸与定位样式——停靠态占 flex 列，悬浮态用 left/top 固定定位 */
+/** 20261229-chenweihua：侧栏尺寸与定位样式——停靠态占 flex 列，悬浮态用 left/top 固定定位并支持显式高度 */
 const asideStyle = computed<Record<string, string>>(() => {
   const width = `${asideWidth.value}px`;
   if (panelFloating.value) {
-    return { width, left: `${floatPos.value.x}px`, top: `${floatPos.value.y}px` };
+    const style: Record<string, string> = { width, left: `${floatPos.value.x}px`, top: `${floatPos.value.y}px` };
+    if (floatHeight.value) style.height = `${floatHeight.value}px`;
+    return style;
   }
   return { width, flexBasis: width };
 });
 
-/** 左边框拖拽调宽：向左拖变宽、向右拖变窄，结束后持久化宽度 */
-let resizeOrigin: { x: number; width: number } | null = null;
+/** 拖拽起点快照：记录起始指针、宽高与左上位置，按拖动方向增量计算新几何 */
+interface ResizeOrigin {
+  dir: ResizeDir;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  left: number;
+  top: number;
+}
+
+let resizeOrigin: ResizeOrigin | null = null;
+
+/** 悬浮态高度上限：与 CSS max-height（100vh - 24px）保持一致，避免状态高度与渲染高度不一致 */
+function clampFloatHeight(value: number): number {
+  const viewportH = typeof window === 'undefined' ? 800 : window.innerHeight;
+  const maxHeight = Math.max(MIN_ASIDE_HEIGHT, viewportH - 24);
+  return Math.min(maxHeight, Math.max(MIN_ASIDE_HEIGHT, Math.round(value)));
+}
 
 function onResizeMove(event: PointerEvent): void {
-  if (!resizeOrigin) return;
-  asideWidth.value = clampAsideWidth(resizeOrigin.width + (resizeOrigin.x - event.clientX));
+  const origin = resizeOrigin;
+  if (!origin) return;
+  const dx = event.clientX - origin.x;
+  const dy = event.clientY - origin.y;
+  // 停靠态只有左边框手柄：向左拖变宽、向右拖变窄，右边固定
+  if (!panelFloating.value) {
+    asideWidth.value = clampAsideWidth(origin.width - dx);
+    return;
+  }
+  const viewportW = typeof window === 'undefined' ? 1280 : window.innerWidth;
+  const minGap = 8;
+  let width = origin.width;
+  let height = origin.height;
+  let left = origin.left;
+  let top = origin.top;
+  // 水平方向：拖左边/左上/左下时右边固定，拖右边/右上/右下时左边固定
+  if (origin.dir.includes('l')) {
+    const right = origin.left + origin.width;
+    width = clampAsideWidth(origin.width - dx);
+    left = right - width;
+    // 左边界撞到视口时收缩宽度，避免面板被拖出屏幕
+    if (left < minGap) {
+      left = minGap;
+      width = clampAsideWidth(right - left);
+    }
+  } else if (origin.dir.includes('r')) {
+    width = clampAsideWidth(origin.width + dx);
+    // 右边界不超出视口，宽度不足最小值时保持最小值
+    width = Math.min(width, Math.max(MIN_ASIDE_WIDTH, viewportW - minGap - left));
+  }
+  // 垂直方向：拖上边/左上/右上时底边固定，拖下边/左下/右下时顶边固定
+  if (origin.dir.includes('t')) {
+    const bottom = origin.top + origin.height;
+    height = clampFloatHeight(origin.height - dy);
+    top = Math.max(minGap, bottom - height);
+  } else if (origin.dir.includes('b')) {
+    const viewportH = typeof window === 'undefined' ? 800 : window.innerHeight;
+    height = clampFloatHeight(origin.height + dy);
+    // 底边不超出视口
+    height = Math.min(height, Math.max(MIN_ASIDE_HEIGHT, viewportH - minGap - top));
+  }
+  asideWidth.value = width;
+  floatPos.value = { x: left, y: top };
+  // 仅上下方向拖拽时固化高度；纯左右调宽保持内容自适应高度
+  if (origin.dir.includes('t') || origin.dir.includes('b')) floatHeight.value = height;
 }
 
 function stopResize(): void {
@@ -251,11 +374,29 @@ function stopResize(): void {
     window.removeEventListener('pointercancel', stopResize);
   }
   persistKey(ASIDE_WIDTH_KEY, String(asideWidth.value));
+  // 悬浮态同步持久化位置与高度，刷新后保持用户调整后的尺寸
+  if (panelFloating.value) {
+    persistKey(ASIDE_POS_KEY, JSON.stringify(floatPos.value));
+    if (floatHeight.value) persistKey(ASIDE_HEIGHT_KEY, String(floatHeight.value));
+  }
 }
 
-function startResize(event: PointerEvent): void {
+/** 开始拖拽调整尺寸：停靠态固定按左边框处理，悬浮态按手柄方向处理 */
+function startResize(dir: ResizeDir, event: PointerEvent): void {
   if (event.button !== 0 || typeof window === 'undefined') return;
-  resizeOrigin = { x: event.clientX, width: asideWidth.value };
+  const floating = panelFloating.value;
+  const rectHeight = asideEl.value?.getBoundingClientRect().height;
+  const fallbackHeight = rectHeight && Number.isFinite(rectHeight) ? Math.round(rectHeight) : 480;
+  resizeOrigin = {
+    dir: floating ? dir : 'l',
+    x: event.clientX,
+    y: event.clientY,
+    width: asideWidth.value,
+    // 悬浮态未手动设过高度时，以当前实际渲染高度作为拖拽基准
+    height: floatHeight.value ?? fallbackHeight,
+    left: floatPos.value.x,
+    top: floatPos.value.y
+  };
   window.addEventListener('pointermove', onResizeMove);
   window.addEventListener('pointerup', stopResize);
   window.addEventListener('pointercancel', stopResize);
@@ -311,6 +452,11 @@ function toggleFloating(): void {
       y: Math.min(viewportMaxY(), Math.max(8, floatPos.value.y))
     };
     persistKey(ASIDE_POS_KEY, JSON.stringify(floatPos.value));
+    // 窗口变小后高度可能超出视口，切入悬浮时重新收敛
+    if (floatHeight.value) {
+      floatHeight.value = clampFloatHeight(floatHeight.value);
+      persistKey(ASIDE_HEIGHT_KEY, String(floatHeight.value));
+    }
   }
   panelFloating.value = next;
   persistKey(ASIDE_FLOAT_KEY, next ? '1' : '0');
@@ -523,23 +669,35 @@ function onToggle(value: boolean): void {
   <!-- 20261229-chenweihua：页面常驻右侧 AI 侧栏（对齐 IM 右侧面板观感），按当前路由展示对应模块的 AI 能力 -->
   <aside
     v-if="config && !collapsed"
+    ref="asideEl"
     class="mae-root mae-aside"
     :class="{ 'mae-aside--overlay': overlay, 'mae-aside--float': panelFloating }"
     :style="asideStyle"
-    :aria-label="`${config.title} AI 助手`"
+    :aria-label="panelTitle"
   >
-    <!-- 左边框拖拽手柄：按住左右拖动调整侧栏宽度 -->
+    <!-- 停靠态：仅左边框拖拽调宽；悬浮态：上下左右四边 + 四角共 8 个手柄拖拽改变宽高 -->
     <div
+      v-if="!panelFloating"
       class="mae-resize"
       role="separator"
       aria-orientation="vertical"
       aria-label="拖动调整 AI 侧栏宽度"
-      @pointerdown.stop.prevent="startResize"
+      @pointerdown.stop.prevent="startResize('l', $event)"
     />
+    <template v-else>
+      <div
+        v-for="dir in FLOAT_HANDLES"
+        :key="dir"
+        class="mae-handle"
+        :class="`mae-handle-${dir}`"
+        aria-hidden="true"
+        @pointerdown.stop.prevent="startResize(dir, $event)"
+      />
+    </template>
     <div class="mae-aside-head" @pointerdown="onHeaderPointerDown">
       <div class="mae-aside-brand">
         <span class="mae-aside-badge" aria-hidden="true">AI</span>
-        <span class="mae-aside-title">{{ config.title }} · AI 助手</span>
+        <span class="mae-aside-title">{{ panelTitle }}</span>
       </div>
       <div class="mae-aside-actions">
         <!-- 文字 + 图标按钮：悬浮于页面中可拖动 / 停靠回右侧栏 -->
@@ -603,7 +761,11 @@ function onToggle(value: boolean): void {
         </NButton>
       </div>
     </div>
-    <div class="mae-aside-scroll">
+    <!-- 20261229-chenweihua：未登记模块配置的页面内嵌通用页面助手对话，保证任意页面都能打开 AI 侧栏 -->
+    <div v-if="!isModulePage" class="mae-assistant-fill">
+      <AiAssistantPanel embedded />
+    </div>
+    <div v-else class="mae-aside-scroll">
       <div class="mae-body">
           <div class="mae-head">
             <div class="mae-switch">
@@ -729,8 +891,8 @@ function onToggle(value: boolean): void {
     v-else-if="config"
     type="button"
     class="mae-root mae-collapsed"
-    :title="`展开 ${config.title} AI 助手`"
-    :aria-label="`展开 ${config.title} AI 助手`"
+    :title="expandLabel"
+    :aria-label="expandLabel"
     @click="expandAside"
   >
     <span class="mae-collapsed-mark">AI</span>
@@ -791,6 +953,67 @@ function onToggle(value: boolean): void {
 .mae-resize:hover::after,
 .mae-resize:active::after {
   opacity: 0.45;
+}
+/* 20261229-chenweihua：悬浮态八向拖拽手柄——四边 + 四角，透明覆盖在面板边缘，按方向显示对应光标 */
+.mae-handle {
+  position: absolute;
+  z-index: 2;
+  touch-action: none;
+}
+.mae-handle-t,
+.mae-handle-b {
+  right: 10px;
+  left: 10px;
+  height: 8px;
+  cursor: ns-resize;
+}
+.mae-handle-t {
+  top: 0;
+}
+.mae-handle-b {
+  bottom: 0;
+}
+.mae-handle-l,
+.mae-handle-r {
+  top: 10px;
+  bottom: 10px;
+  width: 8px;
+  cursor: ew-resize;
+}
+.mae-handle-l {
+  left: 0;
+}
+.mae-handle-r {
+  right: 0;
+}
+/* 四角手柄提高层级并稍微加大命中热区，方便抓取 */
+.mae-handle-tl,
+.mae-handle-tr,
+.mae-handle-bl,
+.mae-handle-br {
+  z-index: 3;
+  width: 12px;
+  height: 12px;
+}
+.mae-handle-tl {
+  top: 0;
+  left: 0;
+  cursor: nwse-resize;
+}
+.mae-handle-tr {
+  top: 0;
+  right: 0;
+  cursor: nesw-resize;
+}
+.mae-handle-bl {
+  bottom: 0;
+  left: 0;
+  cursor: nesw-resize;
+}
+.mae-handle-br {
+  right: 0;
+  bottom: 0;
+  cursor: nwse-resize;
 }
 /* 无布局列可占的分支（弹窗 / 独立全屏页）：固定贴右显示 */
 .mae-aside--overlay {
@@ -877,6 +1100,15 @@ function onToggle(value: boolean): void {
   min-height: 0;
   padding: 12px;
   overflow-y: auto;
+}
+/* 非模块页面：通用页面助手撑满侧栏主体，内部自行滚动 */
+.mae-assistant-fill {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
 }
 /* 收起态悬浮标签：贴右垂直居中，白/黑主题均用主题变量取色，配卡片投影 */
 .mae-collapsed {

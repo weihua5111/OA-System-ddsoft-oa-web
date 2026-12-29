@@ -21,6 +21,14 @@ import { requestOpenModuleAiEntry } from '@/views/_business/ai-native-shell/entr
 
 const emit = defineEmits<{ (e: 'close'): void }>();
 
+/**
+ * 20261229-chenweihua：embedded 用于把通用页面助手嵌入页面右侧 AI 侧栏——
+ * 隐藏面板自带的品牌标题区（外层侧栏已有标题栏），仅保留智能体选择与新对话操作。
+ */
+const props = defineProps<{
+  embedded?: boolean;
+}>();
+
 defineOptions({ name: 'AiAssistantPanel' });
 
 interface PendingAction {
@@ -261,8 +269,8 @@ async function onApprovalAction(payload: { item: StreamChatItem; action: 'APPROV
 
 <template>
   <div class="ai-assistant-panel" role="dialog" aria-label="AI 助手">
-    <div class="floating-head">
-      <div class="floating-brand">
+    <div class="floating-head" :class="{ 'floating-head--embedded': props.embedded }">
+      <div v-if="!props.embedded" class="floating-brand">
         <span class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
             <path d="M11 3.2 12.7 8l4.8 1.7-4.8 1.7L11 16.2 9.3 11.4 4.5 9.7 9.3 8 11 3.2Z" />
@@ -291,7 +299,7 @@ async function onApprovalAction(payload: { item: StreamChatItem; action: 'APPROV
           @update:value="onAgentChange"
         />
         <button
-          v-if="moduleEntryConfig"
+          v-if="moduleEntryConfig && !props.embedded"
           type="button"
           class="head-btn"
           :title="`${moduleEntryConfig.title} AI 工具`"
@@ -364,6 +372,11 @@ async function onApprovalAction(payload: { item: StreamChatItem; action: 'APPROV
   padding: 12px 14px;
   background: rgb(var(--base-text-color, 31 41 55) / 0.025);
   border-bottom: 1px solid rgb(var(--base-text-color, 31 41 55) / 0.08);
+}
+/* 20261229-chenweihua：嵌入 AI 侧栏时隐藏品牌区，操作按钮靠右紧凑排列 */
+.floating-head--embedded {
+  justify-content: flex-end;
+  padding: 8px 12px;
 }
 .floating-brand {
   display: flex;

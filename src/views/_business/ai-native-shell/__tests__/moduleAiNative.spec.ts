@@ -219,14 +219,15 @@ describe('ModuleAiNativeEntry 抽屉交互闭环', () => {
     routeState.path = '/filemanager/filemanager/traditional';
   });
 
-  it('命中模块路由渲染悬浮入口，未知路由不渲染', async () => {
+  it('命中模块路由渲染侧栏入口，登录与错误页不渲染', async () => {
     const { default: Entry } = await import('../ModuleAiNativeEntry.vue');
     const wrapper = mount(Entry, { global: { stubs } });
     expect(wrapper.find('.mae-root').exists()).toBe(true);
     expect(wrapper.find('.mae-fab').exists()).toBe(false);
     wrapper.unmount();
 
-    routeState.path = '/workbench';
+    // 20261229-chenweihua：除登录/404 等独立页面外都展示 AI 入口，故改以 /login 断言不渲染
+    routeState.path = '/login';
     const other = mount(Entry, { global: { stubs } });
     expect(other.find('.mae-root').exists()).toBe(false);
     other.unmount();
