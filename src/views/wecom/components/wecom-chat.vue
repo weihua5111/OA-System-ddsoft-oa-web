@@ -14,7 +14,7 @@
  */
 import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
-import { NButton, NModal, NRadioButton, NRadioGroup } from 'naive-ui';
+import { NButton, NModal } from 'naive-ui';
 import CarbonIcon from '@/components/icon/CarbonIcon.vue';
 import { $t } from '@/locales';
 // ↓↓↓ 复用浮动 IM 的核心聊天组件（功能完备的生产级实现）
@@ -1044,11 +1044,28 @@ const statusLabelMap: Record<string, string> = {
             另一段展示原会话资料卡片：群聊为【群信息】，单聊为【联系人信息】。
           -->
           <aside class="chat-right-panel">
-            <div class="right-panel-tabs">
-              <NRadioGroup v-model:value="rightPanelTab" size="small" class="right-panel-segmented">
-                <NRadioButton value="ai">AI助理</NRadioButton>
-                <NRadioButton value="info">{{ activeSessionType === 'group' ? '群信息' : '联系人信息' }}</NRadioButton>
-              </NRadioGroup>
+            <!-- 20261229-chenweihua：分段页签改为与 AI 工作台 .dashboard-tabs 同款胶囊样式 -->
+            <div class="right-panel-tabs" role="tablist" aria-label="右侧面板">
+              <button
+                type="button"
+                role="tab"
+                class="right-panel-tab"
+                :class="{ 'is-active': rightPanelTab === 'ai' }"
+                :aria-selected="rightPanelTab === 'ai'"
+                @click="rightPanelTab = 'ai'"
+              >
+                AI助理
+              </button>
+              <button
+                type="button"
+                role="tab"
+                class="right-panel-tab"
+                :class="{ 'is-active': rightPanelTab === 'info' }"
+                :aria-selected="rightPanelTab === 'info'"
+                @click="rightPanelTab = 'info'"
+              >
+                {{ activeSessionType === 'group' ? '群信息' : '联系人信息' }}
+              </button>
             </div>
             <div class="right-panel-body">
               <!-- 【AI助理】：仅放 AI 投影条与快捷指令，展示当前会话的投影/草稿/接管/智能体等能力 -->
@@ -1395,30 +1412,37 @@ const statusLabelMap: Record<string, string> = {
   background: transparent;
   overflow: hidden;
 }
-/* 顶部分段器：左右等宽铺满面板 */
+/* 20261229-chenweihua：顶部分段页签，样式与 AI 工作台 .dashboard-tabs/.dashboard-tab 一致 */
 .right-panel-tabs {
-  flex-shrink: 0;
-  padding: 8px 10px;
-  border-bottom: 1px solid var(--line-color);
-}
-.right-panel-segmented {
-  display: flex;
-  width: 100%;
-}
-.right-panel-segmented :deep(.n-radio-button) {
-  flex: 1;
+  flex: 0 0 auto;
+  align-self: flex-start;
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
+  gap: 4px;
+  margin: 8px 10px 0;
+  padding: 3px;
+  background: rgb(var(--container-bg-color, 255 255 255));
+  border: 1px solid rgb(var(--base-text-color, 31 41 55) / 0.1);
+  border-radius: 9px;
 }
-/* 20261229-chenweihua：文案在按钮内水平、垂直居中 */
-.right-panel-segmented :deep(.n-radio-button__label) {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  line-height: 1;
-  text-align: center;
+.right-panel-tab {
+  padding: 4px 12px;
+  font-size: 13px;
+  color: rgb(var(--base-text-color, 31 41 55));
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+  transition:
+    color 0.15s ease,
+    background 0.15s ease;
+}
+.right-panel-tab:hover {
+  background: rgb(var(--primary-color, 47 124 246) / 0.08);
+}
+.right-panel-tab.is-active {
+  font-weight: 600;
+  color: #fff;
+  background: rgb(var(--primary-color, 47 124 246));
 }
 .right-panel-body {
   flex: 1;

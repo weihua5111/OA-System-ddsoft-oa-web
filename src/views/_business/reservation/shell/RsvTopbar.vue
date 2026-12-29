@@ -49,10 +49,11 @@ const portalValue = computed({
       data-testid="rsv-side-toggle"
       @click="toggleRsvSidebar"
     >
+      <!-- 20261229-chenweihua：收起按钮图标与统一侧栏收起按钮保持一致（面板图标：外框 + 左侧分栏线） -->
       <svg
         viewBox="0 0 24 24"
-        width="16"
-        height="16"
+        width="14"
+        height="14"
         fill="none"
         stroke="currentColor"
         stroke-width="1.8"
@@ -60,8 +61,8 @@ const portalValue = computed({
         stroke-linejoin="round"
         aria-hidden="true"
       >
-        <path v-if="rsvSideCollapsed" d="M4 6h16M4 12h16M4 18h16" />
-        <path v-else d="M4 6h16M4 12h10M4 18h16M4 12l-2-2M4 12l-2 2" />
+        <rect x="3" y="4" width="18" height="16" rx="2.5" />
+        <path d="M9 4v16" />
       </svg>
     </button>
 

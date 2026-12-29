@@ -29,6 +29,20 @@ const router = useRouter();
 const sideCollapsed = ref(false);
 const contentEl = ref<HTMLElement | null>(null);
 
+/** 20261229-chenweihua：菜单分组折叠状态（按分组标题记录），默认全部展开，交互与预约/审计侧栏一致 */
+const collapsedGroups = ref<Set<string>>(new Set());
+
+function isGroupCollapsed(title: string): boolean {
+  return collapsedGroups.value.has(title);
+}
+
+function toggleGroup(title: string): void {
+  const next = new Set(collapsedGroups.value);
+  if (next.has(title)) next.delete(title);
+  else next.add(title);
+  collapsedGroups.value = next;
+}
+
 const pageTitle = computed(() => (route.meta.title as string) || 'AI 智能体');
 
 const groups: NavGroup[] = [
@@ -154,7 +168,31 @@ watch(
 
       <nav class="nav">
         <div v-for="g in visibleGroups" :key="g.title" class="nav-group">
-          <div class="nav-title">{{ g.title }}</div>
+          <!-- 20261229-chenweihua：分组标题可折叠，子菜单展开/收起 -->
+          <button
+            type="button"
+            class="nav-title"
+            :aria-expanded="!isGroupCollapsed(g.title)"
+            @click="toggleGroup(g.title)"
+          >
+            <span class="nav-title__text">{{ g.title }}</span>
+            <svg
+              class="nav-caret"
+              :class="{ open: !isGroupCollapsed(g.title) }"
+              viewBox="0 0 24 24"
+              width="12"
+              height="12"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+          <div v-show="!isGroupCollapsed(g.title)" class="nav-items">
           <button
             v-for="it in g.items"
             :key="it.path"
@@ -179,6 +217,7 @@ watch(
             </svg>
             <span class="nav-label">{{ it.label }}</span>
           </button>
+          </div>
         </div>
       </nav>
 
@@ -318,12 +357,44 @@ watch(
 .nav-group {
   margin-bottom: 12px;
 }
+/* 20261229-chenweihua：分组标题改为可折叠按钮，样式与预约/审计侧栏分组一致 */
 .nav-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
   padding: 6px 10px;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.06em;
   color: var(--ai-faint);
+  text-align: left;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: var(--ai-radius);
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.nav-title:hover {
+  color: var(--ai-text-2);
+  background: var(--ai-fill);
+}
+.nav-title__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nav-caret {
+  flex: 0 0 auto;
+  color: var(--ai-muted);
+  transition: transform 0.18s ease;
+}
+.nav-caret.open {
+  transform: rotate(180deg);
 }
 .nav-item {
   position: relative;
