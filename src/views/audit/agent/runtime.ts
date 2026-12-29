@@ -323,7 +323,7 @@ function buildErrorNotice(run: AgentRun, error: AgentRunError): NoticeBlock {
       level: 'error',
       text: `[${error.code}] ${error.message}${error.retryable ? '（可重试）' : ''}`,
       actions: [
-        { id: 'legacy-dashboard', label: '打开传统视图', kind: 'ROUTE', route: '/audit/dashboard' },
+        { id: 'legacy-dashboard', label: '打开 AI 原生页面', kind: 'ROUTE', route: '/audit/dashboard' },
         ...(error.retryable
           ? [{ id: 'retry-run', label: '重试', kind: 'ASK' as const, prompt: run.prompt }]
           : [])
@@ -1258,9 +1258,9 @@ export class DemoAgentRuntime {
       fallbackRoute: '/audit/dashboard',
       data: {
         level: 'info',
-        text: `未在本地能力目录中匹配到可执行的审计任务（“${run.prompt.slice(0, 80)}”）。可换个说法，或打开传统视图/全部工具继续操作。`,
+        text: `未在本地能力目录中匹配到可执行的审计任务（“${run.prompt.slice(0, 80)}”）。可换个说法，或打开全部 AI 页面继续操作。`,
         actions: [
-          { id: 'legacy-dashboard', label: '打开传统视图/全部工具', kind: 'ROUTE', route: '/audit/dashboard' },
+          { id: 'legacy-dashboard', label: '打开全部 AI 页面', kind: 'ROUTE', route: '/audit/dashboard' },
           { id: 'legacy-special', label: '浏览专项目录', kind: 'ROUTE', route: '/audit/special/center' }
         ]
       }
@@ -1277,13 +1277,13 @@ export class DemoAgentRuntime {
           { label: '查看全局概览', kind: 'CAPABILITY', capabilityId: 'audit.overview.get' },
           { label: '风险列表', kind: 'CAPABILITY', capabilityId: 'audit.risk.list' },
           { label: '专项目录', kind: 'ROUTE', route: '/audit/special/center' },
-          { label: '传统视图/全部工具', kind: 'ROUTE', route: '/audit/dashboard' }
+          { label: '全部 AI 页面', kind: 'ROUTE', route: '/audit/dashboard' }
         ]
       }
     };
     this.upsertBlock(run, notice);
     this.upsertBlock(run, nextActions);
-    run.summary = '未匹配到可执行能力，已提供传统视图入口，未假装完成。';
+    run.summary = '未匹配到可执行能力，已提供 AI 页面入口，未假装完成。';
     this.transition(run, 'completed');
     this.finishMeta(run);
     this.emit(run, {
@@ -1338,9 +1338,9 @@ export class ModelAgentRuntime extends DemoAgentRuntime {
       fallbackRoute: '/audit/dashboard',
       data: {
         level: 'warn',
-        text: `模型提供方 ${this.modelProvider.id}（${this.modelProvider.model}）当前不可用，未发起任何模型请求。已为你保留传统操作入口，可切换 Demo 模式或打开传统视图继续工作。`,
+        text: `模型提供方 ${this.modelProvider.id}（${this.modelProvider.model}）当前不可用，未发起任何模型请求。已为你保留 AI 原生入口，可切换 Demo 模式或打开 AI 原生工作台继续工作。`,
         actions: [
-          { id: 'legacy-dashboard', label: '打开传统视图/全部工具', kind: 'ROUTE', route: '/audit/dashboard' },
+          { id: 'legacy-dashboard', label: '打开全部 AI 页面', kind: 'ROUTE', route: '/audit/dashboard' },
           { id: 'legacy-special', label: '浏览专项目录', kind: 'ROUTE', route: '/audit/special/center' }
         ]
       }
@@ -1349,12 +1349,12 @@ export class ModelAgentRuntime extends DemoAgentRuntime {
       id: `blk-model-next-${run.id}`,
       type: 'nextActions',
       version: '1',
-      title: '传统视图入口',
+      title: 'AI 页面入口',
       dataReady: true,
       sourceRefs: [],
       data: {
         items: [
-          { label: '传统视图/全部工具', kind: 'ROUTE', route: '/audit/dashboard' },
+          { label: '全部 AI 页面', kind: 'ROUTE', route: '/audit/dashboard' },
           { label: '专项目录', kind: 'ROUTE', route: '/audit/special/center' },
           { label: '我的任务', kind: 'CAPABILITY', capabilityId: 'audit.task.my' }
         ]
@@ -1364,7 +1364,7 @@ export class ModelAgentRuntime extends DemoAgentRuntime {
     this.upsertBlock(run, nextActions);
     this.failRun(run, {
       code: 'MODEL_UNAVAILABLE',
-      message: `模型提供方 ${this.modelProvider.id} 不可用，请检查模型配置或切换 Demo/传统视图`,
+      message: `模型提供方 ${this.modelProvider.id} 不可用，请检查模型配置或切换 Demo 模式 / AI 原生工作台`,
       retryable: false,
       notice: false
     });

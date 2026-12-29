@@ -74,10 +74,7 @@ function cloneSteps(steps: AgentPlanStep[]): AgentPlanStep[] {
  */
 const PAGE_INTENT_PREFIX_RE = /^【本页(解读|分析|草稿)】/;
 
-const PAGE_INTENT_META: Record<
-  string,
-  { id: string; label: string; capabilityId: string }
-> = {
+const PAGE_INTENT_META: Record<string, { id: string; label: string; capabilityId: string }> = {
   解读: { id: 'page-brief', label: '本页解读', capabilityId: 'audit.page.brief' },
   分析: { id: 'page-analyze', label: '本页分析', capabilityId: 'audit.page.analyze' },
   草稿: { id: 'page-draft', label: '本页草稿', capabilityId: 'audit.page.draft' }
@@ -117,10 +114,7 @@ export function extractAuditPathFromPrompt(prompt: string): string | null {
  * 路径优先级：prompt 内 /audit/...（通常在末尾）→ fallbackRoutePath（context.routePath）→ /audit/dashboard。
  * 非行首页面前缀返回 null，调用方继续走既有 resolveIntent 匹配，保证 S1–S5/74 卡次结果不变。
  */
-export function resolveRoutePageIntent(
-  prompt: string,
-  fallbackRoutePath?: string
-): ResolvedIntent | null {
+export function resolveRoutePageIntent(prompt: string, fallbackRoutePath?: string): ResolvedIntent | null {
   const text = String(prompt ?? '').trim();
   const prefix = text.match(PAGE_INTENT_PREFIX_RE);
   if (!prefix) return null;
@@ -133,14 +127,7 @@ export function resolveRoutePageIntent(
   return {
     id: meta.id,
     label: `页面级 AI 原生任务：${meta.label}`,
-    steps: [
-      makeStep(
-        's1',
-        meta.capabilityId,
-        { path },
-        `页面级 AI 原生任务：${meta.label}`
-      )
-    ]
+    steps: [makeStep('s1', meta.capabilityId, { path }, `页面级 AI 原生任务：${meta.label}`)]
   };
 }
 
@@ -515,7 +502,7 @@ const PRE_CORE_RULES: IntentRule[] = [
     label: '系统配置入口',
     match: t => /系统配置|配置入口|项目隔离|外部账号|角色视角配置|权限配置|配置管理/.test(t),
     build: () => [
-      makeStep('s1', 'audit.legacy.catalog', { keyword: '配置' }, '从传统审计视图目录定位配置入口（不触发项目列表）')
+      makeStep('s1', 'audit.legacy.catalog', { keyword: '配置' }, '从 AI 原生页面目录定位配置入口（不触发项目列表）')
     ]
   },
   {
@@ -1230,7 +1217,7 @@ function buildPlannerSystemPrompt(input: PlannerInput, maxSteps: number): string
 function buildPlannerUserPrompt(input: PlannerInput, repairHint?: string[]): string {
   const lines = [`用户需求：${input.prompt}`];
   if (input.context?.role) lines.push(`当前视角：${input.context.role}`);
-  if (input.context?.routePath) lines.push(`当前传统页面：${input.context.routePath}`);
+  if (input.context?.routePath) lines.push(`当前 AI 原生页面：${input.context.routePath}`);
   if (input.history?.length) {
     lines.push('历史轮次：');
     input.history.slice(-3).forEach((h, i) => {

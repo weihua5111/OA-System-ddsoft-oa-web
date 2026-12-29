@@ -4,6 +4,7 @@
  * 交互统一 emits 上报父渲染器，不直接调用 runtime 或 router。
  */
 import { computed } from 'vue';
+import { riskLevelLabel } from '../capabilities/projection';
 import {
   type ApprovalCardData,
   type WorkflowApprovalActionPayload,
@@ -34,11 +35,21 @@ const approvalData = computed<ApprovalCardData>(() => {
     raw.paramsPreview && typeof raw.paramsPreview === 'object'
       ? (raw.paramsPreview as Record<string, string | number | boolean>)
       : {};
+  // 兼容历史 code：MEDIUM 归一到 MID（样式类），UNKNOWN 保留以显“数据未就绪”。
+  const rawRisk = typeof raw.riskLevel === 'string' ? raw.riskLevel.toUpperCase() : '';
+  let riskLevel: ApprovalCardData['riskLevel'] = 'UNKNOWN';
+  if (rawRisk === 'LOW' || rawRisk === 'MID' || rawRisk === 'HIGH' || rawRisk === 'UNKNOWN') {
+    riskLevel = rawRisk;
+  } else if (rawRisk === 'MEDIUM') {
+    riskLevel = 'MID';
+  }
   return {
     capabilityId: typeof raw.capabilityId === 'string' ? raw.capabilityId : '',
     actionLabel: typeof raw.actionLabel === 'string' ? raw.actionLabel : '写操作',
     paramsPreview: preview,
-    riskLevel: raw.riskLevel === 'LOW' || raw.riskLevel === 'MID' || raw.riskLevel === 'HIGH' ? raw.riskLevel : 'MID',
+    riskLevel,
+    riskLevelLabel:
+      typeof raw.riskLevelLabel === 'string' && raw.riskLevelLabel.trim() ? raw.riskLevelLabel : undefined,
     approvalRoute: typeof raw.approvalRoute === 'string' ? raw.approvalRoute : '',
     idempotencyKey: typeof raw.idempotencyKey === 'string' ? raw.idempotencyKey : '',
     state: 'pending_confirmation',
@@ -103,6 +114,9 @@ const approvalRoute = computed(() => {
   return route.startsWith('/') && !route.startsWith('//') ? route : '';
 });
 const approvalParams = computed(() => Object.entries(approvalData.value.paramsPreview ?? {}));
+// 芯片文案：优先用投影层下发的中文 riskLevelLabel（如“L2 中风险”），否则按 code 中文映射；
+// 任何情况下都不直出 LOW/MID/HIGH/UNKNOWN 英文 code。
+const riskChipText = computed(() => approvalData.value.riskLevelLabel || riskLevelLabel(approvalData.value.riskLevel));
 
 function canRoute(route: unknown): route is string {
   return typeof route === 'string' && route.startsWith('/') && !route.startsWith('//');
@@ -130,8 +144,12 @@ function onApprovalClick(proposalAction: 'confirm' | 'approve' | 'reject' | 'can
 <template>
   <div class="wf-approval" :data-approval-state="approvalStateValue">
     <div class="wf-approval-meta">
-      <span class="wf-chip wf-chip-risk" :class="`risk-${approvalData.riskLevel.toLowerCase()}`">
-        风险 {{ approvalData.riskLevel }}
+      <span
+        class="wf-chip wf-chip-risk"
+        :class="`risk-${approvalData.riskLevel.toLowerCase()}`"
+        :data-risk-level="approvalData.riskLevel"
+      >
+        风险 {{ riskChipText }}
       </span>
       <span class="wf-chip" :data-approval-state-text="approvalStateValue">{{ approvalStateText }}</span>
       <span v-if="approvalData.capabilityId" class="wf-approval-action">{{ approvalData.capabilityId }}</span>

@@ -31,7 +31,18 @@ export const WORKFLOW_ACTION_LABELS: Readonly<Record<string, string>> = {
   'workflow.task.approve': '审批通过',
   'workflow.task.reject': '审批驳回',
   'workflow.task.transfer': '转办任务',
-  'workflow.instance.withdraw': '撤回流程'
+  'workflow.instance.withdraw': '撤回流程',
+  // W5 流程超级智能化：工作台内（workflow/ai-native）登记的新动作显示名镜像。
+  // 注意：shell 抽屉 intents 与 ACTION_WHITELIST 由 shell 既有契约/测试冻结，
+  // 新 READ/hand-off 动作的入口在 workflow/ai-native 工作台承载，此处仅补兜底文案。
+  'workflow.form.prefill': '智能发起预填',
+  'workflow.precheck': '流程预审',
+  'workflow.task.brief': '审批摘要',
+  'workflow.route.evaluate': '路由预演',
+  'workflow.post.status': '审批后执行台账',
+  'workflow.autoapprove.apply': '低风险直通申请（转人工）',
+  'workflow.autoapprove.rollback': '直通回滚登记（转人工）',
+  'workflow.post.dispatch': '审批后执行派发（转人工）'
 };
 
 export function workflowActionLabel(action: string): string {

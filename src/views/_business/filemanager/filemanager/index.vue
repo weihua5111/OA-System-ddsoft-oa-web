@@ -185,6 +185,8 @@ import FileAdminConsole from './components/FileAdminConsole.vue';
 import FileFilterPanel from './components/FileFilterPanel.vue';
 // 20261115-chenweihua：P1-12 权限继承对话框
 import FileInheritDialog from './components/FileInheritDialog.vue';
+// 20261228-chenweihua：传统视图人工兜底提示条与返回 AI 原生入口
+import TraditionalFallbackBanner from './components/TraditionalFallbackBanner.vue';
 // 20260909-P2：视图/密度/排序偏好本地记忆
 import {
   type FileDensity,
@@ -3428,6 +3430,7 @@ const getFileTypeName = (type: string) => {
 <template>
   <!-- .file-page 命名空间用于在 global.css 中精准限定本页面样式，不影响其他 TableSiderLayout 业务页 -->
   <div class="file-page h-full" :style="pageBgStyle">
+    <TraditionalFallbackBanner />
     <!-- 20261026-陈伟华：左侧栏收窄到 220px；不再传 sider-title，标题行与下边框一并去掉 -->
     <TableSiderLayout :sider-width="220" :collapsed="siderCollapsed" @update:collapsed="siderCollapsed = $event">
       <!-- 左侧导航：按「文件 / 共享 / 快速访问 / 工具」分组 -->

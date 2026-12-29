@@ -57,7 +57,7 @@ export const globalCapabilities: AuditCapability[] = [
   {
     id: 'audit.overview.get',
     title: '审计总览',
-    description: '汇总专项审计指标与核心台账（风险/控制/项目/问题/整改/审批）的演示总览，支持下钻传统视图。',
+    description: '汇总专项审计指标与核心台账（风险/控制/项目/问题/整改/审批）的演示总览，支持下钻 AI 原生页面。',
     kind: 'READ',
     domain: 'overview',
     quick: true,
@@ -264,7 +264,7 @@ export const globalCapabilities: AuditCapability[] = [
       const refs = [makeRef('approval', 'approval-list', '审批列表', ROUTES.remediationDashboard, 'approval.pending')];
       if (!rows.length) {
         return emptyResult(
-          '当前会话暂无审计写操作审批单：既有 GRC 演示库未提供审计审批单数据源；整改 WRITE 能力经审批执行器通过后，审批轨迹会在此留痕（含申请人/审批人/时间/对象/动作/结果）。传统审批中心请访问 /workflow/workflow/approval。',
+          '当前会话暂无审计写操作审批单：既有 GRC 演示库未提供审计审批单数据源；整改 WRITE 能力经审批执行器通过后，审批轨迹会在此留痕（含申请人/审批人/时间/对象/动作/结果）。审计审批中心请访问 /workflow/workflow/approval。',
           refs,
           ROUTES.remediationDashboard
         );
@@ -295,8 +295,8 @@ export const globalCapabilities: AuditCapability[] = [
   },
   {
     id: 'audit.legacy.catalog',
-    title: '传统审计视图目录',
-    description: '读取 nav.ts 的 AUDIT_NAV_ALL 生成传统审计模块清单，供 AI 能力下钻与旧视图导航。',
+    title: 'AI 原生页面目录',
+    description: '读取 nav.ts 的 AUDIT_NAV_ALL 生成 AI 原生页面清单，供 AI 能力下钻与页面导航。',
     kind: 'READ',
     domain: 'legacy',
     requiresApproval: false,
@@ -310,18 +310,18 @@ export const globalCapabilities: AuditCapability[] = [
       if (a.group) items = items.filter(i => i.group === a.group);
       const kw = str(a.keyword).toLowerCase();
       if (kw) items = items.filter(i => `${i.title}${i.group}${i.path}`.toLowerCase().includes(kw));
-      const refs = [makeRef('special_type', 'legacy-nav', '传统审计导航', ROUTES.dashboard, 'legacy.navTotal')];
+      const refs = [makeRef('special_type', 'legacy-nav', 'AI 原生页面导航', ROUTES.dashboard, 'legacy.navTotal')];
       const kpi = kpiBlock(
-        '传统视图目录',
+        'AI 原生页面目录',
         [
-          kpiItem('total', '传统视图总数', catalog.total, refs[0], '个', 'primary'),
+          kpiItem('total', 'AI 页面总数', catalog.total, refs[0], '个', 'primary'),
           kpiItem('groups', '导航分组', catalog.groups.length, refs[0], '组'),
           kpiItem('returned', '本次返回', items.length, refs[0], '个')
         ],
         { refs, fallbackRoute: ROUTES.dashboard }
       );
       const table = tableBlock(
-        '传统审计视图清单（AUDIT_NAV_ALL）',
+        'AI 原生页面清单（AUDIT_NAV_ALL）',
         [
           { key: 'group', label: '分组', width: '150px' },
           { key: 'title', label: '视图名称' },
@@ -332,7 +332,7 @@ export const globalCapabilities: AuditCapability[] = [
         {
           refs,
           fallbackRoute: ROUTES.dashboard,
-          emptyText: '没有匹配的传统视图'
+          emptyText: '没有匹配的 AI 页面'
         }
       );
       return makeResult([kpi, table], refs);

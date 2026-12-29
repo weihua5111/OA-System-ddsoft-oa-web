@@ -9,6 +9,7 @@ import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useAuditI18n } from '../locales';
 import { openAllTools } from './tools-bus';
+import { useTraditionalView } from './useTraditionalView';
 import WsIcon from './WsIcon.vue';
 
 withDefaults(
@@ -27,10 +28,11 @@ const emit = defineEmits<{
 const route = useRoute();
 const router = useRouter();
 const { messages } = useAuditI18n();
+// 20261228-AUDIT-FALLBACK：fallback / ai-disabled 主 CTA 进入显式传统兜底视图；
+// switch 模式仍使用本组件 goTraditional（打开全部 AI 页面目录），语义不变。
+const { goTraditionalFallback } = useTraditionalView();
 
-const isWorkspace = computed(
-  () => route.path === '/audit/workspace' || route.name === 'audit_workspace'
-);
+const isWorkspace = computed(() => route.path === '/audit/workspace' || route.name === 'audit_workspace');
 
 const label = computed(() =>
   isWorkspace.value ? messages.value.workspace.traditional.switchTo : messages.value.workspace.traditional.switchBack
@@ -71,17 +73,25 @@ function onClick() {
     </div>
     <div class="tv-fallback__body">
       <p class="tv-fallback__title">
-        {{ mode === 'ai-disabled' ? messages.workspace.traditional.aiDisabledTitle : messages.workspace.traditional.fallbackTitle }}
+        {{
+          mode === 'ai-disabled'
+            ? messages.workspace.traditional.aiDisabledTitle
+            : messages.workspace.traditional.fallbackTitle
+        }}
       </p>
       <p class="tv-fallback__desc">
-        {{ mode === 'ai-disabled' ? messages.workspace.traditional.aiDisabledDesc : messages.workspace.traditional.fallbackDesc }}
+        {{
+          mode === 'ai-disabled'
+            ? messages.workspace.traditional.aiDisabledDesc
+            : messages.workspace.traditional.fallbackDesc
+        }}
       </p>
       <div class="tv-fallback__actions">
         <button
           type="button"
           class="tv-fallback__primary"
           data-testid="runtime-fallback-switch"
-          @click="goTraditional"
+          @click="goTraditionalFallback"
         >
           <WsIcon name="menu" :size="14" />
           {{ messages.workspace.traditional.openTraditional }}
@@ -115,7 +125,9 @@ function onClick() {
   font-size: 13px;
   cursor: pointer;
   white-space: nowrap;
-  transition: border-color 0.15s ease, background 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
 }
 .tv-switch:hover {
   border-color: var(--pv-primary, #2563eb);

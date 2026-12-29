@@ -7,8 +7,8 @@ import type { AuditMessages } from './zh-CN';
 
 export const enUS: AuditMessages = {
   brand: {
-    title: 'Internal Audit',
-    sub: 'GRC · Integrated Risk, Control & Audit'
+    title: 'GRC (AI-native)',
+    sub: 'Integrated Risk, Control & Audit'
   },
   skip: {
     toMain: 'Skip to main content',
@@ -448,6 +448,9 @@ export const enUS: AuditMessages = {
     allToolsEmpty: 'No matching AI page',
     allToolsLegacy: 'Legacy addresses → AI-native entries (44)',
     allToolsMore: 'More low-frequency AI pages',
+    traditionalFallback: 'Traditional view (fallback)',
+    traditionalFallbackHint: 'Fallback entry to legacy audit pages (AI-native remains the default)',
+    traditionalSearch: 'Search legacy menu, groups or paths',
     commandTrigger: 'Search objects, capabilities, AI pages…',
     commandTriggerAria: 'Open command palette (Ctrl+K / Cmd+K)',
     roleLabel: 'Role perspective',
@@ -534,9 +537,10 @@ export const enUS: AuditMessages = {
       empty: 'No matching command',
       groupObjects: 'Audit objects',
       groupCapabilities: 'Audit capabilities',
-      groupViews: 'AI pages / legacy paths',
+      groupViews: 'AI pages / redirect entries',
       groupQuick: 'Quick tasks',
       groupRedirects: 'Legacy addresses → AI-native entries',
+      groupFallback: 'Traditional view (fallback)',
       hint: '↑↓ navigate · Enter run · Esc close'
     },
     traditional: {
@@ -550,7 +554,10 @@ export const enUS: AuditMessages = {
       aiDisabledTitle: 'AI is disabled',
       aiDisabledDesc:
         'AI switch is off (audit-ai-enabled=0 or ?ai=0). AI pages stay browsable; route pages render locally deterministic blocks. Re-enable AI from the top bar.',
-      openTraditional: 'Open all AI pages',
+      openTraditional: 'Enter traditional view (fallback)',
+      fallbackCurrentTitle: 'You are in the traditional view (fallback)',
+      backAi: 'Back to AI-native',
+      directoryLink: 'Traditional page directory',
       saved: 'All AI pages catalog opened',
       currentTraditional: 'AI-native page'
     },
@@ -604,4 +611,3 @@ export const enUS: AuditMessages = {
     routeMissing: 'Target page does not exist or is not published; navigation blocked: {route}'
   }
 };
-

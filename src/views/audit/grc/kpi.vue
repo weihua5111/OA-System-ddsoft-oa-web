@@ -459,7 +459,7 @@ const columns = [
         <div
           v-for="k in cards"
           :key="k.id"
-          class="kpi-card"
+          class="kpi-card kpi-def-card"
           @click="
             pick(k);
             openDetail(k);

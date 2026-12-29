@@ -91,7 +91,11 @@ describe('WorkflowBlockRenderer：白名单块渲染与交互上报', () => {
       }
     });
     expect(wrapper.find('[data-approval-state="pending_confirmation"]').exists()).toBe(true);
-    expect(wrapper.text()).toContain('风险 MID');
+    // T-06：风险芯片显中文，不再直出英文 MID。
+    const riskChip = wrapper.find('.wf-chip-risk');
+    expect(riskChip.text()).toContain('风险');
+    expect(riskChip.text()).toContain('中风险');
+    expect(riskChip.text()).not.toContain('MID');
     expect(wrapper.text()).toContain('出差申请');
 
     const buttons = wrapper.findAll('.wf-approval-actions button');
@@ -267,5 +271,54 @@ describe('WorkflowBlockRenderer：白名单块渲染与交互上报', () => {
     expect(timelineWrapper.text()).toContain('张三');
     expect(timelineWrapper.text()).toContain('步骤：发起');
     expect(timelineWrapper.text()).toContain('接收：10:00');
+  });
+
+  it('T-06 风险芯片：UNKNOWN/空值显“未知（数据未就绪）”，且优先使用下发的中文 label', () => {
+    const unknownWrapper = mount(WorkflowBlockRenderer, {
+      props: {
+        block: makeBlock({
+          type: 'approvalCard',
+          data: { capabilityId: 'workflow.todo.list', riskLevel: 'UNKNOWN', state: 'handoff' }
+        })
+      }
+    });
+    const unknownChip = unknownWrapper.find('.wf-chip-risk');
+    expect(unknownChip.text()).toContain('未知（数据未就绪）');
+    expect(unknownChip.text()).not.toMatch(/UNKNOWN/);
+
+    const emptyWrapper = mount(WorkflowBlockRenderer, {
+      props: { block: makeBlock({ type: 'approvalCard', data: { state: 'handoff' } }) }
+    });
+    expect(emptyWrapper.find('.wf-chip-risk').text()).toContain('未知（数据未就绪）');
+
+    const labeledWrapper = mount(WorkflowBlockRenderer, {
+      props: {
+        block: makeBlock({
+          type: 'approvalCard',
+          data: { riskLevel: 'HIGH', riskLevelLabel: 'L3 高风险（需人工审批）', state: 'handoff' }
+        })
+      }
+    });
+    expect(labeledWrapper.find('.wf-chip-risk').text()).toContain('L3 高风险（需人工审批）');
+  });
+
+  it('失败块的 RETRY chrome 动作点击后上抛 blockAction（由工作台承接重试）', async () => {
+    const wrapper = mount(WorkflowBlockRenderer, {
+      props: {
+        block: makeBlock({
+          type: 'notice',
+          title: '执行未完成',
+          data: { level: 'error', text: '[AI_CHAIN_INPUT_UNRESOLVED] 占位符无法解析' },
+          actions: [{ id: 'blk-test-retry', label: '重试', kind: 'RETRY' }]
+        })
+      }
+    });
+    const retryBtn = wrapper.findAll('.wf-block-actions button').find(btn => btn.text() === '重试')!;
+    expect(retryBtn.exists()).toBe(true);
+    await retryBtn.trigger('click');
+    expect(wrapper.emitted('blockAction')?.[0]?.[0]).toEqual({
+      blockId: 'blk-test',
+      action: { id: 'blk-test-retry', label: '重试', kind: 'RETRY' }
+    });
   });
 });

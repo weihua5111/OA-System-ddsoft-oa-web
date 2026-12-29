@@ -28,3 +28,8 @@ export {
   WorkflowAgentRuntime,
   createWorkflowAgentRuntime
 } from './runtime';
+export { WorkflowModelRuntime, createWorkflowModelRuntime } from './model-runtime';
+export type { WorkflowModelMode, WorkflowModelRuntimeOptions } from './model-runtime';
+export { createWorkflowRunsTransport, workflowRunsTransport } from './runs-transport';
+export type { CreateRunBody, WorkflowRunsTransport, WireRunView } from './runs-types';
+export { WorkflowRunsError } from './runs-types';

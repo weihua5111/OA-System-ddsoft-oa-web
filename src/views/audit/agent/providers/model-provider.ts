@@ -82,7 +82,7 @@ export function createExternalModelProvider(adapter?: ExternalModelAdapter): Mod
     async complete(request: ModelRequest): Promise<ModelResponse> {
       if (!adapter || typeof adapter.complete !== 'function') {
         throw new ModelProviderUnavailableError(
-          `模型提供方 ${id} 未注入 completion 适配器；演示环境不内置网络请求，请切换 Demo 模式或打开传统视图。`
+          `模型提供方 ${id} 未注入 completion 适配器；演示环境不内置网络请求，请切换 Demo 模式或打开 AI 原生工作台。`
         );
       }
       if (typeof adapter.available === 'function') {

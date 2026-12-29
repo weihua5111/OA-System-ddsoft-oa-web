@@ -8,19 +8,16 @@
  * - 挂载于 audit-shell，主侧栏与工作台侧栏共用 tools-bus 开关。
  */
 import { computed, nextTick, ref, watch } from 'vue';
-import { useRouter } from 'vue-router';
-import {
-  AUDIT_CATEGORIES,
-  AUDIT_LEGACY_REDIRECTS,
-  AUDIT_NAV_ALL,
-  type AuditNavItem
-} from '../nav';
+import { useRoute, useRouter } from 'vue-router';
+import { AUDIT_CATEGORIES, AUDIT_LEGACY_REDIRECTS, AUDIT_NAV_ALL, type AuditNavItem } from '../nav';
 import { useAuditI18n } from '../locales';
 import { allToolsOpen, closeAllTools } from '../workspace/tools-bus';
 import { rememberTraditionalRoute } from '../workspace/sessions';
+import { traditionalTargetForCurrentRoute } from '../traditional/fallback';
 import WsIcon from '../workspace/WsIcon.vue';
 
 const router = useRouter();
+const route = useRoute();
 const { messages, locale, tNav, tGroup, tCategory } = useAuditI18n();
 
 function externalSuffix(): string {
@@ -139,6 +136,16 @@ function goRedirect(from: string) {
   // 走 /audit/<旧 key>，由 audit-shell 的旧地址 watcher 统一 replace 到内部 AI 原生入口
   go(from);
 }
+
+/**
+ * 20261228-AUDIT-FALLBACK：抽屉底部独立的传统视图兜底入口。
+ * 不混入 283 个 AI 页面列表；先关抽屉再按当前路由上下文跳转显式 /audit/traditional/**。
+ */
+function goTraditionalFallback() {
+  const target = traditionalTargetForCurrentRoute(route.path);
+  closeAllTools();
+  if (route.path !== target) router.push(target).catch(() => undefined);
+}
 </script>
 
 <template>
@@ -212,10 +219,27 @@ function goRedirect(from: string) {
                 <button type="button" class="at-item at-item--redirect" @click="goRedirect(from)">
                   <WsIcon name="refresh" :size="14" />
                   <span class="at-item__label">{{ from }}</span>
-                  <span class="at-item__path">→ {{ legacy?.to ?? '' }}{{ legacy?.external ? externalSuffix() : '' }}</span>
+                  <span class="at-item__path">
+                    → {{ legacy?.to ?? '' }}{{ legacy?.external ? externalSuffix() : '' }}
+                  </span>
                 </button>
               </li>
             </ul>
+          </section>
+
+          <!-- 20261228-AUDIT-FALLBACK：独立低权重兜底区块，不混入 283 个 AI 页面列表 -->
+          <section class="at-fallback" data-testid="all-tools-traditional-block">
+            <div class="at-fallback__divider" aria-hidden="true"></div>
+            <button
+              type="button"
+              class="at-fallback__btn"
+              data-testid="all-tools-traditional-fallback"
+              @click="goTraditionalFallback"
+            >
+              <WsIcon name="menu" :size="14" />
+              <span class="at-fallback__label">{{ messages.sidebar.traditionalFallback }}</span>
+            </button>
+            <p class="at-fallback__hint">{{ messages.sidebar.traditionalFallbackHint }}</p>
           </section>
         </div>
       </section>
@@ -391,6 +415,47 @@ function goRedirect(from: string) {
 }
 .at-item--redirect .at-item__path {
   color: var(--pv-warning, #d97706);
+}
+/* 20261228-AUDIT-FALLBACK：抽屉底部独立低权重兜底区块 */
+.at-fallback {
+  margin-top: 14px;
+  padding-top: 10px;
+}
+.at-fallback__divider {
+  height: 1px;
+  margin-bottom: 10px;
+  border-top: 1px dashed var(--pv-border, #e3e8f0);
+}
+.at-fallback__btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 9px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--pv-text-secondary, #64748b);
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+}
+.at-fallback__btn:hover {
+  background: var(--pv-hover, #f1f5f9);
+  color: var(--pv-text, #1f2937);
+}
+.at-fallback__label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.at-fallback__hint {
+  margin: 4px 9px 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--pv-text-secondary, #94a3b8);
 }
 @media (max-width: 767px) {
   .all-tools-drawer__panel {

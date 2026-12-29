@@ -11,7 +11,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import type { AgentRun } from '../agent/types';
-import { createWorkflowAgentRuntime } from '../agent/runtime';
+import { createWorkflowModelRuntime } from '../agent/model-runtime';
 import type { WorkflowApprovalActionPayload, WorkflowBlockAction } from '../blocks/types';
 import WorkflowBlockRenderer from '../blocks/WorkflowBlockRenderer.vue';
 import { listCapabilities } from '../capabilities/registry';
@@ -28,7 +28,7 @@ defineOptions({ name: 'WorkflowAiWorkspace' });
 const route = useRoute();
 
 /* ---------------- runtime 与状态 ---------------- */
-const runtime = createWorkflowAgentRuntime();
+const runtime = createWorkflowModelRuntime();
 let unsubscribe: (() => void) | null = null;
 const tick = ref(0);
 const activeRunId = ref('');
@@ -208,7 +208,14 @@ function onBlockAction(payload: { blockId: string; action: WorkflowBlockAction }
     runPrompt(capability?.title || action.capabilityId);
     return;
   }
-  if (action.kind === 'ASK' && action.prompt) runPrompt(action.prompt);
+  if (action.kind === 'ASK' && action.prompt) {
+    runPrompt(action.prompt);
+    return;
+  }
+  // 失败块内“重试”入口：与顶栏重试同一 runtime 通道（远端 runCode 走 POST retry，409 等错误进 actionError）。
+  if (action.kind === 'RETRY') {
+    onRetry();
+  }
 }
 
 function onAsk(payload: { blockId: string; prompt: string }): void {
@@ -289,6 +296,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   if (unsubscribe) unsubscribe();
   unsubscribe = null;
+  runtime.reset();
   window.removeEventListener('keydown', onWindowKeydown);
   window.removeEventListener('resize', onWindowResize);
 });

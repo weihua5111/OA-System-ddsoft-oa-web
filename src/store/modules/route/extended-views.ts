@@ -939,8 +939,13 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   'audit-workspace': () => import('@/views/audit/workspace/AiNativeWorkspace.vue'),
   // 20261228-AUDIT-100：/audit 全部旧业务路由统一渲染 AI 原生路由页（不再渲染传统旧页/不保留双轨）。
   'audit-ai-page': () => import('@/views/audit/ai-native/AiNativeRoutePage.vue'),
+  // 20261228-AUDIT-FALLBACK：显式传统视图（兜底）目录/缺页说明页（/audit/traditional 与无旧页路径）。
+  'audit-traditional-index': () => import('@/views/audit/traditional/TraditionalDirectory.vue'),
   // 20261228-chenweihua：流程 AI 原生工作台（路由见 routes/index.ts 的 workflow-ai-workspace）
   'workflow-ai-workspace': () => import('@/views/_business/workflow/ai-native/workspace/WorkflowAiWorkspace.vue'),
+  // 20261228-chenweihua：文件管理 AI 原生工作台（默认入口 /filemanager/filemanager）
+  'filemanager-ai-workspace': () =>
+    import('@/views/_business/filemanager/ai-native/workspace/FilemanagerAiWorkspace.vue'),
   // 20261227：信息架构 v2 Hub 页签容器（旧页仍可由重定向或页签按需加载，不删旧页面）
   'audit-dashboard-hub': () => import('@/views/audit/dashboard-hub.vue'),
   'audit-policy-hub': () => import('@/views/audit/policy-hub.vue'),
@@ -1301,5 +1306,19 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   // 父路由 /reservation 以 view.reservationShell 引用（routes/index.ts 的 customRoutes 末段），
   // 子页全部 hideInMenu；缺任何一条 transform.ts 的 getViewName() 会抛错 → 整条路由被丢弃 → 404。
   reservationShell: () => import('@/views/_business/reservation/reservation-shell.vue'),
-  reservation_admin_asset: () => import('@/views/_business/reservation/admin/asset/index.vue')
+  reservation_admin_asset: () => import('@/views/_business/reservation/admin/asset/index.vue'),
+
+  // 20261229-chenweihua：费控模块独立子系统（路由见 routes/expense-control-routes.ts）。
+  // 外壳自包含（侧栏/顶栏/主题注入/演示开关），子页全部 hideInMenu；缺任一 key 会被 transform.ts 丢路由 → 404。
+  expenseControlShell: () => import('@/views/expense-control/shell/expense-shell.vue'),
+  'expense-control-workspace': () => import('@/views/expense-control/ai-native/workspace/ExpenseAiWorkspace.vue'),
+  'expense-control-dashboard': () => import('@/views/expense-control/legacy/dashboard.vue'),
+  'expense-control-subject': () => import('@/views/expense-control/legacy/subject.vue'),
+  'expense-control-period': () => import('@/views/expense-control/legacy/period.vue'),
+  'expense-control-budget': () => import('@/views/expense-control/legacy/budget.vue'),
+  'expense-control-adjust': () => import('@/views/expense-control/legacy/adjust.vue'),
+  'expense-control-ledger': () => import('@/views/expense-control/legacy/ledger.vue'),
+  'expense-control-usage': () => import('@/views/expense-control/legacy/usage.vue'),
+  'expense-control-rule': () => import('@/views/expense-control/legacy/rule.vue'),
+  'expense-control-report': () => import('@/views/expense-control/legacy/report.vue')
 };

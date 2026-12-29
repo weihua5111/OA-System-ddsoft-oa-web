@@ -181,7 +181,7 @@ export const WORKSPACE_ROLE_PROFILES: Record<AuditNavRole, WorkspaceRoleProfile>
     hint: {
       'zh-CN': '领导视角：基础卡覆盖五大场景，另附委员会材料与督办视图；明细作业可下钻 AI 原生页面。',
       'en-US':
-        'Leadership view: base cards cover all five scenarios, plus board pack and oversight; drill into traditional pages for details.'
+        'Leadership view: base cards cover all five scenarios, plus board pack and oversight; drill into AI-native pages for details.'
     },
     objectTypes: ['special_type', 'finding', 'remediation', 'report', 'risk', 'org', 'approval'],
     defaultRoute: '/audit/insight/dashboard',
@@ -302,7 +302,7 @@ export const WORKSPACE_ROLE_PROFILES: Record<AuditNavRole, WorkspaceRoleProfile>
     hint: {
       'zh-CN': '系统管理视角：基础卡覆盖全局与五大场景，配置类能力检索与审批留痕见专属卡；配置页由全部 AI 页面目录进入。',
       'en-US':
-        'Admin view: base cards cover overview and five scenarios; capability search and approval trail are extra cards; legacy settings open via traditional-view entries.'
+        'Admin view: base cards cover overview and five scenarios; capability search and approval trail are extra cards; settings open via AI-native page entries.'
     },
     objectTypes: ['task', 'approval', 'org', 'regulation', 'report'],
     defaultRoute: '/audit/config/scope',

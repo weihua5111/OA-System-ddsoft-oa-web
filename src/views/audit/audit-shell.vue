@@ -11,6 +11,7 @@ import { useAiPageBridge } from '@/views/_business/ai/embed/pageBridge';
 import { backendReady, demoMode } from './demo/mode';
 import { dataEpoch, ensureAuditData, toggleAuditDemo } from './demo/source';
 import AuditSidebar from './shell/AuditSidebar.vue';
+import TraditionalAuditSidebar from './shell/TraditionalAuditSidebar.vue';
 import AuditTopbar from './shell/AuditTopbar.vue';
 import AllToolsDrawer from './shell/AllToolsDrawer.vue';
 import CommandPalette from './workspace/CommandPalette.vue';
@@ -21,6 +22,12 @@ import { copilotUi, openCopilot, requestCreateTask } from './components/copilot/
 import { AUDIT_LEGACY_REDIRECTS, AUDIT_NAV_ALL } from './nav';
 import { formatMessage, useAuditI18n, useAuditRole } from './locales';
 import { buildAuditPageContext } from './ai/context';
+import {
+  TRADITIONAL_DIRECTORY_PATH,
+  aiPathForTraditionalPath,
+  isTraditionalPath,
+  traditionalRelFromPath
+} from './traditional/fallback';
 
 const ThemeDrawer = defineAsyncComponent(() => import('@/layouts/modules/theme-drawer/index.vue'));
 
@@ -53,11 +60,56 @@ const contentEl = ref<HTMLElement | null>(null);
 const announce = ref('');
 
 // 20261227-L5：顶栏面包屑 / document.title 随语言与路由即时切换；中文回退 route.meta.title
-const isWorkspaceRoute = computed(
-  () => route.path === '/audit/workspace' || route.name === 'audit_workspace'
-);
+const isWorkspaceRoute = computed(() => route.path === '/audit/workspace' || route.name === 'audit_workspace');
+
+// 20261228-AUDIT-FALLBACK：显式传统视图（兜底）路径。仅由用户显式入口或直接访问 /audit/traditional/** 进入，
+// 不读取 audit-view-mode 等 localStorage 历史偏好，也不参与默认 /audit/** 的自动重定向。
+const isTraditionalRoute = computed(() => isTraditionalPath(route.path));
+const isTraditionalDirectory = computed(() => isTraditionalRoute.value && traditionalRelFromPath(route.path) === '');
+
+/**
+ * 「返回 AI 原生」目标解析：
+ * - 正常旧页 /audit/traditional/<rel> → /audit/<rel>，保留 route.query；
+ * - 目录页、/audit/traditional/workspace、或 AI 路由无法匹配
+ *   （resolved.name 为 audit_not_found / audit_traditional_* / 空）时回 /audit/workspace。
+ */
+const backAiTarget = computed(() => {
+  const workspaceTarget = { path: '/audit/workspace' };
+  if (!isTraditionalRoute.value) return workspaceTarget;
+  const candidate = aiPathForTraditionalPath(route.path);
+  if (candidate === '/audit/workspace') return workspaceTarget;
+  const resolved = router.resolve(candidate);
+  const resolvedName = resolved?.name;
+  const unmatched =
+    !resolvedName || resolvedName === 'audit_not_found' || String(resolvedName).startsWith('audit_traditional_');
+  if (unmatched) return workspaceTarget;
+  return { path: candidate, query: { ...route.query } };
+});
+
+function backToAiNative(): void {
+  router.push(backAiTarget.value).catch(() => undefined);
+}
+
+function goTraditionalDirectory(): void {
+  if (route.path === TRADITIONAL_DIRECTORY_PATH) return;
+  router.push(TRADITIONAL_DIRECTORY_PATH).catch(() => undefined);
+}
 
 const pageTitle = computed(() => {
+  // 20261228-AUDIT-FALLBACK：传统路径标题——目录页固定「传统视图（兜底）」；
+  // 旧页尽量沿用原导航项/路由标题并追加后缀，取不到时回退相对路径。
+  if (isTraditionalRoute.value) {
+    const rel = traditionalRelFromPath(route.path);
+    const suffix = messages.value.sidebar.traditionalFallback;
+    if (!rel) return suffix;
+    const legacy = AUDIT_LEGACY_REDIRECTS[rel];
+    const target = legacy && !legacy.external ? legacy.to : rel;
+    const item = resolveNavByPath(target) || resolveNavByPath(rel);
+    let base = item ? tPath(item.path, item.title) : (route.meta.title as string) || rel;
+    // A 的传统路由表可能已在 meta.title 末尾追加同语义后缀（中英文），拼接前先去除避免重复
+    base = base.replace(/\s*·\s*(?:传统视图（兜底）|Traditional view \(fallback\))$/i, '');
+    return `${base} · ${suffix}`;
+  }
   // 20261227-W5：AI 原生工作台标题走 i18n
   if (isWorkspaceRoute.value) return messages.value.workspace.title;
   // 未知 /audit/** 兜底页：标题走审计 i18n（中/英随语言切换），不取 route.meta.title 的中文静态文案
@@ -75,6 +127,8 @@ const pageTitle = computed(() => {
 // 20261227-L5：路由级视角权限。未登记进 nav.ts 的路径（详情页/AI 中心/404 等）不拦截，
 // 保持既有路由与 404 行为；仅当能定位到导航项且其分组对当前视角不可见时展示无权限状态卡。
 const permission = computed(() => {
+  // 20261228-AUDIT-FALLBACK：显式传统视图（兜底）始终可达，不参与 AI 导航视角权限判定
+  if (isTraditionalRoute.value) return { allowed: true, item: undefined };
   if (route.path === '/audit' || route.path === '/audit/') return { allowed: true, item: undefined };
   // 20261227-W5：AI 原生工作台对全部 6 视角开放（角色差异在工作台内部适配）
   if (isWorkspaceRoute.value) return { allowed: true, item: undefined };
@@ -96,6 +150,8 @@ const forbiddenDesc = computed(() => formatMessage(messages.value.state.forbidde
 // 20261227 更新：未知 /audit/** 已由 routes/index.ts 的 audit_not_found 子路由（:pathMatch(.*)*）接管，
 // 在壳层内渲染 not-found.vue（.audit-not-found）；本分支仅保留作防御性兜底（仅匹配到父壳层、无子路由时）。
 const routeMissing = computed(() => {
+  // 20261228-AUDIT-FALLBACK：传统路径由传统路由/目录页自行渲染，壳层不显示 AI 404 状态卡
+  if (isTraditionalRoute.value) return false;
   if (route.name === 'audit_not_found') return false;
   if (isWorkspaceRoute.value) return false;
   if (route.path === '/audit' || !route.path.startsWith('/audit/')) return false;
@@ -155,6 +211,8 @@ function normalizeAuditRel(raw: unknown): string {
 watch(
   () => route.path,
   path => {
+    // 20261228-AUDIT-FALLBACK：显式传统视图路径跳过旧地址 → AI 原生重定向 watcher
+    if (isTraditionalPath(path)) return;
     if (path !== '/audit' && !path.startsWith('/audit/')) return;
     const rel = normalizeAuditRel(path);
     const legacy = AUDIT_LEGACY_REDIRECTS[rel];
@@ -271,10 +329,20 @@ onScopeDispose(
       {{ messages.skip.toMain }}
     </a>
 
-    <AuditSidebar />
+    <!-- 20261228-AUDIT-FALLBACK：传统路径渲染独立传统分组菜单壳；AI 六主入口 AuditSidebar 整体不挂载 -->
+    <TraditionalAuditSidebar v-if="isTraditionalRoute" />
+    <AuditSidebar v-else />
 
     <div class="audit-main">
-      <AuditTopbar :title="pageTitle" :demo-mode="demoMode" @toggle-demo="onToggleDemo" @open-theme="openTheme" />
+      <AuditTopbar
+        :title="pageTitle"
+        :demo-mode="demoMode"
+        :show-traditional-directory="!isTraditionalDirectory"
+        @toggle-demo="onToggleDemo"
+        @open-theme="openTheme"
+        @back-ai="backToAiNative"
+        @open-traditional-directory="goTraditionalDirectory"
+      />
 
       <main
         id="audit-main"
@@ -525,7 +593,7 @@ onScopeDispose(
   :is(
     .stats > .stat-card,
     .stats > .stat,
-    .kpi-grid > .kpi-card,
+    .kpi-grid > .kpi-card:not(.kpi-def-card),
     .kpi-grid > .kpi-cell,
     .kpi-row > .kpi,
     .kpi-row > .kpi-card,
@@ -566,7 +634,7 @@ onScopeDispose(
   :is(
     .stats > .stat-card,
     .stats > .stat,
-    .kpi-grid > .kpi-card,
+    .kpi-grid > .kpi-card:not(.kpi-def-card),
     .kpi-grid > .kpi-cell,
     .kpi-row > .kpi,
     .kpi-row > .kpi-card,
@@ -592,7 +660,7 @@ onScopeDispose(
   :is(
     .stats > .stat-card,
     .stats > .stat,
-    .kpi-grid > .kpi-card,
+    .kpi-grid > .kpi-card:not(.kpi-def-card),
     .kpi-grid > .kpi-cell,
     .kpi-row > .kpi,
     .kpi-row > .kpi-card,
@@ -626,7 +694,7 @@ onScopeDispose(
   :is(
     .stats > .stat-card,
     .stats > .stat,
-    .kpi-grid > .kpi-card,
+    .kpi-grid > .kpi-card:not(.kpi-def-card),
     .kpi-grid > .kpi-cell,
     .kpi-row > .kpi,
     .kpi-row > .kpi-card,
@@ -643,7 +711,7 @@ onScopeDispose(
   :is(
     .stats > .stat-card,
     .stats > .stat,
-    .kpi-grid > .kpi-card,
+    .kpi-grid > .kpi-card:not(.kpi-def-card),
     .kpi-grid > .kpi-cell,
     .kpi-row > .kpi,
     .kpi-row > .kpi-card,
@@ -660,7 +728,7 @@ onScopeDispose(
   :is(
     .stats > .stat-card,
     .stats > .stat,
-    .kpi-grid > .kpi-card,
+    .kpi-grid > .kpi-card:not(.kpi-def-card),
     .kpi-grid > .kpi-cell,
     .kpi-row > .kpi,
     .kpi-row > .kpi-card,
@@ -677,7 +745,7 @@ onScopeDispose(
   :is(
     .stats > .stat-card,
     .stats > .stat,
-    .kpi-grid > .kpi-card,
+    .kpi-grid > .kpi-card:not(.kpi-def-card),
     .kpi-grid > .kpi-cell,
     .kpi-row > .kpi,
     .kpi-row > .kpi-card,
@@ -741,7 +809,7 @@ onScopeDispose(
   :is(
     .stats > .stat-card,
     .stats > .stat,
-    .kpi-grid > .kpi-card,
+    .kpi-grid > .kpi-card:not(.kpi-def-card),
     .kpi-grid > .kpi-cell,
     .kpi-row > .kpi,
     .kpi-row > .kpi-card,
@@ -750,7 +818,7 @@ onScopeDispose(
     .kpis > .kpi,
     .kpis > .kpi-card
   )
-  > :is(.stat-label, .kpi-label, .kpi-k) {
+  > :is(.stat-label, .kpi-label, .kpi-k, .k-label) {
   grid-column: 2;
   grid-row: 1;
   margin: 0;
@@ -766,7 +834,7 @@ onScopeDispose(
   :is(
     .stats > .stat-card,
     .stats > .stat,
-    .kpi-grid > .kpi-card,
+    .kpi-grid > .kpi-card:not(.kpi-def-card),
     .kpi-grid > .kpi-cell,
     .kpi-row > .kpi,
     .kpi-row > .kpi-card,
@@ -775,7 +843,7 @@ onScopeDispose(
     .kpis > .kpi,
     .kpis > .kpi-card
   )
-  > :is(.stat-num, .kpi-num, .kpi-value, .kpi-v) {
+  > :is(.stat-num, .stat-value, .kpi-num, .kpi-value, .kpi-v, .k-num) {
   grid-column: 2;
   grid-row: 2;
   margin: 0;
@@ -789,7 +857,7 @@ onScopeDispose(
   :is(
     .stats > .stat-card,
     .stats > .stat,
-    .kpi-grid > .kpi-card,
+    .kpi-grid > .kpi-card:not(.kpi-def-card),
     .kpi-grid > .kpi-cell,
     .kpi-row > .kpi,
     .kpi-row > .kpi-card,
@@ -814,7 +882,7 @@ onScopeDispose(
   :is(
     .stats > .stat-card,
     .stats > .stat,
-    .kpi-grid > .kpi-card,
+    .kpi-grid > .kpi-card:not(.kpi-def-card),
     .kpi-grid > .kpi-cell,
     .kpi-row > .kpi,
     .kpi-row > .kpi-card,

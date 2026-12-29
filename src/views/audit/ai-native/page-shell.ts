@@ -6,8 +6,7 @@
  * - 不依赖 Vue 组件、不 import 业务 demo store、不访问 DOM；
  * - 描述器解析异常时返回安全默认描述器，保证路由页不白屏（A 模块正常时以 A 为准）。
  */
-import type { Router } from 'vue-router';
-import type { LocationQuery } from 'vue-router';
+import type { LocationQuery, Router } from 'vue-router';
 import type { AuditBlockAction, BlockEmitPayload } from '../blocks/types';
 import { resolveRoutePage } from './route-pages';
 import type { RoutePageDescriptor, RoutePageDomain, RoutePageQuickPrompt } from './route-pages';
@@ -78,7 +77,7 @@ export const PAGE_COPY: Record<AiPageLocale, AiPageCopy> = {
     initErrorFallback: 'AI 运行时初始化失败，请稍后重试。',
     pending: '正在生成 AI 原生块…',
     blocksEmpty: '本次运行未返回内容块，可换个问法继续追问。',
-    exportRecorded: '已导出 / 已记录',
+    exportRecorded: '已导出/已记录',
     actionRouteMissing: '目标路由不存在或不可访问：{route}',
     actionCapabilityUnregistered: '能力未注册，已阻止执行：{id}',
     actionUnknown: '该动作暂不支持，请使用输入框继续追问。',
@@ -157,7 +156,9 @@ export const PAGE_COPY: Record<AiPageLocale, AiPageCopy> = {
 
 /** 去掉 /audit 前缀与 query/hash，得到 A 描述器使用的不含前缀路径。 */
 export function stripAuditPrefix(rawPath: string): string {
-  let path = String(rawPath || '').split('?')[0].split('#')[0];
+  let path = String(rawPath || '')
+    .split('?')[0]
+    .split('#')[0];
   if (path === '/audit') {
     path = '';
   } else if (path.startsWith('/audit/')) {
@@ -170,7 +171,9 @@ export function stripAuditPrefix(rawPath: string): string {
 
 /** 归一化为以 /audit/ 开头的完整实际路径（供 prompt 与 data-page-path 使用）。 */
 export function normalizeAuditFullPath(rawPath: string): string {
-  const path = String(rawPath || '').split('?')[0].split('#')[0];
+  const path = String(rawPath || '')
+    .split('?')[0]
+    .split('#')[0];
   if (!path || path === '/audit') return '/audit/dashboard';
   if (path.startsWith('/audit/')) return path;
   if (path.startsWith('/')) return `/audit${path}`;
@@ -191,7 +194,11 @@ export function queryToRecord(query: LocationQuery | undefined): Record<string, 
   return result;
 }
 
-function buildFallbackDescriptor(stripped: string, fullPath: string, query: Record<string, string>): RoutePageDescriptor {
+function buildFallbackDescriptor(
+  stripped: string,
+  fullPath: string,
+  query: Record<string, string>
+): RoutePageDescriptor {
   const quickPrompts: RoutePageQuickPrompt[] = [
     { id: 'brief', label: 'AI 解读本页', prompt: `【本页解读】${fullPath}` },
     { id: 'analyze', label: 'AI 分析本页', prompt: `【本页分析】${fullPath}` },
@@ -245,13 +252,9 @@ export function isRealAuditRoute(router: Router, route: string): boolean {
 }
 
 /** ASK 动作取词优先级：action.prompt → payload.prompt → action.params.prompt。 */
-export function resolveAskPrompt(
-  payload: BlockEmitPayload,
-  action?: AuditBlockAction
-): string | undefined {
+export function resolveAskPrompt(payload: BlockEmitPayload, action?: AuditBlockAction): string | undefined {
   const target = action ?? payload.action;
-  const paramsPrompt =
-    target && typeof target.params?.prompt === 'string' ? target.params.prompt : undefined;
+  const paramsPrompt = target && typeof target.params?.prompt === 'string' ? target.params.prompt : undefined;
   return target?.prompt ?? payload.prompt ?? paramsPrompt;
 }
 

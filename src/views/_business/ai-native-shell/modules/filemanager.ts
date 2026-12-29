@@ -11,9 +11,10 @@ export const filemanagerAiNativeConfig: ModuleAiNativeConfig = {
   uiSchemaId: 'filemanager',
   featureId: 'FILEMANAGER',
   title: '文件管理',
-  classicRoute: '/filemanager/filemanager',
+  classicRoute: '/filemanager/filemanager/traditional',
   classicComponent: 'src/views/_business/filemanager/filemanager/index.vue',
-  routePrefixes: ['/filemanager/filemanager', '/filemanager'],
+  // 仅传统兜底页挂通用 FAB 抽屉；AI 原生工作台自带语义入口，避免重复悬浮球
+  routePrefixes: ['/filemanager/filemanager/traditional'],
   intents: [
     {
       id: 'file-list',

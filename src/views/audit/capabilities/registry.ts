@@ -20,6 +20,10 @@ import { benchCapabilities } from './analyze/bench';
 import { domainAnalyzeCapabilities } from './analyze/domain';
 import { draftCapabilities } from './draft/drafts';
 import { remediationWriteCapabilities } from './write/remediation';
+// 20261228 任务 B：页面级 AI 原生能力（仅追加，既有 44 个能力保持不动）
+import { pageBriefCapabilities } from './read/page';
+import { pageAnalyzeCapabilities } from './analyze/page';
+import { pageDraftCapabilities } from './draft/page';
 
 const registry = new Map<string, AuditCapability>();
 
@@ -165,7 +169,11 @@ const allCapabilities: AuditCapability[] = [
   ...benchCapabilities,
   ...domainAnalyzeCapabilities,
   ...draftCapabilities,
-  ...remediationWriteCapabilities
+  ...remediationWriteCapabilities,
+  // 20261228 任务 B：页面级 AI 原生 3 能力（audit.page.brief/analyze/draft）
+  ...pageBriefCapabilities,
+  ...pageAnalyzeCapabilities,
+  ...pageDraftCapabilities
 ];
 
 allCapabilities.forEach(registerCapability);

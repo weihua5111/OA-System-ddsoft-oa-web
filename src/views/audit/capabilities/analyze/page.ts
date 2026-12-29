@@ -33,33 +33,32 @@ async function ensureRiskItems(
   const out = [...items];
   if (out.length >= 3) return out.slice(0, limit);
   const existIds = new Set(out.map(i => i.sourceRef.id));
-  const [findings, risks] = await Promise.all([
-    repo.listFindings({ highRiskOnly: true }),
-    repo.listRisks()
-  ]);
+  const [findings, risks] = await Promise.all([repo.listFindings({ highRiskOnly: true }), repo.listRisks()]);
   for (const f of findings) {
     if (out.length >= limit) break;
-    if (existIds.has(f.id)) continue;
-    existIds.add(f.id);
-    out.push({
-      level: f.severity,
-      title: f.title,
-      evidence: `${f.category}｜${f.projectName}｜金额 ${f.amountWan} 万元｜状态 ${f.status}`,
-      suggestion: '优先核查高严重度问题的整改措施、证据链与责任落实，必要时发起整改任务。',
-      sourceRef: makeRef('finding', f.id, f.title, ROUTES.findingList, 'finding.total')
-    });
+    if (!existIds.has(f.id)) {
+      existIds.add(f.id);
+      out.push({
+        level: f.severity,
+        title: f.title,
+        evidence: `${f.category}｜${f.projectName}｜金额 ${f.amountWan} 万元｜状态 ${f.status}`,
+        suggestion: '优先核查高严重度问题的整改措施、证据链与责任落实，必要时发起整改任务。',
+        sourceRef: makeRef('finding', f.id, f.title, ROUTES.findingList, 'finding.total')
+      });
+    }
   }
   for (const r of risks.filter(x => x.level === 'HIGH')) {
     if (out.length >= limit) break;
-    if (existIds.has(r.id)) continue;
-    existIds.add(r.id);
-    out.push({
-      level: 'HIGH',
-      title: r.title,
-      evidence: `${r.dimension} 维度｜责任人 ${r.owner}｜剩余分 ${r.residualScore}｜状态 ${r.status}`,
-      suggestion: '复核高风险控制设计与运行有效性，补充应对措施并指定责任人。',
-      sourceRef: makeRef('risk', r.id, r.title, ROUTES.riskList, 'risk.total')
-    });
+    if (!existIds.has(r.id)) {
+      existIds.add(r.id);
+      out.push({
+        level: 'HIGH',
+        title: r.title,
+        evidence: `${r.dimension} 维度｜责任人 ${r.owner}｜剩余分 ${r.residualScore}｜状态 ${r.status}`,
+        suggestion: '复核高风险控制设计与运行有效性，补充应对措施并指定责任人。',
+        sourceRef: makeRef('risk', r.id, r.title, ROUTES.riskList, 'risk.total')
+      });
+    }
   }
   return out.slice(0, limit);
 }
@@ -94,7 +93,7 @@ export const pageAnalyzeCapabilities: AuditCapability[] = [
     }),
     outputSchema: EMPTY_OUTPUT_SCHEMA,
     async execute(input: unknown, ctx: CapabilityContext): Promise<CapabilityResult> {
-      const { descriptor: d } = resolvePageDescriptor(input);
+      const { descriptor: d } = await resolvePageDescriptor(input);
       const repo = resolveRepo(ctx);
       const refs: AuditObjectRef[] = [pageSourceRef(d)];
       const blocks = [];
@@ -105,7 +104,7 @@ export const pageAnalyzeCapabilities: AuditCapability[] = [
 
       const spec = await loadPageTable(repo, d);
 
-      const riskItems = await ensureRiskItems(repo, await loadPageRiskItems(repo, d, spec, 6), 6);
+      const riskItems = await ensureRiskItems(repo, await loadPageRiskItems(repo, spec, 6), 6);
       const riskRefs = riskItems.map(i => i.sourceRef);
       blocks.push(
         riskBlock('本页风险分析（真实风险/问题/整改台账，按等级与页面上下文排序）', riskItems, {

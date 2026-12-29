@@ -84,6 +84,41 @@ export function createWorkflowRequestKey(capabilityId: string): string {
   return createActionRequestKey(capabilityId);
 }
 
+/** 非 SUCCESS 响应统一抛错（FAILED 与未知状态分别给码与中文前缀）。 */
+function assertInvokeSuccess(res: ActionInvokeResult): void {
+  if (res.status === 'SUCCESS') return;
+  const prefix = res.code ? `[${res.code}] ` : '';
+  if (res.status === 'FAILED') {
+    throw new WorkflowActionError(res.code || 'ACTION_FAILED', `${prefix}${res.message || '动作执行被拒绝'}`, true);
+  }
+  throw new WorkflowActionError(
+    res.code || res.status || 'ACTION_UNKNOWN',
+    `${prefix}${res.message || `动作返回状态 ${res.status}`}`,
+    true
+  );
+}
+
+/** 装配只读成功结果：投影块 + traceId + 链式原始载荷 + LLM advisory 防御式透传。 */
+function buildReadSuccessResult(projected: CapabilityResult, res: ActionInvokeResult): CapabilityResult {
+  const invocationId =
+    res.invocationId !== undefined && res.invocationId !== null ? String(res.invocationId) : undefined;
+  const rawResult =
+    res.result && typeof res.result === 'object' && !Array.isArray(res.result)
+      ? (res.result as Record<string, unknown>)
+      : undefined;
+  const advisory = rawResult ?? {};
+  return {
+    ...projected,
+    traceId: res.traceId !== undefined ? String(res.traceId) : invocationId,
+    ...(rawResult ? { rawResult } : {}),
+    ...(advisory.llm !== undefined ? { llm: advisory.llm as CapabilityResult['llm'] } : {}),
+    ...(advisory.llmReview !== undefined ? { llmReview: advisory.llmReview as CapabilityResult['llmReview'] } : {}),
+    ...(Array.isArray(advisory.modelSuggestions)
+      ? { modelSuggestions: advisory.modelSuggestions as CapabilityResult['modelSuggestions'] }
+      : {})
+  };
+}
+
 /** 只读能力执行：输入校验 → 真实 /action/invoke → 投影为受控 Blocks。 */
 export async function executeReadCapability(
   capability: WorkflowCapability,
@@ -106,22 +141,9 @@ export async function executeReadCapability(
     throw normalizeError(error, 'ACTION_ERROR');
   }
 
-  if (res.status === 'SUCCESS') {
-    const projected = projectReadResult(capability.id, res.result, args);
-    const invocationId =
-      res.invocationId !== undefined && res.invocationId !== null ? String(res.invocationId) : undefined;
-    return { ...projected, traceId: res.traceId !== undefined ? String(res.traceId) : invocationId };
-  }
-  if (res.status === 'FAILED') {
-    const prefix = res.code ? `[${res.code}] ` : '';
-    throw new WorkflowActionError(res.code || 'ACTION_FAILED', `${prefix}${res.message || '动作执行被拒绝'}`, true);
-  }
-  const prefix = res.code ? `[${res.code}] ` : '';
-  throw new WorkflowActionError(
-    res.code || res.status || 'ACTION_UNKNOWN',
-    `${prefix}${res.message || `动作返回状态 ${res.status}`}`,
-    true
-  );
+  assertInvokeSuccess(res);
+  const projected = projectReadResult(capability.id, res.result, args);
+  return buildReadSuccessResult(projected, res);
 }
 
 /** 能力统一执行入口：handoffOnly 直接生成审批卡与经典页深链（不触网），WRITE 必须走运行时审批流。 */

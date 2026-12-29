@@ -37,7 +37,7 @@ import {
   invokeWriteWithConfirmCode,
   parseWorkflowActionError
 } from '../capabilities/executor';
-import { projectWriteResult } from '../capabilities/projection';
+import { llmAdvisoryNotice, projectLlmAdvisoryBlocks, projectWriteResult } from '../capabilities/projection';
 import { getCapability, listCapabilities } from '../capabilities/registry';
 import {
   DEFAULT_MAX_STEPS,
@@ -45,6 +45,8 @@ import {
   createDeterministicWorkflowPlanner,
   validatePlan
 } from './planner';
+import { resolveChainArgs } from './chain';
+import type { WorkflowRunApi } from './workaiRunClient';
 import type {
   AgentEvent,
   AgentPlanStep,
@@ -56,6 +58,7 @@ import type {
   AgentRunMeta,
   AgentRunStatus,
   AgentRuntimeOptions,
+  AgentStepState,
   ApprovalRecord,
   PlannerInput
 } from './types';
@@ -128,6 +131,13 @@ function patchApprovalRecord(run: AgentRun, proposal: ActionProposal, patch: Par
 
 function stepIdOf(run: AgentRun, proposal: ActionProposal): string {
   return run.plan.find(item => item.capabilityId === proposal.capabilityId)?.stepId ?? 's-write';
+}
+
+/** 合并更新单个步骤状态（右侧上下文面板经 projectChainStepsView 响应式投影）。 */
+function patchStepState(run: AgentRun, stepId: string, patch: Partial<AgentStepState>): void {
+  if (!run.stepStates) run.stepStates = {};
+  const previous = run.stepStates[stepId] ?? { stepId, status: 'pending' as const };
+  run.stepStates[stepId] = { ...previous, ...patch, stepId };
 }
 
 function hasExecuted(run: AgentRun, proposal: ActionProposal): boolean {
@@ -213,13 +223,14 @@ interface CompleteWriteSuccessOptions {
 }
 
 export class WorkflowAgentRuntime {
-  readonly mode = 'deterministic' as const;
+  readonly mode: AgentRunMeta['mode'];
   private readonly planner: AgentPlanner;
   private readonly capabilities: WorkflowCapability[];
   private readonly defaultContext?: AgentRunContext;
   private readonly maxSteps: number;
   private readonly stepTimeoutMs: number;
   private readonly nowFn: () => string;
+  private readonly runApi?: WorkflowRunApi;
   private readonly runs = new Map<string, AgentRun>();
   private readonly listeners = new Set<AgentRunListener>();
   private readonly controllers = new Map<string, AbortController>();
@@ -232,6 +243,8 @@ export class WorkflowAgentRuntime {
     this.maxSteps = options.maxSteps ?? DEFAULT_MAX_STEPS;
     this.stepTimeoutMs = options.stepTimeoutMs ?? 15000;
     this.nowFn = options.now ?? (() => new Date().toISOString());
+    this.mode = options.mode ?? 'deterministic';
+    this.runApi = options.runApi;
   }
 
   get plannerId(): string {
@@ -269,8 +282,8 @@ export class WorkflowAgentRuntime {
 
   /* ---------------- 启动 / 取消 / 重试 ---------------- */
 
-  async start(prompt: string, context?: AgentRunContext): Promise<AgentRun> {
-    const run = this.createRun(prompt, context);
+  async start(prompt: string, context?: AgentRunContext, startOptions?: { runCode?: string }): Promise<AgentRun> {
+    const run = this.createRun(prompt, context, startOptions?.runCode);
     const controller = new AbortController();
     this.controllers.set(run.id, controller);
     this.emit(run, { type: 'run.started', runId: run.id, prompt: run.prompt, at: this.nowFn() });
@@ -323,6 +336,41 @@ export class WorkflowAgentRuntime {
   async retry(runId: string): Promise<AgentRun> {
     const oldRun = this.runs.get(runId);
     if (!oldRun) throw new Error(`RUN_NOT_FOUND: ${runId}`);
+
+    // 远端 run（后端 run 引擎）：POST /workai/assistant/runs/{runCode}/retry；
+    // 409 等错误原样归一为诚实中文提示，不伪装重试成功。
+    if (oldRun.runCode) {
+      const runApi = this.runApi ?? (await import('./workaiRunClient')).workaiRunClient;
+      const signal = this.controllers.get(oldRun.id)?.signal;
+      try {
+        const response = await runApi.retryRun(oldRun.runCode, { signal });
+        if (oldRun.meta) {
+          oldRun.meta.retryOf = oldRun.runCode;
+          if (response.startIndex !== undefined) oldRun.meta.startIndex = response.startIndex;
+        }
+        oldRun.summary =
+          response.status === 'RUNNING'
+            ? '已请求后端重试，运行正在继续；可在运行详情查看最新步骤状态。'
+            : '已提交后端重试请求，请刷新运行详情查看最新状态。';
+        this.emit(oldRun, {
+          type: 'run.retry.requested',
+          runId: oldRun.id,
+          runCode: oldRun.runCode,
+          at: this.nowFn()
+        });
+        return oldRun;
+      } catch (error) {
+        const status = (error as { status?: number })?.status;
+        const code = (error as { code?: string })?.code;
+        const message = error instanceof Error ? error.message : String(error);
+        if (status === 409) {
+          throw new Error(`重试被后端拒绝（HTTP 409${code ? ` · ${code}` : ''}）：${message}`, { cause: error });
+        }
+        throw new Error(`重试请求失败：${message}`, { cause: error });
+      }
+    }
+
+    // 本地确定性运行时：沿用原有“同 prompt 重新规划执行”的重试语义。
     return this.start(oldRun.prompt, oldRun.context ? { ...oldRun.context } : undefined);
   }
 
@@ -597,6 +645,11 @@ export class WorkflowAgentRuntime {
       detail: reason ? `已拒绝，未执行写操作：${reason}` : '已拒绝，未执行写操作。'
     });
     run.pendingProposal = undefined;
+    patchStepState(run, stepIdOf(run, proposal), {
+      status: 'skipped',
+      finishedAt: this.nowFn(),
+      errorMessage: reason || '用户拒绝，未执行写操作。'
+    });
     this.completeRun(run, reason ? `已拒绝，未执行写操作：${reason}` : '已拒绝，未执行写操作。');
     return run;
   }
@@ -667,6 +720,16 @@ export class WorkflowAgentRuntime {
     }
     run.plan = validation.plan;
     if (run.meta) run.meta.stepCount = run.plan.length;
+    // 初始化链式步骤状态（全部 pending）与结果根，供详情/时间线投影。
+    run.stepStates = {};
+    run.stepResults = {};
+    for (const step of run.plan) {
+      run.stepStates[step.stepId] = {
+        stepId: step.stepId,
+        status: 'pending',
+        capabilityId: step.capabilityId
+      };
+    }
     this.emit(run, { type: 'plan.created', runId: run.id, plan: run.plan, at: this.nowFn() });
     return run.plan;
   }
@@ -714,6 +777,11 @@ export class WorkflowAgentRuntime {
   private async executeStep(run: AgentRun, step: AgentPlanStep, signal: AbortSignal): Promise<'continue' | 'stop'> {
     const capability = this.resolveCapability(step.capabilityId);
     if (!capability) {
+      patchStepState(run, step.stepId, {
+        status: 'failed',
+        errorCode: 'PLAN_INVALID',
+        errorMessage: `能力未注册：${step.capabilityId}`
+      });
       this.failRun(run, {
         code: 'PLAN_INVALID',
         message: `能力未注册：${step.capabilityId}`,
@@ -722,13 +790,46 @@ export class WorkflowAgentRuntime {
       return 'stop';
     }
 
+    // 链式占位符先于入参校验/动作调用解析（PLAN §1.1）：未解析时禁止猜值硬调。
+    const chain = resolveChainArgs(step.args ?? {}, run.stepResults);
+    if (!chain.ok) {
+      const detail = chain.unresolved
+        .map(item => `步骤 ${item.stepId || '?'} 的占位符 ${item.placeholder}：${item.reason}`)
+        .join('；');
+      const message = `链式步骤 ${step.stepId} 的输入引用无法解析，未调用动作：${detail}。请修正计划或补齐前序步骤结果后重试。`;
+      patchStepState(run, step.stepId, {
+        status: 'failed',
+        errorCode: 'AI_CHAIN_INPUT_UNRESOLVED',
+        errorMessage: message,
+        retryable: true
+      });
+      this.failRun(run, { code: 'AI_CHAIN_INPUT_UNRESOLVED', message, retryable: true });
+      return 'stop';
+    }
+    const resolvedStep: AgentPlanStep = { ...step, args: chain.args };
+    if (chain.resolved.length > 0) {
+      this.emit(run, {
+        type: 'chain.resolved',
+        runId: run.id,
+        stepId: step.stepId,
+        refs: chain.resolved.map(item => ({ stepId: item.stepId, path: item.path })),
+        at: this.nowFn()
+      });
+    }
+    patchStepState(run, step.stepId, {
+      status: 'running',
+      capabilityId: capability.id,
+      startedAt: this.nowFn(),
+      resolvedRefs: chain.resolved.map(item => `${item.stepId}.${item.path || '(root)'}`)
+    });
+
     if (capability.kind === 'WRITE' && !capability.handoffOnly) {
-      this.handleWriteStep(run, step, capability);
+      this.handleWriteStep(run, resolvedStep, capability);
       return 'stop';
     }
 
     if (capability.kind === 'READ') {
-      const guard = this.assertReadInput(run, capability, step.args);
+      const guard = this.assertReadInput(run, capability, { args: resolvedStep.args, stepId: step.stepId });
       if (!guard) return 'stop';
     }
 
@@ -743,7 +844,7 @@ export class WorkflowAgentRuntime {
 
     let result: CapabilityResult;
     try {
-      result = await this.runCapability(capability, step.args, signal);
+      result = await this.runCapability(capability, resolvedStep.args, signal);
     } catch (error) {
       if (signal.aborted || isAbortError(error) || isCancelled(run)) return 'stop';
       const normalized =
@@ -754,6 +855,13 @@ export class WorkflowAgentRuntime {
               errorMessage(error),
               true
             );
+      patchStepState(run, step.stepId, {
+        status: 'failed',
+        errorCode: normalized.code,
+        errorMessage: normalized.message,
+        retryable: normalized.retryable,
+        finishedAt: this.nowFn()
+      });
       this.failRun(run, {
         code: normalized.code,
         message: normalized.message,
@@ -762,6 +870,11 @@ export class WorkflowAgentRuntime {
       return 'stop';
     }
     if (signal.aborted || isCancelled(run)) return 'stop';
+
+    // 记录该步骤动作 result 载荷，作为后续步骤占位符取值根。
+    if (!run.stepResults) run.stepResults = {};
+    run.stepResults[step.stepId] = result.rawResult ?? {};
+    patchStepState(run, step.stepId, { status: 'done', finishedAt: this.nowFn() });
 
     this.emit(run, {
       type: 'tool.completed',
@@ -774,12 +887,83 @@ export class WorkflowAgentRuntime {
     this.transition(run, 'streaming');
     mergeRefs(run, result.sourceRefs);
     this.upsertResultBlocks(run, step.stepId, result.blocks);
+    this.appendLlmAdvisory(run, step.stepId, result);
     return 'continue';
   }
 
-  private assertReadInput(run: AgentRun, capability: WorkflowCapability, args: Record<string, unknown>): boolean {
+  /** 运行失败时收敛步骤状态：执行中的标记 failed，尚未开始的标记 skipped，绝不显示为完成。 */
+  private settleStepStatesOnFailure(run: AgentRun, error: AgentRunError): void {
+    if (!run.stepStates || run.plan.length === 0) return;
+    for (const step of run.plan) {
+      const state = run.stepStates[step.stepId];
+      if (!state || state.status === 'pending') {
+        run.stepStates[step.stepId] = {
+          stepId: step.stepId,
+          status: 'skipped',
+          capabilityId: step.capabilityId,
+          finishedAt: this.nowFn(),
+          errorCode: error.code,
+          errorMessage: error.message
+        };
+      } else if (state.status === 'running') {
+        run.stepStates[step.stepId] = {
+          ...state,
+          status: 'failed',
+          finishedAt: this.nowFn(),
+          errorCode: error.code,
+          errorMessage: error.message,
+          retryable: error.retryable
+        };
+      }
+    }
+  }
+
+  /** 渲染步骤结果携带的 LLM advisory（降级提示 / llmReview / modelSuggestions），独立成块。 */
+  private appendLlmAdvisory(run: AgentRun, stepId: string, result: CapabilityResult): void {
+    const blocks = projectLlmAdvisoryBlocks({
+      runId: run.id,
+      stepId,
+      llm: result.llm ?? null,
+      llmReview: result.llmReview ?? null,
+      modelSuggestions: result.modelSuggestions ?? null,
+      meta: run.meta
+    });
+    if (!blocks.length) return;
+    for (const block of blocks) this.upsertBlock(run, block);
+
+    const llm = result.llm;
+    if (llm && (llm.status === 'DEGRADED' || llm.status === 'SKIPPED') && run.meta) {
+      if (llm.status === 'DEGRADED') {
+        run.meta.llmDegraded = true;
+        run.meta.llmError = { code: llm.code ?? undefined, message: llm.notice };
+      } else {
+        run.meta.llmSkipped = llm.code ?? 'AI_MODEL_UNAVAILABLE';
+      }
+      this.emit(run, {
+        type: 'plan.degraded',
+        runId: run.id,
+        code: llm.code ?? (llm.status === 'DEGRADED' ? 'AI_MODEL_DEGRADED' : 'AI_MODEL_SKIPPED'),
+        message: llmAdvisoryNotice(llm),
+        at: this.nowFn()
+      });
+    }
+  }
+
+  private assertReadInput(
+    run: AgentRun,
+    capability: WorkflowCapability,
+    options: { args: Record<string, unknown>; stepId?: string }
+  ): boolean {
+    const { args, stepId } = options;
     const errors = missingRequiredInputs(capability, args);
     if (errors.length === 0) return true;
+    if (stepId) {
+      patchStepState(run, stepId, {
+        status: 'failed',
+        errorCode: 'INVALID_INPUT',
+        errorMessage: errors.join('；')
+      });
+    }
     this.failRun(run, {
       code: 'INVALID_INPUT',
       message: `能力 ${capability.id} 输入校验失败：${errors.join('；')}（可前往经典页面继续办理）`,
@@ -819,6 +1003,11 @@ export class WorkflowAgentRuntime {
     // 与只读一致：必填入参前置校验；缺失不臆造，明确失败并给出经典页出口
     const errors = missingRequiredInputs(capability, step.args);
     if (errors.length > 0) {
+      patchStepState(run, step.stepId, {
+        status: 'failed',
+        errorCode: 'INVALID_INPUT',
+        errorMessage: errors.join('；')
+      });
       this.failRun(run, {
         code: 'INVALID_INPUT',
         message: `能力 ${capability.id} 输入校验失败：${errors.join('；')}（可前往经典页面继续办理）`,
@@ -826,6 +1015,7 @@ export class WorkflowAgentRuntime {
       });
       return;
     }
+    patchStepState(run, step.stepId, { status: 'running', capabilityId: capability.id });
 
     const params = { ...step.args };
     const approvalRoute = approvalRouteOf(capability, params);
@@ -895,6 +1085,7 @@ export class WorkflowAgentRuntime {
     this.transition(run, 'streaming');
     mergeRefs(run, projected.sourceRefs);
     this.upsertResultBlocks(run, stepId, projected.blocks);
+    patchStepState(run, stepId, { status: 'done', finishedAt: this.nowFn() });
     this.updateApprovalCard(run, proposal, { state: 'executed' });
     const invocationText =
       res.invocationId !== undefined && res.invocationId !== null ? `，调用单 ${res.invocationId}` : '';
@@ -992,6 +1183,8 @@ export class WorkflowAgentRuntime {
       return typeof action.capabilityId === 'string' && Boolean(this.resolveCapability(action.capabilityId));
     }
     if (action.kind === 'ASK') return typeof action.prompt === 'string' && action.prompt.trim().length > 0;
+    // RETRY 由工作台 runtime 承接（重试当前 run/步骤），无额外载荷要求。
+    if (action.kind === 'RETRY') return true;
     return false;
   }
 
@@ -1029,11 +1222,26 @@ export class WorkflowAgentRuntime {
     if (TERMINAL_STATUSES.includes(run.status)) return;
     run.error = { code: error.code, message: error.message, retryable: error.retryable };
     run.retryable = error.retryable;
+    this.settleStepStatesOnFailure(run, error);
     const noticeData: NoticeData = {
       level: 'error',
       text: `${error.code ? `[${error.code}] ` : ''}${error.message}`
     };
     const capability = run.plan.length ? this.resolveCapability(run.plan[0].capabilityId) : undefined;
+    const errorActions: WorkflowBlockAction[] = [];
+    if (error.retryable) {
+      errorActions.push({
+        id: `${run.id}-error-retry`,
+        label: '重试',
+        kind: 'RETRY'
+      });
+    }
+    errorActions.push({
+      id: `${run.id}-error-classic`,
+      label: '打开经典页面',
+      kind: 'ROUTE',
+      route: capability?.fallbackRoute || WORKFLOW_DEFAULT_CLASSIC_ROUTE
+    });
     const errorBlock: WorkflowBlock = {
       id: `blk-wf-error-${run.id}`,
       type: 'notice',
@@ -1043,14 +1251,7 @@ export class WorkflowAgentRuntime {
       notice: noticeData.text,
       sourceRefs: [...run.sourceRefs],
       fallbackRoute: capability?.fallbackRoute || WORKFLOW_DEFAULT_CLASSIC_ROUTE,
-      actions: [
-        {
-          id: `${run.id}-error-classic`,
-          label: '打开经典页面',
-          kind: 'ROUTE',
-          route: capability?.fallbackRoute || WORKFLOW_DEFAULT_CLASSIC_ROUTE
-        }
-      ],
+      actions: errorActions,
       data: noticeData as unknown as Record<string, unknown>
     };
     this.upsertBlock(run, errorBlock);
@@ -1105,16 +1306,19 @@ export class WorkflowAgentRuntime {
     this.emit(run, { type: 'run.completed', runId: run.id, summary: run.summary, at: this.nowFn() });
   }
 
-  private createRun(prompt: string, context?: AgentRunContext): AgentRun {
+  private createRun(prompt: string, context?: AgentRunContext, runCode?: string): AgentRun {
     const now = this.nowFn();
     this.seq += 1;
     const id = `run-wf-${Date.now().toString(36)}-${this.seq.toString(36)}`;
     const meta: AgentRunMeta = {
-      mode: 'deterministic',
+      mode: this.mode,
       planner: this.planner.id,
       promptVersion: 'workflow-planner-v1',
       startedAt: now
     };
+    if (this.mode === 'hybrid' || this.mode === 'auto' || this.mode === 'model') {
+      meta.requestedMode = this.mode;
+    }
     const run: AgentRun = {
       id,
       prompt: String(prompt ?? ''),
@@ -1128,7 +1332,8 @@ export class WorkflowAgentRuntime {
       context: { ...(this.defaultContext ?? {}), ...(context ?? {}) },
       meta,
       approvals: [],
-      retryable: false
+      retryable: false,
+      ...(runCode ? { runCode } : {})
     };
     this.runs.set(id, run);
     return run;

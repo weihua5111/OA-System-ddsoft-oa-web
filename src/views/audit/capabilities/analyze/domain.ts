@@ -362,7 +362,7 @@ export const domainAnalyzeCapabilities: AuditCapability[] = [
             capabilityId: 'audit.special.draft',
             params: { domain: def.key, focus, title: str(a.title) || `${def.name}审计报告（草稿）` }
           },
-          { label: '进入专项传统视图', kind: 'ROUTE' as const, route: detailRoute }
+          { label: '进入专项 AI 页面', kind: 'ROUTE' as const, route: detailRoute }
         ],
         { refs, fallbackRoute: detailRoute }
       );

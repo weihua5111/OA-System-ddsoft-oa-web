@@ -6,7 +6,7 @@
 import { computed } from 'vue';
 import WsIcon from '../workspace/WsIcon.vue';
 import type { RoutePageDescriptor } from './route-pages';
-import { PAGE_COPY, type AiPageLocale } from './page-shell';
+import { type AiPageLocale, PAGE_COPY } from './page-shell';
 
 const props = defineProps<{
   descriptor: RoutePageDescriptor;
@@ -19,9 +19,7 @@ const emit = defineEmits<{
 }>();
 
 const copy = computed(() => PAGE_COPY[props.locale]);
-const domainLabel = computed(
-  () => copy.value.domainLabels[props.descriptor.domain] ?? props.descriptor.domain
-);
+const domainLabel = computed(() => copy.value.domainLabels[props.descriptor.domain] ?? props.descriptor.domain);
 const showCategory = computed(() => Boolean(props.descriptor.category));
 const showGroup = computed(() => Boolean(props.descriptor.group));
 </script>
@@ -41,18 +39,11 @@ const showGroup = computed(() => Boolean(props.descriptor.group));
       <div class="anp-header__meta">
         <span v-if="showCategory" class="anp-tag anp-tag--primary">{{ descriptor.category }}</span>
         <span v-if="showGroup" class="anp-tag">{{ descriptor.group }}</span>
-        <span class="anp-tag anp-tag--domain">
-          {{ copy.domainLabel }}：{{ domainLabel }}
-        </span>
+        <span class="anp-tag anp-tag--domain">{{ copy.domainLabel }}：{{ domainLabel }}</span>
         <code class="anp-header__path" :title="descriptor.fullPath">{{ descriptor.fullPath }}</code>
       </div>
     </div>
-    <button
-      type="button"
-      class="anp-header__back"
-      data-testid="ai-native-page-back-workspace"
-      @click="emit('back')"
-    >
+    <button type="button" class="anp-header__back" data-testid="ai-native-page-back-workspace" @click="emit('back')">
       <WsIcon name="chevron-left" :size="14" />
       <span>{{ copy.backWorkspace }}</span>
     </button>

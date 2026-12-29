@@ -6,7 +6,7 @@
 import { computed, nextTick, ref } from 'vue';
 import WsIcon from '../workspace/WsIcon.vue';
 import type { RoutePageQuickPrompt } from './route-pages';
-import { PAGE_COPY, quickPromptLabel, type AiPageLocale } from './page-shell';
+import { type AiPageLocale, PAGE_COPY, quickPromptLabel } from './page-shell';
 
 const props = defineProps<{
   quickPrompts: RoutePageQuickPrompt[];
@@ -22,12 +22,8 @@ const emit = defineEmits<{
 const draft = ref('');
 const textareaRef = ref<HTMLTextAreaElement | null>(null);
 const copy = computed(() => PAGE_COPY[props.locale]);
-const sendDisabled = computed(
-  () => !draft.value.trim() || props.running || !props.runtimeReady
-);
-const placeholder = computed(() =>
-  props.running ? copy.value.followupPlaceholder : copy.value.inputPlaceholder
-);
+const sendDisabled = computed(() => !draft.value.trim() || props.running || !props.runtimeReady);
+const placeholder = computed(() => (props.running ? copy.value.followupPlaceholder : copy.value.inputPlaceholder));
 
 function autoResize() {
   const el = textareaRef.value;
@@ -133,7 +129,10 @@ function onQuick(q: RoutePageQuickPrompt) {
   line-height: 1;
   cursor: pointer;
   white-space: nowrap;
-  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease,
+    background 0.15s ease;
 }
 .anp-chip:hover:not(:disabled) {
   border-color: var(--pv-primary, #2563eb);
@@ -152,7 +151,9 @@ function onQuick(q: RoutePageQuickPrompt) {
   border: 1px solid var(--pv-border, #cbd5e1);
   border-radius: 12px;
   background: var(--pv-bg, #f8fafc);
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 .anp-composer__box:focus-within {
   border-color: var(--pv-primary, #2563eb);

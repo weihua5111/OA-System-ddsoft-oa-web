@@ -292,7 +292,7 @@ export const benchCapabilities: AuditCapability[] = [
             capabilityId: 'audit.evidence.checklist',
             params: { domain: 'eng' }
           },
-          { label: '进入工程审计传统视图', kind: 'ROUTE', route: ROUTES.specialEng }
+          { label: '进入工程审计 AI 页面', kind: 'ROUTE', route: ROUTES.specialEng }
         ],
         { refs, fallbackRoute: ROUTES.specialEng }
       );
@@ -393,7 +393,7 @@ export const benchCapabilities: AuditCapability[] = [
             capabilityId: 'audit.finding.analyze',
             params: { leaderName: data.leader.name }
           },
-          { label: '进入经责审计传统视图', kind: 'ROUTE', route: ROUTES.specialEcon }
+          { label: '进入经责审计 AI 页面', kind: 'ROUTE', route: ROUTES.specialEcon }
         ],
         { refs, fallbackRoute: ROUTES.specialEcon }
       );
@@ -486,7 +486,7 @@ export const benchCapabilities: AuditCapability[] = [
             capabilityId: 'audit.evidence.checklist',
             params: { domain: 'it' }
           },
-          { label: '进入 IT 审计传统视图', kind: 'ROUTE', route: ROUTES.specialIt }
+          { label: '进入 IT 审计 AI 页面', kind: 'ROUTE', route: ROUTES.specialIt }
         ],
         { refs, fallbackRoute: ROUTES.specialIt }
       );
@@ -584,7 +584,7 @@ export const benchCapabilities: AuditCapability[] = [
             capabilityId: 'audit.special.draft',
             params: { domain: 'overseas', title: '境外业务风险敞口审计报告（草稿）' }
           },
-          { label: '进入境外审计传统视图', kind: 'ROUTE', route: ROUTES.specialOverseas }
+          { label: '进入境外审计 AI 页面', kind: 'ROUTE', route: ROUTES.specialOverseas }
         ],
         { refs, fallbackRoute: ROUTES.specialOverseas }
       );

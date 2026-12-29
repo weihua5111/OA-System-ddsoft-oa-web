@@ -3,7 +3,7 @@ import type { WorkflowObjectRef } from '../semantic/objects';
 
 export type CapabilityKind = 'READ' | 'ANALYZE' | 'DRAFT' | 'WRITE';
 
-export type CapabilityInputType = 'string' | 'integer' | 'boolean' | 'object' | 'jsonString';
+export type CapabilityInputType = 'string' | 'integer' | 'number' | 'boolean' | 'object' | 'jsonString';
 
 export interface WorkflowCapabilityInput {
   name: string;
@@ -12,6 +12,10 @@ export interface WorkflowCapabilityInput {
   required?: boolean;
   min?: number;
   max?: number;
+  /** 字符串最小长度，对齐后端 action input JSON Schema 的 minLength（仅新能力声明） */
+  minLength?: number;
+  /** 字符串最大长度，对齐后端 action input JSON Schema 的 maxLength（仅新能力声明） */
+  maxLength?: number;
   description?: string;
 }
 
@@ -33,6 +37,10 @@ export interface WorkflowCapability {
 
 export interface ActionProposal {
   id: string;
+  /** 后端计划步骤 ID（Model 适配层回传；确定性运行时可缺省） */
+  stepId?: string;
+  /** 后端确认单 / 审批单号（approval.required 的 approvalId，Model 适配层回传） */
+  approvalId?: string;
   capabilityId: string;
   actionLabel: string;
   params: Record<string, unknown>;
@@ -50,6 +58,37 @@ export interface ActionProposal {
   handoff?: boolean;
 }
 
+/** 步骤级 LLM 参与状态（PLAN §1.2.3）；字段缺失时前端必须安全降级为“无模型参与信息”。 */
+export interface LlmAdvisoryState {
+  status: 'USED' | 'DEGRADED' | 'SKIPPED' | string;
+  code?: string | null;
+  notice?: string;
+}
+
+/** LLM 评审意见（仅建议，advisory=true，不得改写确定性结论）。 */
+export interface LlmReview {
+  advisory?: boolean;
+  summary?: string;
+  riskPoints?: Array<string | { title?: string; detail?: string; level?: string }>;
+  suggestions?: string[];
+  model?: string;
+  latencyMs?: number;
+  [key: string]: unknown;
+}
+
+/** LLM 抽取建议（origin=MODEL、confidence 0–1、advisory=true；不覆盖确定性抽取）。 */
+export interface ModelSuggestion {
+  field?: string;
+  label?: string;
+  suggestedValue?: unknown;
+  value?: unknown;
+  origin?: string;
+  confidence?: number;
+  advisory?: boolean;
+  reason?: string;
+  [key: string]: unknown;
+}
+
 export interface CapabilityResult {
   blocks: WorkflowBlock[];
   sourceRefs: WorkflowObjectRef[];
@@ -57,5 +96,13 @@ export interface CapabilityResult {
   notice?: string;
   actionProposal?: ActionProposal | null;
   traceId?: string;
-  demo: false;
+  demo: boolean;
+  /** 动作 result 原始载荷（链式占位符取值根；执行器在投影前保留，不参与块渲染）。 */
+  rawResult?: Record<string, unknown>;
+  /** 步骤结果携带的 LLM 参与/降级状态（防御式可选）。 */
+  llm?: LlmAdvisoryState;
+  /** LLM 评审建议（独立建议区，不改变规则结论）。 */
+  llmReview?: LlmReview;
+  /** LLM 抽取建议列表（独立建议区，不覆盖确定性字段）。 */
+  modelSuggestions?: ModelSuggestion[];
 }

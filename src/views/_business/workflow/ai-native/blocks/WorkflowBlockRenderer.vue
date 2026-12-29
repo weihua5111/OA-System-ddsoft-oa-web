@@ -156,6 +156,11 @@ function onObjectRoute(item: ObjectCardItem): void {
   if (item.route) emitRoute(item.route, `${props.block.id}-card-${item.id}`, `查看 ${item.title}`);
 }
 
+function hasRowActionValue(row: TableRow, def: RowActionDef): boolean {
+  const value = row[def.field];
+  return value !== null && value !== undefined && String(value).trim() !== '';
+}
+
 function onRowAction(row: TableRow, def: RowActionDef): void {
   if (!props.interactive) return;
   const value = row[def.field];
@@ -268,7 +273,7 @@ function kpiSourceText(item: KpiGridItem): string {
                   :key="def.id"
                   type="button"
                   class="wf-btn wf-btn-link wf-btn-xs"
-                  :disabled="!interactive"
+                  :disabled="!interactive || !hasRowActionValue(row, def)"
                   :aria-label="`${def.label}：${cellText(row[def.field])}`"
                   @click="onRowAction(row, def)"
                 >

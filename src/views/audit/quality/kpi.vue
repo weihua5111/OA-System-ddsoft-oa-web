@@ -283,7 +283,7 @@ onMounted(load);
 
     <NSpin :show="loading">
       <div class="kpi-grid">
-        <div v-for="row in rows" :key="row.id" class="kpi-card" @click="openDetail(row)">
+        <div v-for="row in rows" :key="row.id" class="kpi-card kpi-def-card" @click="openDetail(row)">
           <div class="card-head">
             <span class="card-name" :title="row.name">{{ row.name }}</span>
             <NTag size="tiny" :bordered="false">{{ KPI_CATEGORY_MAP[row.category] }}</NTag>

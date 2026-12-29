@@ -31,6 +31,36 @@ export const WORKFLOW_QUICK_TASKS: QuickTask[] = [
     hint: '只读 · workflow.initiated.list'
   },
   {
+    id: 'quick-prefill',
+    label: '智能发起预填',
+    prompt: '智能发起预填：帮我填一张出差申请单，出差事由：拜访客户，预算 8000 元，formKey=travel',
+    hint: '只读 · workflow.form.prefill'
+  },
+  {
+    id: 'quick-precheck',
+    label: '流程预审',
+    prompt: '流程预审 formKey=leave amount=12000 title=请假申请',
+    hint: '只读 · workflow.precheck'
+  },
+  {
+    id: 'quick-brief',
+    label: '审批摘要',
+    prompt: '审批摘要 taskId=T-1',
+    hint: '只读 · workflow.task.brief'
+  },
+  {
+    id: 'quick-route',
+    label: '路由预演',
+    prompt: '路由预演 formKey=expense amount=80000 riskScore=55',
+    hint: '只读 · workflow.route.evaluate'
+  },
+  {
+    id: 'quick-post-status',
+    label: '审批后执行台账',
+    prompt: '审批后执行台账 limit=20',
+    hint: '只读 · workflow.post.status'
+  },
+  {
     id: 'quick-start',
     label: '发起流程（需确认）',
     prompt: '发起流程 标题：工作台发起测试 procKey=demo',

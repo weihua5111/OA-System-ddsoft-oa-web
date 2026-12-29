@@ -3,6 +3,8 @@ import { extendedViews } from '@/store/modules/route/extended-views';
 import { generatedRoutes } from '../elegant/routes';
 import { layouts, views } from '../elegant/imports';
 import { transformElegantRoutesToVueRoutes } from '../elegant/transform';
+import { AUDIT_TRADITIONAL_ROUTES } from './audit-traditional-routes';
+import { EXPENSE_CONTROL_ROUTES } from './expense-control-routes';
 
 /**
  * Get auth vue routes
@@ -6303,6 +6305,9 @@ const customRoutes: ManualRoute[] = [
         redirect: '/workflow/workflow/approval',
         meta: { title: '审批中心', constant: true, hideInMenu: true, keepAlive: false }
       },
+      // 20261228-AUDIT-FALLBACK：显式传统视图（兜底）路由（目录 + 333 条旧页 + 缺页 catch-all），
+      // 位于 audit_not_found 之前；仅 /audit/traditional/** 命中，不改动默认 335 条 AI 原生字面路由。
+      ...AUDIT_TRADITIONAL_ROUTES,
       {
         name: 'audit_not_found',
         path: ':pathMatch(.*)*',
@@ -6326,6 +6331,41 @@ const customRoutes: ManualRoute[] = [
       hideInMenu: true,
       keepAlive: false
     }
+  },
+  // 20261228-chenweihua：文件管理 AI 原生默认入口 + 显式传统兜底页。
+  //   · 默认 /filemanager/filemanager 渲染 AI 原生工作台（视图 'filemanager-ai-workspace' 在 extended-views 登记）；
+  //   · 原 4974 行传统页零改动，移至 /filemanager/filemanager/traditional 作为人工操作时兜底；
+  //   · 生成版 filemanager 由 CUSTOM_ROUTE_OVERRIDE_PREFIXES 整体排除，避免同名覆盖。
+  {
+    name: 'filemanager',
+    path: '/filemanager',
+    component: 'layout.base',
+    meta: {
+      title: '文件管理',
+      i18nKey: 'route.filemanager'
+    },
+    children: [
+      {
+        name: 'filemanager_filemanager',
+        path: '/filemanager/filemanager',
+        component: 'view.filemanager-ai-workspace',
+        meta: {
+          title: '文件管理 AI 工作台',
+          i18nKey: 'route.filemanager_filemanager',
+          keepAlive: false
+        }
+      },
+      {
+        name: 'filemanager_traditional',
+        path: '/filemanager/filemanager/traditional',
+        component: 'view.filemanager_filemanager',
+        meta: {
+          title: '文件管理（传统视图）',
+          hideInMenu: true,
+          keepAlive: false
+        }
+      }
+    ]
   },
   // AI 原生操作投影独立整屏页：由 layout.blank 承载，避免 OA 框架挤压画布。
   //   · name 必须含下划线（transform 判据），且不能与生成器同名（否则生成版覆盖手写版）；
@@ -6591,7 +6631,10 @@ const customRoutes: ManualRoute[] = [
         meta: { title: '支付渠道', constant: true, hideInMenu: true }
       }
     ]
-  }
+  },
+  // 20261229-chenweihua：费控模块独立子系统（自包含外壳 + 传统页 + AI 原生工作台）。
+  // 见 ./expense-control-routes.ts；子路由组件 key 同步登记在 extended-views.ts。
+  ...(EXPENSE_CONTROL_ROUTES as unknown as ManualRoute[])
 ];
 
 /**
@@ -6702,6 +6745,9 @@ const CUSTOM_ROUTE_OVERRIDE_PREFIXES = [
   // 20261219-chenweihua：设备/资产管理静态演示。views/asset/ 目录会被 elegant-router 扫出同名父路由
   // （不带 constant），登录后按同名覆盖手写版 ⇒ 整族失配 404（与 partner/exam/pm 同因同解）。
   'asset',
+  // 20261228-chenweihua：文件管理默认入口改为 AI 原生工作台，传统页迁至 /filemanager/filemanager/traditional；
+  // 生成版 filemanager 父路由若残留会覆盖手写版，按前缀整体排掉。
+  'filemanager',
   // 20261226-chenweihua：内控审计独立子系统（/audit）。views/audit/warn/index.vue 与
   // views/audit/workpaper/index.vue 两个目录会被 elegant-router 扫出同名父路由 audit（layout.base，
   // 仅含 audit_warn / audit_workpaper 两个子页，不带 constant），登录后 initAuthRoute 的

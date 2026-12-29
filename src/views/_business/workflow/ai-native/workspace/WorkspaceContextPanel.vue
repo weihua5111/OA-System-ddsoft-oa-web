@@ -4,6 +4,7 @@
  */
 import { computed } from 'vue';
 import type { AgentRun } from '../agent/types';
+import { projectChainStepsView, riskLevelLabel } from '../capabilities/projection';
 import { eventText, stageLabelOf } from './presenters';
 
 const props = defineProps<{
@@ -28,6 +29,26 @@ const contextLabel = computed(() => (props.run ? props.run.prompt : '暂无运�
 const activeElapsed = computed(() => props.run?.meta?.elapsedMs ?? null);
 const activePlan = computed(() => props.run?.plan ?? []);
 const activePlanCount = computed(() => activePlan.value.length);
+// 链式步骤视图：状态中文 + 依赖/占位符可读摘要（占位符不裸显）。
+const chainRows = computed(() => projectChainStepsView(props.run?.plan, props.run?.stepStates, props.run?.stepResults));
+const modeText = computed(() => {
+  const meta = props.run?.meta;
+  const mode = meta?.mode ?? 'deterministic';
+  const base: Record<string, string> = {
+    deterministic: '确定性规则（未接入模型）',
+    auto: '自动模式（确定性规划优先，模型可选）',
+    model: '模型规划模式',
+    hybrid: '混合模式（模型优先，失败降级确定性）'
+  };
+  let text = base[mode] || base.deterministic;
+  if (meta?.requestedMode && meta.requestedMode !== mode && meta.requestedMode === 'hybrid') {
+    text = base.hybrid;
+  }
+  if (meta?.llmDegraded) text += '；AI 已降级，以下为确定性结果';
+  else if (meta?.llmSkipped) text += `；AI 未参与（${meta.llmSkipped}）`;
+  return text;
+});
+const proposalRiskText = computed(() => riskLevelLabel(props.run?.pendingProposal?.riskLevel));
 const activeRunIdText = computed(() => props.run?.id || '—');
 const pendingProposal = computed(() => props.run?.pendingProposal ?? null);
 const pendingPreviewEntries = computed(() => Object.entries(pendingProposal.value?.paramsPreview ?? {}));
@@ -59,11 +80,11 @@ function onRoute(route: string | undefined): void {
           </div>
           <div>
             <dt>Planner</dt>
-            <dd>{{ plannerId }}</dd>
+            <dd>{{ run.meta?.planner || plannerId }}</dd>
           </div>
           <div>
             <dt>模式</dt>
-            <dd>确定性规则（未接入模型）</dd>
+            <dd data-run-mode>{{ modeText }}</dd>
           </div>
           <div>
             <dt>状态</dt>
@@ -86,11 +107,17 @@ function onRoute(route: string | undefined): void {
 
       <section class="wfaw-ctx-section">
         <h4>计划步骤</h4>
-        <ul v-if="activePlan.length" class="wfaw-ctx-list">
-          <li v-for="step in activePlan" :key="step.stepId">
-            <span class="wfaw-mono">{{ step.stepId }}</span>
-            <strong>{{ step.capabilityId }}</strong>
-            <span class="wfaw-ctx-muted">{{ step.reason }}</span>
+        <ul v-if="chainRows.length" class="wfaw-ctx-list" data-chain-steps>
+          <li v-for="row in chainRows" :key="row.stepId" :data-step-status="row.status">
+            <span class="wfaw-mono">{{ row.stepId }}</span>
+            <strong>{{ row.title }}</strong>
+            <span class="wfaw-chip" :data-step-status-chip="row.status">{{ row.statusLabel }}</span>
+            <span class="wfaw-ctx-muted">{{ row.capabilityId }}</span>
+            <span v-if="row.dependsOnText" class="wfaw-ctx-muted">{{ row.dependsOnText }}</span>
+            <span v-if="row.argsText" class="wfaw-ctx-muted" data-step-args>{{ row.argsText }}</span>
+            <span v-if="row.errorCode || row.errorMessage" class="wfaw-ctx-error" data-step-error>
+              {{ row.errorCode ? `[${row.errorCode}] ` : '' }}{{ row.errorMessage }}
+            </span>
           </li>
         </ul>
         <p v-else class="wfaw-ctx-muted">尚无计划。</p>
@@ -106,7 +133,7 @@ function onRoute(route: string | undefined): void {
             </div>
             <div>
               <dt>风险</dt>
-              <dd>{{ pendingProposal.riskLevel }}</dd>
+              <dd data-proposal-risk>{{ proposalRiskText }}</dd>
             </div>
             <div>
               <dt>状态</dt>

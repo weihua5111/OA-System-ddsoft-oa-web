@@ -106,7 +106,7 @@ export interface BlockMessages {
 const zhCN: BlockMessages = {
   block: {
     unsupportedTitle: '当前版本不支持该块',
-    unsupportedHint: '该块类型可能来自更新版本的能力输出。以下为安全摘要，可通过传统视图入口继续核对。',
+    unsupportedHint: '该块类型可能来自更新版本的能力输出。以下为安全摘要，可通过本页 AI 原生入口继续核对。',
     unknownType: '块类型',
     unknownBlockName: '未知内容块',
     blockId: '块 ID',
@@ -118,8 +118,8 @@ const zhCN: BlockMessages = {
     source: '来源',
     sourceRefs: '来源引用',
     caliber: '口径',
-    fallbackRoute: '打开传统视图',
-    viewLegacy: '传统视图',
+    fallbackRoute: '打开 AI 原生页面',
+    viewLegacy: 'AI 原生页面',
     drill: '查看详情',
     actions: '操作',
     export: '导出',
@@ -242,7 +242,7 @@ const enUS: BlockMessages = {
   block: {
     unsupportedTitle: 'This block type is not supported in the current version',
     unsupportedHint:
-      'The block type may come from a newer capability output. A safe summary is shown below; use the legacy view entry to continue checking.',
+      'The block type may come from a newer capability output. A safe summary is shown below; use the AI-native page entry to continue checking.',
     unknownType: 'Block type',
     unknownBlockName: 'Unknown content block',
     blockId: 'Block ID',
@@ -254,8 +254,8 @@ const enUS: BlockMessages = {
     source: 'Source',
     sourceRefs: 'Source references',
     caliber: 'Caliber',
-    fallbackRoute: 'Open legacy view',
-    viewLegacy: 'Legacy view',
+    fallbackRoute: 'Open AI-native page',
+    viewLegacy: 'AI-native page',
     drill: 'View details',
     actions: 'Actions',
     export: 'Export',

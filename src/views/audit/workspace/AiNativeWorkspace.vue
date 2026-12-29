@@ -16,20 +16,9 @@ import { useRoute, useRouter } from 'vue-router';
 import type { AgentRun } from '../agent/types';
 import { useAuditI18n, useAuditRole } from '../locales';
 import { auditSideCollapsed } from '../shell/sidebar-bus';
-import {
-  type AuditRuntimeLike,
-  buildRunContext,
-  getCachedAuditRuntime,
-  initAuditRuntime
-} from './runtime-client';
+import { type AuditRuntimeLike, buildRunContext, getCachedAuditRuntime, initAuditRuntime } from './runtime-client';
 import { getRoleProfile } from './roles';
-import {
-  type WorkspaceSessionSummary,
-  isAiDisabled,
-  loadSessions,
-  saveSessions,
-  upsertSession
-} from './sessions';
+import { type WorkspaceSessionSummary, isAiDisabled, loadSessions, saveSessions, upsertSession } from './sessions';
 import { workspacePromptRequest } from './prompt-bus';
 import { useTraditionalView } from './useTraditionalView';
 import type { WorkspaceApprovalAction, WorkspaceBlockAction, WorkspaceExportRecord } from './types';
@@ -43,7 +32,8 @@ const route = useRoute();
 const router = useRouter();
 const { messages, locale } = useAuditI18n();
 const { role } = useAuditRole();
-const { goTraditional } = useTraditionalView();
+// 20261228-AUDIT-FALLBACK：工作台错误兜底按钮进入显式传统视图，而非仅打开 AI 页面目录
+const { goTraditionalFallback } = useTraditionalView();
 
 const profile = computed(() => getRoleProfile(role.value));
 const roleLabel = computed(() => messages.value.roles[role.value] ?? role.value);
@@ -64,7 +54,9 @@ const initError = ref<string | null>(null);
 let unsubscribe: (() => void) | null = null;
 let pollTimer: ReturnType<typeof setInterval> | null = null;
 
-const aiDisabled = ref(isAiDisabled(route.fullPath.includes('?') ? route.fullPath.slice(route.fullPath.indexOf('?')) : undefined));
+const aiDisabled = ref(
+  isAiDisabled(route.fullPath.includes('?') ? route.fullPath.slice(route.fullPath.indexOf('?')) : undefined)
+);
 
 /* ---------------- 运行/会话/UI 状态 ---------------- */
 const activeRunId = ref<string>('');
@@ -105,7 +97,7 @@ function syncSessionFromRun() {
   const run = activeRun.value;
   if (!run) return;
   const existing = sessions.value.find(item => item.id === activeRunId.value);
-  const title = run.prompt ? run.prompt.slice(0, 28) : existing?.title ?? messages.value.workspace.sessionUntitled;
+  const title = run.prompt ? run.prompt.slice(0, 28) : (existing?.title ?? messages.value.workspace.sessionUntitled);
   const next: WorkspaceSessionSummary = {
     id: activeRunId.value,
     title,
@@ -333,7 +325,10 @@ onMounted(() => {
   consumeQueryPrompt();
   pollTimer = setInterval(() => {
     const run = activeRun.value;
-    if (run && ['planning', 'calling', 'streaming', 'executing', 'awaiting_confirm', 'awaiting_approval'].includes(run.status)) {
+    if (
+      run &&
+      ['planning', 'calling', 'streaming', 'executing', 'awaiting_confirm', 'awaiting_approval'].includes(run.status)
+    ) {
       bump();
     }
   }, 700);
@@ -384,7 +379,7 @@ onBeforeUnmount(() => {
       @approval-action="onApprovalAction"
       @block-action="onBlockAction"
       @draft-export="onDraftExport"
-      @open-traditional="goTraditional"
+      @open-traditional="goTraditionalFallback"
       @toggle-sessions="toggleSessions"
       @toggle-context="toggleContext"
       @retry-init="initRuntime"
@@ -413,8 +408,8 @@ onBeforeUnmount(() => {
   width: 100%;
   height: 100%;
   min-height: 0;
-  /* 20261228-chenweihua：展开态右侧不留间距，上下左保持原值 */
-  padding: 10px 0 12px 12px;
+  /* 20261228-chenweihua：展开态右侧与底部不留间距，左侧 10px、顶部 10px */
+  padding: 10px 0 0 10px;
   box-sizing: border-box;
   overflow: hidden;
   background: var(--pv-layout, #f4f6fb);

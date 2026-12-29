@@ -18,7 +18,8 @@ export const WORKFLOW_BLOCK_TYPES: readonly WorkflowBlockType[] = [
   'draftDocument'
 ];
 
-export type WorkflowBlockActionKind = 'ASK' | 'CAPABILITY' | 'ROUTE';
+// RETRY：步骤/运行失败后的重试入口（由工作台 runtime 承接，不直接发请求）。
+export type WorkflowBlockActionKind = 'ASK' | 'CAPABILITY' | 'ROUTE' | 'RETRY';
 
 export interface WorkflowBlockAction {
   id: string;
@@ -94,7 +95,10 @@ export interface ApprovalCardData {
   capabilityId: string;
   actionLabel: string;
   paramsPreview: Record<string, string | number | boolean>;
-  riskLevel: 'LOW' | 'MID' | 'HIGH';
+  // UNKNOWN：后端未给风险等级或数据未就绪，芯片显中文“未知（数据未就绪）”，不得回退英文 code。
+  riskLevel: 'LOW' | 'MID' | 'HIGH' | 'UNKNOWN';
+  /** 投影层已生成的中文风险文案（如“L2 中风险”）；缺省时组件用 riskLevelLabel 兜底。 */
+  riskLevelLabel?: string;
   approvalRoute: string;
   idempotencyKey: string;
   state: ApprovalCardState;

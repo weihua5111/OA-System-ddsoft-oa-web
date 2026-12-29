@@ -14,6 +14,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { AUDIT_LEGACY_REDIRECTS, AUDIT_NAV_ALL } from '../nav';
 import { AUDIT_OBJECT_DEFS } from '../semantic/objects';
 import { useAuditI18n, useAuditRole } from '../locales';
+import { traditionalTargetForCurrentRoute } from '../traditional/fallback';
 import { closeCommandPalette, commandPaletteOpen, toggleCommandPalette } from './command-bus';
 import { type CapabilityOption, listRuntimeCapabilities } from './runtime-client';
 import { getRoleProfile } from './roles';
@@ -22,11 +23,13 @@ import WsIcon from './WsIcon.vue';
 
 interface PaletteOption {
   id: string;
-  groupKey: 'quick' | 'objects' | 'capabilities' | 'views' | 'redirects';
+  groupKey: 'quick' | 'objects' | 'capabilities' | 'views' | 'redirects' | 'fallback';
   label: string;
   hint?: string;
   icon: string;
   keywords?: string;
+  /** 可选：覆盖默认 `command-option-<group>` 的稳定定位 testid */
+  testId?: string;
   run: () => void;
 }
 
@@ -47,7 +50,8 @@ const GROUP_LABEL_KEY: Record<PaletteOption['groupKey'], CommandMessageKey> = {
   objects: 'groupObjects',
   capabilities: 'groupCapabilities',
   views: 'groupViews',
-  redirects: 'groupRedirects'
+  redirects: 'groupRedirects',
+  fallback: 'groupFallback'
 };
 
 function hasCjk(text: string | undefined | null): boolean {
@@ -67,9 +71,10 @@ function buildCapabilityOptions(caps: CapabilityOption[]): PaletteOption[] {
   return caps.map(cap => {
     const capLabel = locale.value === 'en-US' && hasCjk(cap.title) ? cap.id : cap.title || cap.id;
     const rawHint = [cap.type, cap.riskLevel, cap.write ? 'WRITE' : undefined].filter(Boolean).join(' · ');
-    const capHint = locale.value === 'en-US' && hasCjk(rawHint)
-      ? [cap.id, cap.write ? 'WRITE' : 'READ'].filter(Boolean).join(' · ')
-      : rawHint;
+    const capHint =
+      locale.value === 'en-US' && hasCjk(rawHint)
+        ? [cap.id, cap.write ? 'WRITE' : 'READ'].filter(Boolean).join(' · ')
+        : rawHint;
     return {
       id: `cap-${cap.id}`,
       groupKey: 'capabilities' as const,
@@ -157,6 +162,23 @@ function buildOptions(): PaletteOption[] {
     });
   }
 
+  // 20261228-AUDIT-FALLBACK：显式传统视图（兜底）快捷命令，固定追加在所有既有命令之后，
+  // 不改动原有快捷任务/能力/283 视图/44 重定向条目的行为与顺序。
+  options.push({
+    id: 'fallback-traditional',
+    groupKey: 'fallback',
+    label: messages.value.sidebar.traditionalFallback,
+    hint: messages.value.sidebar.traditionalFallbackHint,
+    icon: 'menu',
+    keywords: '传统视图 兜底 传统页面 旧审计页面 traditional fallback legacy',
+    testId: 'command-fallback-traditional',
+    run: () => {
+      closeCommandPalette();
+      const target = traditionalTargetForCurrentRoute(route.path);
+      if (route.path !== target) router.push(target).catch(() => undefined);
+    }
+  });
+
   return options;
 }
 
@@ -180,7 +202,7 @@ const filteredOptions = computed<PaletteOption[]>(() => {
  */
 const groupedOptions = computed(() => {
   const groups: { key: PaletteOption['groupKey']; label: string; items: PaletteOption[] }[] = [];
-  const order: PaletteOption['groupKey'][] = ['quick', 'objects', 'capabilities', 'views', 'redirects'];
+  const order: PaletteOption['groupKey'][] = ['quick', 'objects', 'capabilities', 'views', 'redirects', 'fallback'];
   for (const key of order) {
     const items = filteredOptions.value.filter(o => o.groupKey === key);
     if (items.length) {
@@ -218,9 +240,7 @@ watch(flatOptions, () => {
 
 function scrollActiveIntoView() {
   nextTick(() => {
-    document
-      .getElementById(`cmd-option-${activeIndex.value}`)
-      ?.scrollIntoView({ block: 'nearest' });
+    document.getElementById(`cmd-option-${activeIndex.value}`)?.scrollIntoView({ block: 'nearest' });
   });
 }
 
@@ -267,7 +287,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onGlobalKeydown));
 
 <template>
   <Teleport to="body">
-    <div v-if="commandPaletteOpen" class="cmd-palette" data-testid="command-palette" role="dialog" aria-modal="true" :aria-label="messages.workspace.command.trigger">
+    <div
+      v-if="commandPaletteOpen"
+      class="cmd-palette"
+      data-testid="command-palette"
+      role="dialog"
+      aria-modal="true"
+      :aria-label="messages.workspace.command.trigger"
+    >
       <div class="cmd-palette__mask" @click="onOverlayClick" />
       <div class="cmd-palette__panel">
         <div class="cmd-palette__input-wrap">
@@ -302,7 +329,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onGlobalKeydown));
               class="cmd-option"
               :class="{ 'cmd-option--active': optionIndex(option) === activeIndex }"
               :aria-selected="optionIndex(option) === activeIndex"
-              :data-testid="`command-option-${option.groupKey}`"
+              :data-testid="option.testId || `command-option-${option.groupKey}`"
               @mouseenter="activeIndex = optionIndex(option)"
               @click="option.run()"
             >

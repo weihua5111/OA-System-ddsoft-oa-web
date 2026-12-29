@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createWorkflowAgentRuntime } from '../agent/runtime';
-import type { AgentRun } from '../agent/types';
+import type { AgentPlanStep, AgentPlanner, AgentRun } from '../agent/types';
 import type { WorkflowBlock } from '../blocks/types';
 
 const mocks = vi.hoisted(() => ({
@@ -447,5 +447,210 @@ describe('WorkflowAgentRuntime：L3 handoffOnly（agent_allowed=false）', () =>
     expect(transfer.status).toBe('completed');
     expect(blocksOf(transfer, 'approvalCard')[0].data.capabilityId).toBe('d30102.transfer');
     expect(mocks.invokeAction).not.toHaveBeenCalled();
+  });
+});
+
+describe('PLAN §1.1 链式步骤：占位符解析、步骤状态与未解析失败', () => {
+  beforeEach(() => {
+    mocks.invokeAction.mockReset();
+    mocks.confirmActionHitl.mockReset();
+  });
+
+  function chainPlanner(steps: AgentPlanStep[]): AgentPlanner {
+    return { id: 'test-chain-planner', plan: vi.fn(async () => steps) };
+  }
+
+  it('前序步骤结果经 {{steps.s1.data.instanceId}} 注入后序 args，并记录 done 状态', async () => {
+    mocks.invokeAction
+      .mockResolvedValueOnce({
+        status: 'SUCCESS',
+        invocationId: 201,
+        result: { count: 1, todos: [], data: { instanceId: 'INST-CHAIN-1' }, sourceRefs: [] }
+      })
+      .mockResolvedValueOnce({
+        status: 'SUCCESS',
+        invocationId: 202,
+        result: { instance: { instId: 'INST-CHAIN-1' }, steps: [], opinions: [], sourceRefs: [] }
+      });
+    const runtime = createWorkflowAgentRuntime({
+      planner: chainPlanner([
+        { stepId: 's1', capabilityId: 'workflow.todo.list', args: {}, reason: '查待办', dependsOn: [] },
+        {
+          stepId: 's2',
+          capabilityId: 'workflow.inst.detail',
+          args: { instId: '{{steps.s1.data.instanceId}}' },
+          reason: '查详情',
+          dependsOn: ['s1']
+        }
+      ])
+    });
+
+    const run = await runtime.start('链式查询');
+    expect(run.status).toBe('completed');
+    expect(mocks.invokeAction).toHaveBeenCalledTimes(2);
+    expect(mocks.invokeAction.mock.calls[1][0]).toMatchObject({
+      action: 'workflow.inst.detail',
+      args: { instId: 'INST-CHAIN-1' }
+    });
+    expect(run.stepStates?.s1.status).toBe('done');
+    expect(run.stepStates?.s2.status).toBe('done');
+    expect(run.stepResults?.s1).toMatchObject({ data: { instanceId: 'INST-CHAIN-1' } });
+    expect(run.events.some(event => event.type === 'chain.resolved')).toBe(true);
+  });
+
+  it('占位符无法解析 → AI_CHAIN_INPUT_UNRESOLVED 失败，不调用后序动作，后续步骤 skipped', async () => {
+    mocks.invokeAction.mockResolvedValueOnce({
+      status: 'SUCCESS',
+      invocationId: 211,
+      result: { count: 0, todos: [], data: {}, sourceRefs: [] }
+    });
+    const runtime = createWorkflowAgentRuntime({
+      planner: chainPlanner([
+        { stepId: 's1', capabilityId: 'workflow.todo.list', args: {}, reason: '查待办', dependsOn: [] },
+        {
+          stepId: 's2',
+          capabilityId: 'workflow.inst.detail',
+          args: { instId: '{{steps.s1.data.missing}}' },
+          reason: '查详情',
+          dependsOn: ['s1']
+        },
+        {
+          stepId: 's3',
+          capabilityId: 'workflow.inst.detail',
+          args: { instId: 'INST-X' },
+          reason: '兜底',
+          dependsOn: ['s2']
+        }
+      ])
+    });
+
+    const run = await runtime.start('链式失败');
+    expect(run.status).toBe('failed');
+    expect(run.error?.code).toBe('AI_CHAIN_INPUT_UNRESOLVED');
+    expect(run.error?.message).toContain('s2');
+    expect(run.error?.message).toContain('{{steps.s1.data.missing}}');
+    expect(mocks.invokeAction).toHaveBeenCalledTimes(1);
+    expect(run.stepStates?.s2.status).toBe('failed');
+    expect(run.stepStates?.s2.errorCode).toBe('AI_CHAIN_INPUT_UNRESOLVED');
+    expect(run.stepStates?.s3.status).toBe('skipped');
+    // 失败块提供 RETRY 入口。
+    const errorBlock = blocksOf(run, 'notice').find(block => block.id === `blk-wf-error-${run.id}`)!;
+    expect(errorBlock.actions?.some(action => action.kind === 'RETRY')).toBe(true);
+  });
+});
+
+describe('PLAN §1.1.6 远端 run 重试（POST /runs/{runCode}/retry）与 409 诚实提示', () => {
+  beforeEach(() => {
+    mocks.invokeAction.mockReset();
+    mocks.confirmActionHitl.mockReset();
+  });
+
+  it('runCode 存在时 retry 调用注入的 runApi；409 归一为中文错误且不伪装成功', async () => {
+    const retryRun = vi.fn();
+    const runApi = { retryRun, getRun: vi.fn(), cancelRun: vi.fn() };
+    mocks.invokeAction.mockResolvedValueOnce({
+      status: 'FAILED',
+      code: 'ACTION_FORBIDDEN',
+      message: '无权限'
+    });
+    const runtime = createWorkflowAgentRuntime({ runApi });
+    const run = await runtime.start('查看流程详情 instId=INST-409', undefined, { runCode: 'RC-409' });
+    expect(run.runCode).toBe('RC-409');
+    expect(run.status).toBe('failed');
+
+    retryRun.mockRejectedValueOnce(
+      Object.assign(new Error('当前运行状态不允许重试'), { status: 409, code: 'AI_RUN_NOT_RETRYABLE' })
+    );
+    await expect(runtime.retry(run.id)).rejects.toThrow(/409/);
+    expect(retryRun).toHaveBeenCalledWith('RC-409', expect.any(Object));
+  });
+
+  it('远端重试被接受后记录 retryOf/startIndex 与事件，不伪造本地完成', async () => {
+    const retryRun = vi.fn(async () => ({ runCode: 'RC-OK', status: 'RUNNING', startIndex: 1 }));
+    const runApi = { retryRun, getRun: vi.fn(), cancelRun: vi.fn() };
+    mocks.invokeAction.mockResolvedValueOnce({ status: 'FAILED', code: 'ACTION_FAILED', message: '临时失败' });
+    const runtime = createWorkflowAgentRuntime({ runApi });
+    const run = await runtime.start('查看流程详情 instId=INST-2', undefined, { runCode: 'RC-OK' });
+
+    const returned = await runtime.retry(run.id);
+    expect(returned.id).toBe(run.id);
+    expect(retryRun).toHaveBeenCalledTimes(1);
+    expect(run.meta?.retryOf).toBe('RC-OK');
+    expect(run.meta?.startIndex).toBe(1);
+    expect(run.events.some(event => event.type === 'run.retry.requested')).toBe(true);
+  });
+
+  it('无 runCode 的本地 run 沿用本地重新执行语义（既有行为不回归）', async () => {
+    mocks.invokeAction
+      .mockRejectedValueOnce({ response: { data: { msg: '[ACTION_TIMEOUT] 超时' } } })
+      .mockResolvedValueOnce(TODO_SUCCESS);
+    const runtime = createWorkflowAgentRuntime();
+    const first = await runtime.start('查看我的待办');
+    expect(first.runCode).toBeUndefined();
+    const second = await runtime.retry(first.id);
+    expect(second.id).not.toBe(first.id);
+    expect(second.status).toBe('completed');
+  });
+});
+
+describe('PLAN §1.2 LLM advisory 与 hybrid mode', () => {
+  beforeEach(() => {
+    mocks.invokeAction.mockReset();
+    mocks.confirmActionHitl.mockReset();
+  });
+
+  it('步骤结果携带 llm/llmReview/modelSuggestions 时渲染独立建议块并标记降级 meta', async () => {
+    mocks.invokeAction.mockResolvedValueOnce({
+      status: 'SUCCESS',
+      invocationId: 301,
+      result: {
+        count: 1,
+        todos: [
+          { taskId: 'T-1', taskName: '请假审批', processInstanceId: 'INST-1', businessType: 'leave', createTime: 't' }
+        ],
+        llm: { status: 'DEGRADED', code: 'AI_MODEL_UNAVAILABLE', notice: '模型网关不可用' },
+        llmReview: { summary: '建议核对截止时间', suggestions: ['补充附件'] },
+        modelSuggestions: [{ field: 'instId', suggestedValue: 'INST-9', origin: 'MODEL', confidence: 0.9 }],
+        sourceRefs: []
+      }
+    });
+    const runtime = createWorkflowAgentRuntime();
+    const run = await runtime.start('查看我的待办');
+    expect(run.status).toBe('completed');
+
+    const degraded = run.blocks.find(block => block.id === 'blk-wf-llm-degraded-s1')!;
+    expect(degraded).toBeTruthy();
+    expect(String(degraded.data.text)).toContain('AI 模型未参与');
+    expect(String(degraded.data.text)).toContain('确定性结果');
+
+    const review = run.blocks.find(block => block.id === 'blk-wf-llm-review-s1')!;
+    expect(review.type).toBe('draftDocument');
+    expect(review.data.advisory).toBe(true);
+    expect(review.notice).toContain('不改变规则结论');
+
+    const suggestions = run.blocks.find(block => block.id === 'blk-wf-llm-suggestions-s1')!;
+    expect(suggestions.type).toBe('dataTable');
+    expect(suggestions.data.advisory).toBe(true);
+    expect(JSON.stringify(suggestions.data.rows)).toContain('INST-9');
+
+    expect(run.meta?.llmDegraded).toBe(true);
+    expect(run.events.some(event => event.type === 'plan.degraded')).toBe(true);
+    // 规则块（KPI/表格）仍然存在，advisory 不替代它们。
+    expect(blocksOf(run, 'kpiGrid').length).toBeGreaterThan(0);
+    expect(blocksOf(run, 'dataTable').some(block => block.id === 'blk-wf-llm-suggestions-s1')).toBe(true);
+  });
+
+  it('hybrid mode 写入 meta（requestedMode=hybrid），默认仍为 deterministic', async () => {
+    mocks.invokeAction.mockResolvedValueOnce(TODO_SUCCESS);
+    const hybridRuntime = createWorkflowAgentRuntime({ mode: 'hybrid' });
+    const hybridRun = await hybridRuntime.start('查看我的待办');
+    expect(hybridRun.meta?.mode).toBe('hybrid');
+    expect(hybridRun.meta?.requestedMode).toBe('hybrid');
+
+    mocks.invokeAction.mockResolvedValueOnce(TODO_SUCCESS);
+    const defaultRuntime = createWorkflowAgentRuntime();
+    const defaultRun = await defaultRuntime.start('查看我的待办');
+    expect(defaultRun.meta?.mode).toBe('deterministic');
+    expect(defaultRun.meta?.requestedMode).toBeUndefined();
   });
 });

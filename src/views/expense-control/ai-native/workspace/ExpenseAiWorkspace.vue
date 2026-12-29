@@ -13,8 +13,9 @@ import type { AgentRun, PlannerProvider } from '../agent/types';
 import ExpenseBlockRenderer from '../blocks/ExpenseBlockRenderer.vue';
 import type { ExpenseBlockAction } from '../blocks/types';
 import { listExpenseCapabilities } from '../capabilities/registry';
-import { EXPENSE_LEGACY_LINKS, buildUiSchemaForRoute, parseExpensePageTask } from '../semantic';
+import { EXPENSE_LEGACY_LINKS, buildUiSchemaForRoute } from '../semantic';
 import { type CommandItem, buildExpenseCommandItems, buildExpenseWorkspaceChips } from './commandItems';
+import { contextPageLabel, resolveContextPage } from './contextPage';
 import { expandBlock } from './draftExport';
 import { createLocalIdempotencyStore } from './idempotency-storage';
 import { computeStageSteps, isBusyStatus, isTerminalStatus, stageLabelOf } from './presenters';
@@ -61,6 +62,8 @@ const contextPage = ref('');
 const commandItems = computed(() => buildExpenseCommandItems(contextPage.value));
 const quickChips = computed(() => buildExpenseWorkspaceChips(contextPage.value));
 const legacyLinks = EXPENSE_LEGACY_LINKS;
+/** 上下文页展示名：让用户一眼看出「本页解读」解读的是哪一页，避免与工作台自身混淆。 */
+const contextLabel = computed(() => contextPageLabel(contextPage.value));
 const engineBadge = computed(() => (demoMode.value ? DEMO_ENGINE_LABEL : MODEL_ENGINE_LABEL));
 const uiSchema = computed(() => buildUiSchemaForRoute(route.path));
 const contextMetrics = computed(() => uiSchema.value.metrics);
@@ -255,13 +258,7 @@ watch(
 watch(
   () => [route.query.from, route.query.task],
   ([from, task]) => {
-    const fromPage = typeof from === 'string' ? from.trim() : '';
-    if (fromPage) {
-      contextPage.value = fromPage;
-      return;
-    }
-    const parsed = typeof task === 'string' ? parseExpensePageTask(task) : null;
-    contextPage.value = parsed ? `${parsed.path}${parsed.tab ? `?tab=${parsed.tab}` : ''}` : '';
+    contextPage.value = resolveContextPage(from, task);
   },
   { immediate: true }
 );
@@ -315,6 +312,7 @@ onBeforeUnmount(() => {
           <strong>快捷任务</strong>
           <button type="button" class="ecw-link" @click="onNewTask">新任务</button>
         </div>
+        <p class="ecw-hint" data-testid="expense-ai-context-page">上下文页：{{ contextLabel }}</p>
         <p class="ecw-hint">全部走已登记能力；写操作一律「提案 → 确认 → 审批 → 幂等执行一次 → 留痕」。</p>
         <div class="ecw-quick-list">
           <button

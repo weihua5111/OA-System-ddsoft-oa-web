@@ -14,7 +14,7 @@ export const specialReadCapabilities: AuditCapability[] = [
   {
     id: 'audit.special.catalog',
     title: '专项审计目录',
-    description: '返回 11 大类 46 类专项审计目录（编码、分类、优先级、传统路由）。',
+    description: '返回 11 大类 46 类专项审计目录（编码、分类、优先级、页面路由）。',
     kind: 'READ',
     domain: 'special',
     quick: true,
@@ -45,7 +45,7 @@ export const specialReadCapabilities: AuditCapability[] = [
           { key: 'categoryName', label: '大类', width: '140px' },
           { key: 'priority', label: '优先级', width: '100px', format: 'status' },
           { key: 'tagline', label: '定位' },
-          { key: 'route', label: '传统路由', width: '220px' }
+          { key: 'route', label: '页面路径', width: '220px' }
         ],
         rows.map(r => ({ ...r })),
         { refs, fallbackRoute: ROUTES.specialCenter, pageSize: 50, total: rows.length }

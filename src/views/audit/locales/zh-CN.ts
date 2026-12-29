@@ -23,6 +23,11 @@ export interface AuditSidebarMessages {
   allToolsLegacy: string;
   /** 未归入 7 大类 24 高频分组的低频工具兜底分类 */
   allToolsMore: string;
+  /** 20261228-AUDIT-FALLBACK：显式传统视图（兜底）低权重入口 */
+  traditionalFallback: string;
+  traditionalFallbackHint: string;
+  /** 传统菜单侧栏搜索框占位 */
+  traditionalSearch: string;
   commandTrigger: string;
   commandTriggerAria: string;
   roleLabel: string;
@@ -90,6 +95,8 @@ export interface AuditWorkspaceMessages {
     groupViews: string;
     groupQuick: string;
     groupRedirects: string;
+    /** 20261228-AUDIT-FALLBACK：命令面板传统视图兜底分组 */
+    groupFallback: string;
     hint: string;
   };
   traditional: {
@@ -102,6 +109,10 @@ export interface AuditWorkspaceMessages {
     aiDisabledTitle: string;
     aiDisabledDesc: string;
     openTraditional: string;
+    /** 20261228-AUDIT-FALLBACK：传统路径壳层提示条 */
+    fallbackCurrentTitle: string;
+    backAi: string;
+    directoryLink: string;
     saved: string;
     currentTraditional: string;
   };
@@ -252,8 +263,8 @@ export interface AuditMessages {
 
 export const zhCN: AuditMessages = {
   brand: {
-    title: '内控审计',
-    sub: 'GRC · 风险内控审计一体化'
+    title: 'GRC（AI原生）',
+    sub: '风险内控审计一体化'
   },
   skip: {
     toMain: '跳到主要内容',
@@ -354,6 +365,9 @@ export const zhCN: AuditMessages = {
     allToolsEmpty: '没有匹配的 AI 页面',
     allToolsLegacy: '旧地址 → AI 原生入口（44 项）',
     allToolsMore: '更多低频页面',
+    traditionalFallback: '传统视图（兜底）',
+    traditionalFallbackHint: '旧审计页面兜底入口（默认仍进入 AI 原生）',
+    traditionalSearch: '搜索传统菜单、分组或路径',
     commandTrigger: '搜索对象、能力、AI 页面…',
     commandTriggerAria: '打开命令面板（Ctrl+K / Cmd+K）',
     roleLabel: '角色视角',
@@ -436,9 +450,10 @@ export const zhCN: AuditMessages = {
       empty: '无匹配命令',
       groupObjects: '审计对象',
       groupCapabilities: '审计能力',
-      groupViews: 'AI 页面 / 旧路径',
+      groupViews: 'AI 页面 / 重定向入口',
       groupQuick: '快捷任务',
       groupRedirects: '旧链接重定向',
+      groupFallback: '传统视图（兜底）',
       hint: '↑↓ 选择 · Enter 执行 · Esc 关闭'
     },
     traditional: {
@@ -446,11 +461,16 @@ export const zhCN: AuditMessages = {
       switchBack: '返回智能工作台',
       allTools: '全部工具',
       fallbackTitle: '智能体运行时暂不可用',
-      fallbackDesc: '智能体运行时初始化失败或当前已关闭 AI。可重试初始化，或打开全部 AI 页面继续浏览（全部页面均为 AI 原生页面）。',
+      fallbackDesc:
+        '智能体运行时初始化失败或当前已关闭 AI。可重试初始化，或打开全部 AI 页面继续浏览（全部页面均为 AI 原生页面）。',
       fallbackRetry: '重试初始化',
       aiDisabledTitle: 'AI 已关闭',
-      aiDisabledDesc: '检测到 AI 开关关闭（audit-ai-enabled=0 或 ?ai=0）。AI 页面仍可浏览，路由页使用本地确定性模式产出，可在顶栏重新开启 AI。',
-      openTraditional: '打开全部 AI 页面',
+      aiDisabledDesc:
+        '检测到 AI 开关关闭（audit-ai-enabled=0 或 ?ai=0）。AI 页面仍可浏览，路由页使用本地确定性模式产出，可在顶栏重新开启 AI。',
+      openTraditional: '进入传统视图（兜底）',
+      fallbackCurrentTitle: '当前为传统视图（兜底）',
+      backAi: '返回 AI 原生',
+      directoryLink: '传统页面目录',
       saved: '已记住视图偏好，可随时从顶栏切回工作台',
       currentTraditional: '当前为 AI 原生页面'
     },
@@ -493,11 +513,12 @@ export const zhCN: AuditMessages = {
     demoBadge: 'Demo 演示模式（本地规则引擎 + 演示数据，不修改业务事实）',
     modeDemo: 'Demo 演示模式',
     modeModel: 'Model 模式',
-    modeDemoFull: 'Demo 演示模式（本地规则引擎 + 演示数据，不修改业务事实）；后端审计 P1 能力尚未验收，Model 模式未启用。',
-    modeModelUnavailable: 'Model 模式未启用：后端审计 P1 能力尚未验收，当前不会展示任何模型结果；请使用 Demo 演示模式或 AI 页面，不会静默回退或伪造成功。',
+    modeDemoFull:
+      'Demo 演示模式（本地规则引擎 + 演示数据，不修改业务事实）；后端审计 P1 能力尚未验收，Model 模式未启用。',
+    modeModelUnavailable:
+      'Model 模式未启用：后端审计 P1 能力尚未验收，当前不会展示任何模型结果；请使用 Demo 演示模式或 AI 页面，不会静默回退或伪造成功。',
     writeNotExecuted: '写操作未执行：已拒绝 / 取消 / 超时，零工具执行与零业务变更（审批与幂等记录仅作留痕）。',
     capabilityUnregistered: '能力未注册或后端未验收，已阻止该操作：{id}',
     routeMissing: '目标页面不存在或尚未发布，已阻止跳转：{route}'
   }
 };
-

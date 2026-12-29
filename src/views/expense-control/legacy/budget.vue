@@ -16,6 +16,7 @@ import { errorMessageOf, expenseDataSource, pickDefaultPeriodId } from '../adapt
 import {
   EXPENSE_ROUTES,
   type ExpenseMetricSnapshot,
+  buildExpensePageTask,
   computeExpenseMetrics,
   executionRateOf,
   formatAmount,
@@ -277,7 +278,10 @@ function exportCsv(): void {
 }
 function goAi(prefix: '解读' | '分析' | '草稿'): void {
   router
-    .push({ path: EXPENSE_ROUTES.workspace, query: { task: `【本页${prefix}】${EXPENSE_ROUTES.budget}` } })
+    .push({
+      path: EXPENSE_ROUTES.workspace,
+      query: { task: buildExpensePageTask(prefix, EXPENSE_ROUTES.budget), from: EXPENSE_ROUTES.budget }
+    })
     .catch(() => undefined);
 }
 

@@ -3,10 +3,13 @@
 // 结构对齐 CrmTopbar；只上抛事件，不在顶栏内直接改数据源，保证「一键切换」只走外壳一个入口。
 // 20261226-chenweihua：移除数据源徽标（演示模式/后台接口已连接），数据源状态由左下方告警条与演示开关体现。
 import { computed } from 'vue';
-import { NSwitch, NTooltip } from 'naive-ui';
+import { useRoute } from 'vue-router';
+// 20261228-chenweihua：演示数据开关隐藏期间暂不引入，恢复时放开
+// import { NSwitch, NTooltip } from 'naive-ui';
 import { useThemeStore } from '@/store/modules/theme';
 import UserAvatar from '@/layouts/modules/global-header/components/user-avatar.vue';
 import { useAuditI18n } from '../locales';
+import { isTraditionalPath } from '../traditional/fallback';
 import { useTraditionalView } from '../workspace/useTraditionalView';
 import SidebarCollapseToggle from '../workspace/AuditCollapseToggle.vue';
 import { auditSideCollapsed, toggleAuditSidebar } from './sidebar-bus';
@@ -14,15 +17,23 @@ import { auditSideCollapsed, toggleAuditSidebar } from './sidebar-bus';
 defineProps<{
   title: string;
   demoMode: boolean;
+  /** 20261228-chenweihua：传统目录页不显示「传统页面目录」按钮 */
+  showTraditionalDirectory?: boolean;
 }>();
 
 const emit = defineEmits<{
   (e: 'toggleDemo', on: boolean): void;
   (e: 'openTheme'): void;
+  // 20261228-chenweihua：传统视图返回 AI 原生 / 打开传统页面目录
+  (e: 'backAi'): void;
+  (e: 'openTraditionalDirectory'): void;
 }>();
 
 const themeStore = useThemeStore();
+const route = useRoute();
 const { messages, locale, toggleLocale } = useAuditI18n();
+// 20261228-AUDIT-FALLBACK：传统路径使用独立传统菜单侧栏，AI 侧栏收起钮与 AI 工作台切换入口均不展示
+const isTraditionalRoute = computed(() => isTraditionalPath(route.path));
 // 20261228-chenweihua：侧栏收起/展开按钮（内嵌于顶栏，位于面包屑左侧，不单独占列）
 const collapseLabel = computed(() => (locale.value === 'en-US' ? 'Internal audit navigation' : '内控审计导航'));
 // 20261228-AUDIT-100：顶栏「智能工作台 ↔ 全部 AI 页面 / 返回工作台」文字链接（不使用 .icon-btn，避免 nth(1) 暗色切换定位回归）
@@ -40,6 +51,7 @@ function onToggleView() {
   <header class="audit-top">
     <!-- 20261228-chenweihua：侧栏收起/展开按钮置于面包屑左侧，与顶栏内容同一行，不单独占列 -->
     <SidebarCollapseToggle
+      v-if="!isTraditionalRoute"
       inline
       :collapsed="auditSideCollapsed"
       :label="collapseLabel"
@@ -51,7 +63,37 @@ function onToggleView() {
       <span class="crumb-cur" aria-current="page">{{ title }}</span>
     </div>
 
+    <!-- 20261228-AUDIT-FALLBACK：传统视图轻量提示条（顶部常显「当前为传统视图（兜底）」+ 返回 AI 原生 + 目录入口） -->
+    <span
+      v-if="isTraditionalRoute"
+      class="traditional-actions"
+      data-testid="traditional-fallback-banner"
+      role="status"
+    >
+      <span class="traditional-fallback-label" data-testid="traditional-fallback-label">
+        {{ messages.workspace.traditional.fallbackCurrentTitle }}
+      </span>
+      <button
+        type="button"
+        class="tfb-btn tfb-btn--primary"
+        data-testid="traditional-back-ai"
+        @click="emit('backAi')"
+      >
+        {{ messages.workspace.traditional.backAi }}
+      </button>
+      <button
+        v-if="showTraditionalDirectory"
+        type="button"
+        class="tfb-btn"
+        data-testid="traditional-directory-link"
+        @click="emit('openTraditionalDirectory')"
+      >
+        {{ messages.workspace.traditional.directoryLink }}
+      </button>
+    </span>
+
     <div class="actions">
+      <!-- 20261228-chenweihua：演示数据开关暂时不显示，保留结构以便后续恢复
       <NTooltip trigger="hover" placement="bottom">
         <template #trigger>
           <div class="switch-wrap">
@@ -61,6 +103,7 @@ function onToggleView() {
         </template>
         {{ messages.topbar.demoTip }}
       </NTooltip>
+      -->
 
       <!--
  注意：前两个 .icon-btn 的顺序被 docs/ai-native/evidence/AUDIT-DEPTH/tools/verify-page.mjs
@@ -129,6 +172,7 @@ function onToggleView() {
       <!-- 20261228-AUDIT-100：工作台 ↔ 全部 AI 页面 / 返回工作台文字链接（放最后，禁用 .icon-btn 类） -->
       <!-- A-NAV-005：≤767px 收敛为图标按钮但保持可达，不再整体 display:none -->
       <button
+        v-if="!isTraditionalRoute"
         type="button"
         class="top-link"
         data-testid="top-view-switch"
@@ -225,6 +269,54 @@ function onToggleView() {
   gap: 8px;
   flex: 0 0 auto;
   white-space: nowrap;
+}
+/* 20261228-AUDIT-FALLBACK：传统视图顶部轻量提示条，位于顶栏操作区左侧 */
+.traditional-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: 0 0 auto;
+  height: 28px;
+  padding: 0 8px 0 10px;
+  border: 1px solid var(--pv-border-soft);
+  border-radius: 6px;
+  background: var(--pv-primary-softer);
+  white-space: nowrap;
+}
+.traditional-fallback-label {
+  color: var(--pv-primary);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+.tfb-btn {
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--pv-border);
+  border-radius: var(--pv-radius-sm);
+  background: var(--pv-surface);
+  color: var(--pv-text-2);
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease,
+    background-color 0.15s ease;
+}
+.tfb-btn:hover {
+  border-color: var(--pv-primary);
+  color: var(--pv-primary);
+}
+.tfb-btn--primary {
+  border-color: color-mix(in srgb, var(--pv-primary) 45%, var(--pv-border));
+  background: var(--pv-primary-softer);
+  color: var(--pv-primary);
+}
+.tfb-btn--primary:hover {
+  background: var(--pv-primary-soft);
 }
 .switch-wrap {
   display: inline-flex;
