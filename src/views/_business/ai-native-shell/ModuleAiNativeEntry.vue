@@ -1237,6 +1237,10 @@ function onFallback(routePath: string): void {
   min-height: 0;
   overflow-y: auto;
 }
+/* 20261230-chenweihua：子面板按自身内容高度完整占位，不被 flex 压缩导致内容溢出容器边框；超出高度由工具区自身滚动 */
+.mae-tools-body > :deep(*) {
+  flex: 0 0 auto;
+}
 .mae-chips {
   display: flex;
   flex-wrap: wrap;
