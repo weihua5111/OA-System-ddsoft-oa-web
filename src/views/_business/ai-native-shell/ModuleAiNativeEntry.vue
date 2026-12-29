@@ -765,7 +765,10 @@ function onFallback(routePath: string): void {
     </div>
     <!-- 20261229-chenweihua：融合侧栏——模块页顶部是可在标题条处收起的快捷指令与工具区，下方唯一输入框既做语义意图匹配也做通用 AI 对话；非模块页仅通用对话 -->
     <div class="mae-aside-scroll" :class="{ 'mae-aside-scroll--module': isModulePage }">
-      <div class="mae-assistant-fill">
+      <div
+        class="mae-assistant-fill"
+        :class="{ 'mae-assistant-fill--intent': Boolean(selectedIntent) && !toolsCollapsed }"
+      >
       <div v-if="isModulePage" class="mae-tools" :class="{ 'mae-tools--collapsed': toolsCollapsed }">
         <button type="button" class="mae-tools-toggle" :aria-expanded="!toolsCollapsed" @click="toggleTools">
           <span class="mae-tools-title">快捷指令与工具</span>
@@ -1189,6 +1192,26 @@ function onFallback(routePath: string): void {
 /* 模块卡片内保证对话区至少保留 180px，工具区超出时先收缩并自身滚动 */
 .mae-aside-scroll--module .mae-assistant-fill > :deep(.ai-assistant-panel) {
   min-height: 180px;
+}
+/* 20261230-chenweihua：展开快捷工具内容时隐藏对话记录区，仅保留底部输入框，工具区占用释放出的高度 */
+.mae-aside-scroll--module .mae-assistant-fill--intent > .mae-tools {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.mae-aside-scroll--module .mae-assistant-fill--intent > :deep(.ai-assistant-panel) {
+  flex: 0 0 auto;
+  height: auto;
+  min-height: 0;
+}
+.mae-assistant-fill--intent :deep(.floating-body),
+.mae-assistant-fill--intent :deep(.floating-chat),
+.mae-assistant-fill--intent :deep(.ai-chat-panel) {
+  flex: 0 0 auto;
+  height: auto;
+  min-height: 0;
+}
+.mae-assistant-fill--intent :deep(.ai-chat-list) {
+  display: none;
 }
 /* 模块工具区：快捷指令与执行结果收纳在对话顶部，高度不足时自身滚动 */
 .mae-tools {
