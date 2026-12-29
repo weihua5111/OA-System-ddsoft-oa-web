@@ -1213,6 +1213,10 @@ function onFallback(routePath: string): void {
 .mae-assistant-fill--intent :deep(.ai-chat-list) {
   display: none;
 }
+/* 20261230-chenweihua：侧栏内对话输入区去掉内边距，仅作用于嵌入侧栏的组件实例 */
+.mae-assistant-fill :deep(.ai-composer) {
+  padding: 0;
+}
 /* 模块工具区：快捷指令与执行结果收纳在对话顶部，高度不足时自身滚动 */
 .mae-tools {
   display: flex;
