@@ -499,18 +499,18 @@ function onToggle(value: boolean): void {
         </div>
       </div>
   </aside>
-  <!-- 收起态：贴右窄条入口，点击重新展开当前页面的 AI 侧栏 -->
+  <!-- 20261229-chenweihua：收起态改为右侧悬浮标签（卡片投影 + 圆角），点击重新展开当前页面的 AI 侧栏 -->
   <button
     v-else-if="config"
     type="button"
     class="mae-root mae-collapsed"
-    :class="{ 'mae-collapsed--floating': floating }"
     :title="`展开 ${config.title} AI 助手`"
     :aria-label="`展开 ${config.title} AI 助手`"
     @click="expandAside"
   >
     <span class="mae-collapsed-mark">AI</span>
-    <span class="mae-collapsed-text">AI 助手</span>
+    <span class="mae-collapsed-arrow" aria-hidden="true">›</span>
+    <span class="mae-collapsed-text">助手</span>
   </button>
 </template>
 
@@ -573,29 +573,51 @@ function onToggle(value: boolean): void {
   padding: 12px;
   overflow-y: auto;
 }
-/* 收起态窄条入口 */
+/* 收起态悬浮标签：贴右垂直居中，白/黑主题均用主题变量取色，配卡片投影 */
 .mae-collapsed {
+  position: fixed;
+  top: 50%;
+  right: 0;
+  z-index: 900;
   display: flex;
-  flex: 0 0 32px;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  align-self: stretch;
-  gap: 6px;
-  width: 32px;
-  padding: 12px 0;
-  color: var(--mae-accent);
+  gap: 3px;
+  width: 38px;
+  padding: 12px 0 14px;
+  color: rgb(var(--primary-color));
   cursor: pointer;
   background: rgb(var(--container-bg-color));
-  border: 0;
-  border-left: 1px solid var(--mae-line);
+  border: 1px solid rgb(var(--base-text-color) / 0.08);
+  border-right: 0;
+  border-radius: 12px 0 0 12px;
+  box-shadow: -4px 6px 18px rgb(0 0 0 / 0.14);
+  transform: translateY(-50%);
+  transition:
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
 }
 .mae-collapsed:hover {
-  background: rgb(var(--primary-color) / 0.08);
+  box-shadow: -6px 8px 24px rgb(0 0 0 / 0.2);
+  transform: translateY(-50%) translateX(-2px);
+}
+.mae-collapsed:focus-visible {
+  outline: 2px solid rgb(var(--primary-color) / 0.5);
+  outline-offset: 2px;
 }
 .mae-collapsed-mark {
   font-size: 12px;
   font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.5px;
+}
+/* 竖排方向的小箭头，提示点击可展开 */
+.mae-collapsed-arrow {
+  font-size: 14px;
+  line-height: 1;
+  opacity: 0.55;
+  transform: rotate(90deg);
 }
 .mae-collapsed-text {
   font-size: 12px;
@@ -603,20 +625,13 @@ function onToggle(value: boolean): void {
   letter-spacing: 2px;
   writing-mode: vertical-rl;
 }
-.mae-collapsed--floating {
-  position: fixed;
-  top: 50%;
-  right: 0;
-  bottom: auto;
-  z-index: 900;
-  align-self: auto;
-  height: auto;
-  padding: 10px 0;
-  border: 1px solid var(--mae-line);
-  border-right: 0;
-  border-radius: 8px 0 0 8px;
-  box-shadow: -2px 0 10px rgb(0 0 0 / 0.08);
-  transform: translateY(-50%);
+/* 暗色主题下加深投影，保证悬浮层次感 */
+:global(.dark) .mae-collapsed {
+  border-color: rgb(var(--base-text-color) / 0.14);
+  box-shadow: -4px 6px 20px rgb(0 0 0 / 0.55);
+}
+:global(.dark) .mae-collapsed:hover {
+  box-shadow: -6px 8px 26px rgb(0 0 0 / 0.68);
 }
 @media (max-width: 1200px) {
   .mae-aside {
