@@ -20,6 +20,7 @@ import PageAiAdvice from '../components/PageAiAdvice.vue';
 import AuditPage from '../components/AuditPage.vue';
 import { warnOpsApi } from '../api/warn-ops-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { openPrintWindow } from '@/utils/printHtml';
 import { type C08Trace, c08AppendTrace, c08Traces } from '../demo/ext/depth-C08';
 import type { WarnReport, WarnSubscription } from '../demo/ext/warn-ops';
 import AuditFilterBar from '../components/AuditFilterBar.vue';
@@ -298,18 +299,9 @@ function printReport(): void {
     toastError('请先选择报告');
     return;
   }
-  const win = window.open('', '_blank');
-  if (!win) {
+  if (!openPrintWindow(buildReportHtml(selected.value))) {
     toastError('浏览器拦截了打印窗口，请允许弹出窗口后重试');
-    return;
   }
-  win.document.open();
-  win.document.write(buildReportHtml(selected.value));
-  win.document.close();
-  win.focus();
-  window.setTimeout(() => {
-    win.print();
-  }, 350);
 }
 
 // ---------------- 订阅 ----------------

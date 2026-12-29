@@ -12,6 +12,8 @@ import { REPORT_STATUS_MAP } from '../demo/ext/finding-report';
 import type { AuditReport, Finding } from '../demo/ext/finding-report';
 import { c05Advice } from '../demo/ext/depth-C05';
 import { AUDIT_EXPORT_PAGE_SIZE } from '../constants/pagination';
+import { escapeHtml } from '@/utils/sanitizeHtml';
+import { openPrintWindow } from '@/utils/printHtml';
 
 defineOptions({ name: 'AuditReportEditor' });
 
@@ -232,19 +234,36 @@ function exportMarkdown(): void {
   toastOk('已导出 Markdown 报告');
 }
 
+function buildExportHtml(r: AuditReport, mode: 'word' | 'print'): string {
+  const title = escapeHtml(r.title);
+  const meta = `编号：${escapeHtml(r.id)}　状态：${escapeHtml(REPORT_STATUS_MAP[r.status] ?? r.status)}　关联发现：${(r.findingRefs || []).length} 项`;
+  const body = sectionText()
+    .map(
+      s =>
+        `<h2>${escapeHtml(s.title)}</h2><p>${escapeHtml(s.content || '—').replace(/\n/g, '<br/>')}</p>`
+    )
+    .join('');
+  if (mode === 'word') {
+    return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><title>${title}</title>
+<style>body{font-family:'SimSun',serif;font-size:12pt;line-height:1.8}h1{font-size:18pt;text-align:center}h2{font-size:14pt;margin-top:18px}.meta{text-align:center;color:#555}</style>
+</head><body>
+<h1>${title}</h1>
+<p class="meta">${meta}</p>
+${body}
+</body></html>`;
+  }
+  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>${title}</title>
+<style>body{font-family:'SimSun',serif;font-size:12pt;line-height:1.8;max-width:760px;margin:24px auto;padding:0 24px;color:#111}h1{font-size:18pt;text-align:center}h2{font-size:14pt;margin-top:18px}.meta{text-align:center;color:#555;font-size:10pt}@media print{body{margin:0}}</style>
+</head><body><h1>${title}</h1><p class="meta">${meta}</p>
+${body}
+</body></html>`;
+}
+
 function exportWord(): void {
   const r = report.value;
   if (!r) return;
-  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
-<head><meta charset="utf-8"><title>${r.title}</title>
-<style>body{font-family:'SimSun',serif;font-size:12pt;line-height:1.8}h1{font-size:18pt;text-align:center}h2{font-size:14pt;margin-top:18px}.meta{text-align:center;color:#555}</style>
-</head><body>
-<h1>${r.title}</h1>
-<p class="meta">编号：${r.id}\u3000状态：${REPORT_STATUS_MAP[r.status]}\u3000关联发现：${(r.findingRefs || []).length} 项</p>
-${sectionText()
-  .map(s => `<h2>${s.title}</h2><p>${(s.content || '—').replace(/\n/g, '<br/>')}</p>`)
-  .join('')}
-</body></html>`;
+  const html = buildExportHtml(r, 'word');
   downloadBlob(`${r.id}-${r.title}.doc`, `\uFEFF${html}`, 'application/msword;charset=utf-8');
   toastOk('已导出 Word 报告（.doc）');
 }
@@ -252,23 +271,9 @@ ${sectionText()
 function printPdf(): void {
   const r = report.value;
   if (!r) return;
-  const win = window.open('', '_blank', 'width=900,height=1000');
-  if (!win) {
+  if (!openPrintWindow(buildExportHtml(r, 'print'))) {
     toastError('浏览器拦截了打印窗口，请允许弹出窗口后重试');
-    return;
   }
-  win.document.write(`<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>${r.title}</title>
-<style>body{font-family:'SimSun',serif;font-size:12pt;line-height:1.8;max-width:760px;margin:24px auto;padding:0 24px;color:#111}h1{font-size:18pt;text-align:center}h2{font-size:14pt;margin-top:18px}.meta{text-align:center;color:#555;font-size:10pt}@media print{body{margin:0}}</style>
-</head><body><h1>${r.title}</h1><p class="meta">编号：${r.id}\u3000状态：${REPORT_STATUS_MAP[r.status]}\u3000关联发现：${(r.findingRefs || []).length} 项</p>
-${sectionText()
-  .map(s => `<h2>${s.title}</h2><p>${(s.content || '—').replace(/\n/g, '<br/>')}</p>`)
-  .join('')}
-</body></html>`);
-  win.document.close();
-  win.focus();
-  window.setTimeout(() => {
-    win.print();
-  }, 300);
 }
 
 function goFinding(id: string): void {

@@ -28,6 +28,7 @@ import type {
   VoteChoice
 } from '../demo/ext/insight-core';
 import { downloadBlob, downloadText, fileStamp } from './insight-common';
+import { openPrintWindow } from '@/utils/printHtml';
 
 export interface CommitteeReportModel {
   meta: CommitteeReportMeta;
@@ -255,20 +256,7 @@ export function downloadReportMarkdown(m: CommitteeReportModel): string {
 
 /** 调起打印（可另存 PDF）；弹窗被拦截时返回 false，由调用方回退 Word 下载 */
 export function printReport(m: CommitteeReportModel): boolean {
-  const win = window.open('', '_blank', 'width=960,height=1000');
-  if (!win) return false;
-  win.document.open();
-  win.document.write(buildReportHtml(m));
-  win.document.close();
-  win.focus();
-  window.setTimeout(() => {
-    try {
-      win.print();
-    } catch {
-      // 打印窗口异常时保留窗口内容，用户可手动 Ctrl+P
-    }
-  }, 350);
-  return true;
+  return Boolean(openPrintWindow(buildReportHtml(m)));
 }
 
 // ---------------- 真实 OOXML（.docx）导出（docx ^9，浏览器 Packer.toBlob） ----------------
