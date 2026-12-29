@@ -824,7 +824,7 @@ function onFallback(routePath: string): void {
                 <strong>{{ selectedIntent.label }}</strong>
                 <span class="mae-action-code">{{ selectedIntent.action }}</span>
               </div>
-              <NButton size="tiny" quaternary @click="clearIntentState()">重置</NButton>
+              <NButton size="tiny" quaternary @click="clearIntentState()">关闭</NButton>
             </div>
 
             <div v-if="receipt" class="mae-receipt" :class="`mae-receipt-${receiptTone}`" role="status">
