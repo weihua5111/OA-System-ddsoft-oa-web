@@ -1407,10 +1407,17 @@ const statusLabelMap: Record<string, string> = {
 }
 .right-panel-segmented :deep(.n-radio-button) {
   flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   text-align: center;
 }
+/* 20261229-chenweihua：文案在按钮内水平、垂直居中 */
 .right-panel-segmented :deep(.n-radio-button__label) {
-  display: block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
   text-align: center;
 }
 .right-panel-body {
