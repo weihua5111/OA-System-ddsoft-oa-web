@@ -9,6 +9,7 @@ import { computed, defineAsyncComponent, ref, watch } from 'vue';
 import { NDropdown } from 'naive-ui';
 import { useRoute, useRouter } from 'vue-router';
 import AiNativeShell from './AiNativeShell.vue';
+import AiTechIcon from '@/components/AiTechIcon/index.vue';
 import type { HandoffContext, PolicyDecision, RenderNode } from './contract';
 import { useActionExecutor } from './useActionExecutor';
 import {
@@ -729,7 +730,10 @@ function onFallback(routePath: string): void {
     </template>
     <div class="mae-aside-head" @pointerdown="onHeaderPointerDown">
       <div class="mae-aside-brand">
-        <span class="mae-aside-badge" aria-hidden="true">AI</span>
+        <!-- 20261230-chenweihua：标题栏 AI 徽标使用与顶部 AI 按钮一致的极光漩涡图标 -->
+        <span class="mae-aside-badge" aria-hidden="true">
+          <AiTechIcon :size="18" />
+        </span>
         <span class="mae-aside-title">{{ panelTitle }}</span>
       </div>
       <!-- 20261229-chenweihua：标题栏中间位置，承载内嵌对话面板传送来的智能体选择与新对话 -->
@@ -1304,7 +1308,7 @@ function onFallback(routePath: string): void {
 /* 20261230-chenweihua：侧栏内输入框加高，默认保留约 4 行可视输入空间 */
 .mae-assistant-fill :deep(.ai-composer .n-input__textarea-el),
 .mae-assistant-fill :deep(.ai-composer .n-input__textarea-mirror) {
-  min-height: 96px !important;
+  min-height: 82px !important;
 }
 .mae-assistant-fill :deep(.ai-composer .n-input) {
   --n-padding-right: 70px !important;
