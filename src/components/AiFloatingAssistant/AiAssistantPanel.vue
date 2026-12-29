@@ -40,6 +40,8 @@ const props = defineProps<{
   headerSlotId?: string;
   /** 20261230-chenweihua：当前页面助手名称（如「IM助手」），作为智能体下拉的首选项 */
   pageAssistantLabel?: string;
+  /** 20261230-chenweihua：页面助手编码 page-{moduleId}，用于匹配 /ai/agent 已注册并发布的页面助手 */
+  pageAssistantCode?: string;
   /** 20261230-chenweihua：是否选中当前页面助手，仅页面助手激活时外层展示页面工具 */
   pageAssistantActive?: boolean;
 }>();
@@ -87,10 +89,17 @@ const moduleEntryConfig = computed(() => (route.path === '/wecom' ? null : findM
 const PAGE_ASSISTANT_ID = '__page_assistant__';
 const pageAssistantEnabled = computed(() => props.embedded && Boolean(props.pageAssistantLabel));
 const pageAssistantSelected = computed(() => pageAssistantEnabled.value && props.pageAssistantActive !== false);
+// 20261230-chenweihua：匹配 /ai/agent 中已发布且编码一致的页面助手，后台维护的名称/欢迎语/快捷指令/工具在此生效
+const pageAssistantAgent = computed(() =>
+  props.pageAssistantCode ? agents.value.find(a => a.code === props.pageAssistantCode) || null : null
+);
+const pageAssistantDisplayName = computed(
+  () => pageAssistantAgent.value?.name || props.pageAssistantLabel || '页面助手'
+);
 const agentOptions = computed(() => {
   const options = agents.value.map(a => ({ label: a.name, value: a.id }));
   if (pageAssistantEnabled.value && props.pageAssistantLabel) {
-    options.unshift({ label: props.pageAssistantLabel, value: PAGE_ASSISTANT_ID });
+    options.unshift({ label: pageAssistantDisplayName.value, value: PAGE_ASSISTANT_ID });
   }
   return options;
 });
@@ -98,10 +107,34 @@ const selectedAgentValue = computed(() =>
   pageAssistantSelected.value ? PAGE_ASSISTANT_ID : agentId.value
 );
 const currentAgent = computed(() => agents.value.find(a => a.id === agentId.value) || null);
+// 20261230-chenweihua：页面助手选中时对话实际走已注册的页面助手智能体；未发布时降级走默认智能体
+const activeAgentId = computed(() => {
+  if (pageAssistantSelected.value) return pageAssistantAgent.value?.id || agentId.value;
+  return agentId.value;
+});
 const emptyText = computed(() => {
+  if (pageAssistantSelected.value) {
+    if (pageAssistantAgent.value?.welcome) return pageAssistantAgent.value.welcome;
+    if (pageAssistantAgent.value) return `你好，我是${pageAssistantAgent.value.name}`;
+    return `你好，我是${pageAssistantDisplayName.value}，可以回答问题并协助操作当前页面`;
+  }
   if (currentAgent.value?.welcome) return currentAgent.value.welcome;
   if (currentAgent.value) return `你好，我是${currentAgent.value.name}`;
   return '我可以回答问题，也可以通过确认卡片协助操作当前页面';
+});
+// 20261230-chenweihua：页面助手在智能体管理维护的快捷指令，在空会话时体现为可点击指令
+const pageAssistantSuggestions = computed(() => {
+  if (!pageAssistantSelected.value || !pageAssistantAgent.value) return [];
+  return (pageAssistantAgent.value.suggestions || []).map(item => String(item || '').trim()).filter(Boolean);
+});
+const showPageSuggestions = computed(() => pageAssistantSuggestions.value.length > 0 && items.value.length === 0);
+// 20261230-chenweihua：接口返回页面助手关联工具时展示能力标签，便于确认后台维护结果已同步到侧栏
+const pageAssistantCapabilityText = computed(() => {
+  if (!pageAssistantSelected.value) return '';
+  const codes = (pageAssistantAgent.value?.toolCodes || []).map(code => String(code || '').trim()).filter(Boolean);
+  if (!codes.length) return '';
+  if (codes.includes('*')) return '全部已启用工具';
+  return codes.join('、');
 });
 
 /** 首次挂载（即首次选中「AI 助手」会话）时加载可用智能体列表，失败时保留历史逻辑降级 */
@@ -192,6 +225,11 @@ function onSelectChange(value: string | number | null): void {
   onAgentChange();
 }
 
+/** 20261230-chenweihua：点击页面助手快捷指令，复用统一发送入口（先走意图匹配，再进入对话流） */
+function onPageSuggestion(text: string): void {
+  void onSend({ content: text, images: [] });
+}
+
 function handleActionMarkers(item: StreamChatItem): void {
   if (item.status !== 'done' || !item.content.includes('[[PAGE_ACTION]]')) return;
   const matches = [...item.content.matchAll(ACTION_RE)];
@@ -241,7 +279,7 @@ async function onSend(payload: { content: string; images: string[] }): Promise<v
       pageContext: buildPageContext(),
       pageActions: listAiPageActions()
     };
-    if (agentId.value) body.agentId = agentId.value;
+    if (activeAgentId.value) body.agentId = activeAgentId.value;
     if (conversationId.value) body.conversationId = conversationId.value;
     if (payload.images.length) body.images = payload.images;
     await send('/workai/assistant/chat/stream', body, {
@@ -390,6 +428,28 @@ async function onApprovalAction(payload: { item: StreamChatItem; action: 'APPROV
           <NButton size="tiny" type="primary" @click="confirmAction">确认执行</NButton>
         </NSpace>
       </div>
+      <!-- 20261230-chenweihua：体现智能体管理 /ai/agent 中维护的页面助手能力与快捷指令 -->
+      <div v-if="pageAssistantCapabilityText || showPageSuggestions" class="floating-agent-meta">
+        <div
+          v-if="pageAssistantCapabilityText"
+          class="floating-capabilities"
+          :title="`能力与工具：${pageAssistantCapabilityText}`"
+        >
+          能力与工具：{{ pageAssistantCapabilityText }}
+        </div>
+        <div v-if="showPageSuggestions" class="floating-suggestions">
+          <button
+            v-for="suggestion in pageAssistantSuggestions"
+            :key="suggestion"
+            type="button"
+            class="floating-suggestion"
+            :disabled="streaming"
+            @click="onPageSuggestion(suggestion)"
+          >
+            {{ suggestion }}
+          </button>
+        </div>
+      </div>
       <div class="floating-chat">
         <AiChatPanel
           :items="items"
@@ -531,6 +591,54 @@ async function onApprovalAction(payload: { item: StreamChatItem; action: 'APPROV
   min-height: 0;
   overflow: hidden;
   background: rgb(var(--container-bg-color, 255 255 255));
+}
+/* 20261230-chenweihua：页面助手能力/快捷指令区，单行横向滚动避免挤压对话与输入框 */
+.floating-agent-meta {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 10px 0;
+}
+.floating-capabilities {
+  overflow: hidden;
+  font-size: 11px;
+  color: rgb(var(--base-text-color, 31 41 55) / 0.55);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.floating-suggestions {
+  display: flex;
+  gap: 6px;
+  padding-bottom: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.floating-suggestions::-webkit-scrollbar {
+  display: none;
+}
+.floating-suggestion {
+  flex: 0 0 auto;
+  padding: 2px 8px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: rgb(var(--base-text-color, 31 41 55) / 0.72);
+  white-space: nowrap;
+  cursor: pointer;
+  background: rgb(var(--base-text-color, 31 41 55) / 0.05);
+  border: 1px solid rgb(var(--base-text-color, 31 41 55) / 0.1);
+  border-radius: 999px;
+  transition:
+    color 0.15s,
+    border-color 0.15s;
+}
+.floating-suggestion:hover:not(:disabled) {
+  color: rgb(var(--primary-color, 47 124 246));
+  border-color: rgb(var(--primary-color, 47 124 246) / 0.5);
+}
+.floating-suggestion:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
 }
 .floating-chat {
   flex: 1;

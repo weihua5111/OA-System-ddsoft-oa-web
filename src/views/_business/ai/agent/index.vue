@@ -5,9 +5,19 @@
 import { h, onMounted, ref } from 'vue';
 import { NButton, NCard, NDataTable, NInput, NModal, NPopconfirm, NSpace, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-import { deleteAgent, fetchAgent, fetchAgents, offlineAgent, publishAgent, rollbackAgent } from '@/service/api/ai';
+import {
+  createAgent,
+  deleteAgent,
+  fetchAgent,
+  fetchAgents,
+  fetchCapabilities,
+  offlineAgent,
+  publishAgent,
+  rollbackAgent
+} from '@/service/api/ai';
 import { useAuth } from '@/hooks/business/auth';
-import type { AiAgent, AiAgentVersion } from '@/types/api/ai';
+import type { AiAgent, AiAgentVersion, AiTool } from '@/types/api/ai';
+import { listPageAssistantDefinitions } from '@/views/_business/ai-native-shell/pageAssistantRegistry';
 import { AI_PERMS } from '../perms';
 import { errText, fmtTime, statusLabel, statusTagType } from '../shared';
 import { useAiPageBridge } from '../embed/pageBridge';
@@ -20,6 +30,8 @@ const message = useMessage();
 const { hasAuth } = useAuth();
 
 const loading = ref(false);
+// 20261230-chenweihua：页面助手同步注册中标记，避免自动同步与手动按钮并发重复创建
+const syncing = ref(false);
 const keyword = ref('');
 const rows = ref<AiAgent[]>([]);
 
@@ -41,6 +53,27 @@ const columns: DataTableColumns<AiAgent> = [
       h('div', {}, [h('div', { class: 'cell-title' }, row.name), h('div', { class: 'cell-sub' }, row.code)])
   },
   { title: '分类', key: 'category', width: 90 },
+  // 20261230-chenweihua：列表直接体现快捷指令与关联能力/工具，便于在智能体管理统一维护与核对
+  {
+    title: '快捷指令',
+    key: 'suggestions',
+    width: 160,
+    ellipsis: { tooltip: true },
+    render: row => (row.suggestions?.length ? row.suggestions.join('、') : '-')
+  },
+  {
+    title: '能力与工具',
+    key: 'toolCodes',
+    width: 110,
+    render: row => {
+      const codes = (row.toolCodes || []).filter(Boolean);
+      if (!codes.length) return '-';
+      if (codes.includes('*')) {
+        return h(NTag, { size: 'small', type: 'info', round: true }, () => '全部工具');
+      }
+      return h('span', { title: codes.join('、') }, `${codes.length} 个工具`);
+    }
+  },
   {
     title: '运行模式',
     key: 'workflowId',
@@ -149,6 +182,79 @@ async function load(): Promise<void> {
     message.error(errText(e));
   } finally {
     loading.value = false;
+  }
+}
+
+/**
+ * 20261230-chenweihua：同步注册页面助手。
+ * - 以 pageAssistantRegistry 为唯一来源，为尚未注册的模块页面助手创建智能体；
+ * - 工具编码与能力目录求交集，避免引用不存在的能力导致保存失败；
+ * - 新建后具备发布权限时自动发布，发布后侧栏页面助手会使用后台维护的欢迎语、快捷指令与工具；
+ * - 已存在的页面助手不覆盖，后台的改名、快捷指令、工具、提示词等维护结果始终保留。
+ */
+async function syncPageAssistants(manual = false): Promise<void> {
+  if (!hasAuth(AI_PERMS.agentAdd.code)) {
+    if (manual) message.warning('当前账号无新增智能体权限，无法同步页面助手');
+    return;
+  }
+  if (syncing.value) return;
+  syncing.value = true;
+  try {
+    const [existing, capabilities] = await Promise.all([
+      fetchAgents(),
+      fetchCapabilities().catch(() => [] as AiTool[])
+    ]);
+    const existingCodes = new Set(existing.map(item => item.code));
+    const capabilityCodes = new Set(capabilities.map(item => item.code));
+    const pendingDefinitions = listPageAssistantDefinitions().filter(def => !existingCodes.has(def.code));
+    let created = 0;
+    let failed = 0;
+    for (const def of pendingDefinitions) {
+      const matchedToolCodes = def.toolCodes.filter(code => capabilityCodes.has(code));
+      const body = {
+        code: def.code,
+        name: def.name,
+        avatar: '',
+        description: def.description,
+        category: def.category,
+        welcome: def.welcome,
+        suggestions: def.suggestions,
+        systemPrompt: def.systemPrompt,
+        modelId: null,
+        temperature: 0.7,
+        maxTokens: 2048,
+        toolCodes: matchedToolCodes.length ? matchedToolCodes : ['*'],
+        knowledgeIds: [],
+        workflowId: null,
+        skillIds: [],
+        scopeType: 'ALL',
+        scopeIds: [],
+        outputSafety: true
+      };
+      try {
+        const createdAgent = await createAgent(body);
+        if (hasAuth(AI_PERMS.agentPublish.code)) {
+          try {
+            await publishAgent(createdAgent.id, '页面助手自动注册');
+          } catch {
+            // 发布失败时保留草稿，管理员可在列表手动检查后发布
+          }
+        }
+        created += 1;
+      } catch {
+        failed += 1;
+      }
+    }
+    if (created > 0) {
+      message.success(manual ? `已同步注册 ${created} 个页面助手` : `已自动注册 ${created} 个页面助手`);
+      await load();
+    } else if (manual) {
+      message.info(failed ? `没有新增页面助手（${failed} 个注册失败）` : '页面助手已全部注册');
+    }
+  } catch (e) {
+    if (manual) message.error(errText(e));
+  } finally {
+    syncing.value = false;
   }
 }
 
@@ -270,7 +376,11 @@ useAiPageBridge({
   ]
 });
 
-onMounted(load);
+onMounted(async () => {
+  await load();
+  // 20261230-chenweihua：管理员进入页面时自动补齐已登记业务模块的页面助手注册
+  await syncPageAssistants();
+});
 </script>
 
 <template>
@@ -290,6 +400,9 @@ onMounted(load);
           @clear="load"
         />
         <NButton :loading="loading" @click="load">查询</NButton>
+        <NButton v-if="hasAuth(AI_PERMS.agentAdd.code)" :loading="syncing" @click="syncPageAssistants(true)">
+          同步页面助手
+        </NButton>
         <NButton v-if="hasAuth(AI_PERMS.agentAdd.code)" type="primary" @click="openCreate">新增智能体</NButton>
       </NSpace>
     </div>
@@ -300,7 +413,7 @@ onMounted(load);
         :data="rows"
         :loading="loading"
         :row-key="row => row.id"
-        :scroll-x="1150"
+        :scroll-x="1420"
         size="small"
       />
     </NCard>

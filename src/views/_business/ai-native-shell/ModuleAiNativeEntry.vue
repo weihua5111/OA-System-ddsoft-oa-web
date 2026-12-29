@@ -21,6 +21,7 @@ import {
   resolveModuleIntent
 } from './moduleEntry';
 import { findModuleConfigByRoute } from './moduleRegistry';
+import { GENERIC_PAGE_ASSISTANT_CODE, buildPageAssistantCode } from './pageAssistantRegistry';
 import { moduleAiEntryOpenSeq } from './entryBridge';
 import { resolveStudioFallbackRoute } from './modules/studio';
 import StudioAiTaskCards from './studio/StudioAiTaskCards.vue';
@@ -229,6 +230,14 @@ const pageAssistantLabel = computed(() => {
   const name = moduleConfig.value?.title || metaTitle || '当前页面';
   return name.endsWith('助手') ? name : `${name}助手`;
 });
+/**
+ * 20261230-chenweihua：页面助手编码与智能体管理 /ai/agent 注册编码保持一致，
+ * 模块页取 page-{moduleId}，未登记模块的页面回退通用页面助手 page-global；
+ * 对话面板据此匹配已发布的页面助手，从而使用后台维护的欢迎语、快捷指令与工具能力。
+ */
+const pageAssistantCode = computed(() =>
+  moduleConfig.value ? buildPageAssistantCode(moduleConfig.value.moduleId) : GENERIC_PAGE_ASSISTANT_CODE
+);
 /** 20261227-chenweihua：Studio 回退路由带 :projectId 占位，从当前路由参数/查询取真实项目 ID。 */
 const studioProjectId = computed(() => {
   const params = (route as { params?: Record<string, unknown> }).params;
@@ -944,6 +953,7 @@ function onFallback(routePath: string): void {
           embedded
           v-model:pageAssistantActive="pageAssistantActive"
           :page-assistant-label="pageAssistantLabel"
+          :page-assistant-code="pageAssistantCode"
           :header-slot-id="assistantHeaderSlotId"
           :before-send="interceptAssistantSend"
         />

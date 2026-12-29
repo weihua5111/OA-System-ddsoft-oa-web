@@ -318,7 +318,8 @@ async function save(): Promise<void> {
         <NFormItem label="欢迎语">
           <NInput v-model:value="form.welcome" placeholder="打开对话时展示给用户的提示" maxlength="300" />
         </NFormItem>
-        <NFormItem label="推荐问题（每行一条，最多 6 条）">
+        <!-- 20261230-chenweihua：推荐问题统一称「快捷指令」，发布后在侧栏页面助手空会话区体现 -->
+        <NFormItem label="快捷指令（每行一条，最多 6 条）">
           <NInput v-model:value="form.suggestionsText" type="textarea" :rows="3" placeholder="如：帮我写一份请假申请" />
         </NFormItem>
 
@@ -367,7 +368,8 @@ async function save(): Promise<void> {
           </div>
         </NFormItem>
 
-        <NFormItem label="可用工具">
+        <!-- 20261230-chenweihua：工具即助手能力与工具，统一在智能体管理中维护，侧栏页面助手同步体现 -->
+        <NFormItem label="能力与工具（可用工具）">
           <div class="block-field">
             <NRadioGroup v-model:value="form.toolMode">
               <NRadio value="ALL">全部已启用工具</NRadio>

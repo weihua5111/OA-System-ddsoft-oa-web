@@ -601,6 +601,8 @@ export interface AiChatAgent {
   category: string;
   welcome: string;
   suggestions: string[];
+  /** 页面助手关联能力与工具编码；接口返回时在侧栏展示，不返回时不影响对话 */
+  toolCodes?: string[];
   publishedVersion: number;
   mode: string;
 }
