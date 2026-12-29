@@ -52,11 +52,6 @@ function takeOver() {
   emit('handoff', resolveHandoff(props.schema, reason.value, { ...formValues.value }));
 }
 
-function goClassic() {
-  const route = validation.value.fallbackRoute ?? '/workbench';
-  emit('fallback', route);
-}
-
 function invokeAction(node: RenderNode, skipConfirm = false) {
   if (!node.action || node.action === 'none') return;
   if (node.confirmRequired && !skipConfirm) {
@@ -92,7 +87,6 @@ function isContainer(component: string) {
   <div class="ans-root">
     <header class="ans-bar">
       <div class="ans-bar-title">AI 原生工作台</div>
-      <button type="button" class="ans-btn ans-btn-quiet" @click="goClassic">返回传统工作台</button>
     </header>
 
     <!-- 固定视口提示：降级与错误信息不随页面滚动消失 -->
