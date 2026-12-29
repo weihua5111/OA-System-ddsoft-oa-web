@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // 20261229-chenweihua：费控 AI 原生工作台（/expense-control/workspace，主入口）。
 // - 任务优先：对话输入 + 快捷任务 chips + 受控块画布 + 上下文面板 + Ctrl+K 命令面板；
-// - 传统兜底：顶栏「传统视图（人工兜底）」、块内 fallbackRoute、AI 关闭面板、错误/超时/低置信度降级；
+// - 传统兜底：块内 fallbackRoute、AI 关闭面板、错误/超时/低置信度降级；
 // - 数据只经 runtime → capabilities → adapter；会话内存态，幂等 key 持久化 localStorage。
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -13,8 +13,8 @@ import type { AgentRun, PlannerProvider } from '../agent/types';
 import ExpenseBlockRenderer from '../blocks/ExpenseBlockRenderer.vue';
 import type { ExpenseBlockAction } from '../blocks/types';
 import { listExpenseCapabilities } from '../capabilities/registry';
-import { EXPENSE_LEGACY_LINKS, EXPENSE_ROUTES, buildUiSchemaForRoute } from '../semantic';
-import { type CommandItem, EXPENSE_WORKSPACE_CHIPS, buildExpenseCommandItems } from './commandItems';
+import { EXPENSE_LEGACY_LINKS, buildUiSchemaForRoute, parseExpensePageTask } from '../semantic';
+import { type CommandItem, buildExpenseCommandItems, buildExpenseWorkspaceChips } from './commandItems';
 import { expandBlock } from './draftExport';
 import { createLocalIdempotencyStore } from './idempotency-storage';
 import { computeStageSteps, isBusyStatus, isTerminalStatus, stageLabelOf } from './presenters';
@@ -56,8 +56,10 @@ const paletteOpen = ref(false);
 const contextOpen = ref(true);
 
 const capabilities = listExpenseCapabilities();
-const commandItems = buildExpenseCommandItems();
-const quickChips = EXPENSE_WORKSPACE_CHIPS;
+/** 上下文页：从传统页跳进来时由 from 参数带入，决定「本页解读/分析」到底分析哪一页。 */
+const contextPage = ref('');
+const commandItems = computed(() => buildExpenseCommandItems(contextPage.value));
+const quickChips = computed(() => buildExpenseWorkspaceChips(contextPage.value));
 const legacyLinks = EXPENSE_LEGACY_LINKS;
 const engineBadge = computed(() => (demoMode.value ? DEMO_ENGINE_LABEL : MODEL_ENGINE_LABEL));
 const uiSchema = computed(() => buildUiSchemaForRoute(route.path));
@@ -103,7 +105,7 @@ function runPrompt(rawPrompt: string): void {
   }
   inputText.value = '';
   paletteOpen.value = false;
-  const pending = runtime.start(prompt, { prompt, routePath: route.path });
+  const pending = runtime.start(prompt, { prompt, routePath: contextPage.value || route.path });
   const created = runtime.getRuns().at(-1);
   if (created) activeRunId.value = created.id;
   tick.value += 1;
@@ -248,6 +250,22 @@ watch(
   { immediate: true }
 );
 
+// 20261229-chenweihua：上下文页优先取传统页跳转时带的 from，其次从【本页…】任务里回推；
+// 缺省时留空（「本页」快捷任务退化为默认页，不猜来源页）。
+watch(
+  () => [route.query.from, route.query.task],
+  ([from, task]) => {
+    const fromPage = typeof from === 'string' ? from.trim() : '';
+    if (fromPage) {
+      contextPage.value = fromPage;
+      return;
+    }
+    const parsed = typeof task === 'string' ? parseExpensePageTask(task) : null;
+    contextPage.value = parsed ? `${parsed.path}${parsed.tab ? `?tab=${parsed.tab}` : ''}` : '';
+  },
+  { immediate: true }
+);
+
 onMounted(() => {
   unsubscribe = runtime.subscribe(() => {
     tick.value += 1;
@@ -284,16 +302,6 @@ onBeforeUnmount(() => {
           @click="toggleAi"
         >
           AI 入口：{{ aiEnabled ? '开' : '关' }}
-        </button>
-        <button
-          type="button"
-          class="ecw-btn ecw-btn-fallback"
-          data-testid="expense-ai-fallback"
-          title="传统视图（人工兜底）"
-          aria-label="传统视图（人工兜底）"
-          @click="goRoute(EXPENSE_ROUTES.dashboard)"
-        >
-          传统视图（人工兜底）
         </button>
         <button type="button" class="ecw-btn ecw-btn-quiet" @click="contextOpen = !contextOpen">
           {{ contextOpen ? '收起上下文' : '上下文' }}

@@ -1,0 +1,437 @@
+/* 20261229-chenweihua：费控 AI 工作台样式（三栏：快捷任务 / 块画布 / 语义上下文），全部走主题变量。 */
+.ecw-root {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+.ecw-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  border: 1px solid var(--line-color);
+  border-radius: 10px;
+  background: var(--fill-2);
+}
+.ecw-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.ecw-brand strong {
+  color: var(--text-1);
+  font-size: 15px;
+}
+.ecw-badge {
+  padding: 2px 8px;
+  border: 1px solid rgb(var(--primary-color));
+  border-radius: 999px;
+  color: rgb(var(--primary-color));
+  font-size: 11px;
+  white-space: nowrap;
+}
+.ecw-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ecw-btn {
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--line-color);
+  border-radius: 6px;
+  background: var(--mix-base);
+  color: var(--text-1);
+  font-size: 12px;
+  cursor: pointer;
+}
+.ecw-btn:hover:not(:disabled) {
+  border-color: rgb(var(--primary-color));
+  color: rgb(var(--primary-color));
+}
+.ecw-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.ecw-btn-primary {
+  border-color: rgb(var(--primary-color));
+  background: rgb(var(--primary-color));
+  color: #fff;
+}
+.ecw-btn-primary:hover:not(:disabled) {
+  opacity: 0.9;
+  color: #fff;
+}
+.ecw-btn-quiet {
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-2);
+}
+.ecw-body {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr) 252px;
+  gap: 12px;
+  align-items: start;
+}
+.ecw-root.ctx-closed .ecw-body {
+  grid-template-columns: 232px minmax(0, 1fr);
+}
+.ecw-sidebar,
+.ecw-context {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line-color);
+  border-radius: 10px;
+  background: var(--fill-2);
+  min-width: 0;
+}
+.ecw-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--text-1);
+  font-size: 13px;
+}
+.ecw-panel-head-spaced {
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line-color);
+}
+.ecw-link {
+  padding: 2px 4px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: rgb(var(--primary-color));
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.ecw-link:hover {
+  text-decoration: underline;
+}
+.ecw-hint {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 11px;
+  line-height: 1.6;
+}
+.ecw-quick-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ecw-quick {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line-color);
+  border-radius: 8px;
+  background: var(--mix-base);
+  color: var(--text-1);
+  text-align: left;
+  cursor: pointer;
+}
+.ecw-quick:hover:not(:disabled) {
+  border-color: rgb(var(--primary-color));
+}
+.ecw-quick:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.ecw-quick span {
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.ecw-quick small {
+  color: var(--text-2);
+  font-size: 11px;
+  line-height: 1.4;
+  word-break: break-word;
+}
+.ecw-runs {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 220px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.ecw-run {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-1);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.ecw-run:hover {
+  background: var(--fill-1);
+}
+.ecw-run span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ecw-run small {
+  flex: none;
+  color: var(--text-2);
+  font-size: 11px;
+}
+.ecw-empty {
+  padding: 8px;
+  color: var(--text-2);
+  font-size: 12px;
+  text-align: center;
+}
+
+.ecw-canvas {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.ecw-compose {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line-color);
+  border-radius: 10px;
+  background: var(--fill-2);
+}
+.ecw-compose-row {
+  display: flex;
+  gap: 8px;
+}
+.ecw-input {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--line-color);
+  border-radius: 8px;
+  background: var(--mix-base);
+  color: var(--text-1);
+  font-size: 13px;
+  outline: none;
+}
+.ecw-input:focus {
+  border-color: rgb(var(--primary-color));
+}
+.ecw-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ecw-chip {
+  padding: 3px 10px;
+  border: 1px solid var(--line-color);
+  border-radius: 999px;
+  background: var(--mix-base);
+  color: var(--text-2);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.ecw-chip:hover:not(:disabled) {
+  border-color: rgb(var(--primary-color));
+  color: rgb(var(--primary-color));
+}
+.ecw-chip:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.ecw-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  color: var(--text-2);
+  font-size: 11.5px;
+}
+.ecw-step {
+  padding: 1px 7px;
+  border: 1px solid var(--line-color);
+  border-radius: 999px;
+  color: var(--text-2);
+  font-size: 11px;
+}
+.ecw-step.is-active {
+  border-color: rgb(var(--primary-color));
+  color: rgb(var(--primary-color));
+}
+.ecw-step.is-done {
+  border-color: rgb(var(--success-color));
+  color: rgb(var(--success-color));
+}
+.ecw-error {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border-left: 3px solid rgb(var(--error-color));
+  background: var(--fill-1);
+  color: rgb(var(--error-color));
+  font-size: 12px;
+  line-height: 1.6;
+  word-break: break-word;
+}
+.ecw-off {
+  padding: 10px 12px;
+  border: 1px dashed var(--line-color);
+  border-radius: 8px;
+  background: var(--fill-1);
+}
+.ecw-off p {
+  margin: 0 0 6px;
+  color: var(--text-1);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.ecw-off-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.ecw-welcome {
+  padding: 20px;
+  border: 1px dashed var(--line-color);
+  border-radius: 10px;
+  background: var(--fill-2);
+}
+.ecw-welcome h2 {
+  margin: 0 0 8px;
+  color: var(--text-1);
+  font-size: 16px;
+}
+.ecw-welcome p {
+  margin: 4px 0;
+  color: var(--text-2);
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+.ecw-blocks {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.ecw-prompt-line {
+  margin: 0;
+  padding: 8px 12px;
+  border-left: 3px solid rgb(var(--primary-color));
+  background: var(--fill-2);
+  border-radius: 6px;
+  color: var(--text-1);
+  font-size: 12.5px;
+  word-break: break-word;
+}
+.ecw-summary {
+  margin: 0;
+  color: var(--text-1);
+  font-size: 12.5px;
+  line-height: 1.7;
+  word-break: break-word;
+}
+.ecw-ctx-section {
+  padding-top: 8px;
+  border-top: 1px dashed var(--line-color);
+}
+.ecw-ctx-section:first-of-type {
+  border-top: none;
+  padding-top: 0;
+}
+.ecw-ctx-section h3 {
+  margin: 0 0 6px;
+  color: var(--text-1);
+  font-size: 12.5px;
+}
+.ecw-ctx-section p {
+  margin: 3px 0;
+  color: var(--text-2);
+  font-size: 11.5px;
+  line-height: 1.5;
+  word-break: break-word;
+}
+.ecw-ctx-section ul {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-height: 180px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.ecw-ctx-section li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--text-1);
+}
+.ecw-ctx-section li code {
+  font-size: 11px;
+  word-break: break-all;
+}
+.ecw-ctx-section li small {
+  flex: none;
+  color: var(--text-2);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+.ecw-ctx-section .ecw-link {
+  display: block;
+  padding: 3px 0;
+}
+
+@media (max-width: 1280px) {
+  .ecw-body,
+  .ecw-root.ctx-closed .ecw-body {
+    grid-template-columns: 210px minmax(0, 1fr);
+  }
+  .ecw-context {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 900px) {
+  .ecw-body,
+  .ecw-root.ctx-closed .ecw-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ecw-sidebar {
+    order: 2;
+  }
+  .ecw-canvas {
+    order: 1;
+  }
+  .ecw-context {
+    order: 3;
+    grid-column: auto;
+  }
+  .ecw-compose-row {
+    flex-wrap: wrap;
+  }
+}
