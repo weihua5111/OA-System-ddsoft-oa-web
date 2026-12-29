@@ -16,6 +16,8 @@ import AiChatPanel from '@/views/_business/ai/components/AiChatPanel.vue';
 import { aiErrorText, errText, isModelUnconfigured } from '@/views/_business/ai/shared';
 import { collectAiPageContext, getAiPageAction, listAiPageActions } from '@/views/_business/ai/embed/pageBridge';
 import { useApprovalActions } from '@/views/_business/ai/composables/useApprovalActions';
+import { findModuleConfigByRoute } from '@/views/_business/ai-native-shell/moduleRegistry';
+import { requestOpenModuleAiEntry } from '@/views/_business/ai-native-shell/entryBridge';
 
 const emit = defineEmits<{ (e: 'close'): void }>();
 
@@ -55,6 +57,8 @@ let tokenCache = '';
 let tokenExpireAt = 0;
 let localSeq = 0;
 
+// 20261229-chenweihua：当前路由属于已登记业务模块时，在悬浮球面板内提供模块 AI 工具入口
+const moduleEntryConfig = computed(() => findModuleConfigByRoute(route.path));
 const agentOptions = computed(() => agents.value.map(a => ({ label: a.name, value: a.id })));
 const currentAgent = computed(() => agents.value.find(a => a.id === agentId.value) || null);
 const emptyText = computed(() => {
@@ -285,6 +289,15 @@ async function onApprovalAction(payload: { item: StreamChatItem; action: 'APPROV
           :consistent-menu-width="false"
           @update:value="onAgentChange"
         />
+        <button
+          v-if="moduleEntryConfig"
+          type="button"
+          class="head-btn"
+          :title="`${moduleEntryConfig.title} AI 工具`"
+          @click="requestOpenModuleAiEntry"
+        >
+          AI 工具
+        </button>
         <button type="button" class="head-btn" :disabled="streaming" @click="reset">新对话</button>
       </div>
     </div>

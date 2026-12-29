@@ -1,6 +1,7 @@
-import { defineComponent, h } from 'vue';
+import { defineComponent, h, nextTick } from 'vue';
 import { flushPromises, mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { requestOpenModuleAiEntry } from '../entryBridge';
 import {
   ACTION_WHITELIST,
   MODULE_AI_NATIVE_CONFIGS,
@@ -21,7 +22,8 @@ const mocks = vi.hoisted(() => ({
   push: vi.fn(() => Promise.resolve())
 }));
 
-const routeState = { path: '/filemanager/filemanager' };
+// 20261229-chenweihua：文件管理默认入口已迁至 AI 原生工作台，传统兜底页路由为 /filemanager/filemanager/traditional
+const routeState = { path: '/filemanager/filemanager/traditional' };
 
 vi.mock('vue-router', () => ({
   useRoute: () => routeState,
@@ -124,7 +126,7 @@ describe('六模块 AI 原生入口配置与路由匹配', () => {
   });
 
   it('意图确定性映射可复现，未命中返回 null', () => {
-    const filemanager = findModuleConfigByRoute('/filemanager/filemanager')!;
+    const filemanager = findModuleConfigByRoute('/filemanager/filemanager/traditional')!;
     expect(resolveModuleIntent('查询文件列表', filemanager.intents)?.action).toBe('file.list');
     expect(resolveModuleIntent('新建文件夹', filemanager.intents)?.action).toBe('file.folder.create');
     expect(resolveModuleIntent('移动文件到目录', filemanager.intents)?.action).toBe('file.move');
@@ -138,7 +140,7 @@ describe('六模块 AI 原生入口配置与路由匹配', () => {
 
 describe('意图入参归一与只读投影', () => {
   it('integer 入参转 Number，缺必填/非法 JSON/非法整数均在前端拦截', () => {
-    const filemanager = findModuleConfigByRoute('/filemanager/filemanager')!;
+    const filemanager = findModuleConfigByRoute('/filemanager/filemanager/traditional')!;
     const list = filemanager.intents.find(i => i.id === 'file-list')!;
     expect(coerceIntentArgs(list, { keyword: '合同', limit: '5' })).toEqual({
       args: { keyword: '合同', limit: 5 },
@@ -192,7 +194,7 @@ describe('意图入参归一与只读投影', () => {
 
   it('危险文本被安全化，构造的意图/结果 Schema 通过白名单校验并同源双轨', () => {
     expect(safeCell('<script>alert(1)</script>请参见 https://evil.example')).not.toMatch(/script|https?:/i);
-    const filemanager = findModuleConfigByRoute('/filemanager/filemanager')!;
+    const filemanager = findModuleConfigByRoute('/filemanager/filemanager/traditional')!;
     const intent = filemanager.intents.find(i => i.id === 'file-list')!;
     const intentSchema = buildIntentSchema(filemanager, intent);
     expect(validateShellSchema(intentSchema).valid).toBe(true);
@@ -214,18 +216,19 @@ describe('ModuleAiNativeEntry 抽屉交互闭环', () => {
     mocks.confirmActionHitl.mockReset();
     mocks.push.mockClear();
     localStorage.clear();
-    routeState.path = '/filemanager/filemanager';
+    routeState.path = '/filemanager/filemanager/traditional';
   });
 
   it('命中模块路由渲染悬浮入口，未知路由不渲染', async () => {
     const { default: Entry } = await import('../ModuleAiNativeEntry.vue');
     const wrapper = mount(Entry, { global: { stubs } });
-    expect(wrapper.find('.mae-fab').exists()).toBe(true);
+    expect(wrapper.find('.mae-root').exists()).toBe(true);
+    expect(wrapper.find('.mae-fab').exists()).toBe(false);
     wrapper.unmount();
 
     routeState.path = '/workbench';
     const other = mount(Entry, { global: { stubs } });
-    expect(other.find('.mae-fab').exists()).toBe(false);
+    expect(other.find('.mae-root').exists()).toBe(false);
     other.unmount();
   });
 
@@ -237,7 +240,8 @@ describe('ModuleAiNativeEntry 抽屉交互闭环', () => {
       result: { items: [{ fileName: '制度汇编.pdf', fileType: 'file' }], count: 1 }
     });
     const wrapper = mount(Entry, { global: { stubs } });
-    await wrapper.find('.mae-fab').trigger('click');
+    requestOpenModuleAiEntry();
+    await nextTick();
     const chip = wrapper.findAll('.mae-chip').find(btn => btn.text().includes('查询文件列表'))!;
     await chip.trigger('click');
     await flushPromises();
@@ -274,7 +278,8 @@ describe('ModuleAiNativeEntry 抽屉交互闭环', () => {
     mocks.confirmActionHitl.mockResolvedValue({ state: 'APPROVED' });
 
     const wrapper = mount(Entry, { global: { stubs } });
-    await wrapper.find('.mae-fab').trigger('click');
+    requestOpenModuleAiEntry();
+    await nextTick();
     const chip = wrapper.findAll('.mae-chip').find(btn => btn.text().includes('启停配置'))!;
     await chip.trigger('click');
     await flushPromises();

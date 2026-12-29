@@ -1,7 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import process from 'node:process';
-import { defineComponent, h } from 'vue';
+import { defineComponent, h, nextTick } from 'vue';
+import { requestOpenModuleAiEntry } from '../entryBridge';
 import { flushPromises, mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -418,8 +419,9 @@ describe('ModuleAiNativeEntry 在流程路由的交互闭环', () => {
       }
     });
     const wrapper = mount(Entry, { global: { stubs } });
-    expect(wrapper.find('.mae-fab').exists()).toBe(true);
-    await wrapper.find('.mae-fab').trigger('click');
+    expect(wrapper.find('.mae-fab').exists()).toBe(false);
+    requestOpenModuleAiEntry();
+    await nextTick();
     const chip = wrapper.findAll('.mae-chip').find(btn => btn.text().includes('查看我的待办'))!;
     await chip.trigger('click');
     await flushPromises();
@@ -439,7 +441,8 @@ describe('ModuleAiNativeEntry 在流程路由的交互闭环', () => {
   it('点击 L3 写意图展示人工确认引导，不调用网关并可回退经典页', async () => {
     const { default: Entry } = await import('../ModuleAiNativeEntry.vue');
     const wrapper = mount(Entry, { global: { stubs } });
-    await wrapper.find('.mae-fab').trigger('click');
+    requestOpenModuleAiEntry();
+    await nextTick();
     const chip = wrapper.findAll('.mae-chip').find(btn => btn.text().includes('审批通过'))!;
     await chip.trigger('click');
     await flushPromises();
@@ -473,7 +476,8 @@ describe('ModuleAiNativeEntry 在流程路由的交互闭环', () => {
     mocks.confirmActionHitl.mockResolvedValue({ state: 'APPROVED' });
 
     const wrapper = mount(Entry, { global: { stubs } });
-    await wrapper.find('.mae-fab').trigger('click');
+    requestOpenModuleAiEntry();
+    await nextTick();
     const chip = wrapper.findAll('.mae-chip').find(btn => btn.text().includes('发起流程'))!;
     await chip.trigger('click');
     await flushPromises();

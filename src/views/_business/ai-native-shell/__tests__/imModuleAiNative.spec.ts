@@ -1,5 +1,7 @@
 import { defineComponent, h } from 'vue';
+import { nextTick } from 'vue';
 import { flushPromises, mount } from '@vue/test-utils';
+import { requestOpenModuleAiEntry } from '../entryBridge';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   ACTION_WHITELIST,
@@ -385,7 +387,8 @@ describe('ModuleAiNativeEntry IM 抽屉交互闭环', () => {
     mocks.confirmActionHitl.mockResolvedValue({ state: 'APPROVED' });
 
     const wrapper = mount(Entry, { global: { stubs } });
-    await wrapper.find('.mae-fab').trigger('click');
+    requestOpenModuleAiEntry();
+    await nextTick();
     const chip = wrapper.findAll('.mae-chip').find(btn => btn.text().includes('落库待办'))!;
     await chip.trigger('click');
     await flushPromises();
@@ -446,7 +449,8 @@ describe('ModuleAiNativeEntry IM 抽屉交互闭环', () => {
     });
 
     const wrapper = mount(Entry, { global: { stubs } });
-    await wrapper.find('.mae-fab').trigger('click');
+    requestOpenModuleAiEntry();
+    await nextTick();
     const chip = wrapper.findAll('.mae-chip').find(btn => btn.text().includes('保存定时摘要设置'))!;
     await chip.trigger('click');
     await flushPromises();

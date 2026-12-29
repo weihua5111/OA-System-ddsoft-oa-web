@@ -18,6 +18,7 @@ import {
   resolveModuleIntent
 } from './moduleEntry';
 import { findModuleConfigByRoute } from './moduleRegistry';
+import { moduleAiEntryOpenSeq } from './entryBridge';
 import { resolveStudioFallbackRoute } from './modules/studio';
 import StudioAiTaskCards from './studio/StudioAiTaskCards.vue';
 
@@ -115,6 +116,11 @@ watch(
   // 20261228-FE-ADMIN-MODULES 修复：布局常驻挂载，首次进入/刷新时也要读取模块开关持久化值
   { immediate: true }
 );
+
+// 20261229-chenweihua：响应悬浮球 AI 面板内「AI 工具」按钮的打开请求
+watch(moduleAiEntryOpenSeq, () => {
+  if (config.value) open.value = true;
+});
 
 function clearIntentState(clearQuery = false): void {
   selectedIntentId.value = '';
@@ -325,18 +331,7 @@ function onToggle(value: boolean): void {
 
 <template>
   <div v-if="config" class="mae-root">
-    <button
-      type="button"
-      class="mae-fab"
-      :class="{ 'mae-fab-off': !enabled }"
-      :aria-label="`${config.title} AI 助手`"
-      :title="`${config.title} AI 助手`"
-      @click="open = true"
-    >
-      <span class="mae-fab-mark">AI</span>
-      <span class="mae-fab-text">助手</span>
-    </button>
-
+    <!-- 20261229-chenweihua：移除独立悬浮球，抽屉改由悬浮球面板内的「AI 工具」入口打开 -->
     <NDrawer v-model:show="open" :width="520" placement="right" display-directive="show" class="max-w-95%">
       <NDrawerContent :title="`${config.title} · AI 助手`" :native-scrollbar="false" closable>
         <div class="mae-body">
@@ -472,47 +467,6 @@ function onToggle(value: boolean): void {
   --mae-warn: var(--danger-text);
   --mae-warn-soft: var(--danger-soft);
   --mae-ok: var(--success-color, #18a058);
-}
-.mae-fab {
-  position: fixed;
-  right: 24px;
-  bottom: 96px;
-  z-index: 1000;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 36px;
-  padding: 0 14px;
-  border: 1px solid var(--mae-accent);
-  border-radius: 18px;
-  background: var(--mae-surface);
-  color: var(--mae-accent);
-  font:
-    600 13px/1 -apple-system,
-    'Segoe UI',
-    'Microsoft YaHei',
-    sans-serif;
-  box-shadow: 0 4px 14px rgb(0 0 0 / 12%);
-  cursor: pointer;
-  transition:
-    transform 0.15s ease,
-    box-shadow 0.15s ease;
-}
-.mae-fab:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 6px 18px rgb(0 0 0 / 16%);
-}
-.mae-fab:focus-visible {
-  outline: 2px solid var(--mae-accent);
-  outline-offset: 2px;
-}
-.mae-fab-off {
-  border-color: var(--mae-line);
-  color: var(--mae-muted);
-}
-.mae-fab-mark {
-  font-size: 12px;
-  letter-spacing: 0.5px;
 }
 .mae-body {
   display: flex;

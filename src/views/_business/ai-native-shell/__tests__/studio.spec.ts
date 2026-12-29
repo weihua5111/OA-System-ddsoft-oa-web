@@ -1,7 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import process from 'node:process';
-import { defineComponent, h } from 'vue';
+import { defineComponent, h, nextTick } from 'vue';
+import { requestOpenModuleAiEntry } from '../entryBridge';
 import { flushPromises, mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { STUDIO_EDITOR_PATH, studioEditorPath } from '@/views/studio/route';
@@ -488,8 +489,9 @@ describe('ModuleAiNativeEntry 在 Studio 路由接入任务卡与回退', () => 
   it('Studio 路由渲染任务卡，打开经典编辑器按 projectId 跳转真实路由', async () => {
     const { default: Entry } = await import('../ModuleAiNativeEntry.vue');
     const wrapper = mount(Entry, { global: { stubs } });
-    expect(wrapper.find('.mae-fab').exists()).toBe(true);
-    await wrapper.find('.mae-fab').trigger('click');
+    expect(wrapper.find('.mae-fab').exists()).toBe(false);
+    requestOpenModuleAiEntry();
+    await nextTick();
     await flushPromises();
     expect(wrapper.find('.st-root').exists()).toBe(true);
     await wrapper.find('button[data-role="studio-classic"]').trigger('click');
@@ -501,7 +503,8 @@ describe('ModuleAiNativeEntry 在 Studio 路由接入任务卡与回退', () => 
   it('关闭 AI 入口后任务卡隐藏，经典编辑器回退入口仍可用', async () => {
     const { default: Entry } = await import('../ModuleAiNativeEntry.vue');
     const wrapper = mount(Entry, { global: { stubs } });
-    await wrapper.find('.mae-fab').trigger('click');
+    requestOpenModuleAiEntry();
+    await nextTick();
     await flushPromises();
     await wrapper.find('input[type="checkbox"]').setValue(false);
     await flushPromises();
