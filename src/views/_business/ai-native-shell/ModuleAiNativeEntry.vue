@@ -180,6 +180,8 @@ const asideEl = ref<HTMLElement | null>(null);
 const assistantHeaderSlotId = `mae-aside-slot-${Math.random().toString(36).slice(2, 8)}`;
 /** 模块工具区折叠状态：可收起到侧栏顶部，仅保留标题条 */
 const toolsCollapsed = ref(readToolsCollapsed());
+/** 20261230-chenweihua：当前页面助手是否选中，默认进入页面即选中，仅此时展示该页面的工具区 */
+const pageAssistantActive = ref(true);
 const queryText = ref('');
 const selectedIntentId = ref('');
 const notice = ref('');
@@ -214,6 +216,16 @@ const config = computed<ModuleAiNativeConfig | null>(() => {
 const panelTitle = computed(() => (moduleConfig.value ? `${moduleConfig.value.title} · AI 助手` : 'AI 助手'));
 /** 收起态悬浮标签的提示文案 */
 const expandLabel = computed(() => (moduleConfig.value ? `展开 ${moduleConfig.value.title} AI 助手` : '展开 AI 助手'));
+/**
+ * 20261230-chenweihua：页面助手名称由当前页面决定——
+ * 模块页取模块名称，其余页面取路由标题，从哪个页面进入就是该页面的助手。
+ */
+const pageAssistantLabel = computed(() => {
+  const meta = (route as { meta?: Record<string, unknown> } | undefined)?.meta;
+  const metaTitle = typeof meta?.title === 'string' ? meta.title.trim() : '';
+  const name = moduleConfig.value?.title || metaTitle || '当前页面';
+  return name.endsWith('助手') ? name : `${name}助手`;
+});
 /** 20261227-chenweihua：Studio 回退路由带 :projectId 占位，从当前路由参数/查询取真实项目 ID。 */
 const studioProjectId = computed(() => {
   const params = (route as { params?: Record<string, unknown> }).params;
@@ -266,6 +278,13 @@ watch(
     clearIntentState(true);
   },
   { immediate: true }
+);
+// 20261230-chenweihua：每次进入或切换页面都默认选中当前页面助手，展示该页面的工具能力
+watch(
+  () => route.path,
+  () => {
+    pageAssistantActive.value = true;
+  }
 );
 
 // 20261229-chenweihua：响应悬浮球 AI 面板内「AI 工具」按钮的定位请求——收起态时展开侧栏
@@ -511,7 +530,8 @@ async function runIntent(intent: ModuleIntent, args: Record<string, unknown>): P
 function interceptAssistantSend(text: string): boolean {
   const current = moduleConfig.value;
   const content = text.trim();
-  if (!current || !content) return false;
+  // 20261230-chenweihua：仅当前页面助手激活时才拦截语义意图，切换到其他智能体后走通用对话
+  if (!current || !content || !pageAssistantActive.value) return false;
   const matched = resolveModuleIntent(content, current.intents);
   if (!matched) return false;
   queryText.value = content;
@@ -767,9 +787,15 @@ function onFallback(routePath: string): void {
     <div class="mae-aside-scroll" :class="{ 'mae-aside-scroll--module': isModulePage }">
       <div
         class="mae-assistant-fill"
-        :class="{ 'mae-assistant-fill--intent': Boolean(selectedIntent) && !toolsCollapsed }"
+        :class="{
+          'mae-assistant-fill--intent': pageAssistantActive && Boolean(selectedIntent) && !toolsCollapsed
+        }"
       >
-      <div v-if="isModulePage" class="mae-tools" :class="{ 'mae-tools--collapsed': toolsCollapsed }">
+      <div
+        v-if="isModulePage && pageAssistantActive"
+        class="mae-tools"
+        :class="{ 'mae-tools--collapsed': toolsCollapsed }"
+      >
         <button type="button" class="mae-tools-toggle" :aria-expanded="!toolsCollapsed" @click="toggleTools">
           <span class="mae-tools-title">快捷指令与工具</span>
           <svg
@@ -876,9 +902,11 @@ function onFallback(routePath: string): void {
           </template>
         </div>
       </div>
-        <!-- 20261230-chenweihua：AI 对话区始终显示，工具区与对话区上下共存互不遮挡 -->
+        <!-- 20261230-chenweihua：AI 对话区始终显示；页面助手选中时其页面的工具区与对话区上下共存 -->
         <AiAssistantPanel
           embedded
+          v-model:pageAssistantActive="pageAssistantActive"
+          :page-assistant-label="pageAssistantLabel"
           :header-slot-id="assistantHeaderSlotId"
           :before-send="interceptAssistantSend"
         />

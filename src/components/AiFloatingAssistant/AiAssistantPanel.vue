@@ -19,7 +19,11 @@ import { useApprovalActions } from '@/views/_business/ai/composables/useApproval
 import { findModuleConfigByRoute } from '@/views/_business/ai-native-shell/moduleRegistry';
 import { requestOpenModuleAiEntry } from '@/views/_business/ai-native-shell/entryBridge';
 
-const emit = defineEmits<{ (e: 'close'): void }>();
+const emit = defineEmits<{
+  (e: 'close'): void;
+  /** 20261230-chenweihua：页面助手选中态变更，供外层侧栏控制页面工具区显隐 */
+  (e: 'update:pageAssistantActive', value: boolean): void;
+}>();
 
 /**
  * 20261229-chenweihua：embedded 用于把通用页面助手嵌入页面右侧 AI 侧栏——
@@ -34,6 +38,10 @@ const props = defineProps<{
   beforeSend?: (content: string) => boolean | Promise<boolean>;
   /** 20261229-chenweihua：嵌入侧栏时标题栏中间插槽的 DOM ID，用于传送智能体选择与新对话 */
   headerSlotId?: string;
+  /** 20261230-chenweihua：当前页面助手名称（如「IM助手」），作为智能体下拉的首选项 */
+  pageAssistantLabel?: string;
+  /** 20261230-chenweihua：是否选中当前页面助手，仅页面助手激活时外层展示页面工具 */
+  pageAssistantActive?: boolean;
 }>();
 
 defineOptions({ name: 'AiAssistantPanel' });
@@ -75,7 +83,20 @@ let localSeq = 0;
 // 20261229-chenweihua：当前路由属于已登记业务模块时，在悬浮球面板内提供模块 AI 工具入口；
 // /wecom 页面自带右侧「AI助理」面板、未挂载全局模块侧栏，这里同步隐藏避免按钮失效
 const moduleEntryConfig = computed(() => (route.path === '/wecom' ? null : findModuleConfigByRoute(route.path)));
-const agentOptions = computed(() => agents.value.map(a => ({ label: a.name, value: a.id })));
+// 20261230-chenweihua：页面助手为本地伪智能体选项，不参与后端智能体列表，选中时优先展示页面工具
+const PAGE_ASSISTANT_ID = '__page_assistant__';
+const pageAssistantEnabled = computed(() => props.embedded && Boolean(props.pageAssistantLabel));
+const pageAssistantSelected = computed(() => pageAssistantEnabled.value && props.pageAssistantActive !== false);
+const agentOptions = computed(() => {
+  const options = agents.value.map(a => ({ label: a.name, value: a.id }));
+  if (pageAssistantEnabled.value && props.pageAssistantLabel) {
+    options.unshift({ label: props.pageAssistantLabel, value: PAGE_ASSISTANT_ID });
+  }
+  return options;
+});
+const selectedAgentValue = computed(() =>
+  pageAssistantSelected.value ? PAGE_ASSISTANT_ID : agentId.value
+);
 const currentAgent = computed(() => agents.value.find(a => a.id === agentId.value) || null);
 const emptyText = computed(() => {
   if (currentAgent.value?.welcome) return currentAgent.value.welcome;
@@ -152,6 +173,23 @@ function onAgentChange(): void {
   conversationId.value = '';
   pendingAction.value = null;
   reset();
+}
+
+/** 20261230-chenweihua：智能体下拉切换——选中页面助手时通知外层展示当前页面工具，选中普通智能体时隐藏 */
+function onSelectChange(value: string | number | null): void {
+  if (value === null || value === undefined) return;
+  const next = String(value);
+  if (next === PAGE_ASSISTANT_ID) {
+    if (pageAssistantSelected.value) return;
+    // 切回页面助手时恢复默认自动选择口径，避免沿用上一个智能体的上下文
+    agentId.value = agents.value[0]?.id || '';
+    emit('update:pageAssistantActive', true);
+    onAgentChange();
+    return;
+  }
+  agentId.value = next;
+  if (pageAssistantSelected.value) emit('update:pageAssistantActive', false);
+  onAgentChange();
 }
 
 function handleActionMarkers(item: StreamChatItem): void {
@@ -306,8 +344,8 @@ async function onApprovalAction(payload: { item: StreamChatItem; action: 'APPROV
       >
         <div class="floating-actions" :class="{ 'floating-actions--embedded': props.embedded }">
           <NSelect
-            v-if="agents.length"
-            v-model:value="agentId"
+            v-if="agentOptions.length"
+            :value="selectedAgentValue"
             class="agent-select"
             :options="agentOptions"
             size="tiny"
@@ -315,7 +353,7 @@ async function onApprovalAction(payload: { item: StreamChatItem; action: 'APPROV
             placeholder="自动选择"
             :disabled="streaming"
             :consistent-menu-width="false"
-            @update:value="onAgentChange"
+            @update:value="onSelectChange"
           />
           <button
             v-if="moduleEntryConfig && !props.embedded"
