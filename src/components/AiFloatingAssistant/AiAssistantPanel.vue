@@ -277,7 +277,12 @@ async function onApprovalAction(payload: { item: StreamChatItem; action: 'APPROV
 </script>
 
 <template>
-  <div class="ai-assistant-panel" role="dialog" aria-label="AI 助手">
+  <div
+    class="ai-assistant-panel"
+    :class="{ 'ai-assistant-panel--embedded': props.embedded }"
+    role="dialog"
+    aria-label="AI 助手"
+  >
     <div class="floating-head" :class="{ 'floating-head--embedded': props.embedded }">
       <div v-if="!props.embedded" class="floating-brand">
         <span class="brand-mark" aria-hidden="true">
@@ -377,6 +382,10 @@ async function onApprovalAction(payload: { item: StreamChatItem; action: 'APPROV
   overflow: hidden;
   color: rgb(var(--base-text-color, 31 41 55));
   background: rgb(var(--container-bg-color, 255 255 255));
+}
+/* 20261230-chenweihua：嵌入侧栏时对话面板高度跟随父容器，取消内部 320px 最小高度，避免底部输入框被挤出裁切 */
+.ai-assistant-panel--embedded :deep(.ai-chat-panel) {
+  min-height: 0;
 }
 .floating-head {
   display: flex;
