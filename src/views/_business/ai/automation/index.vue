@@ -48,6 +48,7 @@ import {
   triggerLabel
 } from '../shared';
 import { useAiPageBridge } from '../embed/pageBridge';
+import AiUsageLogDrawer from '../components/AiUsageLogDrawer.vue';
 import AutomationArchiveModal from './AutomationArchiveModal.vue';
 
 defineOptions({ name: 'AiAutomationPage' });
@@ -78,6 +79,9 @@ const saving = ref(false);
 const runningId = ref('');
 const showArchived = ref(false);
 const form = ref<AutomationForm>(emptyForm());
+// 20261230-chenweihua：自动化任务使用明细日志抽屉目标（按自动化任务 ID 查询运行记录）
+const showLog = ref(false);
+const logTarget = ref<{ id: string; name: string } | null>(null);
 
 const triggerOptions = [
   { label: '定时 Cron', value: 'CRON' },
@@ -187,7 +191,7 @@ const columns: DataTableColumns<AiAutomation> = [
   {
     title: '操作',
     key: 'actions',
-    width: 280,
+    width: 340,
     fixed: 'right',
     render: row =>
       h(NSpace, { size: 4 }, () => [
@@ -210,6 +214,7 @@ const columns: DataTableColumns<AiAutomation> = [
         hasAuth(AI_PERMS.automationEdit.code)
           ? h(NButton, { text: true, size: 'small', onClick: () => openEdit(row) }, () => '编辑')
           : null,
+        h(NButton, { text: true, size: 'small', type: 'primary', onClick: () => openLog(row) }, () => '日志'),
         hasAuth(AI_PERMS.automationEdit.code)
           ? h(
               NPopconfirm,
@@ -258,6 +263,12 @@ function targetSelectOptions(): { label: string; value: string }[] {
 function openCreate(): void {
   form.value = emptyForm();
   showModal.value = true;
+}
+
+/** 20261230-chenweihua：打开该自动化任务的使用明细日志，审计每次触发的执行人与结果 */
+function openLog(row: AiAutomation): void {
+  logTarget.value = { id: row.id, name: row.name };
+  showLog.value = true;
 }
 
 function openEdit(row: AiAutomation): void {
@@ -434,7 +445,7 @@ onMounted(load);
         :data="rows"
         :loading="loading"
         :row-key="row => row.id"
-        :scroll-x="1180"
+        :scroll-x="1260"
         size="small"
       />
     </NCard>
@@ -514,6 +525,12 @@ onMounted(load);
     </NModal>
 
     <AutomationArchiveModal v-model:show="showArchived" @changed="load" />
+    <AiUsageLogDrawer
+      v-model:show="showLog"
+      target-type="AUTOMATION"
+      :target-id="logTarget?.id || null"
+      :target-name="logTarget?.name || ''"
+    />
   </div>
 </template>
 

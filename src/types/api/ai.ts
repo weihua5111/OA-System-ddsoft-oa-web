@@ -603,6 +603,11 @@ export interface AiChatAgent {
   suggestions: string[];
   /** 页面助手关联能力与工具编码；接口返回时在侧栏展示，不返回时不影响对话 */
   toolCodes?: string[];
+  /** 绑定的工作流编排 ID 与名称：绑定后对话直接执行工作流，侧栏展示绑定关系 */
+  workflowId?: string | null;
+  workflowName?: string | null;
+  /** 绑定当前智能体的自动化任务摘要列表，侧栏展示绑定关系 */
+  automations?: { id: string; name: string }[];
   publishedVersion: number;
   mode: string;
 }

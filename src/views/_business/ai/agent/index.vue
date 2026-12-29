@@ -17,10 +17,14 @@ import {
 } from '@/service/api/ai';
 import { useAuth } from '@/hooks/business/auth';
 import type { AiAgent, AiAgentVersion, AiTool } from '@/types/api/ai';
-import { listPageAssistantDefinitions } from '@/views/_business/ai-native-shell/pageAssistantRegistry';
+import {
+  GENERIC_AI_CAPABILITIES,
+  listPageAssistantDefinitions
+} from '@/views/_business/ai-native-shell/pageAssistantRegistry';
 import { AI_PERMS } from '../perms';
 import { errText, fmtTime, statusLabel, statusTagType } from '../shared';
 import { useAiPageBridge } from '../embed/pageBridge';
+import AiUsageLogDrawer from '../components/AiUsageLogDrawer.vue';
 import AgentFormDrawer from './AgentFormDrawer.vue';
 import AgentDebugDrawer from './AgentDebugDrawer.vue';
 
@@ -43,6 +47,11 @@ const showVersions = ref(false);
 const versionAgent = ref<AiAgent | null>(null);
 const versions = ref<AiAgentVersion[]>([]);
 const versionsLoading = ref(false);
+// 20261230-chenweihua：使用明细日志抽屉目标（按智能体 ID 查询运行记录）
+const showLog = ref(false);
+const logTarget = ref<{ id: string; name: string } | null>(null);
+// 页面助手定义索引：表格渲染时直接按编码查找内置能力，避免逐行重复构建定义
+const pageAssistantDrafts = new Map(listPageAssistantDefinitions().map(def => [def.code, def]));
 
 const columns: DataTableColumns<AiAgent> = [
   {
@@ -53,6 +62,25 @@ const columns: DataTableColumns<AiAgent> = [
       h('div', {}, [h('div', { class: 'cell-title' }, row.name), h('div', { class: 'cell-sub' }, row.code)])
   },
   { title: '分类', key: 'category', width: 90 },
+  // 20261230-chenweihua：体现内置能力构成：所有助手固定内置通用能力，页面助手再叠加页面特定能力
+  {
+    title: '内置能力',
+    key: 'builtinCapabilities',
+    width: 150,
+    render: row => {
+      const def = pageAssistantDrafts.get(row.code);
+      const genericCount = GENERIC_AI_CAPABILITIES.length;
+      const pageCapabilities = def?.pageCapabilities || [];
+      const tipLines = [
+        `通用能力：${GENERIC_AI_CAPABILITIES.map(cap => cap.name).join('、')}`,
+        pageCapabilities.length ? `页面能力：${pageCapabilities.map(cap => cap.name).join('、')}` : ''
+      ].filter(Boolean);
+      const text = pageCapabilities.length
+        ? `通用 ${genericCount} 项 + 页面 ${pageCapabilities.length} 项`
+        : `通用 ${genericCount} 项`;
+      return h('span', { title: tipLines.join('\n') }, text);
+    }
+  },
   // 20261230-chenweihua：列表直接体现快捷指令与关联能力/工具，便于在智能体管理统一维护与核对
   {
     title: '快捷指令',
@@ -132,6 +160,7 @@ const columns: DataTableColumns<AiAgent> = [
               }
             )
           : null,
+        h(NButton, { text: true, size: 'small', type: 'primary', onClick: () => openLog(row) }, () => '日志'),
         h(NButton, { text: true, size: 'small', onClick: () => openVersions(row) }, () => '版本'),
         hasAuth(AI_PERMS.agentRemove.code)
           ? h(
@@ -271,6 +300,12 @@ function openEdit(row: AiAgent): void {
 function openDebug(row: AiAgent): void {
   debuggingAgent.value = row;
   showDebug.value = true;
+}
+
+/** 20261230-chenweihua：打开该智能体的使用明细日志，审计谁在什么时间使用了哪些能力 */
+function openLog(row: AiAgent): void {
+  logTarget.value = { id: row.id, name: row.name };
+  showLog.value = true;
 }
 
 async function onPublish(row: AiAgent): Promise<void> {
@@ -413,13 +448,19 @@ onMounted(async () => {
         :data="rows"
         :loading="loading"
         :row-key="row => row.id"
-        :scroll-x="1420"
+        :scroll-x="1580"
         size="small"
       />
     </NCard>
 
     <AgentFormDrawer v-model:show="showForm" :agent-id="editingId" @saved="load" />
     <AgentDebugDrawer v-model:show="showDebug" :agent="debuggingAgent" />
+    <AiUsageLogDrawer
+      v-model:show="showLog"
+      target-type="AGENT"
+      :target-id="logTarget?.id || null"
+      :target-name="logTarget?.name || ''"
+    />
 
     <NModal
       v-model:show="showVersions"

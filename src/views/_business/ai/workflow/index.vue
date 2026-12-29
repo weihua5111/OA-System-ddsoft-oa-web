@@ -25,6 +25,7 @@ import type { AiWorkflow } from '@/types/api/ai';
 import { AI_PERMS } from '../perms';
 import { errText, fmtTime, statusLabel, statusTagType } from '../shared';
 import { useAiPageBridge } from '../embed/pageBridge';
+import AiUsageLogDrawer from '../components/AiUsageLogDrawer.vue';
 import WorkflowEditor from './WorkflowEditor.vue';
 import { WORKFLOW_TEMPLATES, type WorkflowTemplateMeta, buildWorkflowByTemplate, nodeMeta } from './registry';
 
@@ -43,6 +44,9 @@ const statusFilter = ref<string>('ALL');
 const showTemplates = ref(false);
 const mode = ref<'list' | 'editor'>('list');
 const editingId = ref<string | null>(null);
+// 20261230-chenweihua：工作流使用明细日志抽屉目标（按工作流 ID 查询运行记录）
+const showLog = ref(false);
+const logTarget = ref<{ id: string; name: string } | null>(null);
 
 const statusOptions = [
   { label: '全部状态', value: 'ALL' },
@@ -88,7 +92,7 @@ const columns: DataTableColumns<AiWorkflow> = [
   {
     title: '操作',
     key: 'actions',
-    width: 164,
+    width: 200,
     fixed: 'right',
     render: row =>
       h(NSpace, { size: 4 }, () => [
@@ -97,6 +101,7 @@ const columns: DataTableColumns<AiWorkflow> = [
           { text: true, size: 'small', type: 'primary', onClick: () => openEditor(row.id) },
           () => (hasAuth(AI_PERMS.workflowEdit.code) ? '编排' : '查看')
         ),
+        h(NButton, { text: true, size: 'small', type: 'primary', onClick: () => openLog(row) }, () => '日志'),
         hasAuth(AI_PERMS.workflowPublish.code)
           ? h(
               NPopconfirm,
@@ -136,6 +141,12 @@ function openEditor(id: string | null): void {
   editingId.value = id;
   mode.value = 'editor';
   if (id) router.replace({ path: '/ai/workflow', query: { id } });
+}
+
+/** 20261230-chenweihua：打开该工作流的使用明细日志，审计谁在什么时间通过工作流执行了什么 */
+function openLog(row: AiWorkflow): void {
+  logTarget.value = { id: row.id, name: row.name };
+  showLog.value = true;
 }
 
 const savedNotice = {
@@ -314,7 +325,7 @@ onMounted(async () => {
           :data="filteredRows"
           :loading="loading"
           :row-key="row => row.id"
-          :scroll-x="740"
+          :scroll-x="800"
           size="small"
         />
       </NCard>
@@ -349,6 +360,12 @@ onMounted(async () => {
         </div>
       </NModal>
     </template>
+    <AiUsageLogDrawer
+      v-model:show="showLog"
+      target-type="WORKFLOW"
+      :target-id="logTarget?.id || null"
+      :target-name="logTarget?.name || ''"
+    />
   </div>
 </template>
 

@@ -17,6 +17,10 @@ import { aiErrorText, errText, isModelUnconfigured } from '@/views/_business/ai/
 import { collectAiPageContext, getAiPageAction, listAiPageActions } from '@/views/_business/ai/embed/pageBridge';
 import { useApprovalActions } from '@/views/_business/ai/composables/useApprovalActions';
 import { findModuleConfigByRoute } from '@/views/_business/ai-native-shell/moduleRegistry';
+import {
+  GENERIC_AI_CAPABILITIES,
+  getPageAssistantDefinitionByCode
+} from '@/views/_business/ai-native-shell/pageAssistantRegistry';
 import { requestOpenModuleAiEntry } from '@/views/_business/ai-native-shell/entryBridge';
 
 const emit = defineEmits<{
@@ -128,14 +132,54 @@ const pageAssistantSuggestions = computed(() => {
   return (pageAssistantAgent.value.suggestions || []).map(item => String(item || '').trim()).filter(Boolean);
 });
 const showPageSuggestions = computed(() => pageAssistantSuggestions.value.length > 0 && items.value.length === 0);
-// 20261230-chenweihua：接口返回页面助手关联工具时展示能力标签，便于确认后台维护结果已同步到侧栏
-const pageAssistantCapabilityText = computed(() => {
-  if (!pageAssistantSelected.value) return '';
-  const codes = (pageAssistantAgent.value?.toolCodes || []).map(code => String(code || '').trim()).filter(Boolean);
+// 20261230-chenweihua：当前生效的智能体（页面助手选中时优先页面助手，否则普通智能体）
+const activeAgent = computed(() => (pageAssistantSelected.value ? pageAssistantAgent.value : currentAgent.value));
+// 20261230-chenweihua：当前智能体编码，用于查询页面定义中的页面特定能力
+const activeAssistantCode = computed(() => {
+  if (pageAssistantSelected.value) return props.pageAssistantCode || pageAssistantAgent.value?.code || '';
+  return currentAgent.value?.code || '';
+});
+// 20261230-chenweihua：内置能力 = 通用能力（固定 6 项）+ 页面特定能力（页面助手按模块意图派生）
+const activeCapabilityText = computed(() => {
+  const code = activeAssistantCode.value;
+  if (!code) return '';
+  if (!pageAssistantSelected.value && !currentAgent.value) return '';
+  const pageCapabilities = getPageAssistantDefinitionByCode(code)?.pageCapabilities || [];
+  const genericCount = GENERIC_AI_CAPABILITIES.length;
+  return pageCapabilities.length
+    ? `通用 ${genericCount} 项 + 页面 ${pageCapabilities.length} 项`
+    : `通用 ${genericCount} 项`;
+});
+// 20261230-chenweihua：接口返回当前智能体关联工具时展示能力与工具标签
+const activeToolText = computed(() => {
+  const codes = (activeAgent.value?.toolCodes || []).map(code => String(code || '').trim()).filter(Boolean);
   if (!codes.length) return '';
   if (codes.includes('*')) return '全部已启用工具';
   return codes.join('、');
 });
+// 20261230-chenweihua：绑定的工作流编排，体现「绑定后直接执行工作流」的对话模式
+const activeWorkflowName = computed(() => {
+  const agent = activeAgent.value;
+  if (!agent) return '';
+  if (agent.workflowName) return agent.workflowName;
+  if (agent.workflowId) return `工作流 #${agent.workflowId}`;
+  if (agent.mode === 'workflow') return '已绑定工作流';
+  return '';
+});
+// 20261230-chenweihua：绑定的自动化任务名称，便于用户了解该智能体被哪些自动化任务复用
+const activeAutomationNames = computed(() =>
+  (activeAgent.value?.automations || []).map(item => String(item?.name || '').trim()).filter(Boolean)
+);
+const showAgentMeta = computed(
+  () =>
+    Boolean(
+      activeCapabilityText.value ||
+        activeToolText.value ||
+        activeWorkflowName.value ||
+        activeAutomationNames.value.length ||
+        showPageSuggestions.value
+    )
+);
 
 /** 首次挂载（即首次选中「AI 助手」会话）时加载可用智能体列表，失败时保留历史逻辑降级 */
 async function initAgents(): Promise<void> {
@@ -428,14 +472,27 @@ async function onApprovalAction(payload: { item: StreamChatItem; action: 'APPROV
           <NButton size="tiny" type="primary" @click="confirmAction">确认执行</NButton>
         </NSpace>
       </div>
-      <!-- 20261230-chenweihua：体现智能体管理 /ai/agent 中维护的页面助手能力与快捷指令 -->
-      <div v-if="pageAssistantCapabilityText || showPageSuggestions" class="floating-agent-meta">
+      <!-- 20261230-chenweihua：体现智能体管理 /ai/agent 中维护的内置能力、工作流/自动化绑定与快捷指令 -->
+      <div v-if="showAgentMeta" class="floating-agent-meta">
         <div
-          v-if="pageAssistantCapabilityText"
+          v-if="activeCapabilityText"
           class="floating-capabilities"
-          :title="`能力与工具：${pageAssistantCapabilityText}`"
+          :title="`内置能力：${activeCapabilityText}`"
         >
-          能力与工具：{{ pageAssistantCapabilityText }}
+          内置能力：{{ activeCapabilityText }}
+        </div>
+        <div v-if="activeToolText" class="floating-capabilities" :title="`能力与工具：${activeToolText}`">
+          能力与工具：{{ activeToolText }}
+        </div>
+        <div v-if="activeWorkflowName" class="floating-capabilities" :title="`工作流编排：${activeWorkflowName}`">
+          工作流编排：{{ activeWorkflowName }}
+        </div>
+        <div
+          v-if="activeAutomationNames.length"
+          class="floating-capabilities"
+          :title="`自动化任务：${activeAutomationNames.join('、')}`"
+        >
+          自动化任务：{{ activeAutomationNames.join('、') }}
         </div>
         <div v-if="showPageSuggestions" class="floating-suggestions">
           <button

@@ -19,12 +19,14 @@ import {
   NSelect,
   NSpace,
   NSwitch,
+  NTag,
   useMessage
 } from 'naive-ui';
 import type { FormItemRule } from 'naive-ui';
 import {
   createAgent,
   fetchAgent,
+  fetchAutomations,
   fetchCapabilities,
   fetchKbs,
   fetchModels,
@@ -32,9 +34,17 @@ import {
   fetchPrompts,
   fetchSkills,
   fetchWorkflows,
-  updateAgent
+  updateAgent,
+  updateAutomation
 } from '@/service/api/ai';
-import type { AiPrompt, AiPromptVersion, AiTool } from '@/types/api/ai';
+import { useAuth } from '@/hooks/business/auth';
+import type { AiAutomation, AiPrompt, AiPromptVersion, AiTool } from '@/types/api/ai';
+import {
+  GENERIC_AI_CAPABILITIES,
+  buildGenericCapabilitiesPrompt,
+  getPageAssistantDefinitionByCode
+} from '@/views/_business/ai-native-shell/pageAssistantRegistry';
+import { AI_PERMS } from '../perms';
 import { errText } from '../shared';
 
 const props = defineProps<{ show: boolean; agentId: string | null }>();
@@ -69,13 +79,19 @@ interface AgentForm {
   scopeType: string;
   scopeIdsText: string;
   outputSafety: boolean;
+  /** 智能体发布状态：仅已发布智能体允许被自动化任务绑定为执行目标 */
+  status: string;
 }
 
 const message = useMessage();
+const { hasAuth } = useAuth();
 const saving = ref(false);
 const loading = ref(false);
 const form = ref<AgentForm>(emptyForm());
 
+// 20261230-chenweihua：自动化任务清单与本次新增绑定的任务 ID；已有绑定任务只读展示，避免误改目标
+const automationList = ref<AiAutomation[]>([]);
+const automationBindIds = ref<string[]>([]);
 const modelOptions = ref<{ label: string; value: string }[]>([]);
 const tools = ref<AiTool[]>([]);
 const kbOptions = ref<{ label: string; value: string }[]>([]);
@@ -105,6 +121,31 @@ const visible = computed({
   set: (value: boolean) => emit('update:show', value)
 });
 
+// 20261230-chenweihua：页面助手按编码匹配页面定义，展示「通用能力 + 页面特定能力」的固定能力构成
+const pageCapabilities = computed(() => getPageAssistantDefinitionByCode(form.value.code)?.pageCapabilities || []);
+// 已绑定到当前智能体的自动化任务（自动化任务以 targetType=AGENT + targetId 关联智能体）
+const boundAutomations = computed(() =>
+  automationList.value.filter(item => item.targetType === 'AGENT' && item.targetId === form.value.id)
+);
+// 可新增绑定的自动化任务：排除已绑定当前智能体的任务，绑定动作会把其执行目标改为当前智能体
+const bindableAutomationOptions = computed(() =>
+  automationList.value
+    .filter(item => !(item.targetType === 'AGENT' && item.targetId === form.value.id))
+    .map(item => ({
+      label: item.targetType === 'AGENT' ? `${item.name}（当前执行目标：智能体）` : `${item.name}（当前执行目标：工作流）`,
+      value: item.id
+    }))
+);
+const canBindAutomation = computed(
+  () => Boolean(form.value.id) && form.value.status === 'PUBLISHED' && hasAuth(AI_PERMS.automationEdit.code)
+);
+const automationBindHint = computed(() => {
+  if (!form.value.id) return '保存并发布智能体后，可在编辑中绑定自动化任务';
+  if (form.value.status !== 'PUBLISHED') return '当前智能体未发布，请先发布后再绑定自动化任务';
+  if (!hasAuth(AI_PERMS.automationEdit.code)) return '当前账号无自动化任务编辑权限，无法绑定自动化任务';
+  return '保存后所选自动化任务的执行目标将改为当前智能体；已绑定的任务可到自动化任务页调整执行目标';
+});
+
 function emptyForm(): AgentForm {
   return {
     id: '',
@@ -115,7 +156,8 @@ function emptyForm(): AgentForm {
     category: '通用',
     welcome: '',
     suggestionsText: '',
-    systemPrompt: '',
+    // 新建智能体默认带入通用能力说明，保证每个助手都内置固定 AI 能力
+    systemPrompt: buildGenericCapabilitiesPrompt(),
     promptId: null,
     promptVersion: null,
     modelId: null,
@@ -128,20 +170,24 @@ function emptyForm(): AgentForm {
     skillIds: [],
     scopeType: 'ALL',
     scopeIdsText: '',
-    outputSafety: true
+    outputSafety: true,
+    status: ''
   };
 }
 
 async function loadOptions(): Promise<void> {
   try {
-    const [models, caps, kbs, wfs, skills, prompts] = await Promise.all([
+    const [models, caps, kbs, wfs, skills, prompts, automations] = await Promise.all([
       fetchModels({ modelType: 'CHAT' }),
       fetchCapabilities(),
       fetchKbs(),
       fetchWorkflows(),
       fetchSkills(),
-      fetchPrompts()
+      fetchPrompts(),
+      // 自动化任务可能因权限不足无法查询，失败时降级为空列表，不影响智能体其他配置加载
+      fetchAutomations().catch(() => [] as AiAutomation[])
     ]);
+    automationList.value = automations;
     promptList.value = prompts;
     promptOptions.value = prompts.map(p => ({
       label: p.currentVersion ? `${p.name}（当前 v${p.currentVersion}）` : `${p.name}（未发布）`,
@@ -193,7 +239,8 @@ async function loadAgent(): Promise<void> {
       skillIds: a.skillIds || [],
       scopeType: a.scopeType || 'ALL',
       scopeIdsText: (a.scopeIds || []).join(','),
-      outputSafety: a.outputSafety !== false
+      outputSafety: a.outputSafety !== false,
+      status: a.status || ''
     };
   } catch (e) {
     message.error(errText(e));
@@ -206,6 +253,7 @@ watch(
   () => props.show,
   async show => {
     if (show) {
+      automationBindIds.value = [];
       await loadOptions();
       await loadAgent();
     }
@@ -279,9 +327,30 @@ async function save(): Promise<void> {
       scopeIds,
       outputSafety: form.value.outputSafety
     };
+    let savedId = form.value.id;
     if (form.value.id) await updateAgent(form.value.id, body);
-    else await createAgent(body);
-    message.success('保存成功');
+    else {
+      const created = await createAgent(body);
+      savedId = created?.id || '';
+    }
+    // 20261230-chenweihua：保存智能体后并行更新所选自动化任务的执行目标，避免串行等待
+    const bindIds = canBindAutomation.value ? [...automationBindIds.value] : [];
+    const bindResults = await Promise.all(
+      bindIds.map(automationId =>
+        updateAutomation(automationId, { targetType: 'AGENT', targetId: savedId })
+          .then(() => true)
+          .catch(() => false)
+      )
+    );
+    const boundCount = bindResults.filter(Boolean).length;
+    const bindFailedCount = bindResults.length - boundCount;
+    if (bindFailedCount > 0) {
+      message.warning(`智能体已保存；自动化任务绑定成功 ${boundCount} 个、失败 ${bindFailedCount} 个`);
+    } else if (boundCount > 0) {
+      message.success(`保存成功，已绑定 ${boundCount} 个自动化任务`);
+    } else {
+      message.success('保存成功');
+    }
     visible.value = false;
     emit('saved');
   } catch (e) {
@@ -321,6 +390,44 @@ async function save(): Promise<void> {
         <!-- 20261230-chenweihua：推荐问题统一称「快捷指令」，发布后在侧栏页面助手空会话区体现 -->
         <NFormItem label="快捷指令（每行一条，最多 6 条）">
           <NInput v-model:value="form.suggestionsText" type="textarea" :rows="3" placeholder="如：帮我写一份请假申请" />
+        </NFormItem>
+
+        <!-- 20261230-chenweihua：内置 AI 能力由通用能力 + 页面特定能力组成，页面助手能力由模块意图固定派生 -->
+        <NFormItem label="内置 AI 能力（通用能力 + 页面特定能力）">
+          <div class="capability-box">
+            <div class="capability-group">
+              <span class="capability-label">通用能力</span>
+              <div class="capability-tags">
+                <NTag
+                  v-for="cap in GENERIC_AI_CAPABILITIES"
+                  :key="cap.code"
+                  size="small"
+                  round
+                  :title="cap.description"
+                >
+                  {{ cap.name }}
+                </NTag>
+              </div>
+            </div>
+            <div v-if="pageCapabilities.length" class="capability-group">
+              <span class="capability-label">页面特定能力</span>
+              <div class="capability-tags">
+                <NTag
+                  v-for="cap in pageCapabilities"
+                  :key="`${cap.code}_${cap.name}`"
+                  size="small"
+                  type="info"
+                  round
+                  :title="cap.description"
+                >
+                  {{ cap.name }}
+                </NTag>
+              </div>
+            </div>
+            <div v-else class="field-tip">
+              非页面助手或未命中页面配置时仅内置通用能力，可通过下方工具、知识库、工作流与自动化任务扩展场景能力。
+            </div>
+          </div>
         </NFormItem>
 
         <div class="form-grid">
@@ -404,6 +511,28 @@ async function save(): Promise<void> {
           />
         </NFormItem>
 
+        <!-- 20261230-chenweihua：绑定 /ai/automation 自动化任务，保存后把所选任务的执行目标改为当前智能体 -->
+        <NFormItem label="绑定自动化任务（保存后执行目标改为当前智能体）">
+          <div class="block-field">
+            <div v-if="boundAutomations.length" class="bound-list">
+              <NTag v-for="auto in boundAutomations" :key="auto.id" size="small" type="info" round>
+                {{ auto.name }}
+              </NTag>
+            </div>
+            <div v-else class="field-tip">当前智能体尚未绑定自动化任务</div>
+            <NSelect
+              v-model:value="automationBindIds"
+              :options="bindableAutomationOptions"
+              :disabled="!canBindAutomation"
+              multiple
+              clearable
+              filterable
+              placeholder="选择要绑定到当前智能体的自动化任务（可多选）"
+            />
+            <div class="field-tip">{{ automationBindHint }}</div>
+          </div>
+        </NFormItem>
+
         <div class="form-grid">
           <NFormItem label="可见范围">
             <NRadioGroup v-model:value="form.scopeType">
@@ -459,5 +588,39 @@ async function save(): Promise<void> {
   gap: 10px;
   font-size: 13px;
   line-height: 1.5;
+}
+.capability-box {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid rgba(128, 128, 128, 0.22);
+  border-radius: 6px;
+}
+.capability-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.capability-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: rgb(var(--base-text-color, 31 41 55) / 70%);
+}
+.capability-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.bound-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.field-tip {
+  font-size: 12px;
+  line-height: 1.5;
+  color: rgb(var(--base-text-color, 31 41 55) / 55%);
 }
 </style>
