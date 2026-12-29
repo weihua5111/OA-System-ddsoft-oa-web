@@ -109,8 +109,11 @@ function isContainer(component: string) {
 
     <div v-if="!degraded" class="ans-canvas">
       <template v-for="node in plan.nodes" :key="node.id">
-        <!-- 20261230-chenweihua：page 根节点标题与内部 section 标题重复，跳过根节点标题只保留业务分组标题 -->
-        <div v-if="isContainer(node.component) && node.component !== 'page'" class="ans-group">
+        <!-- 20261230-chenweihua：page / section 根节点标题与上方意图标题重复，仅保留 form 等业务分组标题 -->
+        <div
+          v-if="isContainer(node.component) && node.component !== 'page' && node.component !== 'section'"
+          class="ans-group"
+        >
           <div v-if="node.title" class="ans-group-title">{{ node.title }}</div>
         </div>
         <div v-else-if="node.component === 'stat'" class="ans-stat">
