@@ -761,12 +761,12 @@ function onToggle(value: boolean): void {
         </NButton>
       </div>
     </div>
-    <!-- 20261229-chenweihua：未登记模块配置的页面内嵌通用页面助手对话，保证任意页面都能打开 AI 侧栏 -->
-    <div v-if="!isModulePage" class="mae-assistant-fill">
-      <AiAssistantPanel embedded />
-    </div>
-    <div v-else class="mae-aside-scroll">
-      <div class="mae-body">
+    <!-- 20261229-chenweihua：融合侧栏——模块页上方是模块工具与快捷指令，下方在同一个滚动容器内嵌通用 AI 对话；非模块页仅通用对话 -->
+    <div
+      class="mae-aside-scroll"
+      :class="{ 'mae-aside-scroll--split': isModulePage && enabled, 'mae-aside-scroll--solo': !isModulePage }"
+    >
+      <div v-if="isModulePage" class="mae-body">
           <div class="mae-head">
             <div class="mae-switch">
               <span>AI 入口</span>
@@ -883,8 +883,11 @@ function onToggle(value: boolean): void {
             <span>只读摘要由 AI 投影，完整办理请回到经典页面；写操作以网关确认与幂等闸门为准。</span>
             <NButton size="tiny" quaternary @click="goClassic('人工接手')">人工接手</NButton>
           </div>
-        </div>
       </div>
+      <div v-if="!isModulePage || enabled" class="mae-assistant-fill">
+        <AiAssistantPanel embedded />
+      </div>
+    </div>
   </aside>
   <!-- 20261229-chenweihua：收起态改为右侧悬浮标签（卡片投影 + 圆角），点击重新展开当前页面的 AI 侧栏 -->
   <button
@@ -1109,6 +1112,29 @@ function onToggle(value: boolean): void {
   min-width: 0;
   min-height: 0;
   overflow: hidden;
+}
+/* 20261229-chenweihua：融合布局——同一个侧栏滚动容器内，模块工具在上、通用 AI 对话在下 */
+.mae-aside-scroll--solo,
+.mae-aside-scroll--split {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.mae-aside-scroll--split {
+  gap: 10px;
+}
+/* 融合模式下模块工具区最多占 56% 高度，超出自身滚动，保证下方对话区始终可用 */
+.mae-aside-scroll--split .mae-body {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: 56%;
+  overflow-y: auto;
+}
+/* 融合模式下对话区独立成卡片，与上方模块工具区区分层次 */
+.mae-aside-scroll--split .mae-assistant-fill {
+  min-height: 220px;
+  border: 1px solid rgb(var(--base-text-color) / 0.07);
+  border-radius: 10px;
 }
 /* 收起态悬浮标签：贴右垂直居中，白/黑主题均用主题变量取色，配卡片投影 */
 .mae-collapsed {
