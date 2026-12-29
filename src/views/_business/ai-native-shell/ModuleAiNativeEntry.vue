@@ -1291,7 +1291,28 @@ function onFallback(routePath: string): void {
 }
 /* 20261230-chenweihua：侧栏内对话输入区去掉内边距，仅作用于嵌入侧栏的组件实例 */
 .mae-assistant-fill :deep(.ai-composer) {
+  position: relative;
   padding: 0;
+}
+/* 20261230-chenweihua：输入区高度与输入框一致，发送按钮绝对悬浮在输入框右下角原位 */
+.mae-assistant-fill :deep(.ai-composer > .n-input) {
+  width: 100%;
+}
+.mae-assistant-fill :deep(.ai-composer > .n-input .n-input-wrapper) {
+  height: 100%;
+}
+.mae-assistant-fill :deep(.ai-composer .n-input) {
+  --n-padding-right: 70px !important;
+}
+.mae-assistant-fill :deep(.ai-composer-actions) {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  margin-top: 0;
+  pointer-events: none;
+}
+.mae-assistant-fill :deep(.ai-composer-actions > *) {
+  pointer-events: auto;
 }
 /* 模块工具区：快捷指令与执行结果收纳在对话顶部，高度不足时自身滚动 */
 .mae-tools {
