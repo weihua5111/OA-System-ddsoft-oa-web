@@ -85,10 +85,6 @@ function isContainer(component: string) {
 
 <template>
   <div class="ans-root">
-    <header class="ans-bar">
-      <div class="ans-bar-title">AI 原生工作台</div>
-    </header>
-
     <!-- 固定视口提示：降级与错误信息不随页面滚动消失 -->
     <div v-if="degraded" class="ans-alert" role="alert">
       <div class="ans-alert-body">
@@ -113,7 +109,8 @@ function isContainer(component: string) {
 
     <div v-if="!degraded" class="ans-canvas">
       <template v-for="node in plan.nodes" :key="node.id">
-        <div v-if="isContainer(node.component)" class="ans-group">
+        <!-- 20261230-chenweihua：page 根节点标题与内部 section 标题重复，跳过根节点标题只保留业务分组标题 -->
+        <div v-if="isContainer(node.component) && node.component !== 'page'" class="ans-group">
           <div v-if="node.title" class="ans-group-title">{{ node.title }}</div>
         </div>
         <div v-else-if="node.component === 'stat'" class="ans-stat">
@@ -198,19 +195,6 @@ function isContainer(component: string) {
     'Microsoft YaHei',
     sans-serif;
   font-variant-numeric: tabular-nums;
-}
-.ans-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 16px;
-  background: var(--ans-surface);
-  border-bottom: 1px solid var(--ans-line);
-}
-.ans-bar-title {
-  font-size: 14px;
-  font-weight: 600;
 }
 .ans-alert,
 .ans-confirm {
